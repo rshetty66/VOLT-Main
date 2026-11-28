@@ -194,33 +194,49 @@ class Orchestrator:
             "Question: " + question + "\nAgent responses:\n"
             + json.dumps([r.model_dump() for r in results], default=str)[:12000]
             + "\nRespond ONLY with JSON matching: " + SYNTH_SCHEMA)
-        try:
-            response = provider.complete(ModelRequest(
-                task="chat", system_prompt="You are the finance AI assistant "
-                "synthesizer. Ground every claim in the agent evidence.",
-                user_prompt=prompt, data_classification="demo", max_tokens=1200))
-            data = json.loads(_extract_json(response.text))
-            answer = ChatAnswer(
-                answer_summary=data.get("answer_summary", ""),
-                detail=data.get("detail", ""),
-                key_numbers=data.get("key_numbers", []),
-                agents_consulted=data.get("agents_consulted", []),
-                evidence=data.get("evidence", []),
-                assumptions=data.get("assumptions", []),
-                missing_evidence=data.get("missing_evidence", []),
-                provenance=data.get("provenance_labels", {}),
-            )
+        # The selected provider first, then any other configured one, so one
+        # rejected key does not cost the whole interpretation.
+        chain = [provider] + [c for c in self.gateway._candidates("demo") if c is not provider]
+        failures: list[str] = []
+        for provider in chain:
+            try:
+                response = provider.complete(ModelRequest(
+                    task="chat", system_prompt="You are the finance AI assistant "
+                    "synthesizer. Ground every claim in the agent evidence.",
+                    user_prompt=prompt, data_classification="demo", max_tokens=1200))
+            except ProviderError as exc:
+                audit.record("synthesis", correlation_id=correlation_id,
+                             provider=provider.name, status="provider_error",
+                             error=str(exc)[:200])
+                failures.append(f"{provider.name} ({exc.code}: {exc})")
+                continue
+            try:
+                data = json.loads(_extract_json(response.text))
+                answer = ChatAnswer(
+                    answer_summary=data.get("answer_summary", ""),
+                    detail=data.get("detail", ""),
+                    key_numbers=data.get("key_numbers", []),
+                    agents_consulted=data.get("agents_consulted", []),
+                    evidence=data.get("evidence", []),
+                    assumptions=data.get("assumptions", []),
+                    missing_evidence=data.get("missing_evidence", []),
+                    provenance=data.get("provenance_labels", {}),
+                )
+            except (ValueError, json.JSONDecodeError, ValidationError) as exc:
+                audit.record("synthesis", correlation_id=correlation_id,
+                             provider=provider.name, status="fallback",
+                             error=str(exc)[:200])
+                return self._deterministic_synthesis(
+                    question, results,
+                    note="Model synthesis returned invalid output; deterministic composition shown.")
+            if failures:
+                answer.assumptions.append(f"synthesized by {provider.name} after: " + "; ".join(failures))
             audit.record("synthesis", correlation_id=correlation_id,
                          provider=provider.name)
             return answer
-        except (ProviderError, ValueError, json.JSONDecodeError, ValidationError) as exc:
-            audit.record("synthesis", correlation_id=correlation_id,
-                         provider=getattr(provider, "name", None),
-                         status="fallback", error=str(exc)[:200])
-            reason = f" ({exc.code}: {exc})" if isinstance(exc, ProviderError) else ""
-            return self._deterministic_synthesis(question, results,
-                                                 note=f"Model synthesis failed{reason}; "
-                                                      "deterministic composition shown.")
+        return self._deterministic_synthesis(
+            question, results,
+            note=f"Model synthesis failed ({'; '.join(failures)}); deterministic composition shown.")
 
     def _deterministic_synthesis(self, question: str, results: list[AgentResponse],
                                  note: str | None = None) -> ChatAnswer:

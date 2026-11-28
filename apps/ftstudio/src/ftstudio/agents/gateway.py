@@ -121,8 +121,9 @@ class AgentGateway:
                          correlation_id=trace_id)
             return AgentResponse.error_response(agent_id, f"retrieval failed: {exc}", trace_id)
 
-        provider, provider_name = self._select_provider(spec, data_classification)
-        if provider is None:
+        candidates = self._candidates(data_classification)
+        provider_name = candidates[0].name if candidates else None
+        if not candidates:
             # No LLM configured: return the retrieval results directly,
             # clearly labeled as deterministic, no-model output.
             resp = self._deterministic_fallback(spec, retrieval, trace_id)
@@ -136,28 +137,38 @@ class AgentGateway:
                 data_classification=data_classification,
                 metadata={"agent_id": agent_id},
             )
-            try:
-                response = provider.complete(request)
-                resp = self._parse(spec, provider_name, response.text, trace_id)
-            except ProviderError as exc:
+            failures: list[str] = []
+            resp = None
+            for provider in candidates:
+                provider_name = provider.name
+                try:
+                    response = provider.complete(request)
+                    resp = self._parse(spec, provider_name, response.text, trace_id)
+                    break
+                except ProviderError as exc:
+                    # Try the next configured provider; every hop is audited.
+                    audit.record("agent_invoke", agent_id=agent_id, status="provider_error",
+                                 provider=provider_name, error=str(exc), tool_trace_id=trace_id)
+                    failures.append(f"model provider {provider_name} failed ({exc.code}: {exc})")
+                except (ValidationError, ValueError) as exc:
+                    audit.record("agent_invoke", agent_id=agent_id, status="schema_invalid",
+                                 error=str(exc)[:300], tool_trace_id=trace_id)
+                    # Malformed model output: fall back to deterministic facts.
+                    resp = self._deterministic_fallback(spec, retrieval, trace_id,
+                                                        failed=provider_name)
+                    resp.missing_evidence.append(
+                        "model output failed schema validation; showing retrieved facts only")
+                    break
+            if resp is None:
                 # Graceful partial result: keep the deterministic retrieval
                 # evidence, flag that model interpretation is unavailable.
-                audit.record("agent_invoke", agent_id=agent_id, status="provider_error",
-                             error=str(exc), tool_trace_id=trace_id)
                 resp = self._deterministic_fallback(spec, retrieval, trace_id,
-                                                    failed=provider_name)
+                                                    failed=", ".join(c.name for c in candidates))
                 resp.status = "degraded"
-                resp.missing_evidence.append(
-                    f"model provider {provider_name} failed ({exc.code}: {exc}); "
-                    "showing retrieval results without interpretation")
-            except (ValidationError, ValueError) as exc:
-                audit.record("agent_invoke", agent_id=agent_id, status="schema_invalid",
-                             error=str(exc)[:300], tool_trace_id=trace_id)
-                # Malformed model output: fall back to deterministic facts.
-                resp = self._deterministic_fallback(spec, retrieval, trace_id,
-                                                    failed=provider_name)
-                resp.missing_evidence.append(
-                    "model output failed schema validation; showing retrieved facts only")
+                failures[-1] += "; showing retrieval results without interpretation"
+                resp.missing_evidence.extend(failures)
+            elif failures:
+                resp.assumptions.append(f"answered by {provider_name} after: " + "; ".join(failures))
 
         resp.tool_trace_id = trace_id
         audit.record(
@@ -209,20 +220,26 @@ class AgentGateway:
         ctx.tool_trace_id = "trace-set"
         return ctx
 
-    def _select_provider(self, spec: AgentSpec, classification: str):
+    def _candidates(self, classification: str) -> list[ModelProvider]:
+        """Configured providers in try order: the default first, then every other
+        configured non-demo provider whose approved ceiling covers the data."""
         from ftstudio.providers.base import CLASSIFICATION_ORDER
         from ftstudio.providers.demo_provider import DemoProvider
-        name = self.default_provider
-        provider = self.providers.get(name) if name else None
-        if provider and provider.is_configured():
-            if provider.name == "demo" or classification in CLASSIFICATION_ORDER:
-                return provider, provider.name
+        if classification not in CLASSIFICATION_ORDER:
+            return []
+        out: list[ModelProvider] = []
+        default = self.providers.get(self.default_provider) if self.default_provider else None
+        if default and default.is_configured():
+            out.append(default)
         for cand in self.providers.values():
-            if isinstance(cand, DemoProvider):
+            if isinstance(cand, DemoProvider) or cand in out or not cand.is_configured():
                 continue
-            if cand.is_configured():
-                return cand, cand.name
-        return None, None
+            d = cand.descriptor()
+            if d.route != "local" and CLASSIFICATION_ORDER.index(classification) > \
+                    CLASSIFICATION_ORDER.index(d.max_classification):
+                continue
+            out.append(cand)
+        return out
 
     def _build_prompt(self, question: str, context: str | None,
                       retrieval: RetrievalContext) -> str:
