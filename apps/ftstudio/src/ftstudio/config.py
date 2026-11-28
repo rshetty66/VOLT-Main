@@ -11,7 +11,8 @@ from pathlib import Path
 
 
 def _env(name: str, default: str = "") -> str:
-    return os.environ.get(name, default).strip()
+    # Values pasted into a hosting dashboard often carry quotes or stray whitespace; neither is ever part of a key.
+    return os.environ.get(name, default).strip().strip('"').strip("'").strip()
 
 
 @dataclass

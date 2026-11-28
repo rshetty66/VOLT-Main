@@ -144,16 +144,18 @@ class AgentGateway:
                 # evidence, flag that model interpretation is unavailable.
                 audit.record("agent_invoke", agent_id=agent_id, status="provider_error",
                              error=str(exc), tool_trace_id=trace_id)
-                resp = self._deterministic_fallback(spec, retrieval, trace_id)
+                resp = self._deterministic_fallback(spec, retrieval, trace_id,
+                                                    failed=provider_name)
                 resp.status = "degraded"
                 resp.missing_evidence.append(
-                    f"model provider failed ({exc.code}); showing retrieval "
-                    "results without interpretation")
+                    f"model provider {provider_name} failed ({exc.code}: {exc}); "
+                    "showing retrieval results without interpretation")
             except (ValidationError, ValueError) as exc:
                 audit.record("agent_invoke", agent_id=agent_id, status="schema_invalid",
                              error=str(exc)[:300], tool_trace_id=trace_id)
                 # Malformed model output: fall back to deterministic facts.
-                resp = self._deterministic_fallback(spec, retrieval, trace_id)
+                resp = self._deterministic_fallback(spec, retrieval, trace_id,
+                                                    failed=provider_name)
                 resp.missing_evidence.append(
                     "model output failed schema validation; showing retrieved facts only")
 
@@ -248,7 +250,10 @@ class AgentGateway:
 
     def _deterministic_fallback(self, spec: AgentSpec,
                                 retrieval: RetrievalContext,
-                                trace_id: str) -> AgentResponse:
+                                trace_id: str, failed: str | None = None) -> AgentResponse:
+        """failed names the provider whose call did not succeed; None means no provider is configured."""
+        why = (f"The {failed} model call did not succeed" if failed
+               else "No model provider configured")
         facts = [{"fact": json.dumps(f.get("row", f), default=str)[:300],
                   "source_id": f.get("source_id", "unknown")}
                  for f in retrieval.facts[:15]]
@@ -257,15 +262,15 @@ class AgentGateway:
             model_id="deterministic-fallback",
             prompt_version=spec.prompt_version,
             answer_summary=(
-                "No model provider configured. These are the deterministic "
+                f"{why}. These are the deterministic "
                 "retrieval results for this agent's scope, composed without "
                 "an LLM."),
             retrieved_facts=facts,
             calculations=retrieval.calculations,
             sources=[s for s in retrieval.sources[:15]],
             applicability="Demo data only; synthetic demonstration data.",
-            missing_evidence=(["no model provider configured; interpretation "
-                               "unavailable"] if retrieval.facts else
+            missing_evidence=([] if failed else ["no model provider configured; interpretation "
+                               "unavailable"]) if retrieval.facts else (
                               ["no retrieval results returned"]),
             confidence_reason="Deterministic retrieval only; no model interpretation.",
             recommended_next_step="Configure a provider in .env for full agent behavior.",
