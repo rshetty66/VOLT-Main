@@ -22,7 +22,7 @@ Status labels: **implemented+tested** · **demo/mock** · **planned**
 ## Next milestones
 
 1. **MCP server package** (`mcp/`): expose `AgentGateway.invoke` to Claude
-   Code sessions for development-time Opus↔Mistral orchestration.
+   Code sessions for development-time Opus<->Mistral orchestration.
 2. **Real evaluations**: compact finance-question eval set with expected
    tables/evidence/hallucination checks; track groundedness, tool success,
    latency, and token cost by provider.
