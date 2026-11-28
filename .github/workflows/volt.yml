@@ -56,3 +56,10 @@ jobs:
           python3 -m venv .venv
           .venv/bin/pip install --quiet -e '.[dev]'
           .venv/bin/python -m pytest
+
+      - name: Intelligence Studio backend
+        working-directory: apps/ftstudio
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -r requirements.txt
+          PYTHONPATH=src .venv/bin/python -m pytest -q
