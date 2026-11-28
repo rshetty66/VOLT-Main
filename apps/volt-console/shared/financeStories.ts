@@ -1,6 +1,6 @@
 import {validateSpec} from "./diagram.js";
 
-// Source values mirror the synthetic template rows in gyan_agents/studio.py.
+// Synthetic example values only; no real client data.
 // These are illustrative captions, not an execution engine or live results.
 export const financeStories = {
   r2r_reconciler:{
