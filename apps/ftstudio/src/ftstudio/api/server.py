@@ -65,7 +65,8 @@ class AppState:
                 self.settings.anthropic_api_key,
                 self.settings.anthropic_orchestrator_model))
         self.router = Router(providers, self.settings)
-        self.gateway = AgentGateway(self.retrieval, self.router.providers)
+        self.gateway = AgentGateway(self.retrieval, self.router.providers,
+                                    default_provider=self.settings.preferred_provider)
         self.orchestrator = Orchestrator(self.router, self.gateway)
 
 

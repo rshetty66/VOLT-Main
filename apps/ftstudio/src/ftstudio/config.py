@@ -36,6 +36,10 @@ class Settings:
     anthropic_orchestrator_model: str = field(
         default_factory=lambda: _env("ANTHROPIC_ORCHESTRATOR_MODEL", "claude-opus-4-5")
     )
+    # Provider the specialists and synthesis try first; others are fallbacks.
+    preferred_provider: str = field(
+        default_factory=lambda: _env("FTSTUDIO_PREFERRED_PROVIDER", "anthropic")
+    )
     orchestrator_mode: str = field(
         default_factory=lambda: _env("FTSTUDIO_ORCHESTRATOR", "auto")
     )

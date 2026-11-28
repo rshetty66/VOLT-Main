@@ -198,3 +198,19 @@ def test_synthesis_falls_back_to_next_provider():
     answer = orch._synthesize("ECL?", results, "corr-test")
     assert answer.answer_summary == "grounded"
     assert any("mistral" in a for a in answer.assumptions)
+
+
+def test_preferred_provider_is_tried_first():
+    good = ScriptedProvider({"agent_id": "risk-ecl", "answer_summary": "from anthropic"})
+    good.name = "anthropic"
+    rejecting = RejectingProvider({})
+    gw = AgentGateway(FakeRetrieval(), {"demo": DemoProvider(), "mistral": rejecting,
+                                        "anthropic": good}, default_provider="anthropic")
+    resp = gw.invoke("risk-ecl", "What is the ECL allowance?")
+    assert resp.answer_summary == "from anthropic"
+    assert not resp.assumptions  # Mistral was never called
+
+
+def test_settings_prefer_anthropic_by_default(monkeypatch):
+    monkeypatch.delenv("FTSTUDIO_PREFERRED_PROVIDER", raising=False)
+    assert Settings().preferred_provider == "anthropic"

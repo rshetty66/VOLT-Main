@@ -194,9 +194,10 @@ class Orchestrator:
             "Question: " + question + "\nAgent responses:\n"
             + json.dumps([r.model_dump() for r in results], default=str)[:12000]
             + "\nRespond ONLY with JSON matching: " + SYNTH_SCHEMA)
-        # The selected provider first, then any other configured one, so one
-        # rejected key does not cost the whole interpretation.
-        chain = [provider] + [c for c in self.gateway._candidates("demo") if c is not provider]
+        # The gateway's order (preferred provider first), then the router's pick,
+        # so one rejected key does not cost the whole interpretation.
+        chain = self.gateway._candidates("demo")
+        chain += [] if provider in chain else [provider]
         failures: list[str] = []
         for provider in chain:
             try:
