@@ -157,7 +157,7 @@ svg.ov text{font-size:9px;fill:#fff;paint-order:stroke;stroke:#000;stroke-width:
 .box>b{display:block;font-size:9.5px;color:var(--mu);font-weight:600;margin-bottom:2px;text-transform:uppercase;letter-spacing:.06em}
 .box.ag{border-color:#123a55}
 .badge{display:inline-block;font-size:9.5px;border-radius:3px;padding:0 4px;border:1px solid}
-.b-hyp{color:var(--ac);border-color:#5a4800}
+.b-hyp{color:var(--ac);border-color:#5a4800}.b-src{color:#3ecf8e;border-color:#145c3c}.b-dec{color:#ff9a9a;border-color:#6a2020}
 .tags{display:flex;gap:3px;flex-wrap:wrap}
 .tags span{font-size:9.5px;border:1px solid var(--line);border-radius:3px;padding:0 4px}
 .lk{border:0;padding:0 3px;border-radius:3px;background:#0d2333;color:var(--agent);font-size:10.5px;text-align:left}
@@ -359,7 +359,7 @@ const hi=L4s.filter(a=>a.r==="H").length,mo=L4s.filter(a=>a.r==="M").length,pct=
 const top3=TAX.flatMap(t=>t.l3s).map(r=>[r.l3,r.acts.filter(a=>a.r==="H").length]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
 $("taxh1").textContent="A four-level finance process taxonomy shows where GenAI and agents pay off: "+pct(hi+mo)+"% of activities are GenAI candidates, concentrated in "+top3.join(", ");
 kpis("kpiT",[[TAX.length,"L1 cycles"],[new Set(TAX.flatMap(t=>t.l3s.map(r=>t.l1+r.l2))).size,"L2 process groups"],[TAX.flatMap(t=>t.l3s).length,"L3 processes"],[L4s.length,"L4 activities"],[hi+" ("+pct(hi)+"%)","High"],[L4s.filter(a=>L4AG[a.n]).length,"Covered by an agent"]]);
-$("taxso").replaceChildren(h("b",{text:"So what: "}),"Start where High activities cluster: "+top3.join(", ")+". Coverage gap: Treasury, Tax and Regulatory Capital are not yet broken down. ",h("b",{text:"Trade-off: "}),"matching- and narrative-heavy work gives early wins but leaves judgement-heavy work, and its controls, for later waves.");
+$("taxso").replaceChildren(h("b",{text:"So what: "}),"Start where High activities cluster: "+top3.join(", ")+". "+(DATA.taxonomy.some(t=>/^Client taxonomy/.test(t.source||""))?"":"Coverage gap: Treasury, Tax and Regulatory Capital are not yet broken down. "),h("b",{text:"Trade-off: "}),"matching- and narrative-heavy work gives early wins but leaves judgement-heavy work, and its controls, for later waves.");
 let l1i=0,tf="all",tq="",texp=false;const open=new Set(["Balance Sheet Reconciliation"]);
 function renderL1(){$("l1s").replaceChildren(...TAX.map((t,i)=>{const a=t.l3s.flatMap(r=>r.acts),H=a.filter(x=>x.r==="H").length,M=a.filter(x=>x.r==="M").length,n=a.length||1;
   return h("button",{class:"l1"+(i===l1i?" on":""),onclick:()=>{l1i=i;renderL1();renderTax()}},h("strong",{text:t.l1}),h("small",{text:a.length+" activities · "+Math.round((H+M)/n*100)+"% GenAI"}),h("div",{class:"sbar"},h("i",{style:"width:"+H/n*100+"%;background:#ffb600"}),h("i",{style:"width:"+M/n*100+"%;background:#8a6d1a"})))}))}
@@ -396,27 +396,32 @@ function pick(s){sel=s;
   renderTax();renderBiz();inspector();if(innerWidth<=760&&s.k!=="agent")$("p-insp").scrollIntoView({behavior:reduced()?"auto":"smooth"})}
 function go(target){const i=target.indexOf(":"),k=target.slice(0,i),id=target.slice(i+1);if(k==="cmp"){view("arch");if(mode==="walk")setMode("full")}if(k==="l4"){const a=L4s.find(x=>x.n===id);if(a){l1i=TAX.findIndex(t=>t.l1===a.l1);open.add(a.l3);renderL1();view("tax")}}if(k==="cap")view("biz");pick({k,id})}
 function L(text,target){return h("button",{class:"lk",text,onclick:()=>go(target)})}
+/* Evidence (PR 3): source names its document, hypothesis is VOLT's proposal, decision needs a named person. */
+const EV=DATA.evidence||{},EVDEF={cmp:"Reference architecture component; confirm against the client's system inventory",agent:"Placement proposed by VOLT; confirm in a design workshop",l4:"GenAI rating is illustrative; validate with the client's AI governance team",cap:"Maturity proposed by VOLT; confirm in workshops"};
+function evOf(t){const e=EV[t];return e&&e.status?e:{status:"hypothesis",note:EVDEF[t.slice(0,t.indexOf(":"))]}}
+function evBadge(t){const e=evOf(t);return h("span",{class:"badge b-"+({source:"src",decision:"dec"}[e.status]||"hyp"),text:e.status==="decision"?"decision required":e.status})}
+function evBox(t){const e=evOf(t);return h("div",{class:"box"},h("b",{text:"Evidence"}),evBadge(t),e.source?h("span",{text:" "+e.source}):null,e.note?h("div",{class:"mu",text:e.note}):null)}
 function inspector(){const out=[];
   if(sel.k==="cmp"&&INFO[sel.id]){const i=INFO[sel.id],caps=DATA.capabilities.filter(c=>c.components.includes(sel.id)).map(c=>c.name),ags=(AGON[sel.id]||[]).map(id=>AGENTS.find(a=>a.id===id));
     const steps=STEPS.map((s,n)=>Array.isArray(s.on)&&s.on.flatMap(cmpsOf).some(b=>b.dataset.i===sel.id)?n+1:0).filter(Boolean);
     out.push(h("h3",{text:"Component"}),h("div",{class:"it",text:i[0]}),h("dl",{class:"kv"},h("dt",{text:"Layer"}),h("dd",{text:i[1]}),h("dt",{text:"Role"}),h("dd",{text:i[5]})),
       h("div",{class:"tags"},i[2]?h("span",{text:i[2]==="ar"?"Accounting + risk flow":i[2]==="a"?"Accounting flow":"Risk flow"}):null,i[3]?h("span",{text:{t:"Thin GL",k:"Thick sub-ledger",n:"Analytical"}[i[3]]}):null,SOLG[i[4]]?h("span",{text:"Group "+i[4]+": "+SOLG[i[4]][0]}):null,steps.length?h("span",{text:"Walkthrough steps "+steps.join(", ")}):null),
       h("div",{class:"box ag",style:"margin-top:7px"},h("b",{text:"Agents here"}),ags.length?ags.map(a=>h("div",null,L(a.name,"agent:"+a.id))):"None in the future state"),
-      h("div",{class:"box"},h("b",{text:"Capabilities served"}),caps.length?caps.map(c=>h("div",null,L(c,"cap:"+c))):"Shared foundation for all capabilities"))}
+      h("div",{class:"box"},h("b",{text:"Capabilities served"}),caps.length?caps.map(c=>h("div",null,L(c,"cap:"+c))):"Shared foundation for all capabilities"),evBox("cmp:"+sel.id))}
   if(sel.k==="agent"){const a=AGENTS.find(x=>x.id===sel.id);if(a)
     out.push(h("h3",{text:"Agent"}),h("div",{class:"it",text:a.name}),h("div",{class:"box ag"},h("b",{text:"What it does"}),a.does),
       h("dl",{class:"kv"},h("dt",{text:"Sits on"}),h("dd",null,a.on.filter(c=>INFO[c]).map((c,i)=>[i?", ":"",L(INFO[c][0],"cmp:"+c)])),h("dt",{text:"Approver"}),h("dd",{text:a.approver})),
       h("div",{class:"box"},h("b",{text:"Guardrail"}),a.guardrail),
       h("div",{class:"box"},h("b",{text:"L4 activities ("+a.activities.length+")"}),a.activities.length?a.activities.map(n=>{const x=L4s.find(y=>y.n===n);return h("div",null,L(n,"l4:"+n)," ",h("span",{class:"mu",text:x?rateName(x.r):""}))}):"Checks other agents' results"),
-      h("div",{class:"box"},h("b",{text:"Evidence"}),h("span",{class:"badge b-hyp",text:"hypothesis"})," placement proposed by VOLT; confirm in design workshop"))}
+      evBox("agent:"+a.id))}
   if(sel.k==="l4"){const a=L4s.find(x=>x.n===sel.id);if(a){const r=TAX.flatMap(t=>t.l3s).find(x=>x.l3===a.l3),ags=L4AG[a.n]||[];
     out.push(h("h3",{text:"L4 activity"}),h("div",{class:"it",text:a.n}),h("dl",{class:"kv"},h("dt",{text:"Path"}),h("dd",{text:a.l1+" > "+a.l2+" > "+a.l3}),h("dt",{text:"APQC PCF"}),h("dd",{text:r&&r.pcf||"to confirm"}),h("dt",{text:"GenAI"}),h("dd",{text:rateName(a.r)})),
       h("div",{class:"box ag"},h("b",{text:"Agent"}),ags.length?ags.map(g=>h("div",null,L(g.name,"agent:"+g.id))):"No agent proposed"),
-      h("div",{class:"box"},h("b",{text:"Capability"}),L(a.l2,"cap:"+a.l2)))}}
+      h("div",{class:"box"},h("b",{text:"Capability"}),L(a.l2,"cap:"+a.l2)),evBox("l4:"+a.n))}}
   if(sel.k==="cap"){const t=TAX.find(x=>x.l3s.some(r=>r.l2===sel.id)),c=CAPS[sel.id],acts=capActs(sel.id);if(t)
-    out.push(h("h3",{text:"Capability"}),h("div",{class:"it",text:sel.id}),h("dl",{class:"kv"},h("dt",{text:"Cycle"}),h("dd",{text:t.l1}),h("dt",{text:"Maturity"}),h("dd",null,c?c.today+" today, "+c.target+" target ":"not rated ",h("span",{class:"badge b-hyp",text:"hypothesis"})),h("dt",{text:"Processes"}),h("dd",{text:t.l3s.filter(r=>r.l2===sel.id).map(r=>r.l3+(r.pcf?" ("+r.pcf+")":"")).join("; ")})),
+    out.push(h("h3",{text:"Capability"}),h("div",{class:"it",text:sel.id}),h("dl",{class:"kv"},h("dt",{text:"Cycle"}),h("dd",{text:t.l1}),h("dt",{text:"Maturity"}),h("dd",null,c?c.today+" today, "+c.target+" target ":"not rated ",evBadge("cap:"+sel.id)),h("dt",{text:"Processes"}),h("dd",{text:t.l3s.filter(r=>r.l2===sel.id).map(r=>r.l3+(r.pcf?" ("+r.pcf+")":"")).join("; ")})),
       h("div",{class:"box"},h("b",{text:"Architecture components"}),c&&c.components.length?c.components.filter(k=>INFO[k]).map(k=>h("div",null,L(INFO[k][0],"cmp:"+k))):"None mapped"),
-      h("div",{class:"box ag"},h("b",{text:"Activities with agents"}),acts.some(x=>L4AG[x.n])?acts.filter(x=>L4AG[x.n]).map(x=>h("div",null,L(x.n,"l4:"+x.n))):"None yet"))}
+      h("div",{class:"box ag"},h("b",{text:"Activities with agents"}),acts.some(x=>L4AG[x.n])?acts.filter(x=>L4AG[x.n]).map(x=>h("div",null,L(x.n,"l4:"+x.n))):"None yet"),evBox("cap:"+sel.id))}
   out.push(h("div",{class:"kprin"},"1. Apply ",h("b",{text:"accounting rules once"}),", at source-transaction level. 2. Keep a ",h("b",{text:"thin GL"})," and a ",h("b",{text:"thick sub-ledger"}),". 3. Enrich ",h("b",{text:"reconciled balances"})," into ",h("b",{text:"one golden source"}),". 4. ",h("b",{text:"Agents draft, people approve"}),", and a verifier re-performs."));
   $("insp").replaceChildren(...out)}
 

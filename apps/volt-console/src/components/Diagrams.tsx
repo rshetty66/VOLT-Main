@@ -8,6 +8,7 @@ import { REFERENCE_MODEL, validateFinanceModel, type FinanceModel } from "../../
 import type { ChatLink } from "../../shared/financeChat";
 import { financeViewsHtml } from "../diagrams/financeViews";
 import { toast } from "../ui";
+import { getUpload, listUploads, uploadAttachment, type UploadMeta } from "../api";
 
 /** Builds the standalone HTML for a spec: the same file the agentic-diagrams skill produces. */
 export function diagramHtml(spec: DiagramSpec): string {
@@ -56,12 +57,26 @@ function loadSaved(): { model: FinanceModel; turns: Turn[] } {
   return { model: REFERENCE_MODEL, turns: [] };
 }
 
+type Attached = { name: string; text: string };
+const MAX_ATTACHED = 3;
+
+async function fileBase64(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
 /** Scenario chat on the left, the three linked views on the right. Each turn can change the model; the views redraw. */
 function FinanceViews() {
   const [state, setState] = useState(loadSaved);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [attached, setAttached] = useState<Attached[]>([]);
+  const [library, setLibrary] = useState<UploadMeta[] | null>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  const attachInput = useRef<HTMLInputElement>(null);
+  const taxInput = useRef<HTMLInputElement>(null);
   const pending = useRef<string | null>(null);
   const { model, turns } = state;
   const html = useMemo(() => financeViewsHtml(model), [model]);
@@ -86,7 +101,7 @@ function FinanceViews() {
     setBusy(true);
     try {
       const history = turns.map((t) => ({ role: t.role, text: t.role === "user" ? t.text : (t.bullets ?? []).join("\n") }));
-      const r = await fetch("/api/finance-model/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model, history, message: msg }) });
+      const r = await fetch("/api/finance-model/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model, history, message: msg, attachments: attached }) });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.error ?? `The assistant could not answer (${r.status})`);
       const reply: Turn = { role: "assistant", text: "", bullets: body.bullets, links: body.links, applied: body.applied, rejected: body.rejected };
@@ -102,10 +117,49 @@ function FinanceViews() {
     }
   }
 
+  const attach = (f: Attached) => setAttached((a) => (a.some((x) => x.name === f.name) ? a : [...a, f].slice(0, MAX_ATTACHED)));
+  async function attachFile(file: File) {
+    setBusy(true);
+    try {
+      const got = await uploadAttachment(file);
+      if (!got.text.trim()) throw new Error(`No readable text in ${file.name}.`);
+      attach({ name: got.name, text: got.text });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "That file could not be attached.", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function attachUpload(u: UploadMeta) {
+    setLibrary(null);
+    try {
+      const got = await getUpload(u.id);
+      if (!got.text.trim()) throw new Error(`${u.name} has no readable text.`);
+      attach({ name: got.name, text: got.text });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "That upload could not be attached.", "error");
+    }
+  }
+  async function loadTaxonomy(file: File) {
+    setBusy(true);
+    try {
+      const r = await fetch("/api/finance-model/taxonomy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model, name: file.name, data: await fileBase64(file) }) });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(body.error ?? `That taxonomy could not be loaded (${r.status})`);
+      save({ model: body.model, turns: [...turns, { role: "assistant", text: "", bullets: body.summary, applied: [`Client taxonomy loaded from ${file.name}`] }] });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "That taxonomy could not be loaded.", "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       <div className="row">
         <button className="btn" onClick={() => downloadText(voltFileName(model.title, "html", html), html, "text/html")}>Download HTML</button>
+        <button className="btn" disabled={busy} title="One row per L4 activity: L1, L2, L3, L4, and optional PCF and Impact columns. Or JSON." onClick={() => taxInput.current?.click()}>Load client taxonomy</button>
+        <input ref={taxInput} type="file" accept=".json,.xlsx,.csv" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void loadTaxonomy(f); }} />
         {(changed || turns.length > 0) && <button className="btn" disabled={busy} onClick={() => save({ model: REFERENCE_MODEL, turns: [] })}>Reset to reference model</button>}
         <span className="usage">Illustrative model. Agent placement, ratings and maturity are hypotheses until a design workshop confirms them.</span>
       </div>
@@ -130,6 +184,18 @@ function FinanceViews() {
             {turns.length === 0 && <div className="fv-sugg">{STARTERS.map((q) => <button key={q} className="fv-lk" disabled={busy} onClick={() => send(q)}>{q}</button>)}</div>}
           </div>
           <div className="fv-box">
+            {attached.length > 0 && <div className="fv-att">{attached.map((f) => <span key={f.name} className="fv-chip">{f.name}<button aria-label={`Remove ${f.name}`} onClick={() => setAttached((a) => a.filter((x) => x.name !== f.name))}>x</button></span>)}</div>}
+            {library && (
+              <div className="fv-lib">
+                {library.length === 0 ? <span className="usage">No files in this project's uploads yet.</span> : library.slice(0, 12).map((u) => <button key={u.id} className="fv-lk" onClick={() => attachUpload(u)}>{u.name}</button>)}
+              </div>
+            )}
+            <div className="fv-tools">
+              <button className="btn sm" disabled={busy || attached.length >= MAX_ATTACHED} onClick={() => attachInput.current?.click()}>Attach</button>
+              <button className="btn sm" disabled={busy || attached.length >= MAX_ATTACHED} onClick={async () => setLibrary(library ? null : await listUploads())}>From uploads</button>
+              <span className="usage">{attached.length ? "Cited as sources" : "Evidence to cite"}</span>
+              <input ref={attachInput} type="file" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void attachFile(f); }} />
+            </div>
             <textarea className="input" rows={3} maxLength={4000} disabled={busy} value={text} placeholder="Describe a business scenario, or ask about a component, agent or activity" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(text); } }} />
             <button className="btn primary" disabled={busy || text.trim().length < 3} onClick={() => send(text)}>{busy ? "Working..." : "Send"}</button>
           </div>
