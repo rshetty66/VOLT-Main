@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Removed
+
+- 2026-11-28: Gyan runtime and old Gyan app (apps/gyan, apps/gyan-agents), its Render private service and disk, the gyan-studio CI workflow, the console proxy /api/gyan and the Gyan Agents button on Workflows. The 20 finance agents in the Intelligence Brain stay, renamed VOLT finance agents; they bind to VOLT agents and never needed the runtime.
+
 ### Added
 
 - 2026-11-27: Move chat and workflow intake into the editable optimized prompt. Review or edit the brief once; optimizer errors do not launch a run.

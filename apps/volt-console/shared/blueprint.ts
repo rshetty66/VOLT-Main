@@ -69,7 +69,7 @@ export const isBlueprintAsk = (text: string) => /accounting (rule|rules) engine|
  * The Intelligence Brain as a prompt block. Answered fields are passed as given; blank ones as [to confirm]; a skipped section
  * says to use labelled defaults (or the attached files) and never invent client facts.
  */
-export function blueprintBlock(answers: Record<number, string>, skipped: Set<string>, files: string[] = [], agents: string[] = GYAN_AGENTS.map((a) => a.id)): string {
+export function blueprintBlock(answers: Record<number, string>, skipped: Set<string>, files: string[] = [], agents: string[] = FINANCE_AGENTS.map((a) => a.id)): string {
   const lines = [
     "## Intelligence Brain: Accounting Rule Engine Blueprint (client_config.json)",
     "- Rule: use each answer as given. A field marked [to confirm] or a skipped section gets a clearly labelled default or stays [to confirm]; never invent client facts, names, volumes or dates.",
@@ -83,7 +83,7 @@ export function blueprintBlock(answers: Record<number, string>, skipped: Set<str
     lines.push(`### ${s.id}. ${s.title}`);
     for (const q of s.questions) lines.push(`- ${q.n}. ${q.q} [${q.field}]: ${answers[q.n]?.trim() || "[to confirm]"}`);
   }
-  const team = GYAN_AGENTS.filter((a) => agents.includes(a.id));
+  const team = FINANCE_AGENTS.filter((a) => agents.includes(a.id));
   if (team.length) {
     lines.push(
       "## Agent Team & Deep Research Narrative",
@@ -98,8 +98,8 @@ export function blueprintBlock(answers: Record<number, string>, skipped: Set<str
   return lines.join("\n");
 }
 
-/** The 20 Gyan finance agents (apps/gyan-agents seeds) and the VOLT agent each binds to (plugins/volt/data/finance-workflow-bindings.json). */
-export const GYAN_AGENTS: { id: string; name: string; domain: string; volt: string; role: string }[] = [
+/** The 20 VOLT finance agents and the VOLT agent each binds to (plugins/volt/data/finance-workflow-bindings.json). */
+export const FINANCE_AGENTS: { id: string; name: string; domain: string; volt: string; role: string }[] = [
   { id: "r2r_close_conductor", name: "Month-End Close Conductor", domain: "r2r", volt: "period-close", role: "Coordinate the close calendar and surface critical-path blockers, overdue work, and owner handoffs" },
   { id: "r2r_je_drafter", name: "Automated Journal Entry Drafter", domain: "r2r", volt: "accounting-policy-engine", role: "Draft supported accrual, deferral, and reclassification journals with balanced debits and credits" },
   { id: "r2r_reconciler", name: "Multi-Way Reconciliation Agent", domain: "r2r", volt: "gl-capital-reconciliation", role: "Reconcile bank statement activity to the GL using exact, fuzzy and one-to-many matches" },

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { DELIVERABLE_CHOICES, PROMPT_SECTIONS, deliverablesOf, joinSections, splitSections, withDeliverables, type Optimized, type SectionKey, type Sections } from "../../shared/optimize";
-import { BLUEPRINT, GYAN_AGENTS, blueprintBlock, isBlueprintAsk } from "../../shared/blueprint";
+import { BLUEPRINT, FINANCE_AGENTS, blueprintBlock, isBlueprintAsk } from "../../shared/blueprint";
 import { Icon } from "./Icon";
 
 interface Props {
@@ -30,7 +30,7 @@ export function PromptReview({ result, text, onText, files, disabled, onSend, on
   const [bpSkipped, setBpSkipped] = useState<Set<string>>(new Set());
   const answered = Object.values(answers).filter((a) => a.trim()).length;
   const total = BLUEPRINT.reduce((n, b) => n + b.questions.length, 0);
-  const [team, setTeam] = useState<string[]>(() => GYAN_AGENTS.map((a) => a.id));
+  const [team, setTeam] = useState<string[]>(() => FINANCE_AGENTS.map((a) => a.id));
   const finalText = bpOn ? `${text.trim()}\n\n${blueprintBlock(answers, bpSkipped, files, team)}` : text;
   const toggleBp = (id: string) => setBpSkipped((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const [skipped, setSkipped] = useState<Sections>({});
@@ -85,11 +85,11 @@ export function PromptReview({ result, text, onText, files, disabled, onSend, on
               <div className="pr-label">
                 <span className="pr-num"><Icon name="agents" size={10} /></span>
                 <b>Agent team</b>
-                <span className="pr-hint">Gyan finance agents · deep research narrative on how they run the engine</span>
-                <button type="button" className="btn ghost sm" onClick={() => setTeam(team.length === GYAN_AGENTS.length ? [] : GYAN_AGENTS.map((a) => a.id))}>{team.length === GYAN_AGENTS.length ? "Clear" : "Select all"}</button>
+                <span className="pr-hint">VOLT finance agents · deep research narrative on how they run the engine</span>
+                <button type="button" className="btn ghost sm" onClick={() => setTeam(team.length === FINANCE_AGENTS.length ? [] : FINANCE_AGENTS.map((a) => a.id))}>{team.length === FINANCE_AGENTS.length ? "Clear" : "Select all"}</button>
               </div>
               <div className="intake-chips pr-chips">
-                {GYAN_AGENTS.map((a) => {
+                {FINANCE_AGENTS.map((a) => {
                   const on = team.includes(a.id);
                   return <button key={a.id} type="button" role="checkbox" aria-checked={on} title={`${a.role} (VOLT: ${a.volt})`} className={`chip click intake-chip${on ? " on" : ""}`} onClick={() => setTeam(on ? team.filter((t) => t !== a.id) : [...team, a.id])}>{a.name}</button>;
                 })}

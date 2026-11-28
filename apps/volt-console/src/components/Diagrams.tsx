@@ -236,7 +236,7 @@ function ScenarioFlow() {
   return (
     <>
       <div className="card" style={{ display: "grid", gap: 8 }}>
-        <div className="row gyan-wrap" aria-label="Synthetic business scenarios">{(Object.keys(financeStories) as FinanceProfile[]).map(k=><button className="btn" key={k} disabled={busy} onClick={()=>{setSpec(financeDiagram(k));setNote("Synthetic example · no operational action. Use Play or Next to follow the record.")}}>{financeStories[k].title}</button>)}</div>
+        <div className="row row-wrap" aria-label="Synthetic business scenarios">{(Object.keys(financeStories) as FinanceProfile[]).map(k=><button className="btn" key={k} disabled={busy} onClick={()=>{setSpec(financeDiagram(k));setNote("Synthetic example · no operational action. Use Play or Next to follow the record.")}}>{financeStories[k].title}</button>)}</div>
         <label>Business decision or process<textarea className="input" rows={3} maxLength={4000} disabled={busy} value={text} onChange={(e) => {setText(e.target.value);setReview(null)}} placeholder={EXAMPLES[0]} /></label>
         <label>Systems in scope (if known)<input className="input" maxLength={1000} disabled={busy} value={systems} placeholder="For example: SAP S/4HANA, Coupa, bank statement feed" onChange={e=>{setSystems(e.target.value);setReview(null)}}/></label>
         <label>Mandatory requirements (if known)<textarea className="input" maxLength={1800} disabled={busy} value={requirements} placeholder="For example: read-only access; controller approval before posting" onChange={e=>{setRequirements(e.target.value);setReview(null)}}/></label>

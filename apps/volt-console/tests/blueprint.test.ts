@@ -24,14 +24,13 @@ describe("intelligence brain for the accounting rule engine blueprint", () => {
   });
 });
 
-describe("gyan agent team", () => {
-  it("lists every Gyan finance agent with its VOLT binding, and asks for the narrative and the full deliverable", async () => {
+describe("finance agent team", () => {
+  it("lists every VOLT finance agent with its VOLT binding, and asks for the narrative and the full deliverable", async () => {
     const { readFileSync } = await import("node:fs");
-    const { GYAN_AGENTS } = await import("../shared/blueprint");
-    const seeds = JSON.parse(readFileSync(new URL("../../gyan-agents/backend/gyan_agents/seeds/catalog.json", import.meta.url), "utf8")) as { id: string }[];
+    const { FINANCE_AGENTS } = await import("../shared/blueprint");
     const bind = JSON.parse(readFileSync(new URL("../../../plugins/volt/data/finance-workflow-bindings.json", import.meta.url), "utf8")) as Record<string, string>;
-    expect(GYAN_AGENTS.map((a) => a.id).sort()).toEqual(seeds.map((a) => a.id).sort());
-    for (const a of GYAN_AGENTS) expect(a.volt).toBe(bind[a.id]);
+    expect(FINANCE_AGENTS.map((a) => a.id).sort()).toEqual(Object.keys(bind).sort());
+    for (const a of FINANCE_AGENTS) expect(a.volt).toBe(bind[a.id]);
     const out = blueprintBlock({}, new Set(), [], ["ctrl_finance_critic"]);
     expect(out).toContain("## Agent Team & Deep Research Narrative");
     expect(out).toContain("Finance Critic Verification Agent (internal-audit-agent)");
