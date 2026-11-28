@@ -5,14 +5,15 @@
  * instead of breaking a view.
  */
 import type { Impact } from "./views";
-import { activities, validateFinanceModel, type Agent, type FinanceModel } from "./financeReference";
+import { EVIDENCE_STATUSES, targetExists, validateFinanceModel, type Agent, type EvidenceStatus, type FinanceModel } from "./financeReference";
 
 export type ModelChange =
   | { op: "add_agent"; agent: Agent }
   | { op: "update_agent"; id: string; on?: string[]; activities?: string[]; approver?: string; does?: string; guardrail?: string; name?: string }
   | { op: "remove_agent"; id: string }
   | { op: "rate_activity"; activity: string; impact: Impact }
-  | { op: "set_maturity"; capability: string; today?: 1 | 2 | 3; target?: 1 | 2 | 3 };
+  | { op: "set_maturity"; capability: string; today?: 1 | 2 | 3; target?: 1 | 2 | 3 }
+  | { op: "set_evidence"; target: string; status: EvidenceStatus; source?: string; note?: string };
 
 export interface ChatLink { label: string; target: string }
 export interface ChatTurn { role: "user" | "assistant"; text: string }
@@ -59,6 +60,14 @@ export function parseChange(raw: unknown): ModelChange | null {
       const capability = s(r.capability, 60), today = level(r.today), target = level(r.target);
       return capability && (today || target) ? { op: "set_maturity", capability, ...(today && { today }), ...(target && { target }) } : null;
     }
+    case "set_evidence": {
+      const target = s(r.target, 120), source = s(r.source, 120), note = s(r.note, 200);
+      let status = EVIDENCE_STATUSES.find((x) => x === r.status);
+      if (!target || !status) return null;
+      // A claim with no named source stays a hypothesis.
+      if (status === "source" && !source) status = "hypothesis";
+      return { op: "set_evidence", target, status, ...(source && { source }), ...(note && { note }) };
+    }
     default:
       return null;
   }
@@ -66,12 +75,7 @@ export function parseChange(raw: unknown): ModelChange | null {
 
 /** A link from the reply into the views, kept only if its target exists in the model. */
 export function linkExists(m: FinanceModel, target: string): boolean {
-  const i = target.indexOf(":"), k = target.slice(0, i), id = target.slice(i + 1);
-  if (k === "cmp") return id in m.components;
-  if (k === "agent") return m.agents.some((a) => a.id === id);
-  if (k === "l4") return activities(m).some((a) => a.name === id);
-  if (k === "cap") return m.capabilities.some((c) => c.name === id);
-  return false;
+  return targetExists(m, target);
 }
 
 /** The change in words, for the chat and the audit trail. */
@@ -84,6 +88,7 @@ export function describeChange(c: ModelChange, m: FinanceModel): string {
     case "remove_agent": return `Removed ${agent(c.id)}`;
     case "rate_activity": return `Rated "${c.activity}" ${c.impact}`;
     case "set_maturity": return `Set ${c.capability} maturity${c.today ? ` today ${c.today}` : ""}${c.target ? ` target ${c.target}` : ""}`;
+    case "set_evidence": return `Marked ${c.target.slice(c.target.indexOf(":") + 1)} as ${c.status}${c.source ? ` (${c.source})` : ""}`;
   }
 }
 
@@ -104,6 +109,10 @@ function applyOne(m: FinanceModel, c: ModelChange): string | null {
       const i = m.agents.findIndex((x) => x.id === c.id);
       if (i < 0) return `No agent "${c.id}"`;
       m.agents.splice(i, 1);
+      if (m.evidence?.[`agent:${c.id}`]) {
+        const { [`agent:${c.id}`]: _gone, ...rest } = m.evidence;
+        m.evidence = rest;
+      }
       return null;
     }
     case "rate_activity": {
@@ -119,6 +128,10 @@ function applyOne(m: FinanceModel, c: ModelChange): string | null {
       if (c.target) cap.target = c.target;
       return null;
     }
+    case "set_evidence":
+      if (!targetExists(m, c.target)) return `No "${c.target}" in the model`;
+      m.evidence = { ...m.evidence, [c.target]: { status: c.status, ...(c.source && { source: c.source }), ...(c.note && { note: c.note }) } };
+      return null;
   }
 }
 

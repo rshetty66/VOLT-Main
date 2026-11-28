@@ -13,7 +13,8 @@
  *   POST /api/export               build a Word, PowerPoint or Excel download from a deliverable
  *   POST /api/optimize             rough request in, executive prompt out (the user confirms it before it runs)
  *   POST /api/diagrams             description in, validated diagram spec out
- *   POST /api/finance-model/chat   scenario turn: finance model + message in, answer + validated model changes out
+ *   POST /api/finance-model/chat   scenario turn: finance model + message (+ attached files) in, answer + validated model changes out
+ *   POST /api/finance-model/taxonomy  client taxonomy (JSON, Excel or CSV) in, the finance model rebuilt on it out
  *   GET  /api/healthz
  *   GET  /api/ledger/review        VOLT Ledger review queue (people only; never a model tool)
  *   POST /api/ledger/review        record an engagement-lead or client decision
@@ -32,7 +33,8 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { gyanRouter } from "./gyan.js";
-import { checkClientModel, scenarioTurn } from "./financeChat.js";
+import { SCENARIO_MAX_FILES, checkClientModel, scenarioTurn } from "./financeChat.js";
+import { TaxonomyError, importTaxonomy } from "./financeTaxonomy.js";
 import { z } from "zod";
 import { optimizePrompt } from "./optimize.js";
 import { loadCatalog, loadSkillBody, rankSkills } from "./catalog.js";
@@ -543,7 +545,7 @@ app.post("/api/diagrams", express.json({ limit: "64kb" }), async (req, res) => {
   }
 });
 
-app.post("/api/finance-model/chat", express.json({ limit: "512kb" }), async (req, res) => {
+app.post("/api/finance-model/chat", express.json({ limit: "1mb" }), async (req, res) => {
   const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
   if (message.length < 3 || message.length > 4000) return void res.status(400).json({ error: "Describe the scenario in up to 4,000 characters." });
   const model = checkClientModel(req.body?.model);
@@ -554,9 +556,29 @@ app.post("/api/finance-model/chat", express.json({ limit: "512kb" }), async (req
   const controller = new AbortController();
   res.on("close", () => controller.abort());
   try {
-    res.json(await scenarioTurn(model, history, message, mode === "live", controller.signal));
+    const attachments = (Array.isArray(req.body?.attachments) ? req.body.attachments : [])
+      .filter((f: { name?: unknown; text?: unknown }) => typeof f?.name === "string" && typeof f.text === "string" && f.name.trim() && f.text.trim())
+      .slice(0, SCENARIO_MAX_FILES);
+    res.json(await scenarioTurn(model, history, message, mode === "live", controller.signal, undefined, attachments));
   } catch (err) {
     res.status(502).json({ error: err instanceof Error ? err.message : "The scenario assistant could not answer." });
+  }
+});
+
+// A client taxonomy file (base64, up to 3 MB) replaces the illustrative one; the model comes back rebuilt and validated.
+app.post("/api/finance-model/taxonomy", express.json({ limit: "6mb" }), async (req, res) => {
+  const model = checkClientModel(req.body?.model);
+  if (!model) return void res.status(400).json({ error: "The finance model is not valid. Reset the views and try again." });
+  const name = typeof req.body?.name === "string" ? req.body.name : "";
+  const data = typeof req.body?.data === "string" ? Buffer.from(req.body.data, "base64") : Buffer.alloc(0);
+  if (!name || data.length === 0) return void res.status(400).json({ error: "Choose a taxonomy file (.json, .xlsx or .csv)." });
+  if (data.length > 3 * 1024 * 1024) return void res.status(413).json({ error: "That taxonomy file is over 3 MB." });
+  try {
+    res.json(await importTaxonomy(model, name, new Uint8Array(data)));
+  } catch (err) {
+    if (err instanceof TaxonomyError) return void res.status(422).json({ error: err.message });
+    console.error("Taxonomy import failed", err);
+    res.status(500).json({ error: "That taxonomy file could not be read." });
   }
 });
 

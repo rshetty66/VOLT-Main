@@ -775,6 +775,14 @@ button.chip { font: inherit; font-size: var(--fs-3); }
 .fv-rej { margin-top: 3px; font-size: 11px; color: #ff9a9a; }
 .fv-box { border-top: 1px solid var(--line); padding: 8px; display: grid; gap: 6px; }
 .fv-box textarea { resize: none; font-size: 12px; }
+.fv-tools { display: flex; gap: 5px; align-items: center; }
+.fv-tools .btn { white-space: nowrap; }
+.fv-tools .usage { font-size: 10.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fv-chat > * { min-width: 0; }
+.fv-att, .fv-lib { display: flex; flex-wrap: wrap; gap: 4px; }
+.fv-lib { max-height: 120px; overflow: auto; flex-direction: column; }
+.fv-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #145c3c; color: #3ecf8e; border-radius: 4px; padding: 0 5px; font-size: 10.5px; }
+.fv-chip button { border: 0; background: none; color: inherit; cursor: pointer; padding: 0; font-size: 10px; }
 @media (max-width: 1000px) {
   .fv-wrap { grid-template-columns: 1fr; }
   .fv-chat { height: auto; min-height: 0; max-height: 420px; }

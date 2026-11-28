@@ -47,6 +47,19 @@ export interface Capability {
   target: 1 | 2 | 3;
 }
 
+/**
+ * How far an item is proven (PR 3): "source" names the document it came from, "hypothesis" is VOLT's proposal, and
+ * "decision" needs a named person to decide. Keyed by link target (cmp:, agent:, l4:, cap:). An item with no entry
+ * is a hypothesis.
+ */
+export type EvidenceStatus = "source" | "hypothesis" | "decision";
+export interface Evidence {
+  status: EvidenceStatus;
+  source?: string;
+  note?: string;
+}
+export const EVIDENCE_STATUSES: EvidenceStatus[] = ["source", "hypothesis", "decision"];
+
 export interface FinanceModel {
   title: string;
   components: Record<string, Component>;
@@ -54,6 +67,7 @@ export interface FinanceModel {
   agents: Agent[];
   taxonomy: TaxonomySpec[];
   capabilities: Capability[];
+  evidence?: Record<string, Evidence>;
 }
 
 const C = (title: string, layer: Layer, flow: Flow, coa: CoaLayer, group: SolutionGroup, role: string): Component => [title, layer, flow, coa, group, role];
@@ -266,6 +280,16 @@ export function activities(m: FinanceModel) {
   return m.taxonomy.flatMap((t) => t.groups.flatMap((g) => g.processes.flatMap((p) => p.activities.map((a) => ({ ...a, l1: t.l1, l2: g.name, l3: p.name, pcf: p.pcf })))));
 }
 
+/** Whether a link target (cmp:key, agent:id, l4:activity name, cap:capability name) names something in the model. */
+export function targetExists(m: FinanceModel, target: string): boolean {
+  const i = target.indexOf(":"), k = target.slice(0, i), id = target.slice(i + 1);
+  if (k === "cmp") return Object.prototype.hasOwnProperty.call(m.components, id);
+  if (k === "agent") return m.agents.some((a) => a.id === id);
+  if (k === "l4") return activities(m).some((a) => a.name === id);
+  if (k === "cap") return m.capabilities.some((c) => c.name === id);
+  return false;
+}
+
 /**
  * Every broken link in the model, in words: an unknown component, container, agent activity or capability, a
  * duplicate id, or a PCF id that pcfExists rejects. Empty means every view can draw it. pcfExists is passed in so
@@ -297,6 +321,13 @@ export function validateFinanceModel(m: FinanceModel, pcfExists?: (hierarchyId: 
     for (const k of c.components) if (!(k in m.components)) errs.push(`Capability "${c.name}" maps to unknown component "${k}"`);
   }
   for (const g of groups) if (!m.capabilities.some((c) => c.name === g)) errs.push(`L2 group "${g}" has no capability entry`);
+  if (m.evidence !== undefined && (typeof m.evidence !== "object" || m.evidence === null || Array.isArray(m.evidence))) errs.push("Evidence must be a map of link targets");
+  else
+    for (const [target, e] of Object.entries(m.evidence ?? {})) {
+      if (!targetExists(m, target)) errs.push(`Evidence is recorded for unknown "${target}"`);
+      if (!e || !EVIDENCE_STATUSES.includes(e.status)) errs.push(`Evidence for "${target}" needs a status of source, hypothesis or decision`);
+      else if (e.status === "source" && !(typeof e.source === "string" && e.source.trim())) errs.push(`Evidence for "${target}" is marked source but names no source`);
+    }
   if (pcfExists)
     for (const t of m.taxonomy)
       for (const id of [t.pcf, ...t.groups.flatMap((g) => [g.pcf, ...g.processes.map((p) => p.pcf)])])
