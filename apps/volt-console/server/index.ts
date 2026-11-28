@@ -61,6 +61,7 @@ import { startHeartbeat } from "./sse.js";
 import { generateDiagram } from "./diagrams.js";
 import { assertSafeToListen, limitCostly, loginHandler, loginPostHandler, logoutHandler, rateLimit, requestUser, requireToken, sameOriginWrites, securityConfig } from "./security.js";
 import { bootstrapUsers, hasAccounts } from "./accounts.js";
+import { studioRouter } from "./studio.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople } from "./ledger.js";
 import { scopeSchema } from "../shared/scope.js";
 
@@ -391,6 +392,8 @@ app.delete("/api/chats/:id", (req, res) => {
   if (!deleteChat(req.params.id)) return void res.status(404).json({ error: "unknown chat" });
   res.status(204).end();
 });
+
+app.use("/api/studio", studioRouter());
 
 // ── VOLT Ledger review (people only) ─────────────────────────────────────────
 // Decisions and driver values are made by people here, never by the model. In username mode the signed-in name is

@@ -41,6 +41,17 @@ services:
           type: pserv
           name: volt-ledger
           envVarKey: VOLT_LEDGER_TOKEN
+      # The Studio screen appears only when both of these resolve to the private service below.
+      - key: VOLT_STUDIO_HOSTPORT
+        fromService:
+          type: pserv
+          name: volt-studio
+          property: hostport
+      - key: VOLT_STUDIO_TOKEN
+        fromService:
+          type: pserv
+          name: volt-studio
+          envVarKey: FTSTUDIO_TOKEN
 
   # VOLT Ledger: the accounting brain (apps/volt-ledger). A private service: no public URL, reached only by the
   # console over Render's private network with a shared token. Its SQLite ledger is append-only and lives on the disk.
@@ -60,3 +71,23 @@ services:
       - key: PORT
         value: "8790"
 
+  # Intelligence Studio backend (apps/ftstudio): synthetic bank data, metrics, rules preview, specialist agents.
+  # A private service with no public URL; the console reaches it with a shared token. No disk: the demo data is
+  # synthetic and seeded on start. Without model keys it answers in deterministic demo mode.
+  - type: pserv
+    name: volt-studio
+    runtime: docker
+    dockerfilePath: ./apps/ftstudio/Dockerfile
+    dockerContext: .
+    plan: starter
+    envVars:
+      - key: FTSTUDIO_TOKEN
+        generateValue: true
+      - key: FTSTUDIO_MAX_DATA_CLASSIFICATION
+        value: demo
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_ORCHESTRATOR_MODEL
+        value: claude-opus-5-5
