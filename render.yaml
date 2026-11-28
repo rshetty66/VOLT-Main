@@ -85,9 +85,13 @@ services:
         generateValue: true
       - key: FTSTUDIO_MAX_DATA_CLASSIFICATION
         value: demo
-      - key: MISTRAL_API_KEY
-        sync: false
+      # Same Anthropic key as VOLT: read from volt-console, never entered twice.
       - key: ANTHROPIC_API_KEY
-        sync: false
+        fromService:
+          type: web
+          name: volt-console
+          envVarKey: ANTHROPIC_API_KEY
+      - key: FTSTUDIO_PREFERRED_PROVIDER
+        value: anthropic
       - key: ANTHROPIC_ORCHESTRATOR_MODEL
         value: claude-opus-5-5

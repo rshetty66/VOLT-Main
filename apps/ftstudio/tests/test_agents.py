@@ -157,3 +157,60 @@ def test_orchestrator_opus_route_declared_only_when_configured():
     assert answer.route["coordinator"] == "opus"
     # the scripted provider received the planning prompt through the gateway
     assert any("orchestration" in r.system_prompt for r in opus.received)
+
+
+class RejectingProvider(ConfiguredChatProvider):
+    """A configured provider whose key is rejected (like a Mistral 403)."""
+
+    name = "mistral"
+
+    def complete(self, request):
+        from ftstudio.providers.base import ProviderAuthError
+        raise ProviderAuthError("provider rejected credentials (HTTP 403)")
+
+
+def test_gateway_falls_back_to_next_provider_on_auth_error():
+    good = ScriptedProvider({"agent_id": "risk-ecl", "answer_summary": "ECL is X",
+                             "retrieved_facts": [{"fact": "f", "source_id": "s"}]})
+    good.name = "anthropic"
+    gw = AgentGateway(FakeRetrieval(), {"demo": DemoProvider(),
+                                        "mistral": RejectingProvider({}), "anthropic": good})
+    resp = gw.invoke("risk-ecl", "What is the ECL allowance?")
+    assert resp.answer_summary == "ECL is X"
+    assert resp.model_id != "deterministic-fallback"
+    assert any("mistral failed" in a and "403" in a for a in resp.assumptions)
+
+
+def test_gateway_all_providers_fail_keeps_retrieval():
+    gw = AgentGateway(FakeRetrieval(), {"demo": DemoProvider(), "mistral": RejectingProvider({})})
+    resp = gw.invoke("risk-ecl", "What is the ECL allowance?")
+    assert resp.status == "degraded" and resp.model_id == "deterministic-fallback"
+    assert any("403" in m for m in resp.missing_evidence)
+
+
+def test_synthesis_falls_back_to_next_provider():
+    synth = ScriptedProvider({"answer_summary": "grounded", "agents_consulted": ["risk-ecl"]})
+    synth.name = "anthropic"
+    router = Router([DemoProvider(), RejectingProvider({}), synth], Settings())
+    gw = AgentGateway(FakeRetrieval(), router.providers)
+    orch = Orchestrator(router, gw)
+    results = [gw.invoke("risk-ecl", "ECL?")]
+    answer = orch._synthesize("ECL?", results, "corr-test")
+    assert answer.answer_summary == "grounded"
+    assert any("mistral" in a for a in answer.assumptions)
+
+
+def test_preferred_provider_is_tried_first():
+    good = ScriptedProvider({"agent_id": "risk-ecl", "answer_summary": "from anthropic"})
+    good.name = "anthropic"
+    rejecting = RejectingProvider({})
+    gw = AgentGateway(FakeRetrieval(), {"demo": DemoProvider(), "mistral": rejecting,
+                                        "anthropic": good}, default_provider="anthropic")
+    resp = gw.invoke("risk-ecl", "What is the ECL allowance?")
+    assert resp.answer_summary == "from anthropic"
+    assert not resp.assumptions  # Mistral was never called
+
+
+def test_settings_prefer_anthropic_by_default(monkeypatch):
+    monkeypatch.delenv("FTSTUDIO_PREFERRED_PROVIDER", raising=False)
+    assert Settings().preferred_provider == "anthropic"
