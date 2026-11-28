@@ -75,3 +75,27 @@ def test_unconfigured_provider_flags():
     assert MistralProvider("", "m").is_configured() is False
     assert OpenAICompatibleProvider("", "", "m").is_configured() is False
     assert OpenAICompatibleProvider("http://x", "k", "").is_configured() is False
+
+
+def test_auth_error_names_the_provider_reason_without_the_key():
+    import httpx
+    from ftstudio.providers.base import ProviderAuthError
+    from ftstudio.providers.http_common import request_json
+
+    key = "sk-ant-api03-" + "x" * 40
+    body = {"error": {"type": "authentication_error", "message": f"invalid x-api-key {key}"}}
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(401, json=body)))
+    try:
+        request_json(client, "POST", "https://api.example/v1", headers={"x-api-key": key},
+                     json_body={}, timeout_seconds=1)
+    except ProviderAuthError as exc:
+        assert "authentication_error" in str(exc)
+        assert key not in str(exc)
+    else:
+        raise AssertionError("expected ProviderAuthError")
+
+
+def test_env_values_lose_pasted_quotes(monkeypatch):
+    from ftstudio.config import Settings
+    monkeypatch.setenv("ANTHROPIC_API_KEY", ' "abc" ')
+    assert Settings().anthropic_api_key == "abc"

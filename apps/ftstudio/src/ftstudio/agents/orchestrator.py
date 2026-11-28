@@ -217,8 +217,9 @@ class Orchestrator:
             audit.record("synthesis", correlation_id=correlation_id,
                          provider=getattr(provider, "name", None),
                          status="fallback", error=str(exc)[:200])
+            reason = f" ({exc.code}: {exc})" if isinstance(exc, ProviderError) else ""
             return self._deterministic_synthesis(question, results,
-                                                 note="Model synthesis failed; "
+                                                 note=f"Model synthesis failed{reason}; "
                                                       "deterministic composition shown.")
 
     def _deterministic_synthesis(self, question: str, results: list[AgentResponse],
