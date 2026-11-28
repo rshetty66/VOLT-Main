@@ -166,7 +166,10 @@ function FinanceViews() {
       <div className="fv-wrap">
         <aside className="fv-chat" aria-label="Scenario assistant">
           <div className="fv-msgs">
-            <div className="fv-h">Scenario assistant</div>
+            <div className="fv-h">
+              <span>Scenario assistant</span>
+              <button className="fv-refresh" disabled={busy || (turns.length === 0 && attached.length === 0 && !text)} title="Start a fresh conversation. The views keep their current model; use Reset to reference model to undo the changes too." onClick={() => { save({ model, turns: [] }); setAttached([]); setLibrary(null); setText(""); }}>Refresh</button>
+            </div>
             {turns.length === 0 && <p className="usage">Describe a business scenario or ask a what-if. Answers link into the views, and changes redraw them.</p>}
             {turns.map((t, i) =>
               t.role === "user" ? (

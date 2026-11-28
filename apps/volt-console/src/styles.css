@@ -735,6 +735,10 @@ button.chip { font: inherit; font-size: var(--fs-3); }
 .fv-chat { display: grid; grid-template-rows: 1fr auto; border: 1px solid var(--line); border-radius: 10px; background: #000; height: calc(100vh - 210px); min-height: 560px; font-size: 12px; }
 .fv-msgs { overflow: auto; padding: 10px; display: grid; gap: 7px; align-content: start; }
 .fv-h { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted, #8f8f8f); font-weight: 600; }
+.fv-h { display: flex; justify-content: space-between; align-items: center; }
+.fv-refresh { border: 1px solid var(--line); background: #000; color: var(--muted, #8f8f8f); border-radius: 4px; padding: 1px 7px; font: inherit; font-size: 10px; cursor: pointer; text-transform: none; letter-spacing: 0; }
+.fv-refresh:hover:not(:disabled) { color: #fff; border-color: #4fb3ff; }
+.fv-refresh:disabled { opacity: .4; cursor: default; }
 .fv-m { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
 .fv-m ul { padding-left: 14px; margin: 0; display: grid; gap: 2px; }
 .fv-u { background: #121212; }
