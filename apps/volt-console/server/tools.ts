@@ -13,6 +13,7 @@ import { type Catalog, loadSkillBody, rankAgents, rankSkills } from "./catalog.j
 import { BENCHMARKS, appraiseInvestment, buildValueCase, compareToBenchmark, MATURITY_DIMENSIONS, scoreMaturity } from "./analytics.js";
 import { templateStore } from "./templates.js";
 import { lookupPcf, PCF_VERSION } from "./pcf.js";
+import { OFFERINGS, PRACTICES, queryCatalogue } from "./serviceCatalogue.js";
 import { FILE_FORMATS, FILE_LABEL, type FileSpec } from "../shared/files.js";
 import { cleanTitle, editorialBlocker, processLeak } from "../shared/clientOutput.js";
 import { citedKeys,type SourceRecord } from "../shared/research.js";
@@ -44,6 +45,14 @@ export const schemas = {
     query: z.string().trim().min(1).max(200).describe("A PCF ID (10730), a hierarchy ID (9.3) or plain words for the process (e.g. 'reconcile general ledger accounts')."),
     within: z.string().max(20).optional().describe("Only search under this element, e.g. '9.0' for Manage Financial Resources or '11.0' for risk and compliance."),
     limit: z.number().int().min(1).max(10).optional().describe("Max matches for a word search (default 5)."),
+  }),
+  service_catalogue: z.object({
+    query: z.string().max(200).optional().describe("Plain words for the offering or topic (e.g. 'IFRS 17', 'treasury', 'IPO readiness'). Leave out to list by the filters."),
+    practice: z.string().max(80).optional().describe(`Only this practice: ${PRACTICES.join("; ")}.`),
+    coverage: z.enum(["full", "partial", "gap"]).optional().describe("Only offerings VOLT covers fully, partly, or not at all."),
+    agent: z.string().max(80).optional().describe("Only offerings served by this VOLT agent, skill or tool id (e.g. 'coa-designer')."),
+    gaps: z.boolean().optional().describe("True for the gap analysis: service families ranked by missing agents and skills, with market-scan search queries."),
+    limit: z.number().int().min(1).max(25).optional().describe("Max offerings or families to return (default 10)."),
   }),
   score_maturity: z.object({
     scores: z
@@ -121,6 +130,8 @@ const descriptions: Record<ToolName, string> = {
     "Look up an APQC finance benchmark (top quartile / median / bottom quartile) and optionally place a client value in its quartile with gap-to-median and gap-to-top-quartile.",
   apqc_pcf:
     `Look up the APQC Process Classification Framework (Cross-Industry v${PCF_VERSION}, 13 categories, about 2,000 processes): by PCF ID or hierarchy ID it returns the element, its parents, its children and APQC's metric definitions; by plain words it returns the best-matching processes. Use it to cite real PCF IDs for any process you name.`,
+  service_catalogue:
+    `Query VOLT's generic finance and consulting service catalogue (${OFFERINGS.length} offerings in ${PRACTICES.length} practices, plus industries), each mapped to the VOLT agents, skills, tools and Studio agents that serve it, with coverage full, partial or gap. Use it for questions such as which offerings have no agent, which agents serve an offering, or what to build next (gaps=true). For market signals on a gap, follow up with web_search on the queries it returns; search the knowledge base only when the user asks for it.`,
   score_maturity:
     "Score the 7-dimension finance maturity model (1 Ad Hoc to 5 Leading): returns overall level, per-dimension gaps, top priority gaps and unassessed dimensions.",
   appraise_investment: "Compute NPV, IRR, payback and profitability index for an investment and its yearly cash flows.",
@@ -156,6 +167,7 @@ export const ORCHESTRATOR_TOOLS: ToolName[] = [
   "load_skill",
   "apqc_benchmark",
   "apqc_pcf",
+  "service_catalogue",
   "score_maturity",
   "appraise_investment",
   "build_value_case",
@@ -169,7 +181,7 @@ export const ORCHESTRATOR_TOOLS: ToolName[] = [
 export const QUICK_TOOLS: ToolName[] = ORCHESTRATOR_TOOLS.filter((t) => t !== "consult_agent" && t !== "find_agents");
 
 /** A specialist talking to the user directly can make files; one consulted by Rudra cannot (Rudra makes the one file). */
-export const SPECIALIST_TOOLS: ToolName[] = ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "score_maturity", "appraise_investment", "build_value_case", "list_templates", "get_template", "create_file", "build_accounting_hub"];
+export const SPECIALIST_TOOLS: ToolName[] = ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "score_maturity", "appraise_investment", "build_value_case", "list_templates", "get_template", "create_file", "build_accounting_hub"];
 export const CONSULTED_TOOLS: ToolName[] = SPECIALIST_TOOLS.filter((t) => t !== "create_file" && t !== "build_accounting_hub");
 
 /** `reply`, when set, is what the model reads back instead of the data (a made file is not echoed to it). */
@@ -229,6 +241,11 @@ export function runLocalTool(catalog: Catalog, name: Exclude<ToolName, "consult_
     case "apqc_pcf": {
       const r = lookupPcf(input as z.infer<typeof schemas.apqc_pcf>);
       const summary = r.match?.cite ?? ((r.matches ?? []).map((m) => m.cite).join("; ") || "no matches");
+      return { ok: true, data: r, summary };
+    }
+    case "service_catalogue": {
+      const r = queryCatalogue(input as z.infer<typeof schemas.service_catalogue>);
+      const summary = "ranked" in r ? `Gaps: ${r.ranked.slice(0, 3).map((g) => g.family).join("; ")}` : `${r.matched} offerings (${r.totals.full} full, ${r.totals.partial} partial, ${r.totals.gap} gap)`;
       return { ok: true, data: r, summary };
     }
     case "score_maturity": {
