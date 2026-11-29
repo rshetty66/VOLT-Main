@@ -7,6 +7,7 @@
  */
 import data from "./knowledge/service-catalogue.json" with { type: "json" };
 import { reportCoverage } from "./reportInventory.js";
+import { exampleCoverage } from "./financeExamples.js";
 
 export type Coverage = "full" | "partial" | "gap";
 
@@ -145,7 +146,7 @@ const source = () => ({ framework: `${CATALOGUE_SOURCE.name} (${CATALOGUE_SOURCE
 const findPractice = (p?: string) => (p ? PRACTICES.find((x) => x.toLowerCase().includes(p.toLowerCase())) : undefined);
 
 export function queryCatalogue(input: CatalogueQuery) {
-  if (input.gaps) return { totals: counts(OFFERINGS), by_practice: coverageByPractice(), ...gapAnalysis(input.limit ?? 10, findPractice(input.practice)), report_templates: reportCoverage(), source: source() };
+  if (input.gaps) return { totals: counts(OFFERINGS), by_practice: coverageByPractice(), ...gapAnalysis(input.limit ?? 10, findPractice(input.practice)), report_templates: reportCoverage(), use_case_examples: exampleCoverage(), source: source() };
   return findOfferings(input);
 }
 
