@@ -52,6 +52,8 @@ export function sourceForTool(name: ToolName, input: unknown): NewSource | null 
       return { title: `APQC PCF: ${String(i.query ?? "")}`, publisher: "APQC Process Classification Framework, Cross-Industry", date: "2026-02-25", type: "process framework", authority: 8 };
     case "service_catalogue":
       return { title: `VOLT service catalogue: ${String(i.query ?? (i.gaps ? "gap analysis" : "offerings"))}`, publisher: "VOLT service catalogue and agent mapping", date: "2026-11-29", type: "service framework", authority: 6 };
+    case "report_inventory":
+      return { title: `Finance reporting inventory: ${String(i.query ?? i.id ?? i.category ?? "reports")}`, publisher: "VOLT finance reporting inventory (financial services)", date: "2026-11-29", type: "reporting framework", authority: 6 };
     case "score_maturity":
       return { title: "VOLT maturity scoring (scores supplied in the request)", publisher: "VOLT analytics", date: month(), type: "calculation", authority: 6 };
     case "appraise_investment":

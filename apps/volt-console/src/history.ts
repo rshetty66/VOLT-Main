@@ -10,7 +10,7 @@ export interface StorageLike {
 }
 
 /** Tool results kept with a saved run: the files it made and the analytics their data sheets come from. */
-const KEEP_DATA = new Set(["create_file", "build_value_case", "apqc_benchmark", "score_maturity"]);
+const KEEP_DATA = new Set(["create_file", "build_report", "build_value_case", "apqc_benchmark", "score_maturity"]);
 
 /** What is kept of a finished run: the answer, the evidence, the specialists' notes and its files, without the bulky tool traces. */
 export function slim(run: Run): Run {

@@ -14,6 +14,7 @@ import { BENCHMARKS, appraiseInvestment, buildValueCase, compareToBenchmark, MAT
 import { templateStore } from "./templates.js";
 import { lookupPcf, PCF_VERSION } from "./pcf.js";
 import { OFFERINGS, PRACTICES, queryCatalogue } from "./serviceCatalogue.js";
+import { BUILD_FORMATS, buildReport, CATEGORIES, queryInventory, REPORTS, TEMPLATES } from "./reportInventory.js";
 import { FILE_FORMATS, FILE_LABEL, type FileSpec } from "../shared/files.js";
 import { cleanTitle, editorialBlocker, processLeak } from "../shared/clientOutput.js";
 import { citedKeys,type SourceRecord } from "../shared/research.js";
@@ -53,6 +54,25 @@ export const schemas = {
     agent: z.string().max(80).optional().describe("Only offerings served by this VOLT agent, skill or tool id (e.g. 'coa-designer')."),
     gaps: z.boolean().optional().describe("True for the gap analysis: service families ranked by missing agents and skills, with market-scan search queries."),
     limit: z.number().int().min(1).max(25).optional().describe("Max offerings or families to return (default 10)."),
+  }),
+  report_inventory: z.object({
+    query: z.string().max(200).optional().describe("Plain words for the report or the goal (e.g. 'LCR', 'IFRS 17 CSM roll-forward', 'month-end flux'). Leave out to list by the filters."),
+    id: z.number().int().min(1).max(999).optional().describe("Inventory report number, 1 to 291, for one report in full."),
+    category: z.string().max(80).optional().describe(`Only this category: a letter or name (${CATEGORIES.map((c) => `${c.id} ${c.name}`).join("; ")}).`),
+    agent: z.string().max(80).optional().describe("Only reports this VOLT agent can produce (agent id)."),
+    templated: z.boolean().optional().describe("True for only the reports build_report can generate."),
+    limit: z.number().int().min(1).max(50).optional(),
+  }),
+  build_report: z.object({
+    report_id: z.number().int().min(1).max(999).describe("Inventory report number with a VOLT template (report_inventory with templated=true lists them)."),
+    client: z.string().trim().min(1).max(80).describe("Client or entity name as the user gave it."),
+    period: z.string().trim().min(1).max(40).describe("Reporting period, e.g. '2026-10' or 'Q3 2026'."),
+    format: z.enum(BUILD_FORMATS).describe("xlsx workbook (default for reports), html page, pdf, docx or csv."),
+    currency: z.string().max(3).optional().describe("ISO currency; default CAD."),
+    basis: z.string().max(40).optional().describe("Accounting basis; default IFRS (the primary ledger)."),
+    data_source: z.string().max(160).optional().describe("Where the figures came from, e.g. the uploaded file name. Required when data is given."),
+    data: z.unknown().optional().describe("The figures, only from the user's message or attached files, in the shape report_inventory gives as inputs_needed. Leave out for a blank template. Never make figures up."),
+    attributes: z.record(z.string(), z.string().max(200)).optional().describe("Transformation attributes the user stated (owner, source system, automation level, EUC dependency, deadline, reconciles to GL, rationalization)."),
   }),
   score_maturity: z.object({
     scores: z
@@ -132,6 +152,10 @@ const descriptions: Record<ToolName, string> = {
     `Look up the APQC Process Classification Framework (Cross-Industry v${PCF_VERSION}, 13 categories, about 2,000 processes): by PCF ID or hierarchy ID it returns the element, its parents, its children and APQC's metric definitions; by plain words it returns the best-matching processes. Use it to cite real PCF IDs for any process you name.`,
   service_catalogue:
     `Query VOLT's generic finance and consulting service catalogue (${OFFERINGS.length} offerings in ${PRACTICES.length} practices, plus industries), each mapped to the VOLT agents, skills, tools and Studio agents that serve it, with coverage full, partial or gap. Use it for questions such as which offerings have no agent, which agents serve an offering, or what to build next (gaps=true). For market signals on a gap, follow up with web_search on the queries it returns; search the knowledge base only when the user asks for it.`,
+  report_inventory:
+    `Query VOLT's corporate finance reporting inventory for financial services (${REPORTS.length} reports in ${CATEGORIES.length} categories: statements, close, AP/AR, treasury, FP&A, capital, tax, bank regulatory and management, insurance, asset management and payments, ESG and data), each with frequency, audience, typical source, the ERP and platform tools, the VOLT agents that produce it, the inputs it needs and the transformation attributes to capture. ${Object.keys(TEMPLATES).length} reports have templates that build_report generates; the rest answer with a definition and a gap note.`,
+  build_report:
+    "Generate a templated report from the inventory as a downloadable file, computing every total, ratio and check from the figures supplied (from the user's message or attached files only). Without data it makes a blank template, labelled as one. Returns the check failures to fix, or the file.",
   score_maturity:
     "Score the 7-dimension finance maturity model (1 Ad Hoc to 5 Leading): returns overall level, per-dimension gaps, top priority gaps and unassessed dimensions.",
   appraise_investment: "Compute NPV, IRR, payback and profitability index for an investment and its yearly cash flows.",
@@ -168,6 +192,8 @@ export const ORCHESTRATOR_TOOLS: ToolName[] = [
   "apqc_benchmark",
   "apqc_pcf",
   "service_catalogue",
+  "report_inventory",
+  "build_report",
   "score_maturity",
   "appraise_investment",
   "build_value_case",
@@ -181,8 +207,8 @@ export const ORCHESTRATOR_TOOLS: ToolName[] = [
 export const QUICK_TOOLS: ToolName[] = ORCHESTRATOR_TOOLS.filter((t) => t !== "consult_agent" && t !== "find_agents");
 
 /** A specialist talking to the user directly can make files; one consulted by Rudra cannot (Rudra makes the one file). */
-export const SPECIALIST_TOOLS: ToolName[] = ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "score_maturity", "appraise_investment", "build_value_case", "list_templates", "get_template", "create_file", "build_accounting_hub"];
-export const CONSULTED_TOOLS: ToolName[] = SPECIALIST_TOOLS.filter((t) => t !== "create_file" && t !== "build_accounting_hub");
+export const SPECIALIST_TOOLS: ToolName[] = ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "build_report", "score_maturity", "appraise_investment", "build_value_case", "list_templates", "get_template", "create_file", "build_accounting_hub"];
+export const CONSULTED_TOOLS: ToolName[] = SPECIALIST_TOOLS.filter((t) => t !== "create_file" && t !== "build_accounting_hub" && t !== "build_report");
 
 /** `reply`, when set, is what the model reads back instead of the data (a made file is not echoed to it). */
 export type LocalResult = { ok: true; data: unknown; summary: string; reply?: string } | { ok: false; error: string };
@@ -247,6 +273,19 @@ export function runLocalTool(catalog: Catalog, name: Exclude<ToolName, "consult_
       const r = queryCatalogue(input as z.infer<typeof schemas.service_catalogue>);
       const summary = "ranked" in r ? `Gaps: ${r.ranked.slice(0, 3).map((g) => g.family).join("; ")}` : `${r.matched} offerings (${r.totals.full} full, ${r.totals.partial} partial, ${r.totals.gap} gap)`;
       return { ok: true, data: r, summary };
+    }
+    case "report_inventory": {
+      const r = queryInventory(input as z.infer<typeof schemas.report_inventory>);
+      const summary = "report" in r && r.report ? `${r.report.id}. ${r.report.name} (${r.report.build})` : `${r.matched} reports`;
+      return { ok: true, data: r, summary };
+    }
+    case "build_report": {
+      const b = input as z.infer<typeof schemas.build_report>;
+      if (b.data !== undefined && !b.data_source?.trim()) return { ok: false, error: "Say where the figures came from in data_source (the uploaded file or the user's message). Only supplied figures may be used." };
+      const r = buildReport(b);
+      if (!r.ok) return { ok: false, error: r.error };
+      const fails = r.checks.filter((c) => c.result !== "Pass").map((c) => `- ${c.check}: ${c.result} (${c.detail})`);
+      return { ok: true, data: r.spec, summary: `${FILE_LABEL[r.spec.format]}: ${r.spec.title}`, reply: `${r.generated ? "The report was generated from the supplied data" : "A blank template was made (no figures were supplied); say so plainly"} and is ready as a download card in the chat. Headline: ${r.headline}.${fails.length ? ` Tell the user about these checks:\n${fails.join("\n")}` : r.generated ? " Every check passed." : ""} Do not repeat the tables; summarise in two or three lines.` };
     }
     case "score_maturity": {
       const { scores } = input as z.infer<typeof schemas.score_maturity>;
