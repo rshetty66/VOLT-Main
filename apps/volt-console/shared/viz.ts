@@ -205,20 +205,49 @@ const COA: CoaLayer[] = ["thin", "thick", "analytical"];
 
 const STATUSES: ArchStatus[] = ["new", "keep", "retire"];
 
-/** A valid option, or null. A flow that names a system not in the stack is dropped, not an error. */
 /** Longest system name kept; flow ends are cut the same way so they still match. */
 const ITEM_MAX = 48;
 
+/** Most systems drawn on one slab (the renderer wraps them into rows); the rest are summed up in a "+N more" tile. */
+const LAYER_ITEMS = 8;
+
+/**
+ * JSON as a model writes it: the outermost {...} of the text, with curly quotes and trailing commas repaired. Null when
+ * it still does not parse.
+ */
+export function looseJson(text: string): unknown {
+  const tryParse = (t: string): unknown => {
+    try {
+      return JSON.parse(t);
+    } catch {
+      return undefined;
+    }
+  };
+  const direct = tryParse(text);
+  if (direct !== undefined) return direct;
+  const a = text.indexOf("{");
+  const b = text.lastIndexOf("}");
+  if (a < 0 || b <= a) return null;
+  const fixed = text.slice(a, b + 1).replace(/[\u201c\u201d]/g, '"').replace(/,\s*([}\]])/g, "$1");
+  return tryParse(fixed) ?? null;
+}
+
+/** A valid option, or null. */
 export function parseArchSpec(json: string): ArchSpec | null {
-  let o: unknown;
-  try {
-    o = JSON.parse(json);
-  } catch {
-    return null;
-  }
-  if (!o || typeof o !== "object") return null;
+  const r = archSpecResult(json);
+  return "spec" in r ? r.spec : null;
+}
+
+/**
+ * The option, repaired where it can be (extra systems folded into "+N more", extra layers and empty layers dropped, with
+ * a note saying so), or a plain-words reason it cannot be drawn.
+ */
+export function archSpecResult(json: string): { spec: ArchSpec } | { error: string } {
+  const o = looseJson(json);
+  if (!o || typeof o !== "object") return { error: "the block is not readable JSON (often an answer cut off mid-way)" };
   const r = o as Record<string, unknown>;
-  if (!Array.isArray(r.layers) || r.layers.length < 2 || r.layers.length > 7) return null;
+  if (!Array.isArray(r.layers)) return { error: "it has no list of layers" };
+  const fixes: string[] = [];
   const layers: ArchLayer[] = [];
   for (const l of r.layers) {
     const x = (l ?? {}) as Record<string, unknown>;
@@ -237,9 +266,16 @@ export function parseArchSpec(json: string): ArchSpec | null {
         return { name: String(i).trim().slice(0, ITEM_MAX), status: "keep" };
       })
       .filter((i) => i.name);
-    if (!name || items.length < 1 || items.length > 4) return null;
+    if (!name || !items.length) continue;
+    if (items.length > LAYER_ITEMS) items.splice(LAYER_ITEMS - 1, items.length, { name: `+${items.length - LAYER_ITEMS + 1} more`, status: "keep" });
     layers.push({ name: name.slice(0, 40), items, badge: typeof x.badge === "string" && x.badge.trim() ? x.badge.trim().slice(0, 16) : undefined });
   }
+  if (layers.length < r.layers.length) fixes.push(`${r.layers.length - layers.length} empty layer(s) left out`);
+  if (layers.length > 7) {
+    fixes.push(`${layers.length - 7} layer(s) above the seventh left out`);
+    layers.splice(7);
+  }
+  if (layers.length < 2) return { error: "it needs at least two layers, each with a name and at least one system" };
   const known = new Set(layers.flatMap((l) => l.items.map((i) => i.name.toLowerCase())));
   const flows: ArchFlow[] = (Array.isArray(r.flows) ? r.flows : [])
     .map((f) => {
@@ -274,17 +310,18 @@ export function parseArchSpec(json: string): ArchSpec | null {
     .slice(0, 5);
   const rb = (r.ribbons ?? {}) as Record<string, unknown>;
   const ribbons = { a: texts(rb.a ?? rb.accounting, 10, 40), r: texts(rb.r ?? rb.risk, 10, 40) };
-  return {
+  const note = [typeof r.note === "string" ? r.note.slice(0, 160) : "", fixes.length ? `Repaired: ${fixes.join("; ")}.` : ""].filter(Boolean).join(" ");
+  return { spec: {
     title: String(r.title ?? "").slice(0, 120),
     layers,
     flows,
-    note: typeof r.note === "string" ? r.note.slice(0, 160) : undefined,
+    note: note || undefined,
     ...(steps.length >= 2 ? { steps } : {}),
     ...(principles.length ? { principles } : {}),
     ...(tiles.length ? { tiles } : {}),
     ...(groups.length ? { groups } : {}),
     ...(ribbons.a.length || ribbons.r.length ? { ribbons } : {}),
-  };
+  } };
 }
 
 /** The ```architecture blocks of a markdown text in document order; null where a block is not a valid spec. */

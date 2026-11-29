@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { LIGHT, screenPalette, type Palette } from "./palette";
 import { renderMermaid } from "./mermaid";
-import { parseArchSpec, parseChartSpec, parseProcessSpec } from "../../shared/viz";
+import { archSpecResult, parseChartSpec, parseProcessSpec } from "../../shared/viz";
 import { processSvg } from "./specProcess";
 import { archSvg } from "./specArch";
 import { viewSvg } from "./specViews";
@@ -220,20 +220,21 @@ export function SpecView({ kind, code }: { kind: string; code: string }) {
 
 /** An ```architecture block from agent output: an architecture option drawn as a 3D layered stack. */
 export function SpecArchitecture({ code }: { code: string }) {
-  const [spec, setSpec] = useState(() => parseArchSpec(code));
+  const [result, setResult] = useState(() => archSpecResult(code));
   const [waited, setWaited] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => {
-      setSpec(parseArchSpec(code));
+      setResult(archSpecResult(code));
       setWaited(true);
     }, 300);
     return () => clearTimeout(t);
   }, [code]);
+  const spec = "spec" in result ? result.spec : null;
   if (!spec)
     return waited ? (
       <figure className="visual">
-        <pre><code>{code}</code></pre>
-        <figcaption className="muted" style={{ fontSize: "var(--fs-2)" }}>Architecture could not be drawn: the data is not valid.</figcaption>
+        <figcaption className="muted" style={{ fontSize: "var(--fs-2)" }}>Architecture could not be drawn: {"error" in result ? result.error : "the data is not valid"}. Rerun the answer to redraw it; the raw data is below.</figcaption>
+        <details><summary className="muted">Show the data</summary><pre><code>{code}</code></pre></details>
       </figure>
     ) : (
       <span className="muted"><span className="spinner" /> drawing architecture</span>
