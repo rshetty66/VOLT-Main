@@ -40,8 +40,35 @@ PDF statement ingestion as a diagnosis input.
 
 ## Finance information model and lineage (`volt_ledger/fim.py`)
 
-Phase 1 of `docs/cfo-finance-brain-plan.md`. The FSDF-shaped dataset (`fsdf/`) is loaded into its own SQLite file
-next to the ledger (`<db>.fim`); amounts are read as text, so every figure is exact to the cent.
+Phase 1 of `docs/cfo-finance-brain-plan.md`. The FSDM dataset (`fsdm/`) is loaded into its own SQLite file
+next to the ledger (`<db>.fim`); the close engine derives every journal and balance at load time.
+
+## FSDM data pack and close engine (`fsdm/`)
+
+The rebuilt G-SIB finance data model, hosted canonically on **Databricks Free Edition** (see
+`notebooks/databricks_free_edition_setup.py`; the local SQLite path is the offline fallback and needs no
+credentials or data files). Everything is generated on demand from `make_synthetic.build()` (seed 42,
+deterministic) - no data files are committed.
+
+- `fsdm/schema.sql` - Oracle-dialect DDL (loads unchanged on enterprise Oracle warehouses) for contracts,
+  positions, events, journals, balances, translation, FX, controls, capability agents, reports, disclosures,
+  lifecycle events, connectors and MCP tools, with 19 post-load checks (9.1 to 9.19).
+- `fsdm/make_synthetic.py` - one year of a synthetic G-SIB: mortgage, deposits, cards, wealth, capital
+  markets, P&C insurance; multi-currency (CAD reporting), multi-GAAP ledgers (IFRS primary; US GAAP, local
+  GAAP, tax and management as difference ledgers), FTP and overhead allocations, SOX controls, accounting
+  policies, lifecycle event library per product, disclosure mappings and the connector catalogue.
+- `fsdm/engine.py` - the deterministic close engine: opening stock, business-event journals from the
+  effective-dated rule registry, hedge accounting, ECL, IFRS 17, FX revaluation with CTA, US GAAP NIH
+  differences, tax, FTP/overhead, then gates 9.1 to 9.19 (trial balance nets to zero per ledger, positions
+  tie to GL at full segment grain, controls covered, agents complete). A gate failure raises; nothing posts.
+- `fsdm/ingest.py` - the upload facility: flat-file templates (`--template`), delimiter sniffing
+  (csv/txt/dat; `,` `;` `|` tab), wide-to-narrow transpose, strict typing and referential checks with
+  per-row rejection reasons. Engine output tables are deliberately not loadable: journals are derived.
+
+The capability agents (`fsdm_d_capability_agent`) are governed definitions - prompt, retrieval scope, tool
+allowlist, model profile, classification ceiling - executed by the existing GAN harness workflow
+(`gan-planner` to `gan-generator` to `gan-evaluator`), not a bespoke agent runtime. `v_execution_runtime`
+is `GAN-HARNESS` by default.
 
 | Tool | What code decides |
 |---|---|

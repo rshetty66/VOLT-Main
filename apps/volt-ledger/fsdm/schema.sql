@@ -1,76 +1,24 @@
--- =============================================================================
--- FSDF-ALIGNED DERIVED SCHEMA: BANKING AND INSURANCE PRODUCTS (Oracle 19c+)
--- =============================================================================
--- STATUS     : Derived design. NOT Oracle's licensed OFSAA/FSDF physical model
---              (which has 1,400+ tables). It follows FSDF conventions and the
---              contract-centric grain in plugins/volt/skills/banking-data-model.
---              Not executed against an Oracle instance; run the Section 9 checks
---              after loading to prove it compiles and the keys line up.
--- CONVENTIONS: STG_  staging (landing, mirrors target 1:1, Section 8)
---              DIM_  reference data      FSI_D_ contract / party / instrument
---              FCT_  time-variant facts and results (FSDF uses FCT_, e.g.
---                    FCT_COMMON_ACCOUNT_SUMMARY; checked against Oracle docs 2026-11-24)
---              Column prefixes: n_ NUMBER, v_ VARCHAR2, d_ DATE, f_ flag CHAR(1)
---              Y/N, fic_mis_date = batch (as-of) date. N_/V_/F_ and FIC_MIS_DATE
---              appear in Oracle's FSDF examples; d_ for dates is [UNVERIFIED].
---              FSI_D_ follows the OFSAA ALM/FTP processing-table style [UNVERIFIED];
---              FSDF itself lands data in STG_ product-processor tables. The
---              crosswalk to real OFSAA table names is in README.md.
--- DEVIATION  : OFSAA instrument tables are daily snapshots keyed
---              (fic_mis_date, v_account_number). Here the contract master is
---              1 row per contract (current terms) and all time-varying values sit
---              in FCT_POSITION. Rebuild the OFSAA snapshot shape with a view if
---              the OFSAA applications must read it natively.
--- DESIGN RULES (from banking-data-model skill):
---              1. One FSI_D_CONTRACT spine; products are subtypes, not new spines.
---              2. Party is one entity; customer/counterparty/policyholder are roles.
---              3. Hierarchies (product, org) are dimensions, never baked into keys.
---              4. Every journal carries its source event key; events carry contract.
---              5. Same contract, three views: Finance, Risk, Treasury attributes
---                 live on the same row set, not in three copies.
---
--- PRODUCT COVERAGE (v_contract_family code -> subtype table; products in brackets)
---   BANKING
---     LOAN, MORTGAGE, LEASE, OVERDRAFT ...... FSI_D_LOAN_CONTRACT
---                                             (personal, auto, student, SME, corporate, syndicated, factoring)
---     CASA .................................. FSI_D_CASA_CONTRACT (current, savings, notice, MMDA, nostro/vostro)
---     TERM_DEPOSIT .......................... FSI_D_TERM_DEPOSIT (term deposit, CD/GIC, structured deposit)
---     CARD .................................. FSI_D_CARD_CONTRACT (credit, debit, prepaid, charge)
---     FACILITY .............................. FSI_D_FACILITY (revolver, credit line, commitment, limit)
---     TRADE_FINANCE ......................... FSI_D_TRADE_FINANCE (LC, standby, guarantee, BA, bills)
---     INVESTMENT ............................ FSI_D_INVESTMENT_HOLDING + FSI_D_INSTRUMENT
---                                             (govt/corp bond, equity, fund, MBS, ABS, covered bond, T-bill)
---     DERIVATIVE ............................ FSI_D_DERIVATIVE + FSI_D_DERIVATIVE_LEG
---                                             (IRS, CCS, FX fwd, futures, options, swaptions, CDS, TRS)
---     REPO_SBL .............................. FSI_D_REPO_SBL (repo, reverse repo, sec lending/borrowing)
---     BORROWING ............................. FSI_D_BORROWING (issued/covered bonds, interbank, central bank,
---                                             subordinated debt, AT1)
---   INSURANCE (every family also has one FSI_D_INS_POLICY row)
---     LIFE .................................. FSI_D_INS_LIFE (term, whole life, endowment, universal, unit-linked)
---     ANNUITY ............................... FSI_D_INS_ANNUITY (immediate, deferred, fixed, variable, indexed)
---     HEALTH ................................ FSI_D_INS_HEALTH (individual/group health, CI, disability, dental)
---     PNC ................................... FSI_D_INS_PNC (motor, property, liability, marine, engineering,
---                                             cyber, crop)
---     REINS_ASSUMED ......................... FSI_D_INS_POLICY only (inward reinsurance written as a policy)
---     Reinsurance ceded (held) is not a contract family: it lives in FSI_D_INS_REINS_TREATY and
---     FSI_D_INS_REINS_CESSION, measured through FSI_D_INS_GROUP rows with v_direction = 'REINS_HELD'.
---
--- VOLT LEDGER ALIGNMENT (apps/volt-ledger, chart-of-accounts design brain)
---   dim_gl_account.v_concept_id carries the canonical concept (canon:<Name>) from
---   apps/volt-ledger/data/ontology/mvg-bank-v1.json, so every FSDF account maps to one concept.
---   Journal lines and GL balances carry the volt-ledger target segments as dimensions, never
---   inside the natural account:
---     Entity ......... n_org_sk          (dim_org_unit, LEGAL, v_org_type = ENTITY)
---     NaturalAccount . n_gl_account_sk   (dim_gl_account)
---     CostCentre ..... n_cost_centre_sk  (dim_org_unit, MGMT, v_org_type = COST_CENTRE)
---     BusinessLine ... n_mgmt_org_sk     (dim_org_unit, MGMT, v_org_type = BUSINESS_LINE)
---     Product ........ n_product_sk      (dim_product)
---     CreditStage .... v_credit_stage    ('1','2','3','POCI','NA')
---     Intercompany ... n_ic_org_sk       (dim_org_unit, LEGAL, counterparty entity)
---   Segment code values live in v_segment_code on each dimension. Unassigned = surrogate key -1
---   (seeded in Section 1), which matches the segment defaults in the volt-ledger target chart.
--- =============================================================================
-
+-- ---------------------------------------------------------------------------
+-- FSDM - Financial Services Data Model for VOLT (FSDM/FPSL-inspired).
+-- Supersedes FSDF: same proven GL-lineage core (fsi_d_ contracts, fct_ facts,
+-- dim_ dimensions), plus the FPSL-style governance layer in section 8:
+--   - valuation areas and parallel ledgers (IFRS base; US GAAP, local GAAP,
+--     tax and management as delta ledgers that hold differences only)
+--   - event-based account determination rules, effective-dated and versioned,
+--     each traceable to a policy
+--   - the single translation engine output (closing for balance sheet,
+--     average for P&L, CTA as the balancing figure)
+--   - the management book (FTP, sales credits, allocations; must net to zero)
+--   - the SOX financial-controls library (controls, tests, coverage,
+--     deficiencies)
+--   - the capability-agent registry and the report catalogue
+--   - the enterprise-application integration model (Oracle ERP/EPM, Workday,
+--     OneStream, Anaplan, SAP S/4HANA, Salesforce, Guidewire, Databricks)
+-- Canonical host: Databricks (Free Edition for learning; commercial for
+-- production). Oracle dialect is kept so the same schema loads on enterprise
+-- Oracle warehouses; volt-ledger converts it to SQLite for the offline demo.
+-- Synthetic data is generated on demand (fsdm/make_synthetic.py + engine);
+-- no data files are committed.
 -- ---------------------------------------------------------------------------
 -- 1. REFERENCE DATA (DIM_)
 -- ---------------------------------------------------------------------------
@@ -163,7 +111,7 @@ CREATE TABLE dim_gl_account (
 -- Unassigned members (key -1) so segment columns on journals and balances can be NOT NULL.
 INSERT INTO dim_product (n_product_sk, v_product_code, v_product_name, v_business_class,
                          v_contract_family, v_segment_code, d_eff_start)
-  VALUES (-1, 'NONE', 'Unassigned', 'BANKING', 'NONE', 'None', DATE '1900-01-01');
+  VALUES (-1, 'NONE', 'Unassigned', 'BANKING', 'NONE', 'NONE', DATE '1900-01-01');
 INSERT INTO dim_org_unit (n_org_sk, v_org_code, v_org_name, v_hierarchy_type, v_org_type,
                           v_segment_code, d_eff_start)
   VALUES (-1, 'NONE', 'Unassigned', 'MGMT', 'UNASSIGNED', 'Unassigned', DATE '1900-01-01');
@@ -270,9 +218,9 @@ CREATE TABLE fsi_d_contract (
   CONSTRAINT fk_ctr_ccy  FOREIGN KEY (v_ccy_code) REFERENCES dim_currency (v_ccy_code),
   CONSTRAINT ck_ctr_cls  CHECK (v_business_class IN ('BANKING','INSURANCE')),
   CONSTRAINT ck_ctr_fam  CHECK (v_contract_family IN (
-    'LOAN','MORTGAGE','LEASE','OVERDRAFT','CASA','TERM_DEPOSIT','CARD','FACILITY','TRADE_FINANCE',
+    'LOAN','MORTGAGE','CASA','TERM_DEPOSIT','CARD',
     'INVESTMENT','DERIVATIVE','REPO_SBL','BORROWING',
-    'LIFE','ANNUITY','HEALTH','PNC','REINS_ASSUMED')),
+    'PNC','REINS_ASSUMED','INTERNAL')),
   CONSTRAINT ck_ctr_alf  CHECK (v_asset_liab_flag IN ('A','L','O'))
 );
 CREATE INDEX ix_ctr_family ON fsi_d_contract (v_contract_family, v_status);
@@ -313,6 +261,30 @@ CREATE TABLE fsi_d_contract_modification (
   n_gain_loss_amt    NUMBER(22,3),
   CONSTRAINT pk_ctr_mod PRIMARY KEY (n_modification_sk),
   CONSTRAINT fk_cm_ctr FOREIGN KEY (n_contract_sk) REFERENCES fsi_d_contract (n_contract_sk)
+);
+
+-- Product lifecycle event library: the governed catalog of business lifecycle events per
+-- product. The synthetic generator emits exactly the rows flagged f_gen_emitted = 'Y';
+-- rows flagged 'N' are designed-but-not-yet-simulated events (delinquency transitions,
+-- renewals, lapses, recoveries) kept visible for the rules workbench and the
+-- accounting-event agent. v_rule_id points at the fsdm_d_acct_rule that journals the
+-- event; 'ENGINE' means the close engine owns the posting (opening, revaluation,
+-- allocations, tax/local differences).
+CREATE TABLE fsi_d_lifecycle_event (
+  v_product_code     VARCHAR2(30)  NOT NULL,   -- fsi_d_contract.v_contract_family; 'INTERNAL' for engine close events
+  n_lifecycle_seq    NUMBER(3)     NOT NULL,   -- order in the product lifecycle
+  v_event_type       VARCHAR2(30)  NOT NULL,   -- dim_code EVENT_TYPE value
+  v_event_name       VARCHAR2(60)  NOT NULL,
+  v_description      VARCHAR2(400) NOT NULL,
+  v_trigger          VARCHAR2(200),            -- business action that raises the event
+  v_acct_treatment   VARCHAR2(200),            -- accounting treatment summary (illustrative)
+  v_rule_id          VARCHAR2(30),             -- fsdm_d_acct_rule.v_rule_id or 'ENGINE'
+  f_gen_emitted      CHAR(1)       DEFAULT 'N' NOT NULL,   -- emitted by the synthetic generator?
+  v_status           VARCHAR2(15)  DEFAULT 'ACTIVE' NOT NULL,
+  d_eff_start        DATE          NOT NULL,
+  CONSTRAINT pk_fsi_lc PRIMARY KEY (v_product_code, n_lifecycle_seq),
+  CONSTRAINT ck_fsi_lc_gen CHECK (f_gen_emitted IN ('Y','N')),
+  CONSTRAINT ck_fsi_lc_st CHECK (v_status IN ('DRAFT','ACTIVE','RETIRED'))
 );
 
 -- ---------------------------------------------------------------------------
@@ -391,36 +363,6 @@ CREATE TABLE fsi_d_card_contract (
   n_rewards_liab_amt NUMBER(22,3),             -- IFRS 15 deferred revenue
   CONSTRAINT pk_fsi_d_card PRIMARY KEY (n_contract_sk),
   CONSTRAINT fk_card_ctr FOREIGN KEY (n_contract_sk) REFERENCES fsi_d_contract (n_contract_sk)
-);
-
--- FACILITIES, LIMITS, COMMITMENTS (undrawn exposure and CCF input)
-CREATE TABLE fsi_d_facility (
-  n_contract_sk      NUMBER(18)    NOT NULL,
-  v_facility_type    VARCHAR2(20)  NOT NULL,   -- REVOLVER | TERM | OVERDRAFT_LIMIT | LC_LINE | CREDIT_LINE
-  n_committed_amt    NUMBER(22,3)  NOT NULL,
-  n_uncommitted_amt  NUMBER(22,3),
-  f_unconditionally_cancellable CHAR(1) DEFAULT 'N' NOT NULL,
-  n_ccf              NUMBER(7,4),
-  d_review           DATE,
-  n_commitment_fee   NUMBER(11,8),
-  CONSTRAINT pk_fsi_d_facility PRIMARY KEY (n_contract_sk),
-  CONSTRAINT fk_fac_ctr FOREIGN KEY (n_contract_sk) REFERENCES fsi_d_contract (n_contract_sk)
-);
-
--- TRADE FINANCE and OFF-BALANCE: letters of credit, guarantees, standbys, acceptances
-CREATE TABLE fsi_d_trade_finance (
-  n_contract_sk      NUMBER(18)    NOT NULL,
-  v_instrument_type  VARCHAR2(20)  NOT NULL,   -- LC | STANDBY_LC | GUARANTEE | BANKERS_ACCEPT | BILL | DOC_COLLECTION
-  v_direction        VARCHAR2(10),             -- ISSUED | CONFIRMED | ADVISED
-  n_face_amt         NUMBER(22,3)  NOT NULL,
-  n_beneficiary_party_sk NUMBER(18),
-  d_expiry           DATE,
-  v_guarantee_type   VARCHAR2(20),             -- PERFORMANCE | FINANCIAL | BID | ADVANCE_PAYMENT
-  n_ccf              NUMBER(7,4),
-  n_commission_rate  NUMBER(11,8),
-  CONSTRAINT pk_fsi_d_tf PRIMARY KEY (n_contract_sk),
-  CONSTRAINT fk_tf_ctr FOREIGN KEY (n_contract_sk) REFERENCES fsi_d_contract (n_contract_sk),
-  CONSTRAINT fk_tf_ben FOREIGN KEY (n_beneficiary_party_sk) REFERENCES fsi_d_party (n_party_sk)
 );
 
 -- Instrument master (security reference data), separate from our holding of it
@@ -611,7 +553,7 @@ CREATE TABLE fsi_d_ins_policy (
   CONSTRAINT fk_pol_ctr FOREIGN KEY (n_contract_sk) REFERENCES fsi_d_contract (n_contract_sk),
   CONSTRAINT fk_pol_grp FOREIGN KEY (n_group_sk) REFERENCES fsi_d_ins_group (n_group_sk),
   CONSTRAINT fk_pol_brk FOREIGN KEY (n_broker_party_sk) REFERENCES fsi_d_party (n_party_sk),
-  CONSTRAINT ck_pol_lob CHECK (v_line_of_business IN ('LIFE','ANNUITY','HEALTH','PNC','REINS'))
+  CONSTRAINT ck_pol_lob CHECK (v_line_of_business IN ('PNC','REINS'))
 );
 CREATE INDEX ix_pol_grp ON fsi_d_ins_policy (n_group_sk);
 
@@ -629,52 +571,6 @@ CREATE TABLE fsi_d_ins_coverage (
   d_end              DATE,
   CONSTRAINT pk_fsi_d_ins_cov PRIMARY KEY (n_coverage_sk),
   CONSTRAINT fk_cov_pol FOREIGN KEY (n_contract_sk) REFERENCES fsi_d_ins_policy (n_contract_sk)
-);
-
--- LIFE: term, whole life, endowment, universal life, unit-linked
-CREATE TABLE fsi_d_ins_life (
-  n_contract_sk      NUMBER(18)    NOT NULL,
-  v_plan_type        VARCHAR2(15)  NOT NULL,   -- TERM | WHOLE_LIFE | ENDOWMENT | UNIVERSAL | UNIT_LINKED
-  n_policy_term_yrs  NUMBER(3),
-  n_premium_term_yrs NUMBER(3),
-  n_guaranteed_rate  NUMBER(11,8),
-  v_mortality_table  VARCHAR2(30),
-  v_smoker_status    VARCHAR2(10),
-  n_surrender_value  NUMBER(22,3),
-  n_account_value    NUMBER(22,3),             -- universal / unit-linked fund value
-  v_fund_code        VARCHAR2(30),
-  f_with_profits     CHAR(1)       DEFAULT 'N' NOT NULL,
-  CONSTRAINT pk_fsi_d_ins_life PRIMARY KEY (n_contract_sk),
-  CONSTRAINT fk_life_pol FOREIGN KEY (n_contract_sk) REFERENCES fsi_d_ins_policy (n_contract_sk)
-);
-
--- ANNUITY: immediate, deferred, fixed, variable, indexed
-CREATE TABLE fsi_d_ins_annuity (
-  n_contract_sk      NUMBER(18)    NOT NULL,
-  v_annuity_type     VARCHAR2(15)  NOT NULL,   -- IMMEDIATE | DEFERRED | FIXED | VARIABLE | INDEXED
-  v_payout_phase     VARCHAR2(15),             -- ACCUMULATION | PAYOUT
-  n_annual_payout    NUMBER(22,3),
-  n_guaranteed_period_yrs NUMBER(3),
-  v_payout_basis     VARCHAR2(20),             -- LIFE | JOINT_LIFE | PERIOD_CERTAIN
-  n_gmdb_amt         NUMBER(22,3),             -- guaranteed minimum death benefit
-  n_gmwb_amt         NUMBER(22,3),             -- guaranteed minimum withdrawal benefit
-  d_annuitisation    DATE,
-  CONSTRAINT pk_fsi_d_ins_ann PRIMARY KEY (n_contract_sk),
-  CONSTRAINT fk_ann_pol FOREIGN KEY (n_contract_sk) REFERENCES fsi_d_ins_policy (n_contract_sk)
-);
-
--- HEALTH, critical illness, disability
-CREATE TABLE fsi_d_ins_health (
-  n_contract_sk      NUMBER(18)    NOT NULL,
-  v_plan_type        VARCHAR2(20)  NOT NULL,   -- INDIVIDUAL | GROUP | CRITICAL_ILLNESS | DISABILITY | DENTAL
-  v_network_type     VARCHAR2(10),
-  n_annual_limit     NUMBER(22,3),
-  n_copay_pct        NUMBER(7,4),
-  n_waiting_days     NUMBER(4),
-  n_members_covered  NUMBER(8),
-  f_renewable        CHAR(1)       DEFAULT 'Y' NOT NULL,
-  CONSTRAINT pk_fsi_d_ins_hlth PRIMARY KEY (n_contract_sk),
-  CONSTRAINT fk_hlth_pol FOREIGN KEY (n_contract_sk) REFERENCES fsi_d_ins_policy (n_contract_sk)
 );
 
 -- Insured object: vehicle, building, cargo, vessel, person (generic key-attribute pair)
@@ -811,7 +707,8 @@ CREATE TABLE fct_position (
   n_unearned_premium NUMBER(22,3),
   CONSTRAINT pk_fct_position PRIMARY KEY (fic_mis_date, n_contract_sk, v_ledger),
   CONSTRAINT fk_pos_ctr FOREIGN KEY (n_contract_sk) REFERENCES fsi_d_contract (n_contract_sk),
-  CONSTRAINT fk_pos_ccy FOREIGN KEY (v_ccy_code) REFERENCES dim_currency (v_ccy_code)
+  CONSTRAINT fk_pos_ccy FOREIGN KEY (v_ccy_code) REFERENCES dim_currency (v_ccy_code),
+  CONSTRAINT ck_pos_led CHECK (v_ledger IN ('IFRS','USGAAP','LOCALGAAP','TAX','MGMT'))
 )
 PARTITION BY RANGE (fic_mis_date) INTERVAL (NUMTOYMINTERVAL(1,'MONTH'))
 (PARTITION p_initial VALUES LESS THAN (DATE '2020-01-01'));
@@ -865,6 +762,8 @@ CREATE TABLE fct_journal (
   n_debit_amt        NUMBER(22,3)  DEFAULT 0 NOT NULL,
   n_credit_amt       NUMBER(22,3)  DEFAULT 0 NOT NULL,
   f_adjustment       CHAR(1)       DEFAULT 'N' NOT NULL,   -- manual / top-side, same dimensions
+  v_delta_code       VARCHAR2(12),             -- NET-01 | D1-01 | CTA-01 | NIH-01 | FXR-01 | LG-01 | TX-01 |
+                                               -- FTP-01 | ALLOC-01 | SALES-01 (required on delta ledgers)
   CONSTRAINT pk_fct_journal PRIMARY KEY (n_journal_sk),
   CONSTRAINT fk_jnl_evt FOREIGN KEY (n_event_sk) REFERENCES fct_event (n_event_sk),
   CONSTRAINT fk_jnl_gl  FOREIGN KEY (n_gl_account_sk) REFERENCES dim_gl_account (n_gl_account_sk),
@@ -974,42 +873,527 @@ CREATE TABLE fct_ifrs17_measurement (
 );
 
 -- ---------------------------------------------------------------------------
--- 8. STAGING (STG_) : GENERATED, NOT HAND-WRITTEN
+
 -- ---------------------------------------------------------------------------
--- Every STG_ table mirrors its FSI_D_ / FCT_ / DIM_ target with no keys and every
--- column nullable (landing accepts bad data; the T2T step validates). CTAS copies
--- NOT NULL constraints, so they are dropped here. Tables keyed on n_contract_sk also
--- get the source business key (v_contract_id, v_source_system) so T2T can look up the
--- surrogate. Run once after Sections 1-7. Load metadata: v_batch_id, d_load_ts, v_source_file.
--- Note: dim_code -> STG_CODE, fct_event -> STG_EVENT; rename if a site already uses those names.
-DECLARE
-  PROCEDURE mk(p_target VARCHAR2) IS
-    v_stg VARCHAR2(128) := 'STG_' || REGEXP_REPLACE(UPPER(p_target), '^(FSI_D_|FCT_|DIM_)', '');
-    v_n   PLS_INTEGER;
-  BEGIN
-    EXECUTE IMMEDIATE 'CREATE TABLE ' || v_stg || ' AS SELECT * FROM ' || p_target || ' WHERE 1 = 0';
-    FOR c IN (SELECT column_name FROM user_tab_columns
-               WHERE table_name = v_stg AND nullable = 'N') LOOP
-      EXECUTE IMMEDIATE 'ALTER TABLE ' || v_stg || ' MODIFY (' || c.column_name || ' NULL)';
-    END LOOP;
-    SELECT COUNT(*) INTO v_n FROM user_tab_columns
-     WHERE table_name = v_stg AND column_name IN ('N_CONTRACT_SK', 'V_CONTRACT_ID');
-    IF v_n = 1 THEN   -- has the surrogate but not the business key
-      EXECUTE IMMEDIATE 'ALTER TABLE ' || v_stg || ' ADD (v_contract_id VARCHAR2(60), v_source_system VARCHAR2(30))';
-    END IF;
-    EXECUTE IMMEDIATE 'ALTER TABLE ' || v_stg || ' ADD (v_batch_id VARCHAR2(40), d_load_ts TIMESTAMP DEFAULT SYSTIMESTAMP, v_source_file VARCHAR2(200))';
-  EXCEPTION WHEN OTHERS THEN
-    IF SQLCODE != -955 THEN RAISE; END IF;     -- ORA-00955: already exists, keep idempotent
-  END;
-BEGIN
-  FOR r IN (SELECT table_name FROM user_tables
-             WHERE table_name LIKE 'FSI\_D\_%' ESCAPE '\'
-                OR table_name LIKE 'FSI\_F\_%' ESCAPE '\'
-                OR table_name LIKE 'DIM\_%'   ESCAPE '\') LOOP
-    mk(r.table_name);
-  END LOOP;
-END;
-/
+-- 8. FSDM GOVERNANCE LAYER (valuation areas, account determination, translation,
+--    management book, SOX controls, agents, reports, enterprise integration)
+-- ---------------------------------------------------------------------------
+
+-- Accounting policy register: every rule traces to one. Source references point
+-- to authoritative public sources or institution-owned approved positions.
+CREATE TABLE fsdm_d_policy (
+  v_policy_id        VARCHAR2(40)  NOT NULL,
+  v_title            VARCHAR2(200) NOT NULL,
+  v_source_org       VARCHAR2(60)  NOT NULL,   -- IFRS Foundation | FASB | OSFI | CRA | institution
+  v_source_ref       VARCHAR2(200) NOT NULL,   -- standard / paragraph / URL (as licensed)
+  v_jurisdiction     VARCHAR2(10)  NOT NULL,   -- GLOBAL | CA | US | ...
+  v_version          VARCHAR2(20)  NOT NULL,
+  v_status           VARCHAR2(15)  DEFAULT 'EFFECTIVE' NOT NULL, -- DRAFT|APPROVED|EFFECTIVE|SUSPENDED|RETIRED
+  v_owner            VARCHAR2(60),
+  d_eff_start        DATE          NOT NULL,
+  d_eff_end          DATE          DEFAULT DATE '9999-12-31' NOT NULL,
+  d_retrieved        DATE,
+  CONSTRAINT pk_fsdm_pol PRIMARY KEY (v_policy_id),
+  CONSTRAINT ck_fsdm_pol_st CHECK (v_status IN ('DRAFT','APPROVED','EFFECTIVE','SUSPENDED','RETIRED'))
+);
+
+-- Valuation area: the FPSL processing lens. One ledger per area; the BASE area
+-- (IFRS) holds full balances, delta areas hold only differences to the base.
+CREATE TABLE fsdm_d_valuation_area (
+  v_valuation_area   VARCHAR2(15)  NOT NULL,
+  v_ledger           VARCHAR2(15)  NOT NULL,
+  v_gaap_basis       VARCHAR2(40)  NOT NULL,   -- IFRS | USGAAP | LOCALGAAP | TAX | MANAGEMENT
+  v_role             VARCHAR2(10)  NOT NULL,   -- BASE | DELTA | MGMT
+  v_ccy_mode         VARCHAR2(20)  NOT NULL,   -- FUNCTIONAL | TRANSACTION
+  v_description      VARCHAR2(400) NOT NULL,
+  CONSTRAINT pk_fsdm_va PRIMARY KEY (v_valuation_area),
+  CONSTRAINT uq_fsdm_va_ledger UNIQUE (v_ledger),
+  CONSTRAINT ck_fsdm_va_role CHECK (v_role IN ('BASE','DELTA','MGMT')),
+  CONSTRAINT ck_fsdm_va_ccy CHECK (v_ccy_mode IN ('FUNCTIONAL','TRANSACTION'))
+);
+
+-- Event-based account determination (the accounting-hub brain): for one event
+-- type on one product, one line template. Effective-dated, versioned, and
+-- traced to a policy. v_product_code / v_entity_code = 'ALL' are wildcards;
+-- the engine picks the most specific active rule. v_amount_basis names the
+-- deterministic amount the line takes; n_sign flips it for credit side.
+CREATE TABLE fsdm_d_acct_rule (
+  v_rule_id          VARCHAR2(40)  NOT NULL,
+  v_valuation_area   VARCHAR2(15)  NOT NULL,
+  v_event_type       VARCHAR2(30)  NOT NULL,
+  v_product_code     VARCHAR2(40)  DEFAULT 'ALL' NOT NULL,
+  v_entity_code      VARCHAR2(40)  DEFAULT 'ALL' NOT NULL,
+  n_line_seq         NUMBER(3)     NOT NULL,
+  v_dr_cr            CHAR(2)       NOT NULL,
+  v_gl_account_code  VARCHAR2(40)  NOT NULL,
+  v_amount_basis     VARCHAR2(30)  NOT NULL,   -- EVENT_AMOUNT | MTM | ECL_CHANGE | DAY_ONE | FULL_BALANCE | REVAL_DELTA
+  n_sign             NUMBER(1)     DEFAULT 1 NOT NULL,
+  v_delta_code       VARCHAR2(12),
+  v_policy_id        VARCHAR2(40),
+  v_policy_trace     VARCHAR2(400),
+  v_status           VARCHAR2(15)  DEFAULT 'EFFECTIVE' NOT NULL,
+  d_eff_start        DATE          NOT NULL,
+  d_eff_end          DATE          DEFAULT DATE '9999-12-31' NOT NULL,
+  CONSTRAINT pk_fsdm_rule PRIMARY KEY (v_rule_id, v_valuation_area, v_event_type, v_product_code,
+                                       v_entity_code, n_line_seq, d_eff_start),
+  CONSTRAINT fk_fsdm_rule_va FOREIGN KEY (v_valuation_area) REFERENCES fsdm_d_valuation_area (v_valuation_area),
+  CONSTRAINT fk_fsdm_rule_pol FOREIGN KEY (v_policy_id) REFERENCES fsdm_d_policy (v_policy_id),
+  CONSTRAINT ck_fsdm_rule_dc CHECK (v_dr_cr IN ('DR','CR')),
+  CONSTRAINT ck_fsdm_rule_sign CHECK (n_sign IN (1,-1)),
+  CONSTRAINT ck_fsdm_rule_st CHECK (v_status IN ('DRAFT','EFFECTIVE','SUSPENDED','RETIRED'))
+);
+
+-- Single translation engine output: functional balance translated to the group
+-- presentation currency. Balance sheet at CLOSING, P&L at AVERAGE, and one CTA
+-- row per entity holding the balancing figure. One row per entity x period x
+-- ledger x currency x rate basis.
+CREATE TABLE fsdm_fct_translation (
+  fic_mis_date       DATE          NOT NULL,
+  n_org_sk           NUMBER(18)    NOT NULL,
+  v_ledger           VARCHAR2(15)  DEFAULT 'IFRS' NOT NULL,
+  v_from_ccy         CHAR(3)       NOT NULL,
+  v_to_ccy           CHAR(3)       NOT NULL,
+  v_rate_basis       VARCHAR2(10)  NOT NULL,   -- CLOSING | AVERAGE | CTA
+  n_rate             NUMBER(24,10) NOT NULL,
+  n_balance_func     NUMBER(22,3)  DEFAULT 0 NOT NULL,
+  n_balance_rpt      NUMBER(22,3)  DEFAULT 0 NOT NULL,
+  n_cta_amount       NUMBER(22,3)  DEFAULT 0 NOT NULL,
+  CONSTRAINT pk_fsdm_trn PRIMARY KEY (fic_mis_date, n_org_sk, v_ledger, v_from_ccy, v_rate_basis),
+  CONSTRAINT fk_fsdm_trn_org FOREIGN KEY (n_org_sk) REFERENCES dim_org_unit (n_org_sk),
+  CONSTRAINT fk_fsdm_trn_fccy FOREIGN KEY (v_from_ccy) REFERENCES dim_currency (v_ccy_code),
+  CONSTRAINT fk_fsdm_trn_tccy FOREIGN KEY (v_to_ccy) REFERENCES dim_currency (v_ccy_code),
+  CONSTRAINT ck_fsdm_trn_rb CHECK (v_rate_basis IN ('CLOSING','AVERAGE','CTA'))
+);
+
+-- Management book facts: driver-based FTP, sales credits and overhead
+-- allocations. The engine journals each row as balanced pairs in the MGMT
+-- ledger; the MGMT trial balance must net to zero per entity and period.
+CREATE TABLE fsdm_f_mgmt_allocation (
+  fic_mis_date       DATE          NOT NULL,
+  v_alloc_ref        VARCHAR2(40)  NOT NULL,   -- engine event reference (v_source_txn_id)
+  v_alloc_type       VARCHAR2(20)  NOT NULL,   -- FTP | SALES_CREDIT | OVERHEAD | COST_ALLOC
+  n_org_sk           NUMBER(18)    NOT NULL,
+  v_product_code     VARCHAR2(40),
+  n_debit_bl_sk      NUMBER(18)    NOT NULL,   -- business line charged
+  n_credit_bl_sk     NUMBER(18)    NOT NULL,   -- business line credited
+  n_amt              NUMBER(22,3)  NOT NULL,
+  v_ccy_code         CHAR(3)       NOT NULL,
+  v_narrative        VARCHAR2(200),
+  CONSTRAINT pk_fsdm_mga PRIMARY KEY (fic_mis_date, v_alloc_ref),
+  CONSTRAINT fk_fsdm_mga_org FOREIGN KEY (n_org_sk) REFERENCES dim_org_unit (n_org_sk),
+  CONSTRAINT fk_fsdm_mga_db FOREIGN KEY (n_debit_bl_sk) REFERENCES dim_org_unit (n_org_sk),
+  CONSTRAINT fk_fsdm_mga_cb FOREIGN KEY (n_credit_bl_sk) REFERENCES dim_org_unit (n_org_sk),
+  CONSTRAINT fk_fsdm_mga_ccy FOREIGN KEY (v_ccy_code) REFERENCES dim_currency (v_ccy_code),
+  CONSTRAINT ck_fsdm_mga_ty CHECK (v_alloc_type IN ('FTP','SALES_CREDIT','OVERHEAD','COST_ALLOC'))
+);
+
+-- Close and controllership operations: the close calendar, its task status and the
+-- preparer/reviewer split behind it. Drives the close reports of the reporting
+-- inventory (close calendar, checklist completion, close KPIs).
+CREATE TABLE fsdm_f_close_task (
+  fic_mis_date       DATE          NOT NULL,
+  v_task_id          VARCHAR2(20)  NOT NULL,
+  v_task_name        VARCHAR2(200) NOT NULL,
+  v_report_id        VARCHAR2(20),
+  v_owner            VARCHAR2(60),
+  v_sod_role         VARCHAR2(12)  NOT NULL,   -- PREPARER | REVIEWER
+  v_status           VARCHAR2(12)  NOT NULL,   -- PENDING | IN_PROGRESS | DONE | BLOCKED
+  d_due              DATE,
+  d_completed        DATE,
+  CONSTRAINT pk_fsdm_close PRIMARY KEY (fic_mis_date, v_task_id),
+  CONSTRAINT fk_fsdm_close_rpt FOREIGN KEY (v_report_id) REFERENCES fsdm_d_report (v_report_id),
+  CONSTRAINT ck_fsdm_close_st CHECK (v_status IN ('PENDING','IN_PROGRESS','DONE','BLOCKED')),
+  CONSTRAINT ck_fsdm_close_rl CHECK (v_sod_role IN ('PREPARER','REVIEWER'))
+);
+
+-- Reconciliation items between subledgers and the GL: matched items age out,
+-- unmatched ones carry an aging bucket. Drives reconciliation status/aging,
+-- suspense monitoring and subledger-to-GL tie reports.
+CREATE TABLE fsdm_f_recon_item (
+  fic_mis_date       DATE          NOT NULL,
+  v_recon_id         VARCHAR2(20)  NOT NULL,
+  v_gl_account_code  VARCHAR2(40)  NOT NULL,
+  v_source_system    VARCHAR2(40)  NOT NULL,
+  v_status           VARCHAR2(12)  NOT NULL,   -- MATCHED | UNMATCHED | AGED
+  v_aging_bucket     VARCHAR2(10),             -- 0-30 | 31-60 | 61-90 | 90+; required when not MATCHED
+  n_amount           NUMBER(18,2)  NOT NULL,
+  v_ccy_code         CHAR(3)       NOT NULL,
+  v_report_id        VARCHAR2(20),
+  CONSTRAINT pk_fsdm_recon PRIMARY KEY (fic_mis_date, v_recon_id),
+  CONSTRAINT fk_fsdm_recon_rpt FOREIGN KEY (v_report_id) REFERENCES fsdm_d_report (v_report_id),
+  CONSTRAINT ck_fsdm_recon_st CHECK (v_status IN ('MATCHED','UNMATCHED','AGED')),
+  CONSTRAINT ck_fsdm_recon_ag CHECK (v_status = 'MATCHED' OR v_aging_bucket IS NOT NULL)
+);
+
+-- Trade AP and AR invoices with aging, disputes and duplicate-payment flags.
+-- Drives the AP/AR aging, open invoice, DSO/DPO and duplicate-detection reports.
+CREATE TABLE fsdm_f_invoice (
+  fic_mis_date       DATE          NOT NULL,
+  v_invoice_id       VARCHAR2(30)  NOT NULL,
+  v_direction        VARCHAR2(4)   NOT NULL,   -- AP | AR
+  v_counterparty     VARCHAR2(120) NOT NULL,
+  n_open_amt         NUMBER(18,2)  NOT NULL,
+  n_days_outstanding NUMBER(4)     NOT NULL,
+  v_status           VARCHAR2(12)  NOT NULL,   -- OPEN | OVERDUE | DISPUTED | PAID
+  v_ccy_code         CHAR(3)       NOT NULL,
+  CONSTRAINT pk_fsdm_invoice PRIMARY KEY (fic_mis_date, v_invoice_id),
+  CONSTRAINT ck_fsdm_inv_dir CHECK (v_direction IN ('AP','AR')),
+  CONSTRAINT ck_fsdm_inv_st CHECK (v_status IN ('OPEN','OVERDUE','DISPUTED','PAID'))
+);
+
+-- Treasury: end-of-day cash positions per bank account and the 13-week cash
+-- forecast lines. Drives the daily cash position, forecast-vs-actual and
+-- liquidity-buffer reports.
+CREATE TABLE fsdm_f_treasury_item (
+  fic_mis_date       DATE          NOT NULL,
+  v_item_type        VARCHAR2(10)  NOT NULL,   -- POSITION | FORECAST
+  v_item_id          VARCHAR2(30)  NOT NULL,   -- bank account id or forecast line id
+  n_org_sk           NUMBER(18)    NOT NULL,
+  v_flow_category    VARCHAR2(40),             -- e.g. CLIENT_CASH | LOAN_DRAWDOWN | FX_SETTLEMENT | OPEX
+  n_amount           NUMBER(18,2)  NOT NULL,
+  v_ccy_code         CHAR(3)       NOT NULL,
+  v_report_id        VARCHAR2(20),
+  CONSTRAINT pk_fsdm_treas PRIMARY KEY (fic_mis_date, v_item_type, v_item_id),
+  CONSTRAINT fk_fsdm_treas_org FOREIGN KEY (n_org_sk) REFERENCES dim_org_unit (n_org_sk),
+  CONSTRAINT fk_fsdm_treas_rpt FOREIGN KEY (v_report_id) REFERENCES fsdm_d_report (v_report_id),
+  CONSTRAINT ck_fsdm_treas_ty CHECK (v_item_type IN ('POSITION','FORECAST'))
+);
+
+-- Risk, capital-markets and operational metrics with their limits: VaR, limit
+-- utilisation, delinquency, fraud and operational losses, settlement fails,
+-- payments volume, model-risk and data-quality indicators. Drives the risk and
+-- operations monitoring reports (categories I and K of the inventory).
+CREATE TABLE fsdm_f_risk_metric (
+  fic_mis_date       DATE          NOT NULL,
+  v_metric_code      VARCHAR2(40)  NOT NULL,
+  v_scope            VARCHAR2(60),             -- book, region or portfolio; NULL is firm-wide
+  n_value            NUMBER(18,4)  NOT NULL,
+  v_unit             VARCHAR2(12)  NOT NULL,   -- PCT | CAD | COUNT | DAYS
+  n_limit_value      NUMBER(18,4),             -- limit or budget where one applies
+  v_status           VARCHAR2(15)  NOT NULL,   -- WITHIN_LIMIT | WATCH | BREACH | NO_LIMIT
+  v_report_id        VARCHAR2(20),
+  CONSTRAINT pk_fsdm_riskm PRIMARY KEY (fic_mis_date, v_metric_code, v_scope),
+  CONSTRAINT fk_fsdm_riskm_rpt FOREIGN KEY (v_report_id) REFERENCES fsdm_d_report (v_report_id),
+  CONSTRAINT ck_fsdm_riskm_st CHECK (v_status IN ('WITHIN_LIMIT','WATCH','BREACH','NO_LIMIT')),
+  CONSTRAINT ck_fsdm_riskm_lim CHECK ((n_limit_value IS NULL) = (v_status = 'NO_LIMIT'))
+);
+
+-- Asset and wealth management book: funds with NAV, AUM and fee accruals.
+-- Drives the NAV, AUM roll-forward, fee revenue and fund expense reports.
+CREATE TABLE fsdm_f_am_position (
+  fic_mis_date       DATE          NOT NULL,
+  v_fund_id          VARCHAR2(20)  NOT NULL,
+  v_fund_name        VARCHAR2(120) NOT NULL,
+  n_nav              NUMBER(18,2)  NOT NULL,
+  n_aum              NUMBER(18,2)  NOT NULL,
+  n_mgmt_fee_accrual NUMBER(18,2)  NOT NULL,
+  n_client_count     NUMBER(8),
+  v_ccy_code         CHAR(3)       NOT NULL,
+  CONSTRAINT pk_fsdm_ampos PRIMARY KEY (fic_mis_date, v_fund_id)
+);
+
+-- ESG and climate datapoints with methodology lineage and data quality. Drives
+-- the emissions, financed-emissions and climate-disclosure reports (category L).
+CREATE TABLE fsdm_f_esg_datapoint (
+  fic_mis_date       DATE          NOT NULL,
+  v_metric_code      VARCHAR2(40)  NOT NULL,   -- SCOPE_1 | SCOPE_2 | SCOPE_3 | FINANCED_EMISSIONS | ...
+  n_value            NUMBER(18,2)  NOT NULL,
+  v_unit             VARCHAR2(20)  NOT NULL,   -- tCO2e
+  v_methodology      VARCHAR2(120),
+  v_data_quality     VARCHAR2(12)  NOT NULL,   -- MEASURED | ESTIMATED | PROXY
+  v_framework        VARCHAR2(20),             -- ISSB_S2 | TCFD | CSRD | INTERNAL
+  v_report_id        VARCHAR2(20),
+  CONSTRAINT pk_fsdm_esg PRIMARY KEY (fic_mis_date, v_metric_code),
+  CONSTRAINT fk_fsdm_esg_rpt FOREIGN KEY (v_report_id) REFERENCES fsdm_d_report (v_report_id),
+  CONSTRAINT ck_fsdm_esg_dq CHECK (v_data_quality IN ('MEASURED','ESTIMATED','PROXY'))
+);
+
+-- SOX financial-controls library. Assertions are the standard codes as a comma
+-- set in v_assertion (E existence, O occurrence, A accuracy/valuation,
+-- C completeness, VR rights/obligations, VL cut-off). Preparer and reviewer
+-- are separated on every control.
+CREATE TABLE fsdm_d_control (
+  v_control_id       VARCHAR2(20)  NOT NULL,
+  v_control_name     VARCHAR2(200) NOT NULL,
+  v_process_apqc     VARCHAR2(20),
+  v_process_name     VARCHAR2(100),
+  v_control_objective VARCHAR2(400) NOT NULL,
+  v_risk             VARCHAR2(400) NOT NULL,
+  v_assertion        VARCHAR2(20)  NOT NULL,
+  f_key_flag         CHAR(1)       DEFAULT 'Y' NOT NULL,
+  v_control_type     VARCHAR2(15)  NOT NULL,   -- PREVENTIVE | DETECTIVE
+  v_control_nature   VARCHAR2(15)  NOT NULL,   -- MANUAL | AUTOMATED | IT_DEPENDENT
+  v_frequency        VARCHAR2(15)  NOT NULL,   -- DAILY | MONTHLY | QUARTERLY | ANNUAL | PER_TXN | CONTINUOUS
+  v_owner            VARCHAR2(60),
+  v_preparer         VARCHAR2(60),
+  v_reviewer         VARCHAR2(60),
+  v_evidence_required VARCHAR2(200),
+  v_system_dependency VARCHAR2(60),
+  v_status           VARCHAR2(15)  DEFAULT 'ACTIVE' NOT NULL,
+  d_eff_start        DATE          NOT NULL,
+  d_eff_end          DATE          DEFAULT DATE '9999-12-31' NOT NULL,
+  CONSTRAINT pk_fsdm_ctl PRIMARY KEY (v_control_id),
+  CONSTRAINT ck_fsdm_ctl_key CHECK (f_key_flag IN ('Y','N')),
+  CONSTRAINT ck_fsdm_ctl_ty CHECK (v_control_type IN ('PREVENTIVE','DETECTIVE')),
+  CONSTRAINT ck_fsdm_ctl_na CHECK (v_control_nature IN ('MANUAL','AUTOMATED','IT_DEPENDENT')),
+  CONSTRAINT ck_fsdm_ctl_fr CHECK (v_frequency IN ('DAILY','MONTHLY','QUARTERLY','ANNUAL','PER_TXN','CONTINUOUS')),
+  CONSTRAINT ck_fsdm_ctl_st CHECK (v_status IN ('DRAFT','ACTIVE','RETIRED'))
+);
+
+CREATE TABLE fsdm_f_control_test (
+  fic_mis_date       DATE          NOT NULL,
+  v_control_id       VARCHAR2(20)  NOT NULL,
+  v_test_result      VARCHAR2(15)  NOT NULL,   -- PASS | FAIL | EXCEPTION
+  n_sample_size      NUMBER(5),
+  n_exceptions       NUMBER(5),
+  v_tester           VARCHAR2(60),
+  d_test_date        DATE,
+  v_notes            VARCHAR2(400),
+  CONSTRAINT pk_fsdm_ctt PRIMARY KEY (fic_mis_date, v_control_id),
+  CONSTRAINT fk_fsdm_ctt_ctl FOREIGN KEY (v_control_id) REFERENCES fsdm_d_control (v_control_id),
+  CONSTRAINT ck_fsdm_ctt_res CHECK (v_test_result IN ('PASS','FAIL','EXCEPTION'))
+);
+
+-- Coverage matrix: which products, processes, ledgers and reports each control
+-- covers. Drives the SOX coverage model (controls per flow and per report).
+CREATE TABLE fsdm_f_control_coverage (
+  v_control_id       VARCHAR2(20)  NOT NULL,
+  v_coverage_type    VARCHAR2(20)  NOT NULL,   -- PRODUCT_FAMILY | PROCESS | REPORT | LEDGER
+  v_coverage_key     VARCHAR2(40)  NOT NULL,
+  CONSTRAINT pk_fsdm_ccv PRIMARY KEY (v_control_id, v_coverage_type, v_coverage_key),
+  CONSTRAINT fk_fsdm_ccv_ctl FOREIGN KEY (v_control_id) REFERENCES fsdm_d_control (v_control_id),
+  CONSTRAINT ck_fsdm_ccv_ty CHECK (v_coverage_type IN ('PRODUCT_FAMILY','PROCESS','REPORT','LEDGER'))
+);
+
+CREATE TABLE fsdm_d_deficiency (
+  v_deficiency_id    VARCHAR2(20)  NOT NULL,
+  v_control_id       VARCHAR2(20)  NOT NULL,
+  fic_mis_date       DATE          NOT NULL,   -- period identified
+  v_severity         VARCHAR2(20)  NOT NULL,   -- DEFICIENCY | SIGNIFICANT | MATERIAL_WEAKNESS
+  v_description      VARCHAR2(400) NOT NULL,
+  v_status           VARCHAR2(15)  NOT NULL,   -- OPEN | REMEDIATION | CLOSED
+  d_target_remediation DATE,
+  v_owner            VARCHAR2(60),
+  CONSTRAINT pk_fsdm_def PRIMARY KEY (v_deficiency_id),
+  CONSTRAINT fk_fsdm_def_ctl FOREIGN KEY (v_control_id) REFERENCES fsdm_d_control (v_control_id),
+  CONSTRAINT ck_fsdm_def_sv CHECK (v_severity IN ('DEFICIENCY','SIGNIFICANT','MATERIAL_WEAKNESS')),
+  CONSTRAINT ck_fsdm_def_st CHECK (v_status IN ('OPEN','REMEDIATION','CLOSED'))
+);
+
+-- Capability-agent registry: every finance capability that runs as an agent,
+-- with its governed model configuration, retrieval scope, tool allowlist and
+-- data-classification ceiling. Agents never hold data authority; they retrieve
+-- through the scoped tools listed here.
+-- Capability-agent registry: the finance specialist agents (policy retrieval, accounting rules,
+-- SOX controls, OSFI, tax, ESG, ECL, Basel, FP&A, data catalog, analytics query, enterprise map).
+-- These rows are governed DEFINITIONS, not a bespoke runtime: every agent is produced by the
+-- GAN harness workflow (gan-planner expands the request into a spec, gan-generator implements
+-- the definition, gan-evaluator scores it) and executes through that same harness at runtime.
+-- No new finance agent runtime is built alongside it.
+CREATE TABLE fsdm_d_capability_agent (
+  v_agent_id         VARCHAR2(40)  NOT NULL,
+  v_agent_domain     VARCHAR2(40)  NOT NULL,
+  v_agent_name       VARCHAR2(100) NOT NULL,
+  v_description      VARCHAR2(400),
+  v_model_profile    VARCHAR2(60)  NOT NULL,
+  v_retrieval_scope  VARCHAR2(200) NOT NULL,
+  v_tool_allowlist   VARCHAR2(400) NOT NULL,
+  v_data_classification VARCHAR2(20) NOT NULL,  -- PUBLIC | INTERNAL | CONFIDENTIAL | RESTRICTED
+  v_prompt_version   VARCHAR2(20)  NOT NULL,
+  v_execution_runtime VARCHAR2(20) DEFAULT 'GAN-HARNESS' NOT NULL,  -- GAN-HARNESS | BESPOKE
+  v_status           VARCHAR2(15)  DEFAULT 'ACTIVE' NOT NULL,
+  d_eff_start        DATE          NOT NULL,
+  d_eff_end          DATE          DEFAULT DATE '9999-12-31' NOT NULL,
+  CONSTRAINT pk_fsdm_agent PRIMARY KEY (v_agent_id),
+  CONSTRAINT ck_fsdm_agent_dc CHECK (v_data_classification IN ('PUBLIC','INTERNAL','CONFIDENTIAL','RESTRICTED')),
+  CONSTRAINT ck_fsdm_agent_rt CHECK (v_execution_runtime IN ('GAN-HARNESS','BESPOKE')),
+  CONSTRAINT ck_fsdm_agent_st CHECK (v_status IN ('DRAFT','ACTIVE','RETIRED'))
+);
+
+-- Finance process taxonomy: L1 transformation domains (Record to Report, ...),
+-- L2/L3 APQC PCF v8.0 process groups and activities, L4 worked shared-service
+-- versus retained examples. flow_stage places a process on the source-to-report
+-- pipeline: ENTER, STAGE, ORGANIZE, TRANSLATE, REPORT, ANALYZE.
+-- PCF (c)2026 APQC, royalty-free license notice reproduced in fsdm/process_taxonomy.py.
+CREATE TABLE fsdm_d_process (
+  v_process_id       VARCHAR2(20)  NOT NULL,
+  v_pcf_id           VARCHAR2(20),             -- APQC PCF v8.0 id where a real node maps
+  v_process_name     VARCHAR2(200) NOT NULL,
+  v_parent_id        VARCHAR2(20),
+  n_level            NUMBER(1)     NOT NULL,   -- 1 domain | 2 group | 3 activity | 4 example
+  v_sourcing         VARCHAR2(24),             -- SHARED_SERVICE_CANDIDATE | RETAINED (decision sits with the institution)
+  v_flow_stage       VARCHAR2(12),             -- ENTER | STAGE | ORGANIZE | TRANSLATE | REPORT | ANALYZE
+  CONSTRAINT pk_fsdm_process PRIMARY KEY (v_process_id),
+  CONSTRAINT fk_fsdm_process_parent FOREIGN KEY (v_parent_id) REFERENCES fsdm_d_process (v_process_id),
+  CONSTRAINT ck_fsdm_process_lvl CHECK (n_level BETWEEN 1 AND 4),
+  CONSTRAINT ck_fsdm_process_src CHECK (v_sourcing IS NULL OR v_sourcing IN ('SHARED_SERVICE_CANDIDATE','RETAINED')),
+  CONSTRAINT ck_fsdm_process_stage CHECK (v_flow_stage IS NULL OR v_flow_stage IN ('ENTER','STAGE','ORGANIZE','TRANSLATE','REPORT','ANALYZE'))
+);
+
+CREATE INDEX ix_fsdm_process_pcf ON fsdm_d_process (v_pcf_id);
+CREATE INDEX ix_fsdm_process_parent ON fsdm_d_process (v_parent_id);
+
+-- Report catalogue: the report families the pack must drive, and the account
+-- lines each one is derived from (reports are queries over fct_gl_balance and
+-- fsdm layers, never separate ledgers).
+CREATE TABLE fsdm_d_report (
+  v_report_id        VARCHAR2(20)  NOT NULL,
+  v_report_type      VARCHAR2(15)  NOT NULL,   -- STAT | REG | MGT | PROFIT | OPS
+  v_report_name      VARCHAR2(200) NOT NULL,
+  v_jurisdiction     VARCHAR2(10),
+  v_description      VARCHAR2(400),
+  v_owner            VARCHAR2(60),
+  v_frequency        VARCHAR2(6),              -- D W M Q S A B | EVENT
+  v_audience         VARCHAR2(120),
+  v_source_table     VARCHAR2(60),             -- the FSDM table whose facts drive the report
+  v_automation       VARCHAR2(15)  DEFAULT 'SEMI_AUTOMATED' NOT NULL,
+  f_gl_reconciles    CHAR(1)       DEFAULT 'N' NOT NULL,
+  v_process_id       VARCHAR2(20),
+  CONSTRAINT pk_fsdm_rpt PRIMARY KEY (v_report_id),
+  CONSTRAINT fk_fsdm_rpt_proc FOREIGN KEY (v_process_id) REFERENCES fsdm_d_process (v_process_id),
+  CONSTRAINT ck_fsdm_rpt_ty CHECK (v_report_type IN ('STAT','REG','MGT','PROFIT','OPS')),
+  CONSTRAINT ck_fsdm_rpt_freq CHECK (v_frequency IS NULL OR v_frequency IN ('D','W','M','Q','S','A','B','EVENT')),
+  CONSTRAINT ck_fsdm_rpt_auto CHECK (v_automation IN ('MANUAL','SEMI_AUTOMATED','AUTOMATED')),
+  CONSTRAINT ck_fsdm_rpt_rec CHECK (f_gl_reconciles IN ('Y','N'))
+);
+
+CREATE TABLE fsdm_d_report_line (
+  v_report_id        VARCHAR2(20)  NOT NULL,
+  v_line_code        VARCHAR2(20)  NOT NULL,
+  v_line_name        VARCHAR2(200) NOT NULL,
+  v_gl_account_code  VARCHAR2(40)  NOT NULL,
+  v_ledger           VARCHAR2(15)  DEFAULT 'IFRS' NOT NULL,
+  n_sign             NUMBER(1)     DEFAULT 1 NOT NULL,
+  n_sort_order       NUMBER(4),
+  CONSTRAINT pk_fsdm_rptln PRIMARY KEY (v_report_id, v_line_code, v_gl_account_code),
+  CONSTRAINT fk_fsdm_rptln_rpt FOREIGN KEY (v_report_id) REFERENCES fsdm_d_report (v_report_id),
+  CONSTRAINT ck_fsdm_rptln_sign CHECK (n_sign IN (1,-1))
+);
+
+-- Financial statement notes and disclosures: a governed register of the notes
+-- each statement carries, the requirement that demands it (standard, OSFI return
+-- guidance, or internal policy) and the institution-authored text. The OSFI
+-- Open Data catalogue (open.canada.ca, owner_org osfi-bsif) is the public
+-- source for return-level disclosure metadata; the connector row CONN-OSFI-OD
+-- in ent_d_connector is its read-only integration contract.
+CREATE TABLE fsdm_d_disclosure (
+  v_disclosure_id    VARCHAR2(40)  NOT NULL,
+  v_statement        VARCHAR2(60)  NOT NULL,   -- BALANCE_SHEET | INCOME_STATEMENT | COMPREHENSIVE_INCOME | CHANGES_IN_EQUITY | CASH_FLOWS | CAPITAL_RISK | ANNUAL_REPORT
+  v_note_number      VARCHAR2(10),             -- e.g. '5' or 'B.2'
+  v_title            VARCHAR2(200) NOT NULL,
+  v_framework        VARCHAR2(15)  NOT NULL,   -- IFRS | USGAAP | LOCALGAAP | OSFI | MGMT
+  v_jurisdiction     CHAR(2),                  -- ISO country or NULL for group-wide
+  v_requirement_type VARCHAR2(15)  DEFAULT 'MANDATORY' NOT NULL,
+                                               -- MANDATORY | PROPOSED | VOLUNTARY | INTERNAL
+  v_source_org       VARCHAR2(80),             -- IFRS Foundation | OSFI | FASB | Institution
+  v_source_ref       VARCHAR2(400),            -- standard paragraph, return code, or dataset URL
+  v_owner            VARCHAR2(60),
+  v_status           VARCHAR2(15)  DEFAULT 'DRAFT' NOT NULL,  -- DRAFT | APPROVED | EFFECTIVE | RETIRED
+  d_eff_start        DATE          NOT NULL,
+  d_eff_end          DATE          DEFAULT DATE '9999-12-31' NOT NULL,
+  v_note_text        VARCHAR2(4000),           -- institution-authored note text (illustrative)
+  CONSTRAINT pk_fsdm_disc PRIMARY KEY (v_disclosure_id),
+  CONSTRAINT ck_fsdm_disc_fw CHECK (v_framework IN ('IFRS','USGAAP','LOCALGAAP','OSFI','MGMT')),
+  CONSTRAINT ck_fsdm_disc_rt CHECK (v_requirement_type IN ('MANDATORY','PROPOSED','VOLUNTARY','INTERNAL')),
+  CONSTRAINT ck_fsdm_disc_st CHECK (v_status IN ('DRAFT','APPROVED','EFFECTIVE','RETIRED'))
+);
+
+-- Disclosure-to-data map: which report lines, GL accounts or canonical concepts
+-- feed each note. At least one linkage per note keeps every disclosure traceable.
+CREATE TABLE fsdm_d_disclosure_map (
+  v_disclosure_id    VARCHAR2(40)  NOT NULL,
+  v_report_id        VARCHAR2(20),             -- fsdm_d_report.v_report_id (nullable)
+  v_line_code        VARCHAR2(20),             -- fsdm_d_report_line.v_line_code (nullable)
+  v_gl_account_code  VARCHAR2(40),             -- direct GL linkage (nullable)
+  v_concept_id       VARCHAR2(80),             -- canonical concept fallback (nullable)
+  v_measure_note     VARCHAR2(200),            -- how the line is measured for the note
+  CONSTRAINT pk_fsdm_discmap PRIMARY KEY (v_disclosure_id, v_line_code, v_gl_account_code),
+  CONSTRAINT fk_fsdm_discmap_d FOREIGN KEY (v_disclosure_id) REFERENCES fsdm_d_disclosure (v_disclosure_id),
+  CONSTRAINT fk_fsdm_discmap_r FOREIGN KEY (v_report_id) REFERENCES fsdm_d_report (v_report_id)
+);
+
+-- Close-run log: what the engine posted per period (audit of the run itself).
+CREATE TABLE fsdm_f_run_log (
+  v_run_id           VARCHAR2(40)  NOT NULL,
+  fic_mis_date       DATE          NOT NULL,
+  v_engine_version   VARCHAR2(20)  NOT NULL,
+  n_events_posted    NUMBER(10),
+  n_journals_posted  NUMBER(10),
+  n_reval_entries    NUMBER(10),
+  n_translation_rows NUMBER(10),
+  n_mgmt_rows        NUMBER(10),
+  v_status           VARCHAR2(15)  DEFAULT 'COMPLETE' NOT NULL,
+  v_note             VARCHAR2(400),
+  CONSTRAINT pk_fsdm_run PRIMARY KEY (v_run_id),
+  CONSTRAINT ck_fsdm_run_st CHECK (v_status IN ('COMPLETE','PARTIAL','FAILED'))
+);
+
+-- ---------------------------------------------------------------------------
+-- 8.14 ENTERPRISE APPLICATION INTEGRATION MODEL
+-- Catalogue, objects, field maps and MCP tools for the systems VOLT integrates
+-- with. This is the integration contract layer: status is MOCK until a real,
+-- permissioned connection is built and verified. Adapters are read-only by
+-- default; any write path needs explicit user initiation and approval gates.
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE ent_d_connector (
+  v_connector_id     VARCHAR2(30)  NOT NULL,
+  v_system_name      VARCHAR2(60)  NOT NULL,
+  v_vendor           VARCHAR2(60),
+  v_capability       VARCHAR2(60)  NOT NULL,   -- ERP_GL | EPM_PLANNING | CONSOLIDATION | HCM_WORKFORCE |
+                                               -- CLOSE_RECON | CRM_POLICY | INSURANCE_CORE | DATA_PLATFORM
+  v_role_in_finance  VARCHAR2(200) NOT NULL,
+  v_integration_pattern VARCHAR2(60) NOT NULL, -- FILE_DROP | API_PULL | API_PUSH | STREAM | MCP_TOOL
+  v_direction        VARCHAR2(10)  NOT NULL,   -- INBOUND | OUTBOUND | BIDIRECTIONAL
+  v_auth_approach    VARCHAR2(60)  NOT NULL,
+  v_status           VARCHAR2(20)  DEFAULT 'MOCK' NOT NULL,   -- MOCK | DOCUMENTED | IMPLEMENTED
+  f_read_only        CHAR(1)       DEFAULT 'Y' NOT NULL,
+  v_mcp_server_name  VARCHAR2(60),
+  v_notes            VARCHAR2(400),
+  CONSTRAINT pk_ent_conn PRIMARY KEY (v_connector_id),
+  CONSTRAINT ck_ent_conn_ro CHECK (f_read_only IN ('Y','N')),
+  CONSTRAINT ck_ent_conn_st CHECK (v_status IN ('MOCK','DOCUMENTED','IMPLEMENTED')),
+  CONSTRAINT ck_ent_conn_dir CHECK (v_direction IN ('INBOUND','OUTBOUND','BIDIRECTIONAL'))
+);
+
+CREATE TABLE ent_d_object (
+  v_object_id        VARCHAR2(60)  NOT NULL,
+  v_connector_id     VARCHAR2(30)  NOT NULL,
+  v_object_name      VARCHAR2(60)  NOT NULL,
+  v_system_table     VARCHAR2(60)  NOT NULL,   -- the system-side object (e.g. ACDOCA)
+  v_direction        VARCHAR2(10)  NOT NULL,
+  v_grain            VARCHAR2(100),
+  v_sample_fields    VARCHAR2(400),
+  v_fsdm_anchor      VARCHAR2(30)  NOT NULL,   -- the FSDM table it feeds or reads
+  CONSTRAINT pk_ent_obj PRIMARY KEY (v_object_id),
+  CONSTRAINT fk_ent_obj_conn FOREIGN KEY (v_connector_id) REFERENCES ent_d_connector (v_connector_id),
+  CONSTRAINT ck_ent_obj_dir CHECK (v_direction IN ('INBOUND','OUTBOUND','BIDIRECTIONAL'))
+);
+
+CREATE TABLE ent_d_field_map (
+  v_object_id        VARCHAR2(60)  NOT NULL,
+  v_source_field     VARCHAR2(60)  NOT NULL,
+  v_fsdm_table       VARCHAR2(30)  NOT NULL,
+  v_fsdm_column      VARCHAR2(30)  NOT NULL,
+  v_transform        VARCHAR2(200),
+  CONSTRAINT pk_ent_fm PRIMARY KEY (v_object_id, v_source_field),
+  CONSTRAINT fk_ent_fm_obj FOREIGN KEY (v_object_id) REFERENCES ent_d_object (v_object_id)
+);
+
+CREATE TABLE ent_d_mcp_tool (
+  v_tool_name        VARCHAR2(60)  NOT NULL,
+  v_connector_id     VARCHAR2(30)  NOT NULL,
+  v_tool_description VARCHAR2(400) NOT NULL,
+  v_input_schema     VARCHAR2(400) NOT NULL,   -- JSON input contract
+  v_output_object    VARCHAR2(60)  NOT NULL,   -- ent_d_object served
+  f_read_only        CHAR(1)       DEFAULT 'Y' NOT NULL,
+  v_status           VARCHAR2(20)  DEFAULT 'MOCK' NOT NULL,
+  CONSTRAINT pk_ent_tool PRIMARY KEY (v_tool_name),
+  CONSTRAINT fk_ent_tool_conn FOREIGN KEY (v_connector_id) REFERENCES ent_d_connector (v_connector_id),
+  CONSTRAINT fk_ent_tool_obj FOREIGN KEY (v_output_object) REFERENCES ent_d_object (v_object_id),
+  CONSTRAINT ck_ent_tool_ro CHECK (f_read_only IN ('Y','N')),
+  CONSTRAINT ck_ent_tool_st CHECK (v_status IN ('MOCK','DOCUMENTED','IMPLEMENTED'))
+);
 
 -- ---------------------------------------------------------------------------
 -- 9. POST-LOAD CHECKS (run after load; all should return zero rows)
@@ -1020,29 +1404,24 @@ SELECT c.n_contract_sk, c.v_contract_family
   FROM fsi_d_contract c
  WHERE NOT EXISTS (
          SELECT 1 FROM fsi_d_loan_contract x WHERE x.n_contract_sk = c.n_contract_sk
-                AND c.v_contract_family IN ('LOAN','MORTGAGE','LEASE','OVERDRAFT')
+                AND c.v_contract_family IN ('LOAN','MORTGAGE','INTERNAL')
          UNION ALL SELECT 1 FROM fsi_d_casa_contract x WHERE x.n_contract_sk = c.n_contract_sk AND c.v_contract_family = 'CASA'
          UNION ALL SELECT 1 FROM fsi_d_term_deposit x WHERE x.n_contract_sk = c.n_contract_sk AND c.v_contract_family = 'TERM_DEPOSIT'
          UNION ALL SELECT 1 FROM fsi_d_card_contract x WHERE x.n_contract_sk = c.n_contract_sk AND c.v_contract_family = 'CARD'
-         UNION ALL SELECT 1 FROM fsi_d_facility x WHERE x.n_contract_sk = c.n_contract_sk AND c.v_contract_family = 'FACILITY'
-         UNION ALL SELECT 1 FROM fsi_d_trade_finance x WHERE x.n_contract_sk = c.n_contract_sk AND c.v_contract_family = 'TRADE_FINANCE'
          UNION ALL SELECT 1 FROM fsi_d_investment_holding x WHERE x.n_contract_sk = c.n_contract_sk AND c.v_contract_family = 'INVESTMENT'
          UNION ALL SELECT 1 FROM fsi_d_derivative x WHERE x.n_contract_sk = c.n_contract_sk AND c.v_contract_family = 'DERIVATIVE'
          UNION ALL SELECT 1 FROM fsi_d_repo_sbl x WHERE x.n_contract_sk = c.n_contract_sk AND c.v_contract_family = 'REPO_SBL'
          UNION ALL SELECT 1 FROM fsi_d_borrowing x WHERE x.n_contract_sk = c.n_contract_sk AND c.v_contract_family = 'BORROWING'
-         UNION ALL SELECT 1 FROM fsi_d_ins_life x WHERE x.n_contract_sk = c.n_contract_sk AND c.v_contract_family = 'LIFE'
-         UNION ALL SELECT 1 FROM fsi_d_ins_annuity x WHERE x.n_contract_sk = c.n_contract_sk AND c.v_contract_family = 'ANNUITY'
-         UNION ALL SELECT 1 FROM fsi_d_ins_health x WHERE x.n_contract_sk = c.n_contract_sk AND c.v_contract_family = 'HEALTH'
          UNION ALL SELECT 1 FROM fsi_d_ins_pnc x WHERE x.n_contract_sk = c.n_contract_sk AND c.v_contract_family = 'PNC'
          UNION ALL SELECT 1 FROM fsi_d_ins_policy x WHERE x.n_contract_sk = c.n_contract_sk AND c.v_contract_family = 'REINS_ASSUMED')
     OR (c.v_business_class = 'INSURANCE'
         AND NOT EXISTS (SELECT 1 FROM fsi_d_ins_policy p WHERE p.n_contract_sk = c.n_contract_sk));
 
--- 9.2 Journals balance per event and ledger (debits = credits).
-SELECT n_event_sk, v_ledger, SUM(n_debit_amt) - SUM(n_credit_amt) AS imbalance
-  FROM fct_journal
+-- 9.2 Journals balance per event and ledger (debits = credits, tolerance for
+-- float storage of decimal-cent amounts).
+SELECT n_event_sk, v_ledger FROM fct_journal
  GROUP BY n_event_sk, v_ledger
-HAVING SUM(n_debit_amt) <> SUM(n_credit_amt);
+HAVING ABS(SUM(n_debit_amt) - SUM(n_credit_amt)) > 0.005;
 
 -- 9.3 Every leaf GL account in use maps to a volt-ledger canonical concept.
 SELECT DISTINCT g.v_gl_account_code
@@ -1050,26 +1429,26 @@ SELECT DISTINCT g.v_gl_account_code
   JOIN dim_gl_account g ON g.n_gl_account_sk = b.n_gl_account_sk
  WHERE g.v_concept_id IS NULL;
 
--- 9.4 Journals roll up to GL balances at full segment grain (period movement check).
--- Assumes fct_gl_balance holds period-end balances and journals carry d_accounting
--- within the period; adjust the date window to the site's calendar.
-SELECT j.v_ledger, j.n_gl_account_sk, j.n_org_sk, j.n_cost_centre_sk, j.n_mgmt_org_sk,
-       j.n_product_sk, j.v_credit_stage, j.n_ic_org_sk, j.v_ccy_code,
-       SUM(j.n_debit_amt - j.n_credit_amt) AS journal_net
-  FROM fct_journal j
- GROUP BY j.v_ledger, j.n_gl_account_sk, j.n_org_sk, j.n_cost_centre_sk, j.n_mgmt_org_sk,
-          j.n_product_sk, j.v_credit_stage, j.n_ic_org_sk, j.v_ccy_code
-HAVING NOT EXISTS (
-  SELECT 1 FROM fct_gl_balance b
-   WHERE b.v_ledger = j.v_ledger AND b.n_gl_account_sk = j.n_gl_account_sk
-     AND b.n_org_sk = j.n_org_sk AND b.n_cost_centre_sk = j.n_cost_centre_sk
-     AND b.n_mgmt_org_sk = j.n_mgmt_org_sk AND b.n_product_sk = j.n_product_sk
-     AND b.v_credit_stage = j.v_credit_stage AND b.n_ic_org_sk = j.n_ic_org_sk
-     AND b.v_ccy_code = j.v_ccy_code);
+-- 9.4 GL balances equal the cumulative journals behind them (full segment grain,
+-- final period). Measurement-backed rows (IFRS 17 LRC/LIC accounts and the CTA
+-- account 3510) are posted by the measurement and translation layers, not by
+-- journals, so they are excluded here and tied by 9.6 and 9.10 instead.
+SELECT b.fic_mis_date, b.v_ledger, a.v_gl_account_code
+  FROM fct_gl_balance b
+  JOIN dim_gl_account a ON a.n_gl_account_sk = b.n_gl_account_sk
+ WHERE b.fic_mis_date = (SELECT MAX(fic_mis_date) FROM fct_gl_balance)
+   AND b.n_gl_account_sk NOT IN (SELECT n_gl_account_sk FROM dim_gl_map_rule WHERE v_balance_type = 'IFRS17_LRC_LIC')
+   AND b.n_gl_account_sk NOT IN (SELECT n_gl_account_sk FROM dim_gl_account WHERE v_gl_account_code = '3510')
+   AND ABS(b.n_balance - COALESCE((SELECT SUM(j.n_debit_amt - j.n_credit_amt)
+     FROM fct_journal j
+    WHERE j.v_ledger = b.v_ledger AND j.n_gl_account_sk = b.n_gl_account_sk
+      AND j.n_org_sk = b.n_org_sk AND j.n_cost_centre_sk = b.n_cost_centre_sk
+      AND j.n_mgmt_org_sk = b.n_mgmt_org_sk AND j.n_product_sk = b.n_product_sk
+      AND j.v_credit_stage = b.v_credit_stage AND j.n_ic_org_sk = b.n_ic_org_sk
+      AND j.v_ccy_code = b.v_ccy_code AND j.d_accounting <= b.fic_mis_date), 0)) > 0.005;
 
--- 9.5 Position-to-GL reconciliation at segment grain. Contract balances, routed through
--- dim_gl_map_rule, must equal fct_gl_balance for every mapped account (summed over the
--- CostCentre and Intercompany segments, which positions do not carry).
+-- 9.5 Position-to-GL reconciliation at segment grain (transaction-currency rows;
+-- revaluation, management and measurement rows are excluded by the map-rule join).
 WITH pos AS (
   SELECT p.fic_mis_date, p.v_ledger, c.n_org_sk, COALESCE(c.n_mgmt_org_sk, -1) AS n_mgmt_org_sk,
          c.n_product_sk, p.v_ccy_code,
@@ -1140,9 +1519,214 @@ SELECT COALESCE(m.n_gl_account_sk, g.n_gl_account_sk) AS n_gl_account_sk,
    AND g.n_product_sk = m.n_product_sk AND g.v_ccy_code = m.v_ccy_code
  WHERE ABS(COALESCE(m.n_amt, 0) - COALESCE(g.n_amt, 0)) > 0.005;
 
--- 9.7 The trial balance balances: GL balances in reporting currency net to zero per
--- entity, ledger and date.
-SELECT fic_mis_date, v_ledger, n_org_sk, SUM(n_balance_rpt) AS net
+-- 9.7 The functional trial balance nets to zero per entity, ledger, date and currency.
+-- The consolidated CTA row (account 3510) is a presentation-level single-side posting
+-- created by the translation engine; it is excluded here and verified by 9.10.
+SELECT fic_mis_date, v_ledger, n_org_sk, v_ccy_code, SUM(n_balance) AS net
   FROM fct_gl_balance
- GROUP BY fic_mis_date, v_ledger, n_org_sk
+ WHERE n_gl_account_sk NOT IN (SELECT n_gl_account_sk FROM dim_gl_account
+                                WHERE v_gl_account_code = '3510')
+ GROUP BY fic_mis_date, v_ledger, n_org_sk, v_ccy_code
+HAVING ABS(SUM(n_balance)) > 0.005;
+
+-- 9.8 The consolidated trial balance in the group presentation currency nets to
+-- zero per ledger and date (CTA rows included).
+SELECT fic_mis_date, v_ledger, SUM(n_balance_rpt) AS net
+  FROM fct_gl_balance
+ GROUP BY fic_mis_date, v_ledger
 HAVING ABS(SUM(n_balance_rpt)) > 0.005;
+
+-- 9.9 Every journal line on a delta ledger says why it exists (delta code).
+SELECT n_journal_sk, v_ledger FROM fct_journal
+ WHERE v_ledger IN ('USGAAP','LOCALGAAP','TAX','MGMT') AND v_delta_code IS NULL;
+
+-- 9.10 Translation ties: the entity CTA row is the balancing figure of the
+-- translated rows, and the CTA account in the GL equals the sum of CTA rows.
+SELECT 'entity_cta' AS issue, t.fic_mis_date, t.n_org_sk
+  FROM (SELECT fic_mis_date, n_org_sk, SUM(n_cta_amount) AS cta
+          FROM fsdm_fct_translation WHERE v_ledger = 'IFRS' AND v_rate_basis = 'CTA'
+         GROUP BY fic_mis_date, n_org_sk) t
+  JOIN (SELECT fic_mis_date, n_org_sk, SUM(n_balance_rpt) AS net
+          FROM fsdm_fct_translation WHERE v_ledger = 'IFRS' AND v_rate_basis <> 'CTA'
+         GROUP BY fic_mis_date, n_org_sk) n
+    ON n.fic_mis_date = t.fic_mis_date AND n.n_org_sk = t.n_org_sk
+ WHERE ABS(t.cta + n.net) > 0.005
+UNION ALL
+SELECT 'cta_gl_row' AS issue, b.fic_mis_date, NULL AS n_org_sk
+  FROM fct_gl_balance b
+  JOIN dim_gl_account a ON a.n_gl_account_sk = b.n_gl_account_sk AND a.v_gl_account_code = '3510'
+ WHERE ABS(b.n_balance - (SELECT COALESCE(SUM(x.n_cta_amount), 0) FROM fsdm_fct_translation x
+                           WHERE x.v_ledger = 'IFRS' AND x.v_rate_basis = 'CTA'
+                             AND x.fic_mis_date = b.fic_mis_date)) > 0.005;
+
+-- 9.11 Every management-book allocation fact is journaled (event reference exists).
+SELECT a.fic_mis_date, a.v_alloc_ref
+  FROM fsdm_f_mgmt_allocation a
+ WHERE NOT EXISTS (SELECT 1 FROM fct_event e
+                    WHERE e.v_source_txn_id = a.v_alloc_ref
+                      AND e.v_event_type IN ('FTP_ALLOC','MGMT_ALLOC','SALES_ALLOC'));
+
+-- 9.12 Every active key control has at least one coverage row.
+SELECT c.v_control_id
+  FROM fsdm_d_control c
+ WHERE c.f_key_flag = 'Y' AND c.v_status = 'ACTIVE'
+   AND NOT EXISTS (SELECT 1 FROM fsdm_f_control_coverage v WHERE v.v_control_id = c.v_control_id);
+
+-- 9.13 Every active agent has a model profile, retrieval scope and tool allowlist.
+SELECT v_agent_id FROM fsdm_d_capability_agent
+ WHERE v_status = 'ACTIVE'
+   AND (v_model_profile IS NULL OR v_retrieval_scope IS NULL OR v_tool_allowlist IS NULL);
+
+-- 9.14 Integration model integrity: connectors are read-only by default, field maps
+-- point at real objects, and MCP tools point at real connectors and objects.
+SELECT 'tool_not_readonly' AS issue, v_tool_name AS detail FROM ent_d_mcp_tool WHERE f_read_only <> 'Y'
+UNION ALL
+SELECT 'fieldmap_orphan', v_object_id FROM ent_d_field_map
+ WHERE v_object_id NOT IN (SELECT v_object_id FROM ent_d_object)
+UNION ALL
+SELECT 'tool_connector_orphan', v_tool_name FROM ent_d_mcp_tool
+ WHERE v_connector_id NOT IN (SELECT v_connector_id FROM ent_d_connector)
+UNION ALL
+SELECT 'tool_object_orphan', v_tool_name FROM ent_d_mcp_tool
+ WHERE v_output_object NOT IN (SELECT v_object_id FROM ent_d_object)
+UNION ALL
+SELECT 'fsdm_anchor_missing', v_object_id FROM ent_d_object
+ WHERE v_fsdm_anchor NOT IN ('dim_org_unit','dim_product','dim_gl_account','dim_gl_map_rule','fsi_d_contract','fct_position','fct_event','fct_journal','fct_gl_balance','fct_expected_loss','fct_ifrs17_measurement','fsdm_d_control','fsdm_fct_translation','fsdm_d_disclosure');
+
+-- 9.15 Every account-determination rule line names a real GL account.
+SELECT r.v_rule_id, r.v_gl_account_code
+  FROM fsdm_d_acct_rule r
+ WHERE NOT EXISTS (SELECT 1 FROM dim_gl_account g WHERE g.v_gl_account_code = r.v_gl_account_code);
+
+-- 9.16 Lifecycle library integrity: event types resolve in dim_code and rule
+-- references resolve in the accounting-rule registry (ENGINE means engine-owned).
+SELECT l.v_product_code, l.v_event_type, l.v_rule_id
+  FROM fsi_d_lifecycle_event l
+ WHERE l.v_status = 'ACTIVE'
+   AND (l.v_event_type NOT IN (SELECT c.v_code FROM dim_code c
+                                WHERE c.v_code_set = 'EVENT_TYPE')
+        OR (l.v_rule_id IS NOT NULL AND l.v_rule_id <> 'ENGINE'
+            AND l.v_rule_id NOT IN (SELECT r.v_rule_id FROM fsdm_d_acct_rule r)));
+
+-- 9.17 The generator emits exactly the lifecycle library: every (product, event type)
+-- the generator produced is flagged 'Y' in the library, and every flagged row occurs.
+SELECT 'emitted_not_in_library' AS issue, e.v_product_code, e.v_event_type
+  FROM (SELECT DISTINCT c.v_contract_family AS v_product_code, e.v_event_type
+          FROM fct_event e JOIN fsi_d_contract c ON c.n_contract_sk = e.n_contract_sk) e
+ WHERE NOT EXISTS (SELECT 1 FROM fsi_d_lifecycle_event l
+                    WHERE l.v_product_code = e.v_product_code
+                      AND l.v_event_type = e.v_event_type AND l.f_gen_emitted = 'Y')
+UNION ALL
+SELECT 'library_flagged_not_emitted', l.v_product_code, l.v_event_type
+  FROM fsi_d_lifecycle_event l
+ WHERE l.f_gen_emitted = 'Y'
+   AND NOT EXISTS (SELECT 1 FROM fct_event e JOIN fsi_d_contract c ON c.n_contract_sk = e.n_contract_sk
+                    WHERE c.v_contract_family = l.v_product_code AND e.v_event_type = l.v_event_type);
+
+-- 9.18 Every product family has a lifecycle library entry.
+SELECT p.v_contract_family
+  FROM dim_product p
+ WHERE p.n_product_sk > 0 AND p.v_contract_family <> 'INTERNAL'
+   AND NOT EXISTS (SELECT 1 FROM fsi_d_lifecycle_event l WHERE l.v_product_code = p.v_contract_family);
+
+-- 9.19 Every effective disclosure carries at least one data linkage, and every
+-- linkage resolves to a real report line, GL account or canonical concept.
+SELECT 'disclosure_unmapped' AS issue, d.v_disclosure_id AS detail
+  FROM fsdm_d_disclosure d
+ WHERE d.v_status IN ('APPROVED','EFFECTIVE')
+   AND NOT EXISTS (SELECT 1 FROM fsdm_d_disclosure_map m WHERE m.v_disclosure_id = d.v_disclosure_id)
+UNION ALL
+SELECT 'disclosure_map_orphan', m.v_disclosure_id
+  FROM fsdm_d_disclosure_map m
+ WHERE m.v_report_id IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM fsdm_d_report r WHERE r.v_report_id = m.v_report_id)
+UNION ALL
+SELECT 'disclosure_map_gl_orphan', m.v_disclosure_id
+  FROM fsdm_d_disclosure_map m
+ WHERE m.v_gl_account_code IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM dim_gl_account g WHERE g.v_gl_account_code = m.v_gl_account_code);
+
+-- 9.20 The report register covers every reporting type, and every operations fact
+-- area that drives the inventory is populated.
+SELECT 'report_type_empty' AS issue, t.v_report_type AS detail
+  FROM (SELECT 'STAT' AS v_report_type UNION ALL SELECT 'REG' UNION ALL SELECT 'MGT'
+        UNION ALL SELECT 'PROFIT' UNION ALL SELECT 'OPS') t
+ WHERE NOT EXISTS (SELECT 1 FROM fsdm_d_report r WHERE r.v_report_type = t.v_report_type)
+UNION ALL
+SELECT 'fact_table_empty', 'fsdm_f_close_task'
+ WHERE NOT EXISTS (SELECT 1 FROM fsdm_f_close_task)
+UNION ALL
+SELECT 'fact_table_empty', 'fsdm_f_recon_item'
+ WHERE NOT EXISTS (SELECT 1 FROM fsdm_f_recon_item)
+UNION ALL
+SELECT 'fact_table_empty', 'fsdm_f_invoice'
+ WHERE NOT EXISTS (SELECT 1 FROM fsdm_f_invoice)
+UNION ALL
+SELECT 'fact_table_empty', 'fsdm_f_treasury_item'
+ WHERE NOT EXISTS (SELECT 1 FROM fsdm_f_treasury_item)
+UNION ALL
+SELECT 'fact_table_empty', 'fsdm_f_risk_metric'
+ WHERE NOT EXISTS (SELECT 1 FROM fsdm_f_risk_metric)
+UNION ALL
+SELECT 'fact_table_empty', 'fsdm_f_am_position'
+ WHERE NOT EXISTS (SELECT 1 FROM fsdm_f_am_position)
+UNION ALL
+SELECT 'fact_table_empty', 'fsdm_f_esg_datapoint'
+ WHERE NOT EXISTS (SELECT 1 FROM fsdm_f_esg_datapoint);
+
+-- 9.21 Operations facts resolve: referenced accounts, reports and orgs exist, and
+-- status/limit fields agree with the amounts that carry them.
+SELECT 'recon_account_orphan' AS issue, v_recon_id AS detail
+  FROM fsdm_f_recon_item
+ WHERE v_gl_account_code NOT IN (SELECT v_gl_account_code FROM dim_gl_account)
+UNION ALL
+SELECT 'recon_ccy_orphan', v_recon_id
+  FROM fsdm_f_recon_item
+ WHERE v_ccy_code NOT IN (SELECT v_ccy_code FROM dim_currency)
+UNION ALL
+SELECT 'close_task_report_orphan', v_task_id
+  FROM fsdm_f_close_task
+ WHERE v_report_id IS NOT NULL AND v_report_id NOT IN (SELECT v_report_id FROM fsdm_d_report)
+UNION ALL
+SELECT 'close_task_done_without_date', v_task_id
+  FROM fsdm_f_close_task
+ WHERE v_status = 'DONE' AND d_completed IS NULL
+UNION ALL
+SELECT 'treasury_org_orphan', v_item_id
+  FROM fsdm_f_treasury_item
+ WHERE n_org_sk NOT IN (SELECT n_org_sk FROM dim_org_unit)
+UNION ALL
+SELECT 'treasury_report_orphan', v_item_id
+  FROM fsdm_f_treasury_item
+ WHERE v_report_id IS NOT NULL AND v_report_id NOT IN (SELECT v_report_id FROM fsdm_d_report)
+UNION ALL
+SELECT 'risk_metric_report_orphan', v_metric_code
+  FROM fsdm_f_risk_metric
+ WHERE v_report_id IS NOT NULL AND v_report_id NOT IN (SELECT v_report_id FROM fsdm_d_report)
+UNION ALL
+SELECT 'esg_report_orphan', v_metric_code
+  FROM fsdm_f_esg_datapoint
+ WHERE v_report_id IS NOT NULL AND v_report_id NOT IN (SELECT v_report_id FROM fsdm_d_report)
+UNION ALL
+SELECT 'invoice_ccy_orphan', v_invoice_id
+  FROM fsdm_f_invoice
+ WHERE v_ccy_code NOT IN (SELECT v_ccy_code FROM dim_currency);
+
+-- 9.22 Finance process taxonomy: parents resolve, PCF ids are well formed where
+-- present, all seven L1 domains exist, and every report maps to a process.
+SELECT 'process_parent_orphan' AS issue, v_process_id AS detail
+  FROM fsdm_d_process
+ WHERE v_parent_id IS NOT NULL AND v_parent_id NOT IN (SELECT v_process_id FROM fsdm_d_process)
+UNION ALL
+SELECT 'process_bad_pcf', v_process_id
+  FROM fsdm_d_process
+ WHERE v_pcf_id IS NOT NULL AND v_pcf_id GLOB '*[^0-9.]*'
+UNION ALL
+SELECT 'process_domain_missing', d.v_domain
+  FROM (SELECT 'D-RTR' AS v_domain UNION SELECT 'D-ATR' UNION SELECT 'D-FPNA' UNION SELECT 'D-TREASURY'
+        UNION SELECT 'D-TAX' UNION SELECT 'D-IR' UNION SELECT 'D-S2P') d
+ WHERE d.v_domain NOT IN (SELECT v_process_id FROM fsdm_d_process)
+UNION ALL
+SELECT 'report_process_orphan', v_report_id
+  FROM fsdm_d_report
+ WHERE v_process_id IS NOT NULL AND v_process_id NOT IN (SELECT v_process_id FROM fsdm_d_process);

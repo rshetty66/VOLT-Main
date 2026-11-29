@@ -1,6 +1,6 @@
 """Finance information model: instrument-level data, GL lineage and adjustments (CFO brain plan, section 4).
 
-The model is held in the FSDF-derived shape (`fsdf/schema.sql`): contracts and positions, events and journals, GL
+The model is held in the FSDM shape (`fsdm/schema.sql`): contracts and positions, events and journals, GL
 balances at full segment grain, and the map rules that say which GL account each balance type of a product posts to.
 It lives in its own SQLite database next to the ledger (reference data, loaded once), while the decisions people make
 about it, the adjustments, live in the append-only ledger store with evidence and review.
@@ -16,23 +16,26 @@ For an instrument-backed account `untraced` must be zero to the cent ("ties"); a
 with no map rule are traced through their journals to events and contracts as far as the journals go, and the rest is
 reported as untraced, never hidden. CostCentre and Intercompany are summed over, because positions do not carry them.
 
-Every amount is whole minor units (cents). FSDF amounts are read as text so nothing passes through floating point.
+Every amount is whole minor units (cents). FSDM amounts are read as text so nothing passes through floating point.
+The traced GL balance is the latest loaded period (the model's as-of date); positions are the latest per contract.
 """
 from __future__ import annotations
 
 import hashlib
 import re
 import sqlite3
+import sys
 from decimal import Decimal
 from pathlib import Path
+from types import ModuleType
 
 from .evidence import write_evidence
 from .mapping import _next, _review
 from .store import Store
 
 APP = Path(__file__).resolve().parent.parent
-SYNTHETIC = APP / "fsdf" / "synthetic_data.sql"
-SCHEMA_SQL = APP / "fsdf" / "schema.sql"
+FSDM_DIR = APP / "fsdm"
+SCHEMA_SQL = FSDM_DIR / "schema.sql"
 
 SEGMENTS = ("entity", "cost_centre", "business_line", "product", "credit_stage", "intercompany")
 FILTERS = ("entity", "business_line", "product", "credit_stage")
@@ -77,43 +80,98 @@ def _fim(store: Store) -> sqlite3.Connection:
     return con
 
 
+def _fsdm() -> "ModuleType":
+    """Load the sibling fsdm package by path (it is not an installed distribution)."""
+    import importlib.util
+    if "fsdm" in sys.modules:
+        return sys.modules["fsdm"]
+    spec = importlib.util.spec_from_file_location(
+        "fsdm", FSDM_DIR / "__init__.py", submodule_search_locations=[str(FSDM_DIR)])
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["fsdm"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _synthetic() -> tuple[object, str, str]:
+    """The deterministic synthetic dataset: (Rows, sql text, sha256). Built once per process;
+    the generator is seed-fixed, so the bytes are identical every time."""
+    global _SYNTHETIC_CACHE
+    if _SYNTHETIC_CACHE is None:
+        fsdm = _fsdm()
+        import importlib
+        for name in ("make_synthetic", "engine"):
+            if not hasattr(fsdm, name):
+                importlib.import_module(f"fsdm.{name}")
+        rows = fsdm.make_synthetic.build()
+        sql = rows.sql()
+        _SYNTHETIC_CACHE = (rows, sql, hashlib.sha256(sql.encode()).hexdigest())
+    return _SYNTHETIC_CACHE
+
+
+_SYNTHETIC_CACHE: tuple[object, str, str] | None = None
+
+
 def dataset(store: Store) -> dict | None:
     r = store.conn.execute("SELECT * FROM fim_dataset ORDER BY dataset_id LIMIT 1").fetchone()
     if r is None:
         return None
     if not _fim(store).execute("SELECT 1 FROM sqlite_master WHERE name = 'fct_gl_balance'").fetchone():
-        # The reference database was lost (for example a fresh disk): reload it from the recorded source.
-        if hashlib.sha256(SYNTHETIC.read_bytes()).hexdigest() != r["sha256"]:
+        # The reference database was lost (for example a fresh disk): regenerate and reload it.
+        _, _, sha = _synthetic()
+        if sha != r["sha256"]:
             raise FimError("dataset_missing", "the information model database is missing; load it again")
-        _load_sql(store, SYNTHETIC.read_text())
+        _load_sql(store, _synthetic()[0])
     return dict(r)
 
 
-def _load_sql(store: Store, data_sql: str) -> None:
+def _load_sql(store: Store, rows: object) -> None:
+    """Load the generated dataset. Bound directly (executemany) rather than replaying the INSERT
+    text: NUMERIC affinity stores the same numbers, at a fraction of the time."""
     schema = SCHEMA_SQL.read_text()
     con = _fim(store)
-    con.executescript(to_sqlite(schema[:schema.index("-- 9. POST-LOAD CHECKS")], exact=True))
-    con.executescript(to_sqlite(data_sql, exact=True))
+    con.executescript(to_sqlite(schema[:schema.index("-- 9. POST-LOAD CHECKS")]))
+    # SQLite-only indexes: the generated data has none, and lineage and the post-load checks
+    # repeatedly look up positions by contract/ledger/date and journals by account.
+    for name, table, cols in (("ix_fct_position_key", "fct_position", "n_contract_sk, v_ledger, fic_mis_date"),
+                              ("ix_fct_position_date", "fct_position", "v_ledger, fic_mis_date"),
+                              ("ix_fct_journal_account", "fct_journal", "n_gl_account_sk, v_ledger"),
+                              ("ix_fct_journal_event", "fct_journal", "n_event_sk"),
+                              ("ix_fct_event_contract", "fct_event", "n_contract_sk"),
+                              ("ix_fct_gl_balance_key", "fct_gl_balance", "n_gl_account_sk, v_ledger, fic_mis_date"),
+                              ("ix_fct_ifrs17_key", "fct_ifrs17_measurement", "n_group_sk, fic_mis_date")):
+        con.execute(f"CREATE INDEX IF NOT EXISTS {name} ON {table} ({cols})")  # noqa: S608 - fixed, generated names
+    _FIM_CACHE.pop(id(con), None)  # a reload (lost database) must not serve stale lineages
+    fsdm = _fsdm()
+    for table, data in rows.tables.items():
+        if not data:
+            continue
+        cols = list(fsdm.make_synthetic.COLUMNS[table])
+        con.executemany(
+            f"INSERT INTO {table} ({', '.join(cols)}) "  # noqa: S608 - fixed, generated table names
+            f"VALUES ({', '.join('?' for _ in cols)})",
+            [[v.isoformat() if hasattr(v, "isoformat") else str(v) if isinstance(v, Decimal) else v
+              for v in r] for r in data])
+    fsdm.engine.run(con)  # derives facts, journals and balances; fails loudly on gate breach
 
 
 def load_information_model(store: Store, name: str = "synthetic", actor: str = "model") -> dict:
-    """Load the FSDF-shaped dataset into the ledger's information model. v1 loads the bundled synthetic bank and
-    insurer; loading the same data twice does nothing, and a second, different dataset is refused."""
+    """Load the FSDM-shaped dataset into the ledger's information model. v1 loads the generated synthetic
+    G-SIB dataset (seed 42); loading the same data twice does nothing, and a second, different dataset is refused."""
     if name != "synthetic":
         raise FimError("unknown_dataset", "v1 loads the bundled synthetic dataset only ('synthetic')")
-    data_sql = SYNTHETIC.read_text()
-    sha = hashlib.sha256(data_sql.encode()).hexdigest()
+    _, data_sql, sha = _synthetic()
     have = dataset(store)
     if have:
         if have["sha256"] != sha:
             raise FimError("dataset_exists", f"{have['dataset_id']} is already loaded; one dataset per ledger in v1")
         return {**have, "created": False, **_summary(store)}
-    _load_sql(store, data_sql)
+    _load_sql(store, _synthetic()[0])
     as_of = _fim(store).execute("SELECT MAX(fic_mis_date) FROM fct_gl_balance").fetchone()[0]
     with store.transaction() as cur:
         dsid = _next(cur, "fim_dataset", "FIM")
         ev = write_evidence(cur, "load_information_model", {"name": name}, {"dataset_id": dsid, "sha256": sha},
-                            [{"file": "fsdf/synthetic_data.sql", "sha256": sha}], actor)
+                            [{"file": "fsdm generated (seed 42)", "sha256": sha}], actor)
         cur.execute("INSERT INTO fim_dataset VALUES (?,?,?,?,?,?)", (dsid, name, sha, as_of, actor, ev.evidence_id))
     return {**dataset(store), "created": True, **_summary(store)}
 
@@ -142,6 +200,20 @@ def cents(text: object) -> int:
 
 # ---- shared queries -----------------------------------------------------------------------------------------------
 
+# The FIM database is loaded once and never mutated afterwards (adjustments live in the store),
+# so the reference queries below are cached per connection. The connection itself is kept in the
+# value so its id cannot be reused while the cache is live; _load_sql drops the cache on a reload.
+_FIM_CACHE: dict[int, tuple[sqlite3.Connection, dict]] = {}
+
+
+def _cache(con: sqlite3.Connection) -> dict:
+    hit = _FIM_CACHE.get(id(con))
+    if hit is None or hit[0] is not con:
+        hit = (con, {})
+        _FIM_CACHE[id(con)] = hit
+    return hit[1]
+
+
 _SEG_SQL = """
   e.v_segment_code AS entity, cc.v_segment_code AS cost_centre, bl.v_segment_code AS business_line,
   pr.v_segment_code AS product, {stage} AS credit_stage, ic.v_segment_code AS intercompany"""
@@ -156,16 +228,22 @@ def _match(row, filters: dict) -> bool:
 
 
 def _accounts(con) -> dict[str, dict]:
-    rows = con.execute("SELECT a.*, (SELECT COUNT(*) FROM dim_gl_account c WHERE c.n_parent_gl_sk = a.n_gl_account_sk)"
-                       " AS children FROM dim_gl_account a").fetchall()
-    return {r["v_gl_account_code"]: dict(r) for r in rows}
+    cache = _cache(con)
+    if "accounts" not in cache:
+        rows = con.execute("SELECT a.*, (SELECT COUNT(*) FROM dim_gl_account c WHERE c.n_parent_gl_sk = a.n_gl_account_sk)"
+                           " AS children FROM dim_gl_account a").fetchall()
+        cache["accounts"] = {r["v_gl_account_code"]: dict(r) for r in rows}
+    return cache["accounts"]
 
 
 def _rules(con, ledger: str) -> list[dict]:
-    return [dict(r) for r in con.execute(
-        "SELECT p.v_product_code, p.v_segment_code AS product, r.v_balance_type, a.v_gl_account_code AS account, r.n_sign "
-        "FROM dim_gl_map_rule r JOIN dim_product p ON p.n_product_sk = r.n_product_sk "
-        "JOIN dim_gl_account a ON a.n_gl_account_sk = r.n_gl_account_sk WHERE r.v_ledger = ?", (ledger,))]
+    cache = _cache(con)
+    if ("rules", ledger) not in cache:
+        cache[("rules", ledger)] = [dict(r) for r in con.execute(
+            "SELECT p.v_product_code, p.v_segment_code AS product, r.v_balance_type, a.v_gl_account_code AS account, r.n_sign "
+            "FROM dim_gl_map_rule r JOIN dim_product p ON p.n_product_sk = r.n_product_sk "
+            "JOIN dim_gl_account a ON a.n_gl_account_sk = r.n_gl_account_sk WHERE r.v_ledger = ?", (ledger,))]
+    return cache[("rules", ledger)]
 
 
 def map_rules(store: Store, ledger: str = "IFRS") -> list[dict]:
@@ -179,16 +257,19 @@ def _stage(p) -> str:
 
 
 def _positions(con, ledger: str) -> list[dict]:
-    """Latest position per contract with its segments."""
-    return [dict(r) for r in con.execute(
-        "SELECT c.v_contract_id, c.v_contract_family, pr.v_product_code, p.*, e.v_segment_code AS entity, "
-        "bl.v_segment_code AS business_line, pr.v_segment_code AS product "
-        "FROM fct_position p JOIN fsi_d_contract c ON c.n_contract_sk = p.n_contract_sk "
-        "JOIN dim_org_unit e ON e.n_org_sk = c.n_org_sk "
-        "JOIN dim_org_unit bl ON bl.n_org_sk = COALESCE(c.n_mgmt_org_sk, -1) "
-        "JOIN dim_product pr ON pr.n_product_sk = c.n_product_sk "
-        "WHERE p.v_ledger = ? AND p.fic_mis_date = (SELECT MAX(fic_mis_date) FROM fct_position x "
-        "WHERE x.n_contract_sk = p.n_contract_sk AND x.v_ledger = p.v_ledger)", (ledger,))]
+    """Latest position per contract with its segments (cached; the model is immutable after load)."""
+    cache = _cache(con)
+    if ("positions", ledger) not in cache:
+        cache[("positions", ledger)] = [dict(r) for r in con.execute(
+            "SELECT c.v_contract_id, c.v_contract_family, pr.v_product_code, p.*, e.v_segment_code AS entity, "
+            "bl.v_segment_code AS business_line, pr.v_segment_code AS product "
+            "FROM fct_position p JOIN fsi_d_contract c ON c.n_contract_sk = p.n_contract_sk "
+            "JOIN dim_org_unit e ON e.n_org_sk = c.n_org_sk "
+            "JOIN dim_org_unit bl ON bl.n_org_sk = COALESCE(c.n_mgmt_org_sk, -1) "
+            "JOIN dim_product pr ON pr.n_product_sk = c.n_product_sk "
+            "WHERE p.v_ledger = ? AND p.fic_mis_date = (SELECT MAX(fic_mis_date) FROM fct_position x "
+            "WHERE x.n_contract_sk = p.n_contract_sk AND x.v_ledger = p.v_ledger)", (ledger,))]
+    return cache[("positions", ledger)]
 
 
 def _position_amount(p: dict, balance_type: str) -> int:
@@ -219,7 +300,8 @@ def trace_gl_balance(store: Store, account: str, filters: dict | None = None, le
     gl = sum(cents(r["n_balance"]) for r in con.execute(
         "SELECT g.n_balance, " + _SEG_SQL.format(stage="g.v_credit_stage") + " FROM fct_gl_balance g "
         "JOIN dim_gl_account a ON a.n_gl_account_sk = g.n_gl_account_sk" + _SEG_JOIN.format(t="g")
-        + " WHERE a.v_gl_account_code = ? AND g.v_ledger = ?", (account, ledger)) if _match(r, filters))
+        + " WHERE a.v_gl_account_code = ? AND g.v_ledger = ? "
+        "AND g.fic_mis_date = (SELECT MAX(fic_mis_date) FROM fct_gl_balance)", (account, ledger)) if _match(r, filters))
 
     rules = [r for r in _rules(con, ledger) if r["account"] == account]
     backing = ("ifrs17_group" if any(r["v_balance_type"] == "IFRS17_LRC_LIC" for r in rules)
@@ -389,7 +471,7 @@ def propose_adjustment(store: Store, level: str, period: str, reason_code: str, 
             problems.append(f"line {i}: account {acct} is not in the chart")
         elif accts[acct]["children"]:
             problems.append(f"line {i}: account {acct} is a roll-up account")
-        seg = {"entity": "001", "cost_centre": "Unassigned", "business_line": "Unassigned", "product": "None",
+        seg = {"entity": "001", "cost_centre": "Unassigned", "business_line": "Unassigned", "product": "NONE",
                "credit_stage": "NA", "intercompany": "Unassigned"}
         given = {k: str(v) for k, v in (ln.get("segments") or {}).items()}
         unknown = sorted(set(given) - set(SEGMENTS))
