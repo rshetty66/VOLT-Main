@@ -20,7 +20,7 @@ import { MAX_HANDBACKS, wantsReviewInText } from "../shared/review.js";
 import { independentReview } from "./reviewer.js";
 import Anthropic from "@anthropic-ai/sdk";
 import type { AgentDef, Catalog, WorkflowDef } from "./catalog.js";
-import { assessDepth, CHAT_FORMAT, leadDeliverableGuide, MIN_WORDS, specialistDeliverableGuide, strengthenPrompt, DIRECT_GUIDE, directAsk, QUICK_GUIDE, quickAsk, wantsDeliverable } from "./deliverable.js";
+import { assessDepth, CHAT_FORMAT, leadDeliverableGuide, MIN_WORDS, VIEWS_GUIDE, specialistDeliverableGuide, strengthenPrompt, DIRECT_GUIDE, directAsk, QUICK_GUIDE, quickAsk, wantsDeliverable } from "./deliverable.js";
 import { CLIENT_OUTPUT, editorialBlocker, processLeak, wantsLongReport } from "../shared/clientOutput.js";
 import { missingViews, needsViews, trialBalanceGap } from "../shared/views.js";
 import { deliverablePatternGuide } from "./deliverablePatterns.js";
@@ -135,7 +135,7 @@ Write the final answer as an executive-grade consulting deliverable in Markdown:
 ${CHAT_FORMAT}
 ${CLIENT_OUTPUT}
 
-${leadDeliverableGuide(undefined,wantsLongReport(request))}
+${leadDeliverableGuide(undefined,wantsLongReport(request),needsViews(/\b(deck|slides?|presentation)\b/i.test(request)?"deck":"doc",request))}
 ${deliverablePatternGuide(request)}
 ${ledgerEnabled() ? `\n${GOAL_GUIDE}\n\n${LEDGER_GUIDE}\n` : ""}
 When a request matches one of the VOLT workflows below, mention it by name so the user can launch it as a full multi-phase run.
@@ -731,7 +731,7 @@ async function reviewDraft(loop: LoopOptions, draft: string, prompt: string, alw
   loop.emit({ type: "text_reset", lane: loop.lane });
   loop.messages.push({
     role: "user",
-    content: wantsLongReport(prompt) ? strengthenPrompt(report) : `Partner review: ${report.gaps.join("\n")}\nRepair only these issues. Preserve the requested format and length. Return the finished answer, not review notes.`,
+    content: wantsLongReport(prompt) ? strengthenPrompt(report) : `Partner review: ${report.gaps.join("\n")}\nRepair only these issues. Preserve the requested format and length. Return the finished answer, not review notes.${report.gaps.some((g) => g.startsWith("it is missing")) ? `\n\nWrite each missing view in exactly this JSON shape, or it cannot be drawn:\n${VIEWS_GUIDE}` : ""}`,
   });
   return await runAgentLoop(loop);
 }

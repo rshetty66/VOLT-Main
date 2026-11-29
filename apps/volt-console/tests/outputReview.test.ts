@@ -70,4 +70,11 @@ describe("file names and Word layout", () => {
     expect([s.page.widthIn, s.page.heightIn, s.page.margins.left, s.bodySizePt]).toEqual([11, 8.5, 0.6, 10]);
     expect(docxLayout(styleFrom(null), markdownBlocks("| a | b |\n|---|---|\n| 1 | 2 |\n")).page.widthIn).toBe(8.5);
   });
+
+  it("keeps consulting firm names out of file names", () => {
+    const d = new Date(2026, 10, 29);
+    expect(fileBase("Point of view: EY's CFO services catalogue", "", d)).toBe("VOLT_POV-CFO-Services-Catalogue_2026-11-29");
+    expect(fileBase("Deloitte, PwC and KPMG compared", "", d)).toBe("VOLT_Compared_2026-11-29");
+    expect(fileBase("Key year review", "", d)).toBe("VOLT_Key-Year-Review_2026-11-29");
+  });
 });
