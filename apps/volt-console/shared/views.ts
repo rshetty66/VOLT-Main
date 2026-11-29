@@ -231,3 +231,24 @@ export function missingViews(markdown: string): string[] {
   if (!/^```fim\b/m.test(markdown)) gaps.push("the finance information model: a ```fim block tracing a key GL balance to its instruments and source, with adjustments at instrument and GL level and the keys carried end to end");
   return gaps;
 }
+
+/**
+ * Whether a piece must carry the required views: a finance transformation deck, or a point of view, strategy or
+ * roadmap in any format. A catalogue, policy paper or lookup is not forced to (Rakesh, 2026-11-29).
+ */
+export const needsViews = (kind: string, text: string): boolean =>
+  isFinanceTransformation(text) && (/^(pptx|slides|deck)$/.test(kind) || /\b(point of view|POV|strategy|target state|roadmap|transformation (?:plan|case))\b/i.test(text.slice(0, 600)));
+
+/**
+ * A trial balance request must show a trial balance: a table with an IFRS column, a GAAP difference (delta) column,
+ * a translated amount and a totals row. Returns the repair instruction, or undefined.
+ */
+export function trialBalanceGap(request: string, markdown: string): string | undefined {
+  if (!/\btrial balance\b/i.test(request)) return undefined;
+  const tables = markdown.match(/(?:^\|.*\|[ \t]*(?:\n|$))+/gm) ?? [];
+  const ok = tables.some((t) => {
+    const head = t.split("\n")[0];
+    return /IFRS/i.test(head) && /(delta|difference|US GAAP|local GAAP)/i.test(head) && /(CAD|USD|EUR|GBP|translat|presentation)/i.test(head) && /^\|\s*\**total/im.test(t);
+  });
+  return ok ? undefined : "it is a trial balance piece with no trial balance: add one balanced exhibit, accounts as rows, with the IFRS base balance (functional currency), each GAAP delta, the other-GAAP total, the presentation-currency amount with its rate type, a CTA line and a Total row where debits equal credits; illustrative figures are labelled as such";
+}

@@ -25,8 +25,9 @@ describe("HTML slide deck", () => {
 
   it("gives each subsection its own slide, headed by its bold lead line as the action title", () => {
     const s = sectionSlides("2. Findings", "<p>Intro.</p><h3>Baseline</h3><p><strong>Close takes 8 days.</strong></p><p>Detail.</p><h3>Root causes</h3><p><strong>Exhibit 1: Gap</strong></p><table></table>");
-    expect(s.map((x) => [x.kicker, x.headline])).toEqual([["", "Findings"], ["Findings | Baseline", "Close takes 8 days."], ["Findings", "Root causes"]]);
-    expect(s[1].html).toBe("<p>Detail.</p>");
+    // The one-line intro is not a slide of its own: it opens the first subsection's slide.
+    expect(s.map((x) => [x.kicker, x.headline])).toEqual([["Findings | Baseline", "Close takes 8 days."], ["Findings", "Root causes"]]);
+    expect(s[0].html).toBe("<p>Intro.</p><p>Detail.</p>");
     expect(sectionSlides("Plan", "<h3>A</h3><p>x</p>").map((x) => x.headline)).toEqual(["A"]);
   });
 

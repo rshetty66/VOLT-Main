@@ -1,4 +1,5 @@
 import {
+  PageOrientation,
   AlignmentType, BorderStyle, Document, Footer, HeadingLevel, ImageRun, PageBreak, PageNumber, Packer, Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType, Bookmark, InternalHyperlink, LeaderType, PageReference, TabStopType, TableLayoutType
 } from "docx";
 import type { ExportImage, ExportRequest } from "../../shared/export.js";
@@ -90,7 +91,23 @@ function withoutRepeatedTitle(blocks: Block[], title: string): Block[] {
   return blocks;
 }
 
-export async function writeDocx(req: ExportRequest, s: ExportStyle): Promise<Uint8Array> {
+/**
+ * VOLT's own Word layout (no client template): 10pt body, and landscape with 0.6 inch margins when a table has six or
+ * more columns, so wide accounting tables do not wrap into one word per line. A client template keeps its own setup.
+ */
+export function docxLayout(s: ExportStyle, blocks: Block[]): ExportStyle {
+  if (!s.brand) return s;
+  const wide = blocks.some((b) => b.type === "table" && b.header.length >= 6);
+  const { widthIn, heightIn } = s.page;
+  return {
+    ...s,
+    bodySizePt: 10,
+    page: wide ? { widthIn: Math.max(widthIn, heightIn), heightIn: Math.min(widthIn, heightIn), margins: { top: 0.6, right: 0.6, bottom: 0.6, left: 0.6 } } : s.page,
+  };
+}
+
+export async function writeDocx(req: ExportRequest, style: ExportStyle): Promise<Uint8Array> {
+  const s = docxLayout(style, markdownBlocks(req.markdown));
   const images = new Map((req.images ?? []).map((i) => [i.ref, i]));
   const maxImg = (s.page.widthIn - s.page.margins.left - s.page.margins.right) * PX_PER_IN;
   const caption = (t: string) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 200 }, children: [new TextRun({ text: t, italics: true, size: 18, color: "5B6862" })] });
@@ -202,7 +219,8 @@ export async function writeDocx(req: ExportRequest, s: ExportStyle): Promise<Uin
       {
         properties: {
           page: {
-            size: { width: tw(s.page.widthIn), height: tw(s.page.heightIn) },
+            // docx swaps the two for a landscape page, so it is given portrait sizes and the orientation.
+            size: s.page.widthIn > s.page.heightIn ? { width: tw(s.page.heightIn), height: tw(s.page.widthIn), orientation: PageOrientation.LANDSCAPE } : { width: tw(s.page.widthIn), height: tw(s.page.heightIn) },
             margin: { top: tw(s.page.margins.top), right: tw(s.page.margins.right), bottom: tw(s.page.margins.bottom), left: tw(s.page.margins.left) },
           },
         },

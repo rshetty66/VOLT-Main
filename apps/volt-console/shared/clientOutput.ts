@@ -17,3 +17,17 @@ export function editorialBlocker(text: string): string | undefined {
   if (/\b(?:compiled|derived|assembled) from recall of (?:public |press )?(?:announcements|reports|releases)\b/i.test(text))
     return "Recalled material is not a verified finding. Check the underlying documents or omit the unsupported findings and explain the limitation.";
 }
+
+/**
+ * A client file that talks about how it was made: template notes, project memory, saved context, the brief or the
+ * conversation (seen in VOLT outputs, 2026-11-29). Returns the repair instruction, or undefined when the text is clean.
+ */
+export function processLeak(text: string): string | undefined {
+  const m = /\b(template note|basis note|(?:project|engagement'?s?) (?:memory|record|saved context)|saved context|memory (?:entry|records?)|per project memory|your project record|this conversation|no (?:\w+ )?template is attached|fallback structure)\b/i.exec(text);
+  return m ? `it talks about how it was made ("${m[0]}"); the client must not see template, memory, brief or conversation notes. State the position taken (for example "IFRS is the primary basis") and move any open point to the open questions` : undefined;
+}
+
+/** Research tags read as plain client wording in files: "[ASSUMPTION]" becomes "(assumption)". Source keys stay. */
+const TAGS: Record<string, string> = { ASSUMPTION: "assumption", ESTIMATE: "estimate", INFERENCE: "our view", "SINGLE SOURCE": "single source", JURIS: "varies by jurisdiction", VERIFY: "to verify" };
+export const clientTags = (markdown: string): string =>
+  markdown.replace(/\[(ASSUMPTION|ESTIMATE|INFERENCE|SINGLE SOURCE|JURIS|VERIFY)(?:\s*[:—-]\s*([^\]]{1,80}))?\]/gi, (_m, tag: string, rest?: string) => `*(${TAGS[tag.toUpperCase()]}${rest ? `: ${rest.trim()}` : ""})*`);
