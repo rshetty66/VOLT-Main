@@ -64,6 +64,7 @@ import { bootstrapUsers, hasAccounts } from "./accounts.js";
 import { studioRouter } from "./studio.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople } from "./ledger.js";
 import { scopeSchema } from "../shared/scope.js";
+import { MAX_PRIOR_ANSWER_CHARS, MAX_PRIOR_TURNS } from "../shared/followUp.js";
 
 const catalog = loadCatalog();
 const security = securityConfig();
@@ -530,6 +531,14 @@ const RunBody = z.object({
     .array(z.object({ name: z.string().max(200), text: z.string().max(ATTACH_MAX_CHARS_FILE + 200), uploadId: z.string().regex(/^[0-9a-f-]{36}$/).optional() }))
     .max(ATTACH_MAX_FILES)
     .refine((a) => a.reduce((n, f) => n + f.text.length, 0) <= ATTACH_MAX_CHARS_TOTAL, "The attached files are too long in total.")
+    .optional(),
+  history: z
+    .array(z.object({
+      prompt: z.string().max(20000),
+      answer: z.string().max(MAX_PRIOR_ANSWER_CHARS).optional(),
+      attachments: z.array(z.object({ name: z.string().max(200), uploadId: z.string().regex(/^[0-9a-f-]{36}$/).optional() })).max(ATTACH_MAX_FILES).optional(),
+    }))
+    .max(MAX_PRIOR_TURNS)
     .optional(),
 });
 

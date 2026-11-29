@@ -1,6 +1,7 @@
 /** Event protocol streamed from the orchestrator to the UI (Server-Sent Events). */
 import type { Scope } from "./scope";
 import type { FxRate } from "./fx";
+import type { PriorTurn } from "./followUp";
 
 export type RunMode = "live" | "demo";
 
@@ -53,7 +54,9 @@ export interface RunRequest {
   /** The project the chat belongs to: its memory and knowledge base are read into the run. */
   projectId?: string;
   /** Files the user attached, already read to text by POST /api/attachments/extract. */
-  attachments?: { name: string; text: string }[];
+  attachments?: { name: string; text: string; uploadId?: string }[];
+  /** The chat's earlier turns (shared/followUp.ts), so follow-ups work even when the server lost the conversation. */
+  history?: PriorTurn[];
 }
 
 export interface CatalogAgent {
