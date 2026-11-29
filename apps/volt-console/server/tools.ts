@@ -15,6 +15,7 @@ import { templateStore } from "./templates.js";
 import { lookupPcf, PCF_VERSION } from "./pcf.js";
 import { OFFERINGS, PRACTICES, queryCatalogue } from "./serviceCatalogue.js";
 import { BUILD_FORMATS, buildReport, CATEGORIES, queryInventory, REPORTS, TEMPLATES } from "./reportInventory.js";
+import { ARCHITECTURES, queryExamples, SECTIONS, USE_CASES } from "./financeExamples.js";
 import { FILE_FORMATS, FILE_LABEL, type FileSpec } from "../shared/files.js";
 import { cleanTitle, editorialBlocker, processLeak } from "../shared/clientOutput.js";
 import { citedKeys,type SourceRecord } from "../shared/research.js";
@@ -62,6 +63,12 @@ export const schemas = {
     agent: z.string().max(80).optional().describe("Only reports this VOLT agent can produce (agent id)."),
     templated: z.boolean().optional().describe("True for only the reports build_report can generate."),
     limit: z.number().int().min(1).max(50).optional(),
+  }),
+  finance_examples: z.object({
+    query: z.string().max(200).optional().describe("Plain words for the use case, process or pattern (e.g. 'variance commentary', 'manual journal', 'shared service sourcing', 'allocation architecture')."),
+    id: z.string().max(12).optional().describe("An example id for the full worked example, e.g. UC-CC-1, ARCH-1 or T1."),
+    section: z.enum(SECTIONS).optional().describe("A whole section: use_cases, taxonomy (shared service vs retained), data_flow, architectures or templates."),
+    limit: z.number().int().min(1).max(10).optional(),
   }),
   build_report: z.object({
     report_id: z.number().int().min(1).max(999).describe("Inventory report number with a VOLT template (report_inventory with templated=true lists them)."),
@@ -154,6 +161,8 @@ const descriptions: Record<ToolName, string> = {
     `Query VOLT's generic finance and consulting service catalogue (${OFFERINGS.length} offerings in ${PRACTICES.length} practices, plus industries), each mapped to the VOLT agents, skills, tools and Studio agents that serve it, with coverage full, partial or gap. Use it for questions such as which offerings have no agent, which agents serve an offering, or what to build next (gaps=true). For market signals on a gap, follow up with web_search on the queries it returns; search the knowledge base only when the user asks for it.`,
   report_inventory:
     `Query VOLT's corporate finance reporting inventory for financial services (${REPORTS.length} reports in ${CATEGORIES.length} categories: statements, close, AP/AR, treasury, FP&A, capital, tax, bank regulatory and management, insurance, asset management and payments, ESG and data), each with frequency, audience, typical source, the ERP and platform tools, the VOLT agents that produce it, the inputs it needs and the transformation attributes to capture. ${Object.keys(TEMPLATES).length} reports have templates that build_report generates; the rest answer with a definition and a gap note.`,
+  finance_examples:
+    `Built-in finance transformation reference examples (generic, no client facts): ${USE_CASES.length} agentic use cases for close, controllership and FP&A with current state, pain points, improvement opportunities, future state and what the human keeps; the shared-service versus retained sourcing taxonomy; the source-to-report data flow; ${ARCHITECTURES.length} target architectures (reporting hub and allocation, model operations, LLMOps); and templates (use-case one-pager, swim-lane stages, where agents fit, use-case screening, sourcing test). Each use case links to APQC PCF ids, inventory reports, VOLT agents and service offerings. Use it to structure a new engagement's use cases, process maps, sourcing decisions and reference architectures; rewrite every line for the client.`,
   build_report:
     "Generate a templated report from the inventory as a downloadable file, computing every total, ratio and check from the figures supplied (from the user's message or attached files only). Without data it makes a blank template, labelled as one. Returns the check failures to fix, or the file.",
   score_maturity:
@@ -193,6 +202,7 @@ export const ORCHESTRATOR_TOOLS: ToolName[] = [
   "apqc_pcf",
   "service_catalogue",
   "report_inventory",
+  "finance_examples",
   "build_report",
   "score_maturity",
   "appraise_investment",
@@ -207,7 +217,7 @@ export const ORCHESTRATOR_TOOLS: ToolName[] = [
 export const QUICK_TOOLS: ToolName[] = ORCHESTRATOR_TOOLS.filter((t) => t !== "consult_agent" && t !== "find_agents");
 
 /** A specialist talking to the user directly can make files; one consulted by Rudra cannot (Rudra makes the one file). */
-export const SPECIALIST_TOOLS: ToolName[] = ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "build_report", "score_maturity", "appraise_investment", "build_value_case", "list_templates", "get_template", "create_file", "build_accounting_hub"];
+export const SPECIALIST_TOOLS: ToolName[] = ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "finance_examples", "build_report", "score_maturity", "appraise_investment", "build_value_case", "list_templates", "get_template", "create_file", "build_accounting_hub"];
 export const CONSULTED_TOOLS: ToolName[] = SPECIALIST_TOOLS.filter((t) => t !== "create_file" && t !== "build_accounting_hub" && t !== "build_report");
 
 /** `reply`, when set, is what the model reads back instead of the data (a made file is not echoed to it). */
@@ -277,6 +287,13 @@ export function runLocalTool(catalog: Catalog, name: Exclude<ToolName, "consult_
     case "report_inventory": {
       const r = queryInventory(input as z.infer<typeof schemas.report_inventory>);
       const summary = "report" in r && r.report ? `${r.report.id}. ${r.report.name} (${r.report.build})` : `${r.matched} reports`;
+      return { ok: true, data: r, summary };
+    }
+    case "finance_examples": {
+      const q = input as z.infer<typeof schemas.finance_examples>;
+      const r = queryExamples(q) as Record<string, unknown>;
+      const one = (r.use_case ?? r.architecture ?? r.template) as { id: string; name: string } | undefined;
+      const summary = one ? `${one.id} ${one.name}` : typeof r.matched === "number" ? `${r.matched} examples` : `Examples: ${q.section ?? "overview"}`;
       return { ok: true, data: r, summary };
     }
     case "build_report": {

@@ -1,0 +1,354 @@
+{
+  "source": {
+    "name": "VOLT finance transformation reference examples",
+    "version": "2026-11-29",
+    "note": "Generic worked examples and patterns for finance transformation and finance-process automation: sourcing taxonomy, source-to-report data flow, agentic use cases for close and FP&A, target architectures and reusable templates. No client, firm or named client system is kept; systems are described by role. Illustrative patterns, not client facts: adapt them, and confirm any figure with the client. Items marked unverified were read from partly legible source material."
+  },
+  "how_to_use": "Pick the matching example, copy its structure (problem, roles, current state, pain points, improvement opportunities, future state, status), and rewrite every line for the new engagement in the client's own words and systems. Improvement opportunities are indicative and subject to a feasibility check.",
+  "sourcing_rule": "Preparing, recording, reconciling and reporting can be sourced to a shared service or offshore centre; setting policy, calculating judgemental items, approving, and owning external relationships stay retained.",
+  "taxonomy": [
+    {
+      "domain": "Record to report",
+      "pcf": ["9.3", "9.3.2", "9.3.4"],
+      "shared_service": ["Maintain chart of accounts", "Cost centre creation and changes", "Intercompany recording, settlement and reconciliation", "Related-party disclosure", "Exchange-rate maintenance", "Current and deferred tax entries", "Reclass entries", "Manual journal entries", "Account reconciliation", "Close management (period-end checklist)", "Bank reconciliation", "Period open and close", "Trial balance scrutiny and finalisation", "Financial statement preparation and consolidation", "Statutory audit support", "Preparation for regulatory filings"],
+      "retained": ["Creation of the chart of accounts", "Interest accrual on deposits and borrowings", "Current and deferred tax calculation", "Effective interest rate (EIR) calculations and entries", "Regulatory filings"]
+    },
+    {
+      "domain": "Acquire to retire",
+      "pcf": ["9.3.3", "9.4"],
+      "shared_service": ["Fixed-asset register maintenance", "Asset additions", "Asset disposals", "Depreciation run", "Intercompany and intracompany asset transfers", "Asset impairment", "Fixed-asset reporting", "Lease accounting", "Project accounting"],
+      "retained": ["Fixed-asset policies"]
+    },
+    {
+      "domain": "Financial planning and analysis",
+      "pcf": ["9.1", "9.1.2", "9.1.5"],
+      "shared_service": ["Develop standard report templates", "Create standardised performance metrics", "Prepare management reports and variance analysis", "Product profitability analysis", "Customer profitability analysis", "Support board material preparation", "Acquisition support"],
+      "retained": ["Develop and maintain budget policies", "Prepare and review periodic plans and forecasts", "Assess and develop reporting requirements", "New product pricing", "Customer acquisition analysis", "Competitor analysis"]
+    },
+    {
+      "domain": "Treasury",
+      "pcf": ["9.7", "9.7.2"],
+      "shared_service": ["Manage and reconcile cash positions", "Manage cash equivalents", "Process and oversee electronic funds transfers and wires", "Process and oversee debt and investment transactions", "Process and oversee foreign-currency transactions"],
+      "retained": ["Establish and publish treasury policies", "Develop credit policy", "Establish investment policy", "Develop, monitor, audit and revise treasury procedures", "Define internal controls and system security requirements"]
+    },
+    {
+      "domain": "Tax and compliance",
+      "pcf": ["9.9", "9.8"],
+      "shared_service": ["Develop and maintain tax work papers for tax reporting packages", "Annual deferred-tax calculation", "Reconcile direct-tax accounts", "Annual provision-to-return reconciliation", "Monitor intercompany transactions and results", "Review and maintain intercompany legal agreements", "Tax-planning data support and analytics"],
+      "retained": ["Strategic tax planning and business support", "Assess tax risks and reserves for financial reporting", "Tax policy and governance", "Maintain internal controls and SOX documentation"]
+    },
+    {
+      "domain": "Investor relations",
+      "pcf": ["12.1", "9.3.4.6"],
+      "shared_service": ["Support preparation of materials", "Set up and manage analyst calls", "Support shareholder inquiries"],
+      "retained": ["Conduct analyst calls", "Shareholder responses"]
+    },
+    {
+      "domain": "Source to pay",
+      "pcf": ["9.6", "9.6.1"],
+      "shared_service": ["Create and change supplier master records", "Purchase item creation and updates", "Purchase request processing", "Create RFI, RFP and RFQ", "Catalogue and contract creation", "Purchase order create, change, cancel and close", "Returns", "Invoice receipt, capture and validation", "Payment processing", "Expense reimbursement", "Prepaid amortisation", "Month-end accruals", "Accounts payable period close"],
+      "retained": ["Key supplier management", "Payment approvals"]
+    }
+  ],
+  "data_flow": [
+    {"n": 1, "stage": "Enter", "where": "Source systems", "what": "Transactions are executed in product systems (for a bank: card processing, mortgage, lending, deposits and core banking) with the attributes finance, regulatory, risk and MIS reporting need.", "outputs": ["Detailed transactions", "Reporting attributes", "Accounts and balances"]},
+    {"n": 2, "stage": "Stage", "where": "Common data landing area", "what": "Raw data is interfaced into one landing area; technology monitors load status.", "outputs": ["Data cleansing", "Staging", "Staging data quality", "Batch control and exception reporting"]},
+    {"n": 3, "stage": "Organize", "where": "Finance data foundation", "what": "Data is standardised and structured, ready for accounting.", "outputs": ["Enrichment", "Data quality", "Structured data", "Source-to-GL reconciliation", "Downstream data provisioning"]},
+    {"n": 4, "stage": "Translate", "where": "Accounting hub (rules engine)", "what": "The accounting engine turns structured data into accounting entries.", "outputs": ["Mapping and transformation", "Chart of accounts mapping", "Accounting rules and validations", "Event-based accounting entries", "Control reports and logs", "Source-to-GL reconciliation"]},
+    {"n": 5, "stage": "Report", "where": "General ledger", "what": "All accounting is posted to the GL, with top-side and period-end adjustments, allocations, intercompany and consolidation.", "outputs": ["Global and entity ledgers", "Allocations and intercompany", "Close and consolidation", "Local chart of accounts reporting", "Balances and adjustments sent back to the data foundation"]},
+    {"n": 6, "stage": "Analyze", "where": "BI and MIS layer", "what": "Top-of-house performance reporting, analytics and MIS.", "outputs": ["Management reporting", "Business-line and segment reporting", "Group statutory and regulatory reporting", "Data for risk, treasury and analytics teams"]}
+  ],
+  "data_flow_pattern": "Enter, stage, organize, translate, report, analyze, with a control or reconciliation at every hand-off. The accounting hub and the finance data foundation carry the information flow; GL reconciliation rules and adjustments sit between the data foundation and the GL.",
+  "stage_gate": ["Discovery", "Current and future-state process maps", "Feasibility check", "Requirements documentation", "Agentic workflow design", "Build and implementation"],
+  "use_cases": [
+    {
+      "id": "UC-CC-1",
+      "stream": "Close and controllership",
+      "name": "Variance analysis",
+      "stage": "Agentic workflow design",
+      "status": "Process maps, feasibility check and requirements done; next, complete the agentic workflow design.",
+      "pcf": ["9.1.3.5", "9.1.2.5", "9.3.4.3"],
+      "reports": [33, 96, 97, 95],
+      "agents": ["period-close", "budgeting-forecasting", "reports-dashboards", "general-ledger"],
+      "offerings": ["FAA-018", "BFC-023", "AIS-022"],
+      "coverage": "partial",
+      "missing": "Anomaly scoring across many segment variance packages and consolidation of their commentary into one package.",
+      "problem": "Segment finance leads send variance commentary that is consolidated by hand for a short CFO review window on a set close day (for example business day 6). The work is slow, inefficient and error-prone.",
+      "roles": ["Line-of-business finance officers", "Segment controller", "Segment CFO", "Preparer"],
+      "current_state": [
+        "Update the expected-results file to the latest results.",
+        "Calculate and investigate variances.",
+        "Populate the commentary file with balances, variances and explanations.",
+        "Review the commentary with the line-of-business finance officers and update for their feedback.",
+        "Submit the variance package by the deadline on the close day.",
+        "Use the expected-results tabs to find the drivers of the total segment variance by line of business.",
+        "Build consolidated expected results from the line-of-business explanations.",
+        "Go back to the lines of business with questions and update for feedback.",
+        "Submit to the segment controller, then the CFO; send the file to close-meeting attendees beforehand."
+      ],
+      "pain_points": ["Manual consolidation of many contributors' commentary", "Tight review window", "Repeated back-and-forth with contributors", "Errors and inconsistencies found late"],
+      "opportunities": [
+        "Generate a preliminary variance investigation report.",
+        "Generate review meeting notes and draft commentary with AI assistance.",
+        "Review packages for inconsistencies and anomalies with AI assistance.",
+        "Generate a standard variance reporting package with consolidated commentary."
+      ],
+      "future_state": [
+        "Solution 1, package verification: contributors submit variance packages through an agent portal; the agent analyses each variance and produces an anomaly report flagging unusual numbers; the preparer reviews and corrects.",
+        "Solution 2, commentary consolidation: updated packages and actuals go through the portal; the agent builds consolidated results from the contributors' explanations; the preparer reviews results and commentary and follows up with contributors; the controller reviews; the CFO reviews and approves."
+      ],
+      "human_keeps": ["Judgement on flagged items", "Follow-up with contributors", "Controller review and CFO approval"]
+    },
+    {
+      "id": "UC-CC-2",
+      "stream": "Close and controllership",
+      "name": "Manual journal entry",
+      "stage": "Requirements documentation",
+      "status": "Process maps, feasibility and requirements work done; next, finalise the requirements and complete the agentic workflow design.",
+      "pcf": ["9.3.2.2", "9.3.2.9", "9.8.2"],
+      "reports": [36, 39, 38],
+      "agents": ["general-ledger", "period-close", "workflow-automation", "si-security-controls-lead"],
+      "offerings": ["FAA-028", "TRC-031"],
+      "coverage": "partial",
+      "missing": "Intake of entry requests from email or a portal form and drafting of the ERP journal upload file.",
+      "problem": "Controllership processes journal requests received by email by hand, pulling data from the emails and the ERP to build upload files. The process is not standardised, is repetitive and takes significant manual effort.",
+      "roles": ["Data provider (requester)", "Journal entry preparer", "Reviewer"],
+      "current_state": [
+        "The data provider emails the supporting documents for the entry.",
+        "The preparer opens the source file and extracts the monthly amounts from the backup tab.",
+        "The preparer checks completeness by comparing the proposed amount to the support (not every journal is an invoice).",
+        "The preparer fills the entry tab and generates the ERP upload file.",
+        "The reviewer reviews the entry and approves it in the ERP."
+      ],
+      "pain_points": ["Email intake", "Manual extraction and rekeying", "No standard format", "Effort grows with volume"],
+      "opportunities": [
+        "Replace email with a portal form submission.",
+        "Automate ingestion and data extraction with agents.",
+        "Automate validation with agents.",
+        "Automate draft generation with agents."
+      ],
+      "future_state": [
+        "The data provider drags and drops the inputs into the portal (or emails them); the agent receives the content and attachments.",
+        "The agent ingests the inputs, extracts the monthly amounts and validates completeness.",
+        "The agent drafts the ERP upload file; the preparer reviews and gives feedback until the draft is final.",
+        "The reviewer reviews and approves. Posting in the ERP stays outside the agent's scope."
+      ],
+      "human_keeps": ["Preparer review of the draft", "Reviewer approval", "Posting to the system of record"]
+    },
+    {
+      "id": "UC-CC-3",
+      "stream": "Close and controllership",
+      "name": "Reconciliation",
+      "stage": "Discovery",
+      "status": "Current and future-state process maps and feasibility check done; a discovery session is scheduled.",
+      "unverified": true,
+      "pcf": ["9.3.2.6", "9.7.2.1"],
+      "reports": [34, 35, 234],
+      "agents": ["gl-capital-reconciliation", "period-close", "general-ledger"],
+      "offerings": ["BFC-023", "FAA-028"],
+      "coverage": "partial",
+      "missing": "Matching rules and an exception workflow run on client data."
+    },
+    {
+      "id": "UC-CC-4",
+      "stream": "Close and controllership",
+      "name": "Functional transfers",
+      "stage": "Screened out",
+      "status": "AI may not be the most effective solution for this use case; no further actions.",
+      "pcf": [],
+      "reports": [],
+      "agents": [],
+      "offerings": [],
+      "coverage": "screened_out",
+      "missing": "",
+      "note": "The worked example of a candidate screened out with the go/no-go questions (template T4)."
+    },
+    {
+      "id": "UC-FPA-1",
+      "stream": "FP&A",
+      "name": "Accuracy and consistency check",
+      "stage": "Agentic workflow design",
+      "status": "Process maps done, feasibility checked; next, document requirements and complete the agentic workflow design.",
+      "pcf": ["9.3.4.5", "9.3.4.3", "9.1.2.4"],
+      "reports": [95, 114, 116],
+      "agents": ["reports-dashboards", "fact-check-agent", "budgeting-forecasting"],
+      "offerings": ["AIS-022", "BFC-004"],
+      "coverage": "partial",
+      "missing": "A check that ties every number and claim in a deck to its source data and lists the breaks.",
+      "problem": "The FP&A team audits leadership materials across planning, forecasting and reporting by hand, about 40 hours a month in the example. Tight timelines and zero error tolerance for executive audiences strain the team.",
+      "roles": ["Preparer", "Reviewer"],
+      "current_state": [
+        "Data preparation: gather source data from spreadsheets, the planning system, the GL and sub-packages for every report type (forecast, actuals, executive committee, board).",
+        "Report and deck creation: prepare decks and reports for leadership, the executive committee and the board.",
+        "Initial review: assign pages to team members for first review.",
+        "Accuracy audit: cross-check every number, metric and comment against source data by hand.",
+        "Consistency check: make slides consistent within a deck and across decks for the same period, sources and figures.",
+        "Final review and approval: the team lead fixes flagged errors and signs off.",
+        "Distribution: send the validated decks to leadership, the executive committee and the board.",
+        "Post-process and feedback: collect errors found after distribution and improve the checks."
+      ],
+      "pain_points": ["Manual cross-checks", "Data in several tools", "Late corrections", "Zero error tolerance"],
+      "opportunities": ["Automate cross-checking and consistency checks with agents."],
+      "future_state": [
+        "Steps 4 and 5 become agent-run: the preparer submits the deck in the agent portal for an accuracy and consistency check against the source data.",
+        "The agent returns a report of flagged items that need human review.",
+        "The preparer reviews the report and updates the deck; final review, distribution and the feedback loop continue as before."
+      ],
+      "human_keeps": ["Judgement on flagged items", "Final review and sign-off", "Distribution"]
+    },
+    {
+      "id": "UC-FPA-2",
+      "stream": "FP&A",
+      "name": "Night of close deck",
+      "stage": "Requirements documentation",
+      "status": "Process maps done; next, finalise the requirements and complete the agentic workflow design.",
+      "pcf": ["9.3.4.3", "9.3.4.5", "9.1.5"],
+      "reports": [95, 115, 114],
+      "agents": ["reports-dashboards", "document-factory", "budgeting-forecasting"],
+      "offerings": ["BFC-004"],
+      "coverage": "partial",
+      "missing": "A scheduled pull of actuals from the planning system into the templated pack.",
+      "problem": "The FP&A team builds the night-of-close package by hand from a spreadsheet add-in, spreadsheet templates and slides: time-sensitive, error-prone and resource-intensive.",
+      "roles": ["Preparer", "Manager"],
+      "current_state": [
+        "Data preparation: pull actuals into spreadsheets for the monthly night-of-close package and the quarterly scorecard deck.",
+        "Report and deck creation: prepare the standard deck.",
+        "Initial review: check every required table and slide is included.",
+        "Accuracy audit: verify numbers, rankings and commentary.",
+        "Consistency check: make the whole deck consistent.",
+        "Final review and approval: the manager spot-checks and signs off.",
+        "Distribution: send the package to the CFO, CEO, executive committee and other stakeholders."
+      ],
+      "pain_points": ["Manual data pulls", "Rebuilding the same deck each month", "Tight timeline"],
+      "opportunities": ["Automate deck generation with agents: data pull, templated deck, automated checks, human sign-off."],
+      "future_state": [
+        "The agent pulls actuals, fills the templated deck and runs the accuracy and consistency checks.",
+        "The manager reviews the flagged items and signs off before distribution."
+      ],
+      "human_keeps": ["Sign-off", "Distribution to executives"]
+    },
+    {
+      "id": "UC-FPA-3",
+      "stream": "FP&A",
+      "name": "Monthly forecast process",
+      "stage": "Discovery",
+      "status": "Discovery session held; next, capture the current process and complete the feasibility check.",
+      "unverified": true,
+      "pcf": ["9.1.2.4", "9.1.2.5"],
+      "reports": [98, 97],
+      "agents": ["budgeting-forecasting", "financial-modeling-agent"],
+      "offerings": ["BFC-022", "FAA-020"],
+      "coverage": "partial",
+      "missing": "Driver models, forecasts and scenarios (not built in the ledger brain yet)."
+    },
+    {
+      "id": "UC-PLT-1",
+      "stream": "Platform",
+      "name": "Agent execution platform",
+      "stage": "Build and implementation",
+      "status": "Design and implementation of the agent execution engine continue; cloud architecture design in progress.",
+      "pcf": [],
+      "reports": [],
+      "agents": ["solution-architect", "platform-it", "observability"],
+      "offerings": ["AIS-020", "AIS-016"],
+      "coverage": "partial",
+      "missing": "A client-hosted agent portal and execution engine; VOLT designs it and runs the agents in its own console."
+    }
+  ],
+  "agent_pattern": [
+    {"agent_does": "Ingest files and emails and extract figures", "human_keeps": "Judgement on flagged items"},
+    {"agent_does": "Validate completeness and cross-check numbers to source", "human_keeps": "Final approval and sign-off"},
+    {"agent_does": "Detect anomalies and flag unusual numbers", "human_keeps": "Posting to the system of record (for example the ERP)"},
+    {"agent_does": "Draft commentary, entry files and decks", "human_keeps": "Policy, risk and control ownership"},
+    {"agent_does": "Consolidate commentary from many contributors", "human_keeps": "Stakeholder conversations (business lines, CFO)"}
+  ],
+  "architectures": [
+    {
+      "id": "ARCH-1",
+      "name": "Reporting data hub and allocation platform (conceptual, future state)",
+      "pcf": ["9.3.2.3", "9.1.3"],
+      "reports": [50, 220, 11],
+      "layers": [
+        {"layer": "Source systems", "content": "Systems and applications integrated to the reporting data hub and allocation platform."},
+        {"layer": "Data acquisition and transformation", "content": "Ingestion and transformation into a common model."},
+        {"layer": "Dimensions, hierarchies and mapping tables", "content": "Shared reference data every downstream engine uses."},
+        {"layer": "Reconciliation engine", "content": "Reconciliation, attestation and consolidated GL data."},
+        {"layer": "Allocation engine", "content": "First-level cost allocation, funds transfer pricing at instrument level, and allocations interfaced indirectly."},
+        {"layer": "Downstream", "content": "Feeds to other systems and a management reporting layer on report distribution and BI tools."}
+      ],
+      "notes": [
+        "First-level allocation: indirect costs (overheads) go to direct cost centres, then, with the direct costs booked there, to activities by activity-based costing.",
+        "Second-level allocation: activity costs are distributed to the next level. The rest of this note was not legible in the source."
+      ],
+      "unverified": true
+    },
+    {
+      "id": "ARCH-2",
+      "name": "Model operations on a cloud ML platform (two-stage, multi-account)",
+      "pcf": [],
+      "reports": [],
+      "layers": [
+        {"layer": "Build stage", "content": "Data scientists build models in a managed ML workspace; pipelines run on a workflow orchestrator."},
+        {"layer": "Review", "content": "The lead data scientist and a model validator review metrics and artifacts and approve the model package in the model registry."},
+        {"layer": "Promotion", "content": "The build image, pipelines and approved model metadata are promoted to the runtime stage by an infrastructure-as-code pipeline."},
+        {"layer": "Runtime stage", "content": "A serverless container job starts batch scoring and model monitoring; output lands in an encrypted object store dedicated to the use case."},
+        {"layer": "Operations", "content": "Logs drain to a central operations account; separate operations, CI/CD and data-science accounts sit in private subnets across availability zones."},
+        {"layer": "Access", "content": "Access to the data warehouse is role-based, through the enterprise identity provider."}
+      ],
+      "notes": ["Separation of build and runtime, a human model-validation gate and central logging are the reusable controls."]
+    },
+    {
+      "id": "ARCH-3",
+      "name": "Target LLMOps platform",
+      "pcf": [],
+      "reports": [],
+      "layers": [
+        {"layer": "Model deployment", "content": "Foundation models deployed behind APIs for sentiment analysis, question answering and summarisation, with ongoing evaluation."},
+        {"layer": "Prompt catalogue", "content": "A structured catalogue of approved prompts so model interactions and outputs stay consistent."},
+        {"layer": "Infrastructure as code", "content": "Infrastructure defined and provisioned in code."},
+        {"layer": "CI/CD", "content": "Pipelines promote between environments."},
+        {"layer": "Lifecycle", "content": "Experiment, build, validate, deploy, monitor."}
+      ],
+      "personas": [
+        {"persona": "Data scientists", "role": "Experiment and prepare data in the experimentation environment."},
+        {"persona": "ML engineers", "role": "Refine models in development and run the CI/CD pipelines."},
+        {"persona": "Lead scientists", "role": "Validate models in QA under real conditions before deployment."},
+        {"persona": "End users", "role": "Use the deployed models in production."},
+        {"persona": "Data engineers", "role": "Curate data sources and keep the pipelines efficient."}
+      ],
+      "notes": ["Pair with the agent pattern: a prompt catalogue and evaluation are the controls that make finance agents auditable."]
+    }
+  ],
+  "templates": [
+    {
+      "id": "T1",
+      "name": "Use-case one-pager",
+      "body": "Use case: <stream> use case <n>: <name>\nProblem statement: <who does what by hand, how long it takes, why it hurts>\nRoles: <preparer, reviewer, data provider, approver>\nCurrent state: <8 to 10 numbered steps, each with actor and system>\nPain points: <email intake, rework, manual cross-checks, data in several tools>\nImprovement opportunities*: <3 or 4, each starting with a verb: replace, automate, generate>\nFuture state: <agent steps, human review and approval, what is out of scope>\nStatus and next steps: <stage-gate position>\n*Indicative and subject to a feasibility check."
+    },
+    {
+      "id": "T2",
+      "name": "Standard swim-lane stages for finance reporting",
+      "body": "Data preparation, report or deck creation, initial review, accuracy audit, consistency check, final review and approval, distribution, post-process and feedback."
+    },
+    {
+      "id": "T3",
+      "name": "Where AI agents fit",
+      "body": "The agent ingests, extracts, validates, cross-checks, flags anomalies, drafts and consolidates. The human keeps judgement on flagged items, approval and sign-off, posting to the system of record, policy, risk and control ownership, and stakeholder conversations."
+    },
+    {
+      "id": "T4",
+      "name": "Screening a candidate use case",
+      "body": "Go/no-go: Is the work rule-based and repetitive? Are the inputs digital and accessible? Is the volume or time impact material? Can a human approval step be kept? If not, record 'AI may not be the most effective solution; no further actions.'"
+    },
+    {
+      "id": "T5",
+      "name": "Sourcing decision test",
+      "body": "Transactional, repeatable and low judgement: shared service or offshore. Policy-setting, judgement-heavy, approval or an external relationship: retained."
+    }
+  ],
+  "caveats": [
+    "Patterns were consolidated from partly photographed material; items marked unverified should be confirmed before they are relied on.",
+    "Stage and status per use case are best-effort.",
+    "The only quantities in the source are about 40 hours a month for deck checks and a short CFO review window; treat them as illustrative, never as client benchmarks."
+  ]
+}

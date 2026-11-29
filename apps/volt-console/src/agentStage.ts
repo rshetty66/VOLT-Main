@@ -66,6 +66,7 @@ const TOOL_STATION: Record<string, StationId> = {
   apqc_pcf: "kb",
   service_catalogue: "kb",
   report_inventory: "kb",
+  finance_examples: "kb",
   build_report: "files",
   score_maturity: "analytics",
   build_value_case: "analytics",
@@ -94,6 +95,7 @@ export function describeTool(name: string, detail = ""): string {
     case "service_catalogue": return d ? `Catalogue: ${d}` : "Checking the service catalogue";
     case "report_inventory": return d ? `Report: ${d}` : "Checking the report inventory";
     case "build_report": return "Building the report";
+    case "finance_examples": return d ? `Example: ${d}` : "Checking the worked examples";
     case "score_maturity": return "Scoring maturity";
     case "build_value_case": return "Value case model";
     case "appraise_investment": return "Appraising the investment";
