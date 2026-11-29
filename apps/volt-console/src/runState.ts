@@ -1,6 +1,7 @@
 import type { ChartableResult } from "./charts/results";
 import type { SourceRecord, Tier } from "../shared/research";
 import { ORCHESTRATOR_LANE, type RunKind, type RunMode, type VoltEvent } from "../shared/events";
+import { MAX_PRIOR_ANSWER_CHARS, MAX_PRIOR_TURNS, type PriorTurn } from "../shared/followUp";
 
 export interface ActivityItem {
   id: string;
@@ -33,6 +34,8 @@ export interface Run {
   projectId?: string;
   /** Names of the files attached to the request. */
   attachments?: string[];
+  /** The attached files with their upload ids, so a follow-up ("run again") can use the same files. */
+  files?: { name: string; uploadId?: string }[];
   /**
    * The KPI scorecard: the chat's chosen KPIs that have a built-in benchmark, with the client's figure, fixed when the
    * run starts. The only charts the console shows under a run and puts in its downloads.
@@ -224,4 +227,13 @@ export function runStatus(run: Run): RunStatus {
   const leadError = run.activity.some((a) => a.kind === "error");
   const anyError = summariseWork(run).errors.length > 0;
   return leadError || (anyError && !run.text.trim()) ? "failed" : "completed";
+}
+
+/** The chat's finished turns as the server needs them for follow-ups (shared/followUp.ts): newest last, answers cut short. */
+export function priorTurns(chat: Run[]): PriorTurn[] | undefined {
+  const turns = chat
+    .filter((r) => r.state !== "running" && r.kind !== "workflow" && r.prompt.trim())
+    .slice(-MAX_PRIOR_TURNS)
+    .map((r) => ({ prompt: r.prompt.slice(0, 20000), answer: r.text ? r.text.slice(0, MAX_PRIOR_ANSWER_CHARS) : undefined, attachments: r.files?.length ? r.files.slice(0, 5) : undefined }));
+  return turns.length ? turns : undefined;
 }

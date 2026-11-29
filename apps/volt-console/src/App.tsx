@@ -14,7 +14,7 @@ import { setFileClient } from "./download";
 import { createProject, listChats, listProjects, loadActiveProject, migrateBrowserHistory, saveChat, setActiveProject } from "./projects";
 import type { Project } from "../shared/projects";
 import type { TemplateSummary } from "../shared/templates";
-import { applyEvent, newRun, type Run } from "./runState";
+import { applyEvent, newRun, priorTurns, type Run } from "./runState";
 import { Console } from "./components/Console";
 import { Workflows } from "./components/Workflows";
 import { Diagrams } from "./components/Diagrams";
@@ -55,6 +55,8 @@ export function App() {
   const [me, setMe] = useState<string | null>(null);
   const [view, setView] = useState<View>("console");
   const [runs, setRuns] = useState<Run[]>([]);
+  const runsRef = useRef(runs);
+  runsRef.current = runs;
   const [history, setHistory] = useState<Run[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectId, setProjectId] = useState(() => loadActiveProject());
@@ -168,14 +170,18 @@ export function App() {
   const start = useCallback(
     async (req: RunRequest, title: string, kind: RunKind) => {
       const sessionKey = req.workflowId ? `workflow:${crypto.randomUUID()}` : req.agentId && req.agentId !== "rudra" ? `agent:${req.agentId}` : "rudra";
-      const run = { ...newRun(req.prompt, title, kind), attachments: req.attachments?.map((a) => a.name), scorecard: kpiScorecard(req.scope?.kpis, catalog?.benchmarks ?? []), projectId };
+      const run = { ...newRun(req.prompt, title, kind), attachments: req.attachments?.map((a) => a.name), files: req.attachments?.map(({ name, uploadId }) => ({ name, uploadId })), scorecard: kpiScorecard(req.scope?.kpis, catalog?.benchmarks ?? []), projectId };
       const controller = new AbortController();
       controllers.current.set(run.id, controller);
       setRuns((rs) => [...rs, { ...run, version: nextVersion(rs, req.prompt) }]);
       setView("console");
       const update = (fn: (r: Run) => Run) => setRuns((rs) => rs.map((r) => (r.id === run.id ? fn(r) : r)));
       try {
-        for await (const e of streamRun({ ...req, projectId, sessionId: sessions.current.get(sessionKey), demo: forceDemo || undefined, opus: forceOpus || undefined, review: review || undefined, engine: engine !== "claude" ? engine : undefined, templateId: activeTemplate || undefined }, controller.signal)) {
+        // The chat's earlier turns go with every message, so "run again" or "same but for Q3" works even if the server lost the conversation.
+        const history = req.workflowId ? undefined : priorTurns(runsRef.current);
+        for await (const e of streamRun({ ...req, projectId, history, sessionId: sessions.current.get(sessionKey), demo: forceDemo || undefined, opus: forceOpus || undefined, review: review || undefined, engine: engine !== "claude" ? engine : undefined, templateId: activeTemplate || undefined }, controller.signal)) {
+          // Kept from the start, so a run cut off before "done" still continues the same conversation.
+          if (e.type === "run_start" && !req.workflowId) sessions.current.set(sessionKey, e.sessionId);
           if (e.type === "done") {
             sessions.current.set(sessionKey, e.sessionId);
             // Follow-ups to Rudra continue from a finished workflow's synthesis.

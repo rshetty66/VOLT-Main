@@ -13,7 +13,9 @@
  * Every agent is a manual streaming tool loop so the UI can show progress
  * updates, tool calls and text as they happen.
  */
-import { attachmentsBlock, registerAttachments } from "./attachments.js";
+import { attachmentsBlock, limitText, registerAttachments } from "./attachments.js";
+import type { Attachment } from "../shared/attachments.js";
+import { followUpPrompt, lastRequest, priorTurnsBlock } from "../shared/followUp.js";
 import { lateForRewrite, runBudgetMs } from "./budget.js";
 import crypto from "node:crypto";
 import { MAX_HANDBACKS, wantsReviewInText } from "../shared/review.js";
@@ -30,7 +32,7 @@ import { GOAL_GUIDE, PLAN_TOOL, goalToolDefs, planGoal } from "./goals.js";
 import { KNOWLEDGE_TOOL, asksForKnowledge, knowledgeNote, knowledgeToolDef, runKnowledgeTool } from "./knowledge.js";
 import { ANIMATION_GUIDE, MCP_BETA, animationChartEnabled, animationChartParams, asksForAnimation, stripMcpBlocks } from "./animationChart.js";
 import { memoryBlock } from "./memory.js";
-import { listUploads } from "./uploads.js";
+import { listUploads, readUploadText } from "./uploads.js";
 import { LEDGER_GUIDE, checkLedgerFigures, isLedgerTool, ledgerEnabled, ledgerToolDefs, runLedgerTool } from "./ledger.js";
 import { CONSULTED_TOOLS, ORCHESTRATOR_TOOLS, QUICK_TOOLS, SPECIALIST_TOOLS, type ToolName, runLocalTool, schemas, toolDefs } from "./tools.js";
 import { ORCHESTRATOR_LANE, type RunRequest, type VoltEvent } from "../shared/events.js";
@@ -92,6 +94,8 @@ interface Session {
   leadTier?: Tier;
   /** True while a run is using this conversation; a second run on it is refused (see /api/run). */
   busy?: boolean;
+  /** The last request this conversation ran (after any follow-up was resolved), for "run again" and "same but ...". */
+  last?: { prompt: string; attachments?: Attachment[] };
   lastUsed: number;
 }
 
@@ -545,7 +549,39 @@ export function getSession(id?: string): Session {
   return s;
 }
 
-export async function runLive(catalog: Catalog, input: RunInput, session: Session, emit: Emit, signal: AbortSignal) {
+/**
+ * A follow-up ("run again", "redo", "same but for Q3") runs the previous request, with its files. When the server no
+ * longer holds the conversation (restart, deploy, dropped stream, chat reopened), it is rebuilt from the chat's earlier
+ * turns: their text goes in as context and the previous files are read again from the uploads library.
+ */
+export function resolveFollowUp(input: RunInput, session: Session, emit: Emit): { req: RunInput; earlier: string } {
+  const fresh = session.messages.length === 0;
+  const prior = fresh ? lastRequest(input.history) : undefined;
+  const previous = session.last ?? (prior && { prompt: prior.prompt, attachments: reattach(prior.attachments) });
+  const prompt = followUpPrompt(input.prompt, previous?.prompt);
+  let req = input;
+  if (prompt) {
+    // A live conversation already holds the earlier files; a rebuilt one gets them again.
+    const attachments = input.attachments?.length ? input.attachments : fresh ? previous?.attachments : undefined;
+    req = { ...input, prompt, attachments };
+    const files = attachments?.length ? `, with ${attachments.map((a) => a.name).join(", ")}` : "";
+    emit({ type: "status", lane: ORCHESTRATOR_LANE, text: `Follow-up: running your previous request again${files}` });
+  }
+  session.last = { prompt: req.prompt, attachments: req.attachments?.length ? req.attachments : prompt ? previous?.attachments : undefined };
+  return { req, earlier: fresh ? priorTurnsBlock(input.history) : "" };
+}
+
+/** Earlier files, read again from the uploads library by their upload id. Files without one are named in the context only. */
+function reattach(files: { name: string; uploadId?: string }[] | undefined): Attachment[] | undefined {
+  const out = (files ?? []).flatMap((f) => {
+    const text = f.uploadId ? readUploadText(f.uploadId) : undefined;
+    return text === undefined ? [] : [{ name: f.name, uploadId: f.uploadId, text: limitText(f.name, text).text }];
+  });
+  return out.length ? out : undefined;
+}
+
+export async function runLive(catalog: Catalog, raw: RunInput, session: Session, emit: Emit, signal: AbortSignal) {
+  const { req: input, earlier } = raw.workflowId ? { req: raw, earlier: "" } : resolveFollowUp(raw, session, emit);
   const registry = new SourceRegistry(input.prompt);
   registry.engine = input.engine;
   // Decided on this turn alone; the session's lead tier (which only moves up) plays no part.
@@ -567,7 +603,7 @@ export async function runLive(catalog: Catalog, input: RunInput, session: Sessio
   if (req.agentId && !agent) throw new Error(`Unknown agent '${req.agentId}'`);
   if (agent && agent.id !== "rudra") {
     session.agentId = agent.id;
-    session.messages.push({ role: "user", content: withTemplate(req) });
+    session.messages.push({ role: "user", content: `${withTemplate(req)}${earlier}` });
     emit({ type: "agent_start", lane: ORCHESTRATOR_LANE, parentLane: "", agentId: agent.id, name: agent.name, layer: agent.layer, icon: agent.icon, brief: req.prompt });
     await runAgentLoop({
       catalog,
@@ -593,7 +629,7 @@ export async function runLive(catalog: Catalog, input: RunInput, session: Sessio
   if (direct) emit({ type: "status", lane: ORCHESTRATOR_LANE, text: "Direct question: answering it in chat, without a full deliverable" });
   const leadTier = await routeLead(req, quick || direct, session, emit, signal);
   const guide = quick ? `\n\n${QUICK_GUIDE}` : direct ? `\n\n${DIRECT_GUIDE}` : registry.tier === "QUICK" ? "" : `\n\nInternal research depth: ${registry.tier}. Do not print the research tier in the deliverable.`;
-  session.messages.push({ role: "user", content: `${withTemplate(req)}${guide}` });
+  session.messages.push({ role: "user", content: `${withTemplate(req)}${earlier}${guide}` });
   const lead: LoopOptions = {
     catalog,
     lane: ORCHESTRATOR_LANE,
