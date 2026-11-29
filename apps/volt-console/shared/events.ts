@@ -43,6 +43,8 @@ export interface RunRequest {
   demo?: boolean;
   /** Run every step on the Opus-tier model (the "Opus" switch): overrides the router for this run and the rest of the chat. */
   opus?: boolean;
+  /** Whether the project knowledge base may be used, chosen on the prompt review screen; when absent, the request's words decide. */
+  knowledge?: boolean;
   /** Run the independent reviewer on the answer, up to three hand-backs (shared/review.ts). */
   review?: boolean;
   /** Which provider the specialist workstreams run on: Claude (default), Auto (cross-provider), GPT or Grok. The lead always runs on Claude. */
