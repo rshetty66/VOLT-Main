@@ -1,84 +1,103 @@
-import { useState } from "react";
-import { DELIVERABLE_CHOICES, PROMPT_SECTIONS, deliverablesOf, joinSections, splitSections, withDeliverables, type Optimized, type SectionKey, type Sections } from "../../shared/optimize";
+import { useEffect, useMemo, useState } from "react";
+import { GROUPS, GROUP_HINT, NO_EXTRAS, QUESTION_SETS, answersFrom, assemblePrompt, defaultTailored, setFor, type Answers, type Extras, type QuestionType, type Tailored } from "../../shared/questionSets";
 import { BLUEPRINT, FINANCE_AGENTS, blueprintBlock, isBlueprintAsk } from "../../shared/blueprint";
+import { listUploads, type UploadMeta } from "../api";
 import { Icon } from "./Icon";
 
 interface Props {
-  result: Optimized;
-  /** The prompt as it will be sent; the parent keeps it so Send always sends what is on screen. */
-  text: string;
-  onText: (text: string) => void;
+  original: string;
+  tailored: Tailored;
+  /** Files attached to this request; the "Anything to add?" step can add more. */
   files: string[];
+  reading: boolean;
+  onAttach: () => void;
   disabled: boolean;
-  /** Sends the final prompt: the sections plus, when included, the blueprint inputs. */
-  onSend: (text: string) => void;
+  /** Sends the final prompt, with the knowledge base choice made on this screen. */
+  onSend: (text: string, opts: { knowledge: boolean }) => void;
   onSendOriginal: () => void;
   onCancel: () => void;
 }
 
+const TAG = { question: ["from question", "pr2-tq"], default: ["default", "pr2-td"], yours: ["yours", "pr2-ty"], skipped: ["skipped", "pr2-ts"] } as const;
+
 /**
- * The optimized prompt as an input screen: the business ask on top, then one editable field per section. A section can
- * be skipped (Undo brings it back), Select all restores every section, and the Output Format field has deliverable chips
- * with Other. "Plain text" shows the same prompt as one box, so nothing is lost if the reply had no known headings.
+ * Prompt optimizer v2 (Rakesh, 2026-11-29): questions tailored to the type of question, each pre-filled with an example
+ * from the question or a default that can be kept, overridden, reset or skipped; an "Anything to add?" step for files,
+ * pasted context and sources (knowledge base off unless turned on); and the prompt, rebuilt live as it will be sent.
+ * The Intelligence Brain tab (Accounting Rule Engine Blueprint) is unchanged.
  */
-export function PromptReview({ result, text, onText, files, disabled, onSend, onSendOriginal, onCancel }: Props) {
-  const sections = splitSections(text);
-  const [view, setView] = useState<"form" | "text" | "blueprint">(() => (isBlueprintAsk(`${result.ask}\n${text}`) ? "blueprint" : sections ? "form" : "text"));
-  const plain = view === "text";
+export function PromptReview({ original, tailored: first, files, reading, onAttach, disabled, onSend, onSendOriginal, onCancel }: Props) {
+  const [tailored, setTailored] = useState(first);
+  const [answers, setAnswers] = useState<Answers>(() => answersFrom(first));
+  const [extras, setExtras] = useState<Extras>(NO_EXTRAS);
+  const [kb, setKb] = useState<UploadMeta[] | null>(null);
+  const [edited, setEdited] = useState<string | null>(null);
+  const [view, setView] = useState<"form" | "text" | "blueprint">(() => (isBlueprintAsk(original) ? "blueprint" : "form"));
   const [bpOn, setBpOn] = useState(view === "blueprint");
-  const [answers, setAnswers] = useState<Record<number, string>>({});
+  const [bp, setBp] = useState<Record<number, string>>({});
   const [bpSkipped, setBpSkipped] = useState<Set<string>>(new Set());
-  const answered = Object.values(answers).filter((a) => a.trim()).length;
-  const total = BLUEPRINT.reduce((n, b) => n + b.questions.length, 0);
   const [team, setTeam] = useState<string[]>(() => FINANCE_AGENTS.map((a) => a.id));
-  const finalText = bpOn ? `${text.trim()}\n\n${blueprintBlock(answers, bpSkipped, files, team)}` : text;
+  const set = setFor(tailored.type);
+  const ex = { ...extras, files };
+  const assembled = useMemo(() => assemblePrompt({ original, tailored, answers, extras: ex }), [original, tailored, answers, extras, files]);
+  const text = edited ?? assembled;
+  const bpAnswered = Object.values(bp).filter((a) => a.trim()).length;
+  const bpTotal = BLUEPRINT.reduce((n, b) => n + b.questions.length, 0);
+  const finalText = bpOn ? `${text.trim()}\n\n${blueprintBlock(bp, bpSkipped, files, team)}` : text;
+
+  useEffect(() => {
+    if (extras.knowledge && !kb) void listUploads().then(setKb).catch(() => setKb([]));
+  }, [extras.knowledge, kb]);
+
+  const switchType = (type: QuestionType) => {
+    const t = type === first.type ? first : defaultTailored(type);
+    setTailored(t);
+    setAnswers(answersFrom(t));
+    setEdited(null);
+  };
+  const reset = () => { setAnswers(answersFrom(tailored)); setEdited(null); };
+  const edit = (id: string, value: string) => {
+    const e = tailored.examples[id];
+    setAnswers((a) => ({ ...a, [id]: { value, source: e && value === e.value ? e.source : "yours" } }));
+  };
+  const skip = (id: string) => setAnswers((a) => ({ ...a, [id]: { ...a[id], skipped: !a[id]?.skipped } }));
+  const undo = (id: string) => {
+    const e = tailored.examples[id] ?? { value: set.questions.find((x) => x.id === id)?.example ?? "", source: "default" as const };
+    setAnswers((a) => ({ ...a, [id]: { value: e.value, source: e.source } }));
+  };
+  const all = Object.values(answers);
+  const changed = all.filter((a) => !a.skipped && a.source === "yours").length;
+  const skipped = all.filter((a) => a.skipped).length;
   const toggleBp = (id: string) => setBpSkipped((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const [skipped, setSkipped] = useState<Sections>({});
-  const [other, setOther] = useState<string | null>(null);
-  const write = (next: Sections) => onText(joinSections(next));
-  const set = (key: SectionKey, value: string) => sections && write({ ...sections, [key]: value });
-  const skip = (key: SectionKey) => {
-    if (!sections) return;
-    setSkipped((s) => ({ ...s, [key]: sections[key] ?? "" }));
-    write({ ...sections, [key]: "" });
-  };
-  const undo = (keys: SectionKey[]) => {
-    if (!sections) return;
-    const next = { ...sections };
-    for (const k of keys) next[k] = skipped[k] ?? "";
-    setSkipped((s) => Object.fromEntries(Object.entries(s).filter(([k]) => !keys.includes(k as SectionKey))));
-    write(next);
-  };
-  const skippedKeys = Object.keys(skipped) as SectionKey[];
-  const picked = deliverablesOf(sections?.output ?? "");
-  const toggle = (d: string) => set("output", withDeliverables(sections?.output ?? "", picked.includes(d) ? picked.filter((x) => x !== d) : [...picked, d]));
-  const custom = picked.filter((d) => !DELIVERABLE_CHOICES.includes(d));
 
   return (
     <div className="card optimize-card pr" role="region" aria-label="Review your prompt">
       <div className="pr-head">
         <span className="pr-badge" aria-hidden="true"><Icon name="spark" size={16} /></span>
         <div className="pr-ask">
-          <div className="micro">Review your prompt · business ask</div>
-          <h2>{result.ask}</h2>
+          <div className="micro">Your question</div>
+          <div className="pr2-orig">{original}</div>
         </div>
+        <label className="pr2-type">
+          <span className="micro">Tailored for</span>
+          <select className="input" value={tailored.type} onChange={(e) => switchType(e.target.value as QuestionType)} aria-label="Question type">
+            {QUESTION_SETS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          </select>
+        </label>
         <div className="pr-mode" role="radiogroup" aria-label="View">
-          <button type="button" role="radio" aria-checked={view === "form"} className={`chip click intake-chip${view === "form" ? " on" : ""}`} disabled={!sections} onClick={() => setView("form")}>Form</button>
+          <button type="button" role="radio" aria-checked={view === "form"} className={`chip click intake-chip${view === "form" ? " on" : ""}`} onClick={() => setView("form")}>Questions</button>
           <button type="button" role="radio" aria-checked={view === "blueprint"} className={`chip click intake-chip${view === "blueprint" ? " on" : ""}`} onClick={() => { setView("blueprint"); setBpOn(true); }}><Icon name="spark" size={12} /> Intelligence Brain</button>
-          <button type="button" role="radio" aria-checked={plain} className={`chip click intake-chip${plain ? " on" : ""}`} onClick={() => setView("text")}>Plain text</button>
+          <button type="button" role="radio" aria-checked={view === "text"} className={`chip click intake-chip${view === "text" ? " on" : ""}`} onClick={() => setView("text")}>Edit as text</button>
         </div>
       </div>
-      {result.assumptions.length > 0 && (
-        <div className="pr-assume"><span className="micro">Assumed</span>{result.assumptions.map((a) => <span key={a} className="chip">{a}</span>)}</div>
-      )}
 
       {view === "blueprint" ? (
         <>
           <div className="row pr-bp-bar">
-            <span className="muted pr-note">Intelligence Brain · Accounting Rule Engine Blueprint · {answered} of {total} answered · {team.length} agents. Blanks go as [to confirm], never invented; attached files can stand in for a section.</span>
+            <span className="muted pr-note">Intelligence Brain · Accounting Rule Engine Blueprint · {bpAnswered} of {bpTotal} answered · {team.length} agents. Blanks go as [to confirm], never invented; attached files can stand in for a section.</span>
             <button type="button" className="btn ghost sm" disabled={bpSkipped.size === 0} onClick={() => setBpSkipped(new Set())}>Select all</button>
             <button type="button" className="btn ghost sm" onClick={() => setBpSkipped(new Set(BLUEPRINT.filter((b) => b.optional).map((b) => b.id)))}>Skip optional</button>
-            <button type="button" className="btn ghost sm" onClick={() => { setBpOn(false); setView(sections ? "form" : "text"); }}>Leave out</button>
+            <button type="button" className="btn ghost sm" onClick={() => { setBpOn(false); setView("form"); }}>Leave out</button>
           </div>
           <div className="pr-grid">
             <div className="pr-field wide">
@@ -97,7 +116,7 @@ export function PromptReview({ result, text, onText, files, disabled, onSend, on
             </div>
             {BLUEPRINT.map((b) => {
               const off = bpSkipped.has(b.id);
-              const done = b.questions.filter((q) => answers[q.n]?.trim()).length;
+              const done = b.questions.filter((x) => bp[x.n]?.trim()).length;
               return (
                 <div key={b.id} className={`pr-field${off ? " off" : ""}`}>
                   <div className="pr-label">
@@ -106,10 +125,10 @@ export function PromptReview({ result, text, onText, files, disabled, onSend, on
                     <span className="pr-hint">{b.optional ? "optional · " : ""}{done}/{b.questions.length}</span>
                     <button type="button" className="btn ghost sm" aria-label={`${off ? "Answer" : "Skip"}: ${b.title}`} onClick={() => toggleBp(b.id)}>{off ? "Undo" : "Skip"}</button>
                   </div>
-                  {off ? <div className="muted pr-skipped">Skipped. Labelled defaults or [to confirm] are used.</div> : b.questions.map((q) => (
-                    <label key={q.n} className="pr-q">
-                      <span>{q.n}. {q.q}</span>
-                      <input className="input" value={answers[q.n] ?? ""} placeholder={`[${q.field}]`} onChange={(e) => setAnswers((a) => ({ ...a, [q.n]: e.target.value }))} />
+                  {off ? <div className="muted pr-skipped">Skipped. Labelled defaults or [to confirm] are used.</div> : b.questions.map((x) => (
+                    <label key={x.n} className="pr-q">
+                      <span>{x.n}. {x.q}</span>
+                      <input className="input" value={bp[x.n] ?? ""} placeholder={`[${x.field}]`} onChange={(e) => setBp((a) => ({ ...a, [x.n]: e.target.value }))} />
                     </label>
                   ))}
                 </div>
@@ -117,57 +136,74 @@ export function PromptReview({ result, text, onText, files, disabled, onSend, on
             })}
           </div>
         </>
-      ) : plain || !sections ? (
-        <textarea className="textarea pr-plain" aria-label="Optimized prompt" value={text} onChange={(e) => onText(e.target.value)} />
+      ) : view === "text" ? (
+        <textarea className="textarea pr-plain" aria-label="Optimized prompt" value={text} onChange={(e) => setEdited(e.target.value)} />
       ) : (
-        <div className="pr-grid">
-          {PROMPT_SECTIONS.map((s, i) => {
-            const isSkipped = s.key in skipped;
-            return (
-              <div key={s.key} className={`pr-field${s.key === "context" ? " wide" : ""}${isSkipped ? " off" : ""}`}>
-                <div className="pr-label">
-                  <span className="pr-num">{i + 1}</span>
-                  <b>{s.title}</b>
-                  <span className="pr-hint">{s.hint}</span>
-                  {isSkipped
-                    ? <button type="button" className="btn ghost sm" onClick={() => undo([s.key])}>Undo</button>
-                    : <button type="button" className="btn ghost sm" aria-label={`Skip: ${s.title}`} onClick={() => skip(s.key)}>Skip</button>}
-                </div>
-                {isSkipped ? <div className="muted pr-skipped">Skipped. Left out of the prompt.</div> : (
-                  <>
-                    {s.key === "output" && (
-                      <div className="intake-chips pr-chips">
-                        {DELIVERABLE_CHOICES.map((d) => (
-                          <button key={d} type="button" role="checkbox" aria-checked={picked.includes(d)} className={`chip click intake-chip${picked.includes(d) ? " on" : ""}`} onClick={() => toggle(d)}>{d}</button>
-                        ))}
-                        {custom.map((d) => <button key={d} type="button" role="checkbox" aria-checked className="chip click intake-chip on" onClick={() => toggle(d)}>{d}</button>)}
-                        {other === null
-                          ? <button type="button" className="chip click intake-chip" onClick={() => setOther("")}>Other</button>
-                          : <input className="input intake-other" autoFocus maxLength={60} aria-label="Other deliverable" placeholder="Type and press Enter" value={other}
-                              onChange={(e) => setOther(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" && other.trim()) { toggle(other.trim()); setOther(null); }
-                                if (e.key === "Escape") setOther(null);
-                              }} />}
+        <div className="pr2-body">
+          <div className="pr2-qs">
+            {GROUPS.map((g) => {
+              const qs = set.questions.filter((x) => x.group === g);
+              if (!qs.length) return null;
+              return (
+                <div key={g} className="pr2-group">
+                  <div className="pr2-cat"><b>{g}</b><span>{GROUP_HINT[g]} · {qs.length}</span></div>
+                  {qs.map((x) => {
+                    const a = answers[x.id];
+                    const [tag, cls] = TAG[a?.skipped ? "skipped" : a?.source ?? "default"];
+                    return (
+                      <div key={x.id} className={`pr2-q${a?.skipped ? " off" : ""}`}>
+                        <label htmlFor={`pr2-${x.id}`}>{x.label}</label>
+                        <input id={`pr2-${x.id}`} className="input" value={a?.value ?? ""} disabled={a?.skipped} onChange={(e) => edit(x.id, e.target.value)} />
+                        <span className={`pr2-tag ${cls}`}>{tag}</span>
+                        <button type="button" className="btn ghost sm icon" title="Back to the example" aria-label={`Reset: ${x.label}`} onClick={() => undo(x.id)}>&#8634;</button>
+                        <button type="button" className="btn ghost sm" aria-label={`${a?.skipped ? "Undo skip" : "Skip"}: ${x.label}`} onClick={() => skip(x.id)}>{a?.skipped ? "Undo" : "Skip"}</button>
                       </div>
-                    )}
-                    <textarea className="textarea pr-input" aria-label={s.title} value={sections[s.key] ?? ""} onChange={(e) => set(s.key, e.target.value)} />
-                  </>
+                    );
+                  })}
+                </div>
+              );
+            })}
+            <div className="pr2-group">
+              <div className="pr2-cat"><b>Anything to add?</b><span>files, context, sources</span></div>
+              <div className="pr2-add">
+                <div className="row">
+                  <button type="button" className="btn sm" onClick={onAttach}><Icon name="clip" size={12} /> Attach files</button>
+                  <span className="muted pr-note">{reading ? "Reading..." : files.length ? files.join(", ") : "No files attached"}</span>
+                </div>
+                <textarea className="textarea pr2-ctx" aria-label="Extra context" placeholder="Paste any extra context: background, a client email, numbers you have, things to avoid" value={extras.context} onChange={(e) => setExtras({ ...extras, context: e.target.value })} />
+                <div className="row">
+                  <label className="pr2-sw"><input type="checkbox" checked={extras.web} onChange={(e) => setExtras({ ...extras, web: e.target.checked })} /> Web search (cited)</label>
+                  <label className="pr2-sw"><input type="checkbox" checked={extras.knowledge} onChange={(e) => setExtras({ ...extras, knowledge: e.target.checked, kbItems: [] })} /> Use knowledge base</label>
+                  <span className="muted pr-note">{extras.knowledge ? "On: pick items, or none to search the whole knowledge base" : "Off: VOLT does not use knowledge base documents"}</span>
+                </div>
+                {extras.knowledge && (
+                  <div className="intake-chips pr-chips">
+                    {kb === null ? <span className="muted pr-note">Loading...</span> : kb.length === 0 ? <span className="muted pr-note">This project's knowledge base is empty.</span> : kb.slice(0, 24).map((u) => {
+                      const on = extras.kbItems.includes(u.name);
+                      return <button key={u.id} type="button" role="checkbox" aria-checked={on} className={`chip click intake-chip${on ? " on" : ""}`} onClick={() => setExtras({ ...extras, kbItems: on ? extras.kbItems.filter((n) => n !== u.name) : [...extras.kbItems, u.name] })}>{u.name}</button>;
+                    })}
+                  </div>
                 )}
               </div>
-            );
-          })}
+            </div>
+            <div className="muted pr2-auto">VOLT adds without asking: the expert ({set.persona}), {set.covers.length} questions the answer must cover, guardrails and {set.checks.length} verifier checks. All shown in the prompt.</div>
+          </div>
+          <div className="pr2-pv">
+            <div className="row pr2-pvh"><span className="micro">Optimized prompt · live</span>{edited !== null && <span className="muted pr-note">Edited as text; changes above no longer apply</span>}</div>
+            <pre className="pr2-text" aria-live="polite">{text}</pre>
+          </div>
         </div>
       )}
 
       <div className="row pr-foot">
         <span className="muted pr-note">
-          {files.length > 0 ? `Attached: ${files.join(", ")} · ` : ""}{bpOn ? `Intelligence Brain on (${answered}/${total}, ${team.length} agents) · ends in the blueprint, client_config.json and agent operating model · ` : ""}Nothing runs until you send.
-          {!plain && sections && skippedKeys.length > 0 && <> · <button type="button" className="btn ghost sm" onClick={() => undo(skippedKeys)}>Select all</button></>}
+          {view !== "blueprint" ? `${set.questions.length} questions · ${changed} changed · ${skipped} skipped · examples are used for anything you leave · ` : ""}
+          {bpOn ? `Intelligence Brain on (${bpAnswered}/${bpTotal}, ${team.length} agents) · ` : ""}Nothing runs until you send.
         </span>
+        <button className="btn ghost" onClick={reset}>Reset examples</button>
         <button className="btn ghost" onClick={onCancel}>Cancel</button>
         <button className="btn" disabled={disabled} onClick={onSendOriginal}>Skip all, send my original</button>
-        <button className="btn primary" disabled={disabled || !text.trim()} onClick={() => onSend(finalText)}><Icon name="send" size={14} /> Send prompt</button>
+        <button className="btn primary" disabled={disabled || !text.trim()} onClick={() => onSend(finalText, { knowledge: extras.knowledge })}><Icon name="send" size={14} /> Send prompt</button>
       </div>
     </div>
   );

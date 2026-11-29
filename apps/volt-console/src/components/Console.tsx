@@ -15,7 +15,8 @@ import type { Lane } from "../runState";
 import { runDeliverable } from "../exports";
 import { chatVersions } from "../versions";
 import { getUpload, listUploads, uploadAttachment, type UploadMeta } from "../api";
-import { shouldOptimize, type Optimized } from "../../shared/optimize";
+import { shouldOptimize } from "../../shared/optimize";
+import { defaultTailored, detectType, type Tailored } from "../../shared/questionSets";
 import { recentChatLabel } from "../recentChatLabel";
 import { AgentPicker } from "./AgentPicker";
 import { PromptReview } from "./PromptReview";
@@ -70,7 +71,7 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
   }, []);
   const [library, setLibrary] = useState<UploadMeta[] | null>(null);
   // A review owns one request. A late response must never replace a new review, even for identical input.
-  const [optimizing, setOptimizing] = useState<{ original: string; text: string; status: "loading" | "ready" | "failed"; result?: Optimized } | null>(null);
+  const [optimizing, setOptimizing] = useState<{ original: string; status: "loading" | "ready"; tailored?: Tailored } | null>(null);
   const review = useRef<AbortController | null>(null);
   const cancelReview = () => {
     review.current?.abort();
@@ -81,16 +82,17 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
     review.current?.abort();
     const request = new AbortController();
     review.current = request;
-    setOptimizing({ original, text: original, status: "loading" });
+    setOptimizing({ original, status: "loading" });
+    let tailored: Tailored | undefined;
     try {
-      const r = await fetch("/api/optimize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: original }), signal: request.signal });
-      if (!r.ok) throw new Error("Optimizer unavailable");
-      const result: Optimized | undefined = (await r.json())?.optimized;
-      if (!result || typeof result.prompt !== "string" || !result.prompt.trim() || typeof result.ask !== "string" || !Array.isArray(result.assumptions) || !result.assumptions.every((a) => typeof a === "string")) throw new Error("No usable rewrite");
-      if (review.current === request) setOptimizing({ original, text: result.prompt, status: "ready", result });
+      const r = await fetch("/api/tailor", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: original }), signal: request.signal });
+      const got = r.ok ? (await r.json())?.tailored : undefined;
+      if (got && typeof got.type === "string" && typeof got.ask === "string" && got.examples && typeof got.examples === "object") tailored = got;
     } catch {
-      if (review.current === request) setOptimizing({ original, text: original, status: "failed" });
+      if (request.signal.aborted) return;
     }
+    // Without a usable reply the form still opens, with the type's generic examples as defaults.
+    if (review.current === request) setOptimizing({ original, status: "ready", tailored: tailored ?? defaultTailored(detectType(original)) });
   };
   useEffect(() => {
     setOptimizing(null);
@@ -170,10 +172,10 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
     onStart({ prompt: text, agentId: agentMode ? target : undefined }, agentMode ? targetAgent?.name ?? target : "All specialists", agentMode ? "agent" : "orchestrate");
   };
 
-  const send = (text: string) => {
+  const send = (text: string, opts: { knowledge?: boolean } = {}) => {
     if (!text.trim() || reading > 0 || running) return;
     const agentMode = target !== "rudra";
-    onStart({ prompt: text.trim(), agentId: agentMode ? target : undefined, attachments: files.length ? files.map(({ name, text, id }) => ({ name, text, uploadId: id })) : undefined }, agentMode ? targetAgent?.name ?? target : "All specialists", agentMode ? "agent" : "orchestrate");
+    onStart({ prompt: text.trim(), agentId: agentMode ? target : undefined, knowledge: opts.knowledge, attachments: files.length ? files.map(({ name, text, id }) => ({ name, text, uploadId: id })) : undefined }, agentMode ? targetAgent?.name ?? target : "All specialists", agentMode ? "agent" : "orchestrate");
     setPrompt("");
     setFiles([]);
     setFileError("");
@@ -183,10 +185,10 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
     if (live && target === "rudra" && shouldOptimize(prompt)) void optimize(prompt);
     else send(prompt);
   };
-  const confirmReview = (text: string) => {
+  const confirmReview = (text: string, opts: { knowledge?: boolean } = {}) => {
     if (!review.current || !optimizing || optimizing.status === "loading" || running || reading > 0 || !text.trim()) return;
     cancelReview();
-    send(text);
+    send(text, opts);
   };
 
   const versions = chatVersions(runs);
@@ -237,46 +239,26 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
         <RunView key={run.id} run={run} versions={versions} onStop={() => onStop(run.id)} onRegenerate={running ? undefined : () => regenerate(run.prompt)} />
       ))}
       <div ref={composer} className={`composer ${runs.length === 0 ? "home" : ""}`}>
-        {optimizing?.status === "ready" && optimizing.result && (
+        <input ref={fileInput} type="file" multiple hidden accept={ATTACH_EXTENSIONS.map((e) => `.${e}`).join(",")} onChange={(e) => void attach(e.target.files)} />
+        {optimizing?.status === "ready" && optimizing.tailored && (
           <PromptReview
-            result={optimizing.result}
-            text={optimizing.text}
-            onText={(text) => setOptimizing({ ...optimizing, text })}
+            key={optimizing.original}
+            original={optimizing.original}
+            tailored={optimizing.tailored}
             files={files.map((f) => f.name)}
+            reading={reading > 0}
+            onAttach={() => fileInput.current?.click()}
             disabled={running || reading > 0}
-            onSend={(text) => confirmReview(text)}
+            onSend={(text, opts) => confirmReview(text, opts)}
             onSendOriginal={() => confirmReview(optimizing.original)}
             onCancel={cancelReview}
           />
         )}
-        {optimizing && !(optimizing.status === "ready" && optimizing.result) && (
+        {optimizing?.status === "loading" && (
           <div className="card optimize-card" role="region" aria-label="Optimized prompt">
             <div className="micro">Review your prompt</div>
-            {optimizing.status === "loading" ? (
-              <>
-                <div className="muted" role="status"><span className="spinner" style={{ width: 10, height: 10 }} /> Drafting your prompt and scope. Nothing has been sent to the specialists.</div>
-                <div className="row"><button className="btn ghost" onClick={cancelReview}>Cancel</button></div>
-              </>
-            ) : (
-              <>
-                {optimizing.result ? (
-                  <>
-                    <div className="body"><strong>Business ask:</strong> {optimizing.result.ask}</div>
-                    {optimizing.result.assumptions.length > 0 && <div className="muted">Assumptions: {optimizing.result.assumptions.join("; ")}</div>}
-                    <div className="muted">Edit the scope, assumptions or deliverable below before sending.</div>
-                  </>
-                ) : <div role="alert">We couldn’t optimize this prompt. No run has started. Edit and send your draft, retry, or cancel.</div>}
-                <textarea className="textarea" aria-label={optimizing.result ? "Optimized prompt" : "Original draft"} rows={12} value={optimizing.text} onChange={(e) => setOptimizing({ ...optimizing, text: e.target.value })} />
-                {files.length > 0 && <div className="muted">Attached: {files.map((f) => f.name).join(", ")}</div>}
-                <div className="row">
-                  <button className="btn primary" disabled={!optimizing.text.trim() || running || reading > 0} onClick={() => confirmReview(optimizing.text)}>{optimizing.result ? "Send optimized" : "Send draft"}</button>
-                  {optimizing.result ? (
-                    <button className="btn" disabled={running || reading > 0} onClick={() => confirmReview(optimizing.original)}>Send my original</button>
-                  ) : <button className="btn" disabled={!optimizing.text.trim()} onClick={() => { setPrompt(optimizing.text); void optimize(optimizing.text); }}>Retry optimizer</button>}
-                  <button className="btn ghost" onClick={cancelReview}>Cancel</button>
-                </div>
-              </>
-            )}
+            <div className="muted" role="status"><span className="spinner" style={{ width: 10, height: 10 }} /> Tailoring the questions to your question. Nothing has been sent to the specialists.</div>
+            <div className="row"><button className="btn ghost" onClick={cancelReview}>Cancel</button></div>
           </div>
         )}
         {!optimizing && (
@@ -363,7 +345,6 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
                   </div>
                 )}
               </div>
-              <input ref={fileInput} type="file" multiple hidden accept={ATTACH_EXTENSIONS.map((e) => `.${e}`).join(",")} onChange={(e) => void attach(e.target.files)} />
               <button className="btn" disabled={running} onClick={openLibrary} title="Reuse a file you uploaded in any chat">
                 <Icon name="uploads" size={14} /> From uploads
               </button>

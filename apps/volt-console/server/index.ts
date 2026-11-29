@@ -12,6 +12,7 @@
  *   DELETE /api/templates/:id
  *   POST /api/export               build a Word, PowerPoint or Excel download from a deliverable
  *   POST /api/optimize             rough request in, executive prompt out (the user confirms it before it runs)
+ *   POST /api/tailor               question in, tailored form examples out (prompt optimizer v2 in the console)
  *   POST /api/diagrams             description in, validated diagram spec out
  *   POST /api/finance-model/chat   scenario turn: finance model + message (+ attached files) in, answer + validated model changes out
  *   POST /api/finance-model/taxonomy  client taxonomy (JSON, Excel or CSV) in, the finance model rebuilt on it out
@@ -35,7 +36,7 @@ import express from "express";
 import { SCENARIO_MAX_FILES, checkClientModel, scenarioTurn } from "./financeChat.js";
 import { TaxonomyError, importTaxonomy } from "./financeTaxonomy.js";
 import { z } from "zod";
-import { optimizePrompt } from "./optimize.js";
+import { optimizePrompt, tailorPrompt } from "./optimize.js";
 import { loadCatalog, loadSkillBody, rankSkills } from "./catalog.js";
 import { runLocalTool, schemas, type ToolName } from "./tools.js";
 import { benchmarks } from "./analytics.js";
@@ -523,6 +524,7 @@ const RunBody = z.object({
   demo: z.boolean().optional(),
   opus: z.boolean().optional(),
   review: z.boolean().optional(),
+  knowledge: z.boolean().optional(),
   engine: z.enum(["claude", "auto", "gpt", "grok"]).optional(),
   templateId: z.string().max(32).optional(),
   scope: scopeSchema.optional(),
@@ -606,6 +608,20 @@ app.post("/api/optimize", express.json({ limit: "16kb" }), async (req, res) => {
       workflow ? { name: workflow.name, topics: intakeFor(catalog, workflow.id).map((q) => q.question) } : undefined) });
   } catch {
     res.json({ optimized: null });
+  }
+});
+
+app.post("/api/tailor", express.json({ limit: "32kb" }), async (req, res) => {
+  const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+  if (!prompt) return void res.status(400).json({ error: "Nothing to tailor." });
+  if (prompt.length > 20000) return void res.status(400).json({ error: "Request exceeds 20,000 characters." });
+  if (mode !== "live") return void res.json({ tailored: null, demo: true });
+  const controller = new AbortController();
+  res.on("close", () => controller.abort());
+  try {
+    res.json({ tailored: await tailorPrompt(prompt, controller.signal) });
+  } catch {
+    res.json({ tailored: null });
   }
 });
 

@@ -50,10 +50,14 @@ export interface RunInput extends RunRequest {
   template?: { id: string; name: string; guide: string };
 }
 
+/** Whether the knowledge base is used: the review screen's explicit choice, otherwise the request's words or the chat's scope. */
+export const usesKnowledge = (req: RunRequest): boolean =>
+  req.knowledge ?? (asksForKnowledge(req.projectId, req.prompt) || scopeUsesKnowledge(req.scope));
+
 /** The user's request, with its attached files, the chat's scope answers and the selected template's formatting guide. */
 export function withTemplate(req: RunInput, text = req.prompt): string {
   const scope = req.scope ? scopeBrief(req.scope) : "";
-  const files = `${attachmentsBlock(req.attachments)}${scope ? `\n\n${scope}` : ""}${memoryBlock(req.projectId)}${(asksForKnowledge(req.projectId, req.prompt) || scopeUsesKnowledge(req.scope)) ? knowledgeNote(req.projectId) : ""}`;
+  const files = `${attachmentsBlock(req.attachments)}${scope ? `\n\n${scope}` : ""}${memoryBlock(req.projectId)}${usesKnowledge(req) ? knowledgeNote(req.projectId) : ""}`;
   if (!req.template) return `${text}${files}`;
   return `${text}${files}
 
@@ -588,7 +592,7 @@ export async function runLive(catalog: Catalog, raw: RunInput, session: Session,
   // Decided on this turn alone; the session's lead tier (which only moves up) plays no part.
   registry.turnOpus = specialistOpusReason(input) !== null;
   // The knowledge base is used only when the request asks for it; otherwise sources come from the tools and the web.
-  if (input.projectId && (asksForKnowledge(input.projectId, input.prompt) || scopeUsesKnowledge(input.scope))) registry.knowledgeProject = input.projectId;
+  if (input.projectId && usesKnowledge(input)) registry.knowledgeProject = input.projectId;
   // Each attached file is client data in the source register, so the answer can cite it.
   const req: RunInput = { ...input, attachments: registerAttachments(registry, input.attachments) };
   emit({ type: "research", tier: registry.tier });

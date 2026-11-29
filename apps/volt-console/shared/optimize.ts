@@ -1,13 +1,14 @@
 /**
  * Prompt optimizer, from the executive-prompt-optimizer skill. Every message that is not a lookup, a quick ask or a command is
- * rewritten into an executive-ready prompt, and the user confirms it (or sends the original) before anything runs.
+ * rewritten into an executive-ready prompt, and the user confirms it (or sends the original) before anything runs. The
+ * console now uses the tailored form in shared/questionSets.ts; this rewrite still serves workflow previews.
  */
 import { directAsk, quickAsk } from "./asks.js";
 import { GOAL_TYPES } from "./goalTypes.js";
 
 export const MIN_OPTIMIZE_CHARS = 20;
 
-/** The sections of an optimized prompt, in order. The review screen shows one editable field per section. */
+/** The sections of an optimized prompt, in order. */
 export const PROMPT_SECTIONS = [
   { key: "context", title: "Context & Business Ask", hint: "Situation, the decision at stake, timing", brief: "the situation, the decision, approval or deliverable at stake, and the timing, front-loaded" },
   { key: "audience", title: "Audience & Decision Owner", hint: "Who reads it and what they decide", brief: "who reads the answer, who owns the decision, and what they need to decide or approve" },
@@ -19,55 +20,6 @@ export const PROMPT_SECTIONS = [
   { key: "output", title: "Output Format", hint: "Deliverable, structure, length", brief: "the deliverable matched to the ask (decision memo, business case, risk matrix, phased roadmap, deck or model), its structure and length" },
   { key: "verify", title: "Success Criteria & Verifier Checks", hint: "How the answer is checked", brief: "three to five checkable criteria a reviewer uses before the answer ships, including that every key question is answered" },
 ] as const;
-
-export type SectionKey = (typeof PROMPT_SECTIONS)[number]["key"];
-export type Sections = Partial<Record<SectionKey, string>>;
-
-const norm = (t: string) => t.toLowerCase().replace(/[^a-z]+/g, " ").trim();
-const BY_TITLE = new Map(PROMPT_SECTIONS.map((x) => [norm(x.title), x.key]));
-
-/** Splits an optimized prompt into its sections by heading; null when fewer than three known headings are found. */
-export function splitSections(prompt: string): Sections | null {
-  const out: Sections = {};
-  let key: SectionKey | null = null;
-  let found = 0;
-  const pre: string[] = [];
-  for (const line of prompt.split("\n")) {
-    const h = /^\s*(?:#{1,4}\s*|\*\*)(.+?)(?:\*\*)?:?\s*$/.exec(line);
-    const k = h ? BY_TITLE.get(norm(h[1])) : undefined;
-    if (k) {
-      key = k;
-      found++;
-      out[k] = out[k] ?? "";
-      continue;
-    }
-    if (key) out[key] = `${out[key]}${out[key] ? "\n" : ""}${line}`;
-    else pre.push(line);
-  }
-  if (found < 3) return null;
-  const lead = pre.join("\n").trim();
-  if (lead) out.context = `${lead}\n${out.context ?? ""}`;
-  for (const x of PROMPT_SECTIONS) if (out[x.key] !== undefined) out[x.key] = out[x.key]!.trim();
-  return out;
-}
-
-/** Writes sections back as one prompt, in order, leaving out empty ones. */
-export function joinSections(sections: Sections): string {
-  return PROMPT_SECTIONS.filter((x) => sections[x.key]?.trim()).map((x) => `## ${x.title}\n${sections[x.key]!.trim()}`).join("\n\n");
-}
-
-/** Deliverable choices on the Output Format field; the picked ones are kept on a "Deliverables:" first line. */
-export const DELIVERABLE_CHOICES = ["Decision memo", "Business case", "Risk matrix", "Phased roadmap", "Slide deck", "Excel model"];
-
-export function deliverablesOf(output: string): string[] {
-  const m = /^\s*-?\s*Deliverables?:\s*(.+)$/im.exec(output);
-  return m ? m[1].replace(/\.$/, "").split(",").map((d) => d.trim()).filter(Boolean) : [];
-}
-
-export function withDeliverables(output: string, list: string[]): string {
-  const rest = output.replace(/^\s*-?\s*Deliverables?:.*(\n|$)/im, "").replace(/^\n+/, "");
-  return list.length ? `- Deliverables: ${list.join(", ")}.${rest ? `\n${rest}` : ""}` : rest;
-}
 
 /** Whether a message should be offered an optimized rewrite: not a command, a lookup or a quick ask, and not trivially short. */
 export function shouldOptimize(prompt: string): boolean {
