@@ -21,7 +21,8 @@ import { independentReview } from "./reviewer.js";
 import Anthropic from "@anthropic-ai/sdk";
 import type { AgentDef, Catalog, WorkflowDef } from "./catalog.js";
 import { assessDepth, CHAT_FORMAT, leadDeliverableGuide, MIN_WORDS, specialistDeliverableGuide, strengthenPrompt, DIRECT_GUIDE, directAsk, QUICK_GUIDE, quickAsk, wantsDeliverable } from "./deliverable.js";
-import { CLIENT_OUTPUT, editorialBlocker, wantsLongReport } from "../shared/clientOutput.js";
+import { CLIENT_OUTPUT, editorialBlocker, processLeak, wantsLongReport } from "../shared/clientOutput.js";
+import { missingViews, needsViews, trialBalanceGap } from "../shared/views.js";
 import { deliverablePatternGuide } from "./deliverablePatterns.js";
 import { SourceRegistry, WEB_RESEARCH_GUIDE, registerWebBlock, sourceForTool, webCitationKeys } from "./research.js";
 import { evidenceGates } from "../shared/research.js";
@@ -705,6 +706,13 @@ async function reviewDraft(loop: LoopOptions, draft: string, prompt: string, alw
   const depth = assessDepth(draft);
   const evidence = deliverable ? evidenceGates(draft, loop.registry.sources, loop.registry.tier,false).filter((g) => !g.pass) : [];
   const fitGaps=wantsLongReport(prompt)?depth.gaps:[];
+  // Rakesh's standing rules hold at any length: the required views on a finance transformation deck or POV, no notes
+  // about how the file was made, and a real trial balance when one is asked for (2026-11-29).
+  if(deliverable){
+    const head=`${prompt}\n${draft.slice(0,600)}`;
+    const required=[...(needsViews(/\b(deck|slides?|presentation)\b/i.test(prompt)?"deck":"doc",head)?missingViews(draft).map(v=>`it is missing ${v}`):[]),processLeak(draft),trialBalanceGap(prompt,draft)];
+    for(const g of required)if(g&&!fitGaps.includes(g))fitGaps.push(g);
+  }
   if(deliverable && /\b(plan|roadmap|recommendations?)\b/i.test(prompt) && !/\b(owner|accountable|responsib\w*|lead|led by)\b/i.test(draft))
     fitGaps.push("Identify the accountable role for the proposed action, or state who must assign it.");
   const report={...depth,gaps:[...fitGaps,...evidence.map(g=>g.detail),...[ledgerGap,editorial].filter((s):s is string=>!!s)]};

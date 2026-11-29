@@ -1,4 +1,4 @@
-import { CSS, SCRIPT, plain, referenceLayout, withSoWhat, type HtmlDeliverable } from "./htmlTemplate";
+import { CSS, SCRIPT, plain, referenceLayout, sectionNumbers, withSoWhat, type HtmlDeliverable } from "./htmlTemplate";
 
 /**
  * The VOLT HTML slide deck: the same deliverable as the web page (src/htmlTemplate.ts), presented with reveal.js
@@ -262,12 +262,25 @@ export function sectionSlides(title: string, html: string): { kicker: string; he
       const lead = /^\s*<p><strong>((?:(?!<\/?strong>)[\s\S])*?)<\/strong><\/p>\s*/.exec(body);
       const headline = lead && actionTitle(lead[1]) ? tidy(lead[1]) : "";
       if (headline) body = body.slice(lead![0].length);
-      return headline
+      const slide = headline
         ? { kicker: sub ? `${section} | ${sub}` : section, headline, html: body }
         : { kicker: sub ? section : "", headline: tidy(sub) || section, html: body };
+      return { ...slide, intro: !h3 };
     })
-    .filter((s) => s.html.trim() || s.headline !== section);
+    .filter((s) => s.html.trim() || s.headline !== section)
+    .reduce<{ kicker: string; headline: string; html: string }[]>((out, { intro, ...s }, i, all) => {
+      // A section's one-line lede before its first subsection is not a slide of its own: it opens the next slide.
+      if (intro && i === 0 && all.length > 1 && thin(s.html)) {
+        all[1].html = (s.headline === section ? s.html : `<p class="lede">${s.headline}</p>${s.html}`) + all[1].html;
+        return out;
+      }
+      out.push(s);
+      return out;
+    }, []);
 }
+
+/** A slide body of at most a short paragraph or two, with no exhibit. */
+const thin = (html: string) => !/<(table|figure|ul|ol|div|aside)\b/.test(html) && html.replace(/<[^>]+>/g, "").trim().length <= 320;
 
 /**
  * Whether a bold opening line reads as an action title. A label that introduces what follows ("Design principles:",
@@ -317,11 +330,12 @@ export function heroes(html: string): string {
  */
 export function tocSlide(sections: { title: string; slides: { headline: string }[] }[]): string {
   if (sections.length < 3) return "";
+  const nos = sectionNumbers(sections.map((s) => s.title));
   const subs = sections.reduce((n, s) => n + (s.slides.length > 1 ? s.slides.length : 0), 0);
   const items = sections.map((sec, i) => {
     const title = esc(decode(plain(sec.title)));
     const list = subs <= 30 && sec.slides.length > 1 ? `<ul>${sec.slides.map((s, j) => (esc(decode(plain(s.headline))) === title ? "" : `<li><a data-go="${i}-${j}">${s.headline}</a></li>`)).join("")}</ul>` : "";
-    return `<div class="sec"><a data-go="${i}-0"><span>${String(i + 1).padStart(2, "0")}</span>${title}</a>${list}</div>`;
+    return `<div class="sec"><a data-go="${i}-0"><span>${nos[i]}</span>${title}</a>${list}</div>`;
   });
   return `<section class="slide toc"><div class="head"><div><h2>Contents</h2></div></div><div class="body">${items.join("")}</div></section>`;
 }
@@ -330,10 +344,11 @@ export function tocSlide(sections: { title: string; slides: { headline: string }
 export function voltDeck(d: HtmlDeliverable, assets: RevealAssets): string {
   const pages = d.pages.filter((p, i) => !(i === 0 && chatLeadIn(p.html)));
   const sections = pages.map((p, i) => ({ title: p.title, slides: sectionSlides(p.title, i === 0 ? withSoWhat(p.html) : p.html) }));
+  const nos = sectionNumbers(sections.map((s) => s.title));
   const slides = sections.flatMap((sec, i) =>
     sec.slides.map((s, j) => {
       const { html, notes } = speakerNotes(s.html);
-      const head = `<div class="head"><span class="no">${String(i + 1).padStart(2, "0")}</span><div>${s.kicker ? `<span class="kick">${s.kicker}</span>` : ""}<h2>${s.headline}</h2></div></div>`;
+      const head = `<div class="head">${nos[i] ? `<span class="no">${nos[i]}</span>` : ""}<div>${s.kicker ? `<span class="kick">${s.kicker}</span>` : ""}<h2>${s.headline}</h2></div></div>`;
       return `<section class="slide" data-key="${i}-${j}">${head}<div class="body">${kpisFirst(heroes(referenceLayout(html)))}</div>${notes ? `<aside class="notes">${notes}</aside>` : ""}</section>`;
     }),
   );

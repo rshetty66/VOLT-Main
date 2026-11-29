@@ -5,7 +5,7 @@ import type { ExportFormat, ExportImage, ExportRequest, ExportTable } from "../s
 import { EXPORT_MIME } from "../shared/export";
 import { strToU8, zipSync } from "fflate";
 import { evidenceGates, registryJsonl, sectionOf, clientReferences, type SourceRecord, type Tier } from "../shared/research";
-import { cleanTitle } from "../shared/clientOutput";
+import { cleanTitle, clientTags } from "../shared/clientOutput";
 import type { Run } from "./runState";
 import { chartFor } from "./charts/RunVisuals";
 import { chartableResults, type ChartableResult } from "./charts/results";
@@ -77,7 +77,7 @@ export function runDeliverable(run: Run, includeLanes: boolean, templateId?: str
     version: runFileVersion(run),
     subtitle: new Date(run.startedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
     // The source register is appended from the run's record, so every key in the text resolves in every format.
-    markdown: run.text + appendix + clientReferences(run.text+appendix, run.sources),
+    markdown: clientTags(run.text + appendix) + clientReferences(run.text+appendix, run.sources),
     // The appendix charts only the chosen KPIs (the scorecard); the Excel sheets keep the data of every tool call.
     charts: run.scorecard ?? [],
     tables: chartTables(charts),

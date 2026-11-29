@@ -30,7 +30,9 @@ export function deliverableStandards(pluginDir = PLUGIN_DIR): string | null {
 
 const CONSOLE_RULES = `In this console the answer is read by the client, so:
 - Do not mention agents, specialists, tools, routing, the console or how the work was done. Where the specialists disagreed, state the position taken and why, without naming them.
-- Number the \`##\` sections so they can be cited in a meeting. The numbered section headings become the table of contents of the downloaded file.`;
+- Number the \`##\` sections so they can be cited in a meeting. The numbered section headings become the table of contents of the downloaded file.
+- Do not write notes about templates, project memory, saved context, the brief or this conversation. Take the position and move an open point to the open questions.
+- Accounting basis: IFRS is the primary ledger unless the client names another. Other GAAPs (US GAAP, local GAAP, statutory, tax) are delta ledgers that hold only the differences, each with a coded entry. FX: revalue monetary items in the functional currency through P&L (IAS 21.28); translate to the presentation currency once, assets and liabilities at the closing rate, P&L at the average rate, with the difference in OCI (CTA). A trial balance piece shows one balanced trial balance exhibit: accounts as rows; IFRS base, each GAAP delta and the other-GAAP total; the presentation-currency amount with its rate type; a CTA line and a Total row where debits equal credits.`;
 
 /**
  * How deep and how differentiated the deliverable must be. It maps onto the five sections of run-client-deliverable.md

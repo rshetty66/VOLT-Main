@@ -7,14 +7,14 @@
  * agent loop; everything else is pure and runs here.
  */
 import { z } from "zod";
-import { isFinanceTransformation, missingViews } from "../shared/views.js";
+import { isFinanceTransformation, missingViews, needsViews } from "../shared/views.js";
 import type Anthropic from "@anthropic-ai/sdk";
 import { type Catalog, loadSkillBody, rankAgents, rankSkills } from "./catalog.js";
 import { BENCHMARKS, appraiseInvestment, buildValueCase, compareToBenchmark, MATURITY_DIMENSIONS, scoreMaturity } from "./analytics.js";
 import { templateStore } from "./templates.js";
 import { lookupPcf, PCF_VERSION } from "./pcf.js";
 import { FILE_FORMATS, FILE_LABEL, type FileSpec } from "../shared/files.js";
-import { cleanTitle, editorialBlocker } from "../shared/clientOutput.js";
+import { cleanTitle, editorialBlocker, processLeak } from "../shared/clientOutput.js";
 import { citedKeys,type SourceRecord } from "../shared/research.js";
 import { checkHub, hubSchema } from "../shared/accountingHub.js";
 import { hubPage, hubTitle } from "../shared/accountingHubPage.js";
@@ -283,10 +283,12 @@ export function runLocalTool(catalog: Catalog, name: Exclude<ToolName, "consult_
       if(!title)return {ok:false,error:"Give the file a meaningful plain-text title."};
       // A finance transformation deck or page is checked before it is made: the four required views and a process
       // flow, at most 14 slides, and no talk of the chat in the client's file.
-      if (DECK_FORMATS.includes(f.format) && isFinanceTransformation(`${f.title}\n${f.markdown.slice(0, 4000)}`)) {
+      const leak = f.format === "csv" || f.format === "xlsx" ? undefined : processLeak(content);
+      if (leak) return { ok: false, error: `Before this file is made, fix this and call again:\n- ${leak}` };
+      if ((DECK_FORMATS.includes(f.format) && isFinanceTransformation(`${f.title}\n${f.markdown.slice(0, 4000)}`)) || (f.format === "docx" && needsViews("doc", `${f.title}\n${f.markdown.slice(0, 4000)}`))) {
         const gaps = missingViews(f.markdown);
         const slides = (f.markdown.match(/^## /gm) ?? []).length;
-        if (slides > 14) gaps.push(`it has ${slides} '##' slides; condense to 14 or fewer, one idea per slide, merging sections that make the same point`);
+        if (slides > 14 && f.format !== "docx") gaps.push(`it has ${slides} '##' slides; condense to 14 or fewer, one idea per slide, merging sections that make the same point`);
         if (/\b(download card|card above|in this chat|interactive page is)\b/i.test(f.markdown)) gaps.push("it talks about the chat or the download card; the file is for the client, so say nothing about how it was delivered");
         if (gaps.length) return { ok: false, error: `Before this file is made, add what it lacks and call again:\n${gaps.map((g) => `- ${g}`).join("\n")}` };
       }

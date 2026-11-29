@@ -44,7 +44,11 @@ export function splitPages(html: string, summaryTitle = "Summary"): HtmlPage[] {
   for (const part of parts) {
     const m = /^<h2[^>]*>([\s\S]*?)<\/h2>/.exec(part);
     if (m) pages.push({ title: m[1].replace(/<[^>]+>/g, "").trim(), html: part.slice(m[0].length) });
-    else if (part.trim()) pages.push({ title: summaryTitle, html: part });
+    // The document title is on the cover, so a "# title" repeated in the opening text is dropped.
+    else {
+      const rest = part.replace(/<h1[^>]*>[\s\S]*?<\/h1>\s*/, "");
+      if (rest.trim()) pages.push({ title: summaryTitle, html: rest });
+    }
   }
   return pages.length ? pages : [{ title: summaryTitle, html }];
 }
@@ -337,12 +341,25 @@ export const plain = (t: string) => t.replace(/^\s*\d+[.)]\s+/, "");
 /** A tab names its section in a few words: "Findings", not the whole takeaway headline. */
 export const tabLabel = (t: string) => plain(t).split(/:\s/)[0];
 
+/**
+ * Section numbers follow the writer's own ("5. Multi-GAAP view" is 05), so a cross-reference such as "Section 4" and
+ * the subsections 5.1 to 5.3 match the tab they sit under. An unnumbered page (the opening summary, References) gets
+ * none. When the writer did not number the sections, they are numbered in order.
+ */
+export function sectionNumbers(titles: string[]): string[] {
+  const own = titles.map((t) => /^\s*(\d{1,2})[.)]\s/.exec(t)?.[1]);
+  if (own.filter(Boolean).length * 2 < titles.length) return titles.map((_, i) => String(i + 1).padStart(2, "0"));
+  return own.map((n) => (n ? n.padStart(2, "0") : ""));
+}
+
 /** The full page. `pages` carry already-rendered, trusted HTML (the deliverable's markdown and its SVG exhibits). */
 export function voltHtml(d: HtmlDeliverable): string {
   const many = d.pages.length > 1;
   const id = (i: number) => `s${i + 1}`;
+  const nos = sectionNumbers(d.pages.map((p) => p.title));
+  const no = (i: number) => (nos[i] ? `<span>${nos[i]}</span>` : "");
   const tabs = many
-    ? `<nav class="tabs" role="tablist" aria-label="Sections">${d.pages.map((p, i) => `<button class="tab" role="tab" id="t-${id(i)}" aria-controls="${id(i)}" aria-selected="${i === 0}" title="${esc(plain(p.title))}"><span>${String(i + 1).padStart(2, "0")}</span>${esc(tabLabel(p.title))}</button>`).join("")}</nav>`
+    ? `<nav class="tabs" role="tablist" aria-label="Sections">${d.pages.map((p, i) => `<button class="tab" role="tab" id="t-${id(i)}" aria-controls="${id(i)}" aria-selected="${i === 0}" title="${esc(plain(p.title))}">${no(i)}${esc(tabLabel(p.title))}</button>`).join("")}</nav>`
     : "";
   // Subsections get ids (s2-1, s2-2, ...) so the contents can link straight to them.
   const pagesHtml = d.pages.map((p, i) => {
@@ -353,7 +370,7 @@ export function voltHtml(d: HtmlDeliverable): string {
     ? `<nav class="toc" aria-label="Contents"><b>Contents</b>${d.pages
         .map((p, i) => {
           const subs = [...pagesHtml[i].matchAll(/<h3 id="([^"]+)">([\s\S]*?)<\/h3>/g)].map((m) => `<li><a href="#${m[1]}">${m[2].replace(/<[^>]+>/g, "")}</a></li>`);
-          return `<div class="sec"><a href="#${id(i)}"><span>${String(i + 1).padStart(2, "0")}</span>${esc(plain(p.title))}</a>${subs.length ? `<ul>${subs.join("")}</ul>` : ""}</div>`;
+          return `<div class="sec"><a href="#${id(i)}">${no(i)}${esc(plain(p.title))}</a>${subs.length ? `<ul>${subs.join("")}</ul>` : ""}</div>`;
         })
         .join("")}</nav>`
     : "";
