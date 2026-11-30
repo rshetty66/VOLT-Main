@@ -775,8 +775,26 @@ def create_app(db_path: str | None = None) -> FastAPI:
     return app
 
 
+def reset_db_files(path: str) -> list[str]:
+    """Operator escape hatch for a stale disk. When VOLT_LEDGER_RESET_DB=1, boot removes the ledger
+    database (plus wal/shm) so a bundled pack that changed under the same version id can load again.
+    Only for environments holding no client uploads: this discards every stored posting and upload."""
+    removed: list[str] = []
+    for suffix in ("", "-wal", "-shm"):
+        p = Path(str(path) + suffix)
+        if p.exists():
+            p.unlink()
+            removed.append(str(p))
+    for f in removed:
+        print(f"VOLT_LEDGER_RESET_DB=1: removed {f}", flush=True)
+    return removed
+
+
 def main() -> None:   # pragma: no cover - started by uvicorn on Render
     import uvicorn
+    if os.environ.get("VOLT_LEDGER_RESET_DB", "").strip() == "1":
+        default_path = str(Path(__file__).resolve().parent.parent / "data" / "ledger.db")
+        reset_db_files(os.environ.get("VOLT_LEDGER_DB", default_path))
     uvicorn.run(create_app(), host=os.environ.get("VOLT_LEDGER_HOST", "0.0.0.0"),
                 port=int(os.environ.get("PORT", "8790")))
 

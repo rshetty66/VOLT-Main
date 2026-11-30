@@ -47,7 +47,12 @@ def _load_file(store: Store, path: Path, actor: str) -> LoadResult:
         out = json.loads(r[0])
         if out["version"] == version:
             if out["sha256"] != sha:
-                raise OntologyError(f"ontology {version} is already loaded with different content")
+                raise OntologyError(
+                    f"ontology {version} is already loaded with different content "
+                    f"(stored sha256 {out['sha256'][:12]} != file {sha[:12]}). The bundled pack changed under the same "
+                    "version id: recover by clearing this environment's ledger database (set VOLT_LEDGER_RESET_DB=1 "
+                    "once and boot, or delete the DB file), or ship the changed content under a new version id."
+                )
             return LoadResult(version, False, out["elements"], out["associations"], None)
 
     extends = doc.get("extends")
