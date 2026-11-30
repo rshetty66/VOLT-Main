@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { archBlocks, countVisuals, parseArchSpec } from "../shared/viz";
+import { archBlocks, archSpecResult, countVisuals, parseArchSpec } from "../shared/viz";
 import { archSvg } from "../src/charts/specArch";
 import { DARK, LIGHT } from "../src/charts/palette";
 import { markdownBlocks } from "../server/export/blocks";
@@ -41,9 +41,7 @@ describe("architecture spec", () => {
   it("rejects what cannot be drawn: bad JSON, one layer, eight layers, a layer with no items or five, no name", () => {
     expect(parseArchSpec("nope")).toBeNull();
     expect(parseArchSpec(JSON.stringify({ ...good, layers: [good.layers[0]] }))).toBeNull();
-    expect(parseArchSpec(JSON.stringify({ ...good, layers: Array.from({ length: 8 }, (_, i) => ({ name: `L${i}`, items: ["x"] })) }))).toBeNull();
     expect(parseArchSpec(JSON.stringify({ ...good, layers: [{ name: "A", items: [] }, good.layers[1]] }))).toBeNull();
-    expect(parseArchSpec(JSON.stringify({ ...good, layers: [{ name: "A", items: ["1", "2", "3", "4", "5"] }, good.layers[1]] }))).toBeNull();
     expect(parseArchSpec(JSON.stringify({ ...good, layers: [{ name: "", items: ["x"] }, good.layers[1]] }))).toBeNull();
   });
 
@@ -129,5 +127,30 @@ describe("architecture flows with long system names", () => {
     const spec = parseArchSpec(JSON.stringify({ title: "B", layers: [{ name: "GL", items: ["Existing GL"] }, { name: "Close", items: [{ name: long, status: "new" }] }], flows: [{ from: "Existing GL", to: long, label: "trial balance" }] }));
     expect(spec?.flows).toHaveLength(1);
     expect(spec?.layers[1].items[0].name).toBe(spec?.flows[0].to);
+  });
+
+  it("repairs what a model gets slightly wrong instead of refusing to draw", () => {
+    // The AI finance lens view asks for five systems in its core technology layer.
+    const five = parseArchSpec(JSON.stringify({ ...good, layers: [{ name: "Core", items: ["Accounting hub", "ERP GL", "EPM", "Lineage", "LLM gateway"] }, good.layers[1]] }));
+    expect(five?.layers[0].items).toHaveLength(5);
+    const many = parseArchSpec(JSON.stringify({ ...good, layers: [{ name: "Core", items: Array.from({ length: 11 }, (_, i) => `S${i}`) }, good.layers[1]] }));
+    expect(many?.layers[0].items).toHaveLength(8);
+    expect(many?.layers[0].items[7].name).toBe("+4 more");
+    const tall = parseArchSpec(JSON.stringify({ ...good, layers: Array.from({ length: 8 }, (_, i) => ({ name: `L${i}`, items: ["x" + i] })) }));
+    expect(tall?.layers).toHaveLength(7);
+    expect(tall?.note).toContain("1 layer(s) above the seventh left out");
+    const gap = parseArchSpec(JSON.stringify({ ...good, layers: [{ name: "A", items: [] }, ...good.layers] }));
+    expect(gap?.layers).toHaveLength(4);
+    expect(gap?.note).toContain("Illustrative");
+    expect(gap?.note).toContain("1 empty layer(s) left out");
+    expect(parseArchSpec('Here it is: {"title":"x","layers":[{"name":"A","items":["a"],},{"name":"B","items":["b"]},],}')?.layers).toHaveLength(2);
+    expect(parseArchSpec(JSON.stringify(good).replace('"Sources"', "\u201cSources\u201d"))?.layers[0].name).toBe("Sources");
+    expect(archSvg(many!, DARK)).toContain("+4 more");
+  });
+
+  it("says in plain words why a block cannot be drawn", () => {
+    expect(archSpecResult('{"title":"x","layers":[{"name":"A"')).toEqual({ error: expect.stringContaining("not readable JSON") });
+    expect(archSpecResult('{"title":"x"}')).toEqual({ error: "it has no list of layers" });
+    expect(archSpecResult(JSON.stringify({ layers: [good.layers[0]] }))).toEqual({ error: expect.stringContaining("at least two layers") });
   });
 });

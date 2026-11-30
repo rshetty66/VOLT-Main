@@ -17,7 +17,7 @@ export function runFiles(run: Run): { id: string; spec: FileSpec }[] {
   const items: ActivityItem[] = [...run.activity, ...run.laneOrder.flatMap((id) => run.lanes[id]?.activity ?? [])];
   const results: ExportTable[] = chartTables(chartableResults(run));
   return items
-    .filter((it) => it.kind === "tool" && (it.text === "create_file" || it.text === "build_accounting_hub") && !it.isError && !it.pending && it.data)
+    .filter((it) => it.kind === "tool" && (it.text === "create_file" || it.text === "build_accounting_hub" || it.text === "build_report") && !it.isError && !it.pending && it.data)
     .map((it) => {
       const spec = it.data as FileSpec;
       const data = spec.format === "xlsx" || spec.format === "csv" ? [...(spec.tables ?? []), ...results] : spec.tables;

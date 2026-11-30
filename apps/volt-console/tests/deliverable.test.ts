@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { VIEWS_MD } from "./fixtures/views";
-import { DEPTH_STANDARD, assessDepth, deliverableStandards, deliverableStructure, leadDeliverableGuide, specialistDeliverableGuide, strengthenPrompt, wantsDeliverable, directAsk } from "../server/deliverable";
+import { DEPTH_STANDARD, VIEWS_GUIDE, assessDepth, deliverableStandards, deliverableStructure, leadDeliverableGuide, specialistDeliverableGuide, strengthenPrompt, wantsDeliverable, directAsk } from "../server/deliverable";
 
 describe("client deliverable guide", () => {
   it("reads the section list from run-client-deliverable.md", () => {
@@ -173,5 +173,13 @@ describe("depth check", () => {
     expect(DEPTH_STANDARD).toContain("3,500 to 6,000 words");
     expect(DEPTH_STANDARD).toContain("Never invent credentials");
     expect(DEPTH_STANDARD).toContain("gantt");
+  });
+
+  it("gives a shorter piece that must carry the views their JSON shapes, so they can be drawn (2026-11-29)", () => {
+    expect(DEPTH_STANDARD).toContain(VIEWS_GUIDE);
+    for (const k of ["```process", "```taxonomy", "```lifecycle", "```fim", "\"layers\"", "AI finance lens"]) expect(VIEWS_GUIDE).toContain(k);
+    expect(leadDeliverableGuide()).not.toContain(VIEWS_GUIDE);
+    expect(leadDeliverableGuide(undefined, false, true)).toContain(VIEWS_GUIDE);
+    expect(leadDeliverableGuide()).toContain("Do not name a consulting firm");
   });
 });

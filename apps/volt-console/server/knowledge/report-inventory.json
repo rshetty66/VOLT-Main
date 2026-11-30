@@ -1,0 +1,3895 @@
+{
+ "source": {
+  "name": "Corporate Finance Reporting Inventory: Financial Services",
+  "version": "2026-11-29",
+  "scope": "Financial reporting (external, statutory, regulatory) and management reporting for banks, insurers, asset managers, capital markets and payments firms, mapped to ERP-agnostic modules.",
+  "note": "Research-based reference list, not a client-specific as-is inventory."
+ },
+ "legend": {
+  "D": "daily",
+  "W": "weekly",
+  "M": "monthly",
+  "Q": "quarterly",
+  "S": "semiannual",
+  "A": "annual",
+  "B": "biennial",
+  "Event": "triggered",
+  "Ad hoc": "on request"
+ },
+ "categories": [
+  {
+   "id": "A",
+   "name": "Core Financial Statements & Statutory Reporting",
+   "source": "GL / Group Reporting / Consolidation",
+   "count": 30
+  },
+  {
+   "id": "B",
+   "name": "Financial Close & Controllership",
+   "source": "Close management, GL, subledgers",
+   "count": 25
+  },
+  {
+   "id": "C",
+   "name": "Accounts Payable, Receivable & Procure-to-Pay",
+   "source": "AP / AR / Procurement subledgers",
+   "count": 21
+  },
+  {
+   "id": "D",
+   "name": "Treasury, Liquidity & Cash Management",
+   "source": "Treasury / cash management modules",
+   "count": 18
+  },
+  {
+   "id": "E",
+   "name": "FP&A and Management Reporting",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "count": 32
+  },
+  {
+   "id": "F",
+   "name": "Capital Budgeting, Projects & Corporate Development",
+   "source": "Project accounting / capital planning",
+   "count": 12
+  },
+  {
+   "id": "G",
+   "name": "Tax, Compliance & Internal Audit",
+   "source": "Tax engines, GRC",
+   "count": 14
+  },
+  {
+   "id": "H",
+   "name": "Banking: Regulatory & Statutory Returns",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "count": 47
+  },
+  {
+   "id": "I",
+   "name": "Banking: Management & Risk Reporting",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "count": 38
+  },
+  {
+   "id": "J",
+   "name": "Insurance Reporting",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "count": 24
+  },
+  {
+   "id": "K",
+   "name": "Asset & Wealth Management, Capital Markets, Payments",
+   "source": "Fund accounting, investment platforms",
+   "count": 18
+  },
+  {
+   "id": "L",
+   "name": "ESG, Data & Technology Reporting",
+   "source": "ESG, data governance",
+   "count": 12
+  }
+ ],
+ "reports": [
+  {
+   "id": 1,
+   "category": "A",
+   "name": "Balance sheet / statement of financial position",
+   "frequency": "Q/A",
+   "audience": "Investors, auditors",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 2,
+   "category": "A",
+   "name": "Income statement (P&L)",
+   "frequency": "Q/A",
+   "audience": "Investors",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 3,
+   "category": "A",
+   "name": "Statement of comprehensive income (OCI)",
+   "frequency": "Q/A",
+   "audience": "Investors",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 4,
+   "category": "A",
+   "name": "Statement of cash flows (direct/indirect)",
+   "frequency": "Q/A",
+   "audience": "Investors",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 5,
+   "category": "A",
+   "name": "Statement of changes in equity",
+   "frequency": "Q/A",
+   "audience": "Investors",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 6,
+   "category": "A",
+   "name": "Notes to financial statements",
+   "frequency": "Q/A",
+   "audience": "Investors, auditors",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 7,
+   "category": "A",
+   "name": "MD&A (management discussion and analysis)",
+   "frequency": "Q/A",
+   "audience": "Investors, securities regulators",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "investor-relations",
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 8,
+   "category": "A",
+   "name": "Annual report / 10-K / Annual Information Form",
+   "frequency": "A",
+   "audience": "Investors, regulators",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "investor-relations",
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 9,
+   "category": "A",
+   "name": "Interim report / 10-Q / interim filings",
+   "frequency": "Q",
+   "audience": "Investors, regulators",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "investor-relations",
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 10,
+   "category": "A",
+   "name": "Earnings release and supplemental financial package",
+   "frequency": "Q",
+   "audience": "Investors, analysts",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "investor-relations",
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 11,
+   "category": "A",
+   "name": "Segment reporting (IFRS 8 / ASC 280)",
+   "frequency": "Q/A",
+   "audience": "Investors",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "oracle-pcm-lead",
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 12,
+   "category": "A",
+   "name": "Earnings per share and share-count schedule",
+   "frequency": "Q/A",
+   "audience": "Investors",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 13,
+   "category": "A",
+   "name": "Non-GAAP / non-IFRS reconciliation",
+   "frequency": "Q/A",
+   "audience": "Investors, regulators",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "investor-relations",
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 14,
+   "category": "A",
+   "name": "Fair value hierarchy disclosure (Level 1/2/3)",
+   "frequency": "Q/A",
+   "audience": "Auditors, investors",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 15,
+   "category": "A",
+   "name": "Related-party disclosure",
+   "frequency": "A",
+   "audience": "Auditors",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 16,
+   "category": "A",
+   "name": "Subsequent events register",
+   "frequency": "Q/A",
+   "audience": "Auditors",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 17,
+   "category": "A",
+   "name": "Going-concern assessment",
+   "frequency": "A",
+   "audience": "Audit committee",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 18,
+   "category": "A",
+   "name": "Consolidated trial balance",
+   "frequency": "M",
+   "audience": "Controllership",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 19,
+   "category": "A",
+   "name": "Legal-entity trial balance and adjusted TB",
+   "frequency": "M",
+   "audience": "Controllership",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 20,
+   "category": "A",
+   "name": "Intercompany reconciliation and elimination report",
+   "frequency": "M",
+   "audience": "Group reporting",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "oracle-fccs-lead",
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 21,
+   "category": "A",
+   "name": "Consolidation journal / elimination audit trail",
+   "frequency": "M",
+   "audience": "Group reporting",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "oracle-fccs-lead",
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 22,
+   "category": "A",
+   "name": "Goodwill and intangible impairment testing report",
+   "frequency": "A/Q",
+   "audience": "Auditors",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "ma-purchase-price-allocation-lead",
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 23,
+   "category": "A",
+   "name": "Foreign currency translation / CTA report",
+   "frequency": "M/Q",
+   "audience": "Group reporting",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "oracle-fccs-lead",
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 24,
+   "category": "A",
+   "name": "Statutory entity financial statements (local GAAP)",
+   "frequency": "A",
+   "audience": "Local regulators",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 25,
+   "category": "A",
+   "name": "IFRS-to-local GAAP bridge",
+   "frequency": "A",
+   "audience": "Group reporting",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 26,
+   "category": "A",
+   "name": "XBRL / iXBRL tagged filing package",
+   "frequency": "Q/A",
+   "audience": "Regulators",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "oracle-narrative-reporting-lead",
+    "consolidation-reporting-agent",
+    "accounting-policy-engine"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 27,
+   "category": "A",
+   "name": "Equity-method and joint venture reporting",
+   "frequency": "Q",
+   "audience": "Group reporting",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 28,
+   "category": "A",
+   "name": "Business combination / purchase price allocation report",
+   "frequency": "Event",
+   "audience": "Auditors, board",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "ma-purchase-price-allocation-lead",
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 29,
+   "category": "A",
+   "name": "Discontinued operations and held-for-sale report",
+   "frequency": "Q",
+   "audience": "Investors",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 30,
+   "category": "A",
+   "name": "Accounting policy change and restatement log",
+   "frequency": "Event",
+   "audience": "Audit committee",
+   "source": "GL / Group Reporting / Consolidation",
+   "agents": [
+    "consolidation-reporting-agent",
+    "accounting-policy-engine",
+    "oracle-narrative-reporting-lead"
+   ]
+  },
+  {
+   "id": 31,
+   "category": "B",
+   "name": "Close calendar and task status tracker",
+   "frequency": "M",
+   "audience": "Controller",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 32,
+   "category": "B",
+   "name": "Close checklist completion report",
+   "frequency": "M",
+   "audience": "Controller",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 33,
+   "category": "B",
+   "name": "Flux / analytical review (period over period)",
+   "frequency": "M",
+   "audience": "Controller",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 34,
+   "category": "B",
+   "name": "Account reconciliation status and aging",
+   "frequency": "M",
+   "audience": "Controller",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "oracle-arcs-lead",
+    "period-close",
+    "general-ledger"
+   ]
+  },
+  {
+   "id": 35,
+   "category": "B",
+   "name": "Unreconciled items / suspense account report",
+   "frequency": "M",
+   "audience": "Controller",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "oracle-arcs-lead",
+    "period-close",
+    "general-ledger"
+   ]
+  },
+  {
+   "id": 36,
+   "category": "B",
+   "name": "Manual journal entry report",
+   "frequency": "M",
+   "audience": "Controller, audit",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 37,
+   "category": "B",
+   "name": "Top-side / late adjustment report",
+   "frequency": "M",
+   "audience": "Controller",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 38,
+   "category": "B",
+   "name": "Recurring and standing journal report",
+   "frequency": "M",
+   "audience": "GL team",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 39,
+   "category": "B",
+   "name": "Journal entry approval and SoD violation report",
+   "frequency": "M",
+   "audience": "Internal audit",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "si-security-controls-lead",
+    "internal-audit-agent",
+    "period-close",
+    "general-ledger"
+   ]
+  },
+  {
+   "id": 40,
+   "category": "B",
+   "name": "Accruals and reversal schedule",
+   "frequency": "M",
+   "audience": "GL team",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 41,
+   "category": "B",
+   "name": "Prepaid expense amortization schedule",
+   "frequency": "M",
+   "audience": "GL team",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 42,
+   "category": "B",
+   "name": "Fixed asset register",
+   "frequency": "M",
+   "audience": "Controller",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "fixed-assets",
+    "oracle-fa-specialist",
+    "period-close",
+    "general-ledger"
+   ]
+  },
+  {
+   "id": 43,
+   "category": "B",
+   "name": "Fixed asset roll-forward and depreciation",
+   "frequency": "M/Q",
+   "audience": "Controller",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "fixed-assets",
+    "oracle-fa-specialist",
+    "period-close",
+    "general-ledger"
+   ]
+  },
+  {
+   "id": 44,
+   "category": "B",
+   "name": "Lease schedule and roll-forward (IFRS 16 / ASC 842)",
+   "frequency": "M/Q",
+   "audience": "Controller",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "lease-accounting-agent",
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 45,
+   "category": "B",
+   "name": "Capitalized software / development cost schedule",
+   "frequency": "Q",
+   "audience": "Controller",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 46,
+   "category": "B",
+   "name": "Allowance for credit losses roll-forward",
+   "frequency": "Q",
+   "audience": "Controller, risk",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "irb-expected-loss",
+    "accounting-policy-engine",
+    "period-close",
+    "general-ledger"
+   ]
+  },
+  {
+   "id": 47,
+   "category": "B",
+   "name": "Deferred tax asset / liability schedule",
+   "frequency": "Q",
+   "audience": "Tax",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "tax-accounting-agent",
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 48,
+   "category": "B",
+   "name": "Tax provision and effective tax rate reconciliation",
+   "frequency": "Q/A",
+   "audience": "Tax, auditors",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "tax-accounting-agent",
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 49,
+   "category": "B",
+   "name": "Intercompany balance matrix and netting",
+   "frequency": "M",
+   "audience": "Treasury, group reporting",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 50,
+   "category": "B",
+   "name": "Cost allocation and shared-service charge report",
+   "frequency": "M",
+   "audience": "FP&A",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 51,
+   "category": "B",
+   "name": "Transfer pricing report",
+   "frequency": "A/Q",
+   "audience": "Tax",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "tax-accounting-agent",
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 52,
+   "category": "B",
+   "name": "Audit adjustment and PBC tracker",
+   "frequency": "A",
+   "audience": "Auditors",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "internal-audit-agent",
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 53,
+   "category": "B",
+   "name": "SOX / ICFR control testing status",
+   "frequency": "Q",
+   "audience": "Audit committee",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "internal-audit-agent",
+    "si-security-controls-lead",
+    "period-close",
+    "general-ledger"
+   ]
+  },
+  {
+   "id": 54,
+   "category": "B",
+   "name": "Control deficiency and remediation tracker",
+   "frequency": "Q",
+   "audience": "Audit committee",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "internal-audit-agent",
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 55,
+   "category": "B",
+   "name": "Close KPI dashboard (days to close, auto-reconciliation rate)",
+   "frequency": "M",
+   "audience": "CFO",
+   "source": "Close management, GL, subledgers",
+   "agents": [
+    "reports-dashboards",
+    "period-close",
+    "general-ledger",
+    "oracle-arcs-lead"
+   ]
+  },
+  {
+   "id": 56,
+   "category": "C",
+   "name": "AP aging",
+   "frequency": "W/M",
+   "audience": "AP",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 57,
+   "category": "C",
+   "name": "AR aging",
+   "frequency": "W/M",
+   "audience": "AR",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 58,
+   "category": "C",
+   "name": "Open AP invoice report",
+   "frequency": "D/W",
+   "audience": "AP",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 59,
+   "category": "C",
+   "name": "Open AR invoice report",
+   "frequency": "D/W",
+   "audience": "AR",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 60,
+   "category": "C",
+   "name": "DSO trend and collector effectiveness",
+   "frequency": "M",
+   "audience": "Treasury, CFO",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 61,
+   "category": "C",
+   "name": "DPO trend",
+   "frequency": "M",
+   "audience": "Treasury",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 62,
+   "category": "C",
+   "name": "Payment run proposal and execution report",
+   "frequency": "W",
+   "audience": "Treasury",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 63,
+   "category": "C",
+   "name": "Vendor spend analysis",
+   "frequency": "M",
+   "audience": "Procurement",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "procurement",
+    "procurement-transformation-lead",
+    "accounts-payable",
+    "accounts-receivable"
+   ]
+  },
+  {
+   "id": 64,
+   "category": "C",
+   "name": "Duplicate payment detection",
+   "frequency": "M",
+   "audience": "Internal audit",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "internal-audit-agent",
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 65,
+   "category": "C",
+   "name": "Vendor master change log",
+   "frequency": "M",
+   "audience": "Internal audit",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "internal-audit-agent",
+    "master-data-management",
+    "accounts-payable",
+    "accounts-receivable"
+   ]
+  },
+  {
+   "id": 66,
+   "category": "C",
+   "name": "Three-way match exceptions",
+   "frequency": "W",
+   "audience": "AP",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 67,
+   "category": "C",
+   "name": "Unapplied cash report",
+   "frequency": "W",
+   "audience": "AR",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 68,
+   "category": "C",
+   "name": "Bad debt and write-off report",
+   "frequency": "M",
+   "audience": "Credit",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 69,
+   "category": "C",
+   "name": "Credit memo and dispute report",
+   "frequency": "M",
+   "audience": "AR",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 70,
+   "category": "C",
+   "name": "Customer statement and dunning report",
+   "frequency": "M",
+   "audience": "AR",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 71,
+   "category": "C",
+   "name": "Expense report audit (T&E policy compliance)",
+   "frequency": "M",
+   "audience": "Finance, audit",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 72,
+   "category": "C",
+   "name": "Corporate card reconciliation",
+   "frequency": "M",
+   "audience": "AP",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 73,
+   "category": "C",
+   "name": "Purchase commitment and open PO report",
+   "frequency": "M",
+   "audience": "Procurement, FP&A",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "procurement",
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 74,
+   "category": "C",
+   "name": "Accrued liabilities (GRNI) report",
+   "frequency": "M",
+   "audience": "Controller",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 75,
+   "category": "C",
+   "name": "Withholding tax and 1099/T5 reporting",
+   "frequency": "A",
+   "audience": "Tax",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "tax-compliance",
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 76,
+   "category": "C",
+   "name": "Unclaimed property / escheatment report",
+   "frequency": "A",
+   "audience": "Compliance",
+   "source": "AP / AR / Procurement subledgers",
+   "agents": [
+    "accounts-payable",
+    "accounts-receivable",
+    "oracle-ap-ar-specialist"
+   ]
+  },
+  {
+   "id": 77,
+   "category": "D",
+   "name": "Daily cash position report",
+   "frequency": "D",
+   "audience": "Treasurer",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 78,
+   "category": "D",
+   "name": "13-week cash flow forecast",
+   "frequency": "W",
+   "audience": "CFO, treasurer",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 79,
+   "category": "D",
+   "name": "Cash forecast vs. actual variance",
+   "frequency": "W/M",
+   "audience": "Treasury",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 80,
+   "category": "D",
+   "name": "Bank balance and statement reconciliation",
+   "frequency": "D",
+   "audience": "Treasury",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 81,
+   "category": "D",
+   "name": "Bank account inventory and signatory report",
+   "frequency": "Q",
+   "audience": "Treasury, compliance",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 82,
+   "category": "D",
+   "name": "Debt schedule and maturity ladder",
+   "frequency": "M/Q",
+   "audience": "CFO, lenders",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 83,
+   "category": "D",
+   "name": "Covenant compliance certificate",
+   "frequency": "Q",
+   "audience": "Lenders",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 84,
+   "category": "D",
+   "name": "Interest expense forecast",
+   "frequency": "M",
+   "audience": "Treasury",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 85,
+   "category": "D",
+   "name": "FX exposure report (transaction and translation)",
+   "frequency": "M",
+   "audience": "Treasury",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 86,
+   "category": "D",
+   "name": "Hedge effectiveness and hedge accounting report",
+   "frequency": "Q",
+   "audience": "Controller, auditors",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 87,
+   "category": "D",
+   "name": "Derivatives valuation and MTM report",
+   "frequency": "M",
+   "audience": "Treasury, risk",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 88,
+   "category": "D",
+   "name": "Interest rate risk sensitivity",
+   "frequency": "Q",
+   "audience": "ALCO, board",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 89,
+   "category": "D",
+   "name": "Investment portfolio and counterparty exposure",
+   "frequency": "M",
+   "audience": "Treasury, risk",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 90,
+   "category": "D",
+   "name": "Intercompany loan and cash-pool report",
+   "frequency": "M",
+   "audience": "Treasury, tax",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 91,
+   "category": "D",
+   "name": "Liquidity buffer and contingency funding report",
+   "frequency": "M",
+   "audience": "ALCO",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 92,
+   "category": "D",
+   "name": "Credit facility utilization and headroom",
+   "frequency": "M",
+   "audience": "Treasury",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 93,
+   "category": "D",
+   "name": "Dividend and share-buyback capacity analysis",
+   "frequency": "Q",
+   "audience": "Board",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 94,
+   "category": "D",
+   "name": "Rating agency metrics pack",
+   "frequency": "Q/A",
+   "audience": "CFO, agencies",
+   "source": "Treasury / cash management modules",
+   "agents": [
+    "treasury-management-agent"
+   ]
+  },
+  {
+   "id": 95,
+   "category": "E",
+   "name": "Monthly management pack / flash report",
+   "frequency": "M",
+   "audience": "Executives",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 96,
+   "category": "E",
+   "name": "Budget vs. actual variance",
+   "frequency": "M",
+   "audience": "Executives, BU heads",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 97,
+   "category": "E",
+   "name": "Forecast vs. actual vs. prior year",
+   "frequency": "M",
+   "audience": "Executives",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 98,
+   "category": "E",
+   "name": "Rolling forecast (12-18 months)",
+   "frequency": "M/Q",
+   "audience": "CFO",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 99,
+   "category": "E",
+   "name": "Annual operating plan / budget book",
+   "frequency": "A",
+   "audience": "Board",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 100,
+   "category": "E",
+   "name": "Long-range / strategic plan financials",
+   "frequency": "A",
+   "audience": "Board",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 101,
+   "category": "E",
+   "name": "Scenario and sensitivity analysis",
+   "frequency": "Q/Ad hoc",
+   "audience": "CFO",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 102,
+   "category": "E",
+   "name": "Business unit P&L",
+   "frequency": "M",
+   "audience": "BU heads",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "oracle-pcm-lead",
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 103,
+   "category": "E",
+   "name": "Cost center report",
+   "frequency": "M",
+   "audience": "Cost owners",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 104,
+   "category": "E",
+   "name": "Product / line-of-business profitability",
+   "frequency": "M/Q",
+   "audience": "Executives",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "oracle-pcm-lead",
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 105,
+   "category": "E",
+   "name": "Customer profitability and relationship ROI",
+   "frequency": "Q",
+   "audience": "Business, FP&A",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "oracle-pcm-lead",
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 106,
+   "category": "E",
+   "name": "Channel and distribution profitability",
+   "frequency": "Q",
+   "audience": "Business",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "oracle-pcm-lead",
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 107,
+   "category": "E",
+   "name": "Branch / region performance scorecard",
+   "frequency": "M",
+   "audience": "Regional heads",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 108,
+   "category": "E",
+   "name": "Headcount and FTE report",
+   "frequency": "M",
+   "audience": "HR, FP&A",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "epm-workforce-planning-lead",
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 109,
+   "category": "E",
+   "name": "Compensation and incentive accrual report",
+   "frequency": "M/Q",
+   "audience": "HR, CFO",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "epm-workforce-planning-lead",
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 110,
+   "category": "E",
+   "name": "Opex by category and vendor",
+   "frequency": "M",
+   "audience": "Cost owners",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 111,
+   "category": "E",
+   "name": "Efficiency ratio and cost-to-income trend",
+   "frequency": "M/Q",
+   "audience": "Executives",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 112,
+   "category": "E",
+   "name": "Revenue bridge / waterfall",
+   "frequency": "M/Q",
+   "audience": "CFO",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 113,
+   "category": "E",
+   "name": "Margin bridge (NIM, spread, fee margin)",
+   "frequency": "M/Q",
+   "audience": "CFO",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 114,
+   "category": "E",
+   "name": "Executive KPI dashboard",
+   "frequency": "W/M",
+   "audience": "Executives",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 115,
+   "category": "E",
+   "name": "Balanced scorecard",
+   "frequency": "Q",
+   "audience": "Executives",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 116,
+   "category": "E",
+   "name": "Board financial package",
+   "frequency": "Q",
+   "audience": "Board",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "oracle-narrative-reporting-lead",
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 117,
+   "category": "E",
+   "name": "Audit committee pack",
+   "frequency": "Q",
+   "audience": "Audit committee",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 118,
+   "category": "E",
+   "name": "Investor day / guidance model",
+   "frequency": "A",
+   "audience": "IR",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "investor-relations",
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 119,
+   "category": "E",
+   "name": "Consensus vs. internal forecast comparison",
+   "frequency": "Q",
+   "audience": "IR, CFO",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "investor-relations",
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 120,
+   "category": "E",
+   "name": "Zero-based budget review",
+   "frequency": "A",
+   "audience": "CFO",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 121,
+   "category": "E",
+   "name": "Driver-based planning assumptions report",
+   "frequency": "A/Q",
+   "audience": "FP&A",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 122,
+   "category": "E",
+   "name": "Capital plan vs. actual",
+   "frequency": "Q",
+   "audience": "CFO, CRO",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 123,
+   "category": "E",
+   "name": "Initiative / transformation benefits tracker",
+   "frequency": "M",
+   "audience": "PMO, CFO",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "change-measurement-value-lead",
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 124,
+   "category": "E",
+   "name": "Shared-services SLA and cost report",
+   "frequency": "M",
+   "audience": "CFO",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 125,
+   "category": "E",
+   "name": "Synergy tracking report (M&A)",
+   "frequency": "M/Q",
+   "audience": "CFO, deal team",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "ma-synergy-value-architect",
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 126,
+   "category": "E",
+   "name": "Pricing and fee-schedule analysis",
+   "frequency": "Q",
+   "audience": "Business",
+   "source": "Planning / EPM (e.g. Anaplan, OneStream, Planning Cloud, SAC)",
+   "agents": [
+    "budgeting-forecasting",
+    "oracle-pbcs-epbcs-lead",
+    "reports-dashboards"
+   ]
+  },
+  {
+   "id": 127,
+   "category": "F",
+   "name": "Capex budget vs. actual",
+   "frequency": "M",
+   "audience": "CFO",
+   "source": "Project accounting / capital planning",
+   "agents": [
+    "epm-capital-planning-lead",
+    "financial-modeling-agent"
+   ]
+  },
+  {
+   "id": 128,
+   "category": "F",
+   "name": "Capital project status and cost-to-complete",
+   "frequency": "M",
+   "audience": "PMO",
+   "source": "Project accounting / capital planning",
+   "agents": [
+    "epm-capital-planning-lead",
+    "financial-modeling-agent"
+   ]
+  },
+  {
+   "id": 129,
+   "category": "F",
+   "name": "Project ROI / NPV / IRR tracking",
+   "frequency": "Q",
+   "audience": "Investment committee",
+   "source": "Project accounting / capital planning",
+   "agents": [
+    "financial-modeling-agent",
+    "epm-capital-planning-lead"
+   ]
+  },
+  {
+   "id": 130,
+   "category": "F",
+   "name": "Post-investment review",
+   "frequency": "A",
+   "audience": "Investment committee",
+   "source": "Project accounting / capital planning",
+   "agents": [
+    "epm-capital-planning-lead",
+    "financial-modeling-agent"
+   ]
+  },
+  {
+   "id": 131,
+   "category": "F",
+   "name": "IT and technology spend report",
+   "frequency": "M",
+   "audience": "CIO, CFO",
+   "source": "Project accounting / capital planning",
+   "agents": [
+    "epm-capital-planning-lead",
+    "financial-modeling-agent"
+   ]
+  },
+  {
+   "id": 132,
+   "category": "F",
+   "name": "M&A pipeline and valuation summary",
+   "frequency": "Q",
+   "audience": "Board",
+   "source": "Project accounting / capital planning",
+   "agents": [
+    "ma-due-diligence-agent",
+    "epm-capital-planning-lead",
+    "financial-modeling-agent"
+   ]
+  },
+  {
+   "id": 133,
+   "category": "F",
+   "name": "Due diligence financial summary",
+   "frequency": "Event",
+   "audience": "Deal team",
+   "source": "Project accounting / capital planning",
+   "agents": [
+    "ma-financial-due-diligence-lead",
+    "epm-capital-planning-lead",
+    "financial-modeling-agent"
+   ]
+  },
+  {
+   "id": 134,
+   "category": "F",
+   "name": "Purchase price allocation tracker",
+   "frequency": "Event",
+   "audience": "Controller",
+   "source": "Project accounting / capital planning",
+   "agents": [
+    "ma-purchase-price-allocation-lead",
+    "epm-capital-planning-lead",
+    "financial-modeling-agent"
+   ]
+  },
+  {
+   "id": 135,
+   "category": "F",
+   "name": "Integration cost tracker",
+   "frequency": "M",
+   "audience": "PMO",
+   "source": "Project accounting / capital planning",
+   "agents": [
+    "ma-day2-finance-integration-lead",
+    "epm-capital-planning-lead",
+    "financial-modeling-agent"
+   ]
+  },
+  {
+   "id": 136,
+   "category": "F",
+   "name": "Divestiture / carve-out financials",
+   "frequency": "Event",
+   "audience": "Board",
+   "source": "Project accounting / capital planning",
+   "agents": [
+    "ma-carve-out-finance-lead",
+    "epm-capital-planning-lead",
+    "financial-modeling-agent"
+   ]
+  },
+  {
+   "id": 137,
+   "category": "F",
+   "name": "Restructuring provision report",
+   "frequency": "Q",
+   "audience": "Controller",
+   "source": "Project accounting / capital planning",
+   "agents": [
+    "epm-capital-planning-lead",
+    "financial-modeling-agent"
+   ]
+  },
+  {
+   "id": 138,
+   "category": "F",
+   "name": "Strategic investment portfolio / venture holdings report",
+   "frequency": "Q",
+   "audience": "CFO",
+   "source": "Project accounting / capital planning",
+   "agents": [
+    "epm-capital-planning-lead",
+    "financial-modeling-agent"
+   ]
+  },
+  {
+   "id": 139,
+   "category": "G",
+   "name": "Indirect tax (GST/HST, VAT) return reconciliation",
+   "frequency": "M/Q",
+   "audience": "Tax",
+   "source": "Tax engines, GRC",
+   "agents": [
+    "tax-compliance",
+    "tax-accounting-agent",
+    "internal-audit-agent"
+   ]
+  },
+  {
+   "id": 140,
+   "category": "G",
+   "name": "Corporate income tax return workpapers",
+   "frequency": "A",
+   "audience": "Tax",
+   "source": "Tax engines, GRC",
+   "agents": [
+    "tax-compliance",
+    "tax-accounting-agent",
+    "internal-audit-agent"
+   ]
+  },
+  {
+   "id": 141,
+   "category": "G",
+   "name": "Quarterly tax installment forecast",
+   "frequency": "Q",
+   "audience": "Tax",
+   "source": "Tax engines, GRC",
+   "agents": [
+    "tax-compliance",
+    "tax-accounting-agent",
+    "internal-audit-agent"
+   ]
+  },
+  {
+   "id": 142,
+   "category": "G",
+   "name": "Pillar Two / global minimum tax computation",
+   "frequency": "A",
+   "audience": "Tax",
+   "source": "Tax engines, GRC",
+   "agents": [
+    "tax-accounting-agent",
+    "internal-audit-agent"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 143,
+   "category": "G",
+   "name": "Country-by-country report",
+   "frequency": "A",
+   "audience": "Tax authorities",
+   "source": "Tax engines, GRC",
+   "agents": [
+    "tax-accounting-agent",
+    "internal-audit-agent"
+   ]
+  },
+  {
+   "id": 144,
+   "category": "G",
+   "name": "Uncertain tax position register",
+   "frequency": "Q",
+   "audience": "Tax, auditors",
+   "source": "Tax engines, GRC",
+   "agents": [
+    "tax-accounting-agent",
+    "internal-audit-agent"
+   ]
+  },
+  {
+   "id": 145,
+   "category": "G",
+   "name": "Payroll tax and remittance report",
+   "frequency": "M",
+   "audience": "Payroll",
+   "source": "Tax engines, GRC",
+   "agents": [
+    "payroll",
+    "tax-accounting-agent",
+    "internal-audit-agent"
+   ]
+  },
+  {
+   "id": 146,
+   "category": "G",
+   "name": "Regulatory fines and penalties log",
+   "frequency": "Q",
+   "audience": "Compliance",
+   "source": "Tax engines, GRC",
+   "agents": [
+    "tax-accounting-agent",
+    "internal-audit-agent"
+   ]
+  },
+  {
+   "id": 147,
+   "category": "G",
+   "name": "Internal audit findings and issue aging",
+   "frequency": "Q",
+   "audience": "Audit committee",
+   "source": "Tax engines, GRC",
+   "agents": [
+    "internal-audit-agent",
+    "tax-accounting-agent"
+   ]
+  },
+  {
+   "id": 148,
+   "category": "G",
+   "name": "Segregation of duties conflict report",
+   "frequency": "Q",
+   "audience": "Internal audit",
+   "source": "Tax engines, GRC",
+   "agents": [
+    "si-security-controls-lead",
+    "tax-accounting-agent",
+    "internal-audit-agent"
+   ]
+  },
+  {
+   "id": 149,
+   "category": "G",
+   "name": "User access and privileged access review",
+   "frequency": "Q",
+   "audience": "IT audit",
+   "source": "Tax engines, GRC",
+   "agents": [
+    "si-security-controls-lead",
+    "tax-accounting-agent",
+    "internal-audit-agent"
+   ]
+  },
+  {
+   "id": 150,
+   "category": "G",
+   "name": "Whistleblower and fraud case summary",
+   "frequency": "Q",
+   "audience": "Audit committee",
+   "source": "Tax engines, GRC",
+   "agents": [
+    "tax-accounting-agent",
+    "internal-audit-agent"
+   ]
+  },
+  {
+   "id": 151,
+   "category": "G",
+   "name": "Data privacy and retention compliance report",
+   "frequency": "A",
+   "audience": "Compliance",
+   "source": "Tax engines, GRC",
+   "agents": [
+    "data-safeguard",
+    "tax-accounting-agent",
+    "internal-audit-agent"
+   ]
+  },
+  {
+   "id": 152,
+   "category": "G",
+   "name": "Policy exception report (finance)",
+   "frequency": "Q",
+   "audience": "Compliance",
+   "source": "Tax engines, GRC",
+   "agents": [
+    "tax-accounting-agent",
+    "internal-audit-agent"
+   ]
+  },
+  {
+   "id": 153,
+   "category": "H",
+   "name": "US Call Report (FFIEC 031/041/051)",
+   "frequency": "Q",
+   "audience": "FFIEC, FDIC, OCC, Fed",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 154,
+   "category": "H",
+   "name": "FR Y-9C consolidated financial statements for holding companies",
+   "frequency": "Q",
+   "audience": "Federal Reserve",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 155,
+   "category": "H",
+   "name": "FR Y-9LP parent-only financial statements",
+   "frequency": "Q",
+   "audience": "Federal Reserve",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 156,
+   "category": "H",
+   "name": "FR Y-9SP semiannual parent-only (small holding companies)",
+   "frequency": "S",
+   "audience": "Federal Reserve",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 157,
+   "category": "H",
+   "name": "FR Y-14A/Q/M capital assessment and stress testing",
+   "frequency": "Q/M/A",
+   "audience": "Federal Reserve",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "stress-testing",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 158,
+   "category": "H",
+   "name": "FR 2052a liquidity monitoring report",
+   "frequency": "D/M",
+   "audience": "Federal Reserve",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 159,
+   "category": "H",
+   "name": "FR Y-15 systemic risk report",
+   "frequency": "Q",
+   "audience": "Federal Reserve",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 160,
+   "category": "H",
+   "name": "FFIEC 009 country exposure report",
+   "frequency": "Q",
+   "audience": "Federal agencies",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 161,
+   "category": "H",
+   "name": "FR 2900 / reserves reporting",
+   "frequency": "W",
+   "audience": "Federal Reserve",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 162,
+   "category": "H",
+   "name": "Regulatory capital report (CET1, Tier 1, total capital)",
+   "frequency": "Q",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "osfi-bcar-master",
+    "capital-calculation-engine",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 163,
+   "category": "H",
+   "name": "Leverage ratio report",
+   "frequency": "Q",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "capital-calculation-engine",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 164,
+   "category": "H",
+   "name": "Risk-weighted assets by risk type",
+   "frequency": "Q",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "osfi-bcar-master",
+    "capital-calculation-engine",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 165,
+   "category": "H",
+   "name": "Liquidity Coverage Ratio (LCR)",
+   "frequency": "M/D",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "treasury-management-agent",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 166,
+   "category": "H",
+   "name": "Net Stable Funding Ratio (NSFR)",
+   "frequency": "Q",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "treasury-management-agent",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 167,
+   "category": "H",
+   "name": "Large exposures / concentration report",
+   "frequency": "Q",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 168,
+   "category": "H",
+   "name": "Basel Pillar 3 public disclosures",
+   "frequency": "Q/S/A",
+   "audience": "Public, regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "osfi-bcar-master",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 169,
+   "category": "H",
+   "name": "ICAAP report",
+   "frequency": "A",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "stress-testing",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 170,
+   "category": "H",
+   "name": "ILAAP report",
+   "frequency": "A",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "treasury-management-agent",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 171,
+   "category": "H",
+   "name": "CCAR / DFAST stress test submission",
+   "frequency": "A",
+   "audience": "Federal Reserve",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "stress-testing",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 172,
+   "category": "H",
+   "name": "Resolution plan (living will)",
+   "frequency": "A/B",
+   "audience": "FDIC, Federal Reserve",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 173,
+   "category": "H",
+   "name": "Recovery plan",
+   "frequency": "A",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 174,
+   "category": "H",
+   "name": "OSFI Basel Capital Adequacy Reporting (BCAR)",
+   "frequency": "Q",
+   "audience": "OSFI",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "osfi-bcar-master",
+    "capital-calculation-engine",
+    "gl-capital-reconciliation",
+    "bcar-submission-quality"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 175,
+   "category": "H",
+   "name": "OSFI Liquidity Coverage Ratio return (LA)",
+   "frequency": "M",
+   "audience": "OSFI",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "treasury-management-agent",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 176,
+   "category": "H",
+   "name": "OSFI Net Cumulative Cash Flow (NCCF) return",
+   "frequency": "M",
+   "audience": "OSFI",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "treasury-management-agent",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 177,
+   "category": "H",
+   "name": "OSFI monthly balance sheet returns (deposit-takers)",
+   "frequency": "M",
+   "audience": "OSFI",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 178,
+   "category": "H",
+   "name": "OSFI Leverage ratio return",
+   "frequency": "Q",
+   "audience": "OSFI",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "capital-calculation-engine",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 179,
+   "category": "H",
+   "name": "OSFI Domestic Systemically Important Bank returns",
+   "frequency": "Q",
+   "audience": "OSFI",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 180,
+   "category": "H",
+   "name": "Bank of Canada / Statistics Canada data submissions",
+   "frequency": "M/Q",
+   "audience": "Central bank",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 181,
+   "category": "H",
+   "name": "CDIC premium and deposit return",
+   "frequency": "A/Q",
+   "audience": "CDIC",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 182,
+   "category": "H",
+   "name": "EBA COREP capital reporting",
+   "frequency": "Q",
+   "audience": "EBA, ECB",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 183,
+   "category": "H",
+   "name": "EBA FINREP financial reporting",
+   "frequency": "Q",
+   "audience": "EBA, ECB",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 184,
+   "category": "H",
+   "name": "EBA liquidity and LCR/NSFR templates",
+   "frequency": "M/Q",
+   "audience": "EBA, ECB",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 185,
+   "category": "H",
+   "name": "AnaCredit credit data reporting",
+   "frequency": "M",
+   "audience": "ECB",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 186,
+   "category": "H",
+   "name": "Bank of England PRA returns (FSA/PRA series)",
+   "frequency": "Q",
+   "audience": "PRA",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 187,
+   "category": "H",
+   "name": "Anti-money-laundering suspicious activity reports (SAR/STR)",
+   "frequency": "Event",
+   "audience": "FinCEN, FINTRAC",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 188,
+   "category": "H",
+   "name": "Large cash transaction reports (CTR/LCTR)",
+   "frequency": "Event",
+   "audience": "FinCEN, FINTRAC",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 189,
+   "category": "H",
+   "name": "CRA / HMDA public lending disclosures",
+   "frequency": "A",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 190,
+   "category": "H",
+   "name": "Fair lending analysis",
+   "frequency": "A",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 191,
+   "category": "H",
+   "name": "Sanctions screening and OFAC exception report",
+   "frequency": "D/M",
+   "audience": "Compliance",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 192,
+   "category": "H",
+   "name": "FATCA / CRS tax information reports",
+   "frequency": "A",
+   "audience": "Tax authorities",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 193,
+   "category": "H",
+   "name": "Deposit insurance coverage report (SCCF/IDI file)",
+   "frequency": "Q",
+   "audience": "FDIC, CDIC",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 194,
+   "category": "H",
+   "name": "Operational risk loss event report",
+   "frequency": "Q",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "oprisk-sma",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 195,
+   "category": "H",
+   "name": "Interest rate risk in the banking book (IRRBB)",
+   "frequency": "Q",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "treasury-management-agent",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 196,
+   "category": "H",
+   "name": "Market risk capital (FRTB) report",
+   "frequency": "M/Q",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "market-risk-frtb",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 197,
+   "category": "H",
+   "name": "Counterparty credit risk (SA-CCR) exposure",
+   "frequency": "M/Q",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 198,
+   "category": "H",
+   "name": "Securitization exposure report",
+   "frequency": "Q",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 199,
+   "category": "H",
+   "name": "Total loss-absorbing capacity (TLAC) report",
+   "frequency": "Q",
+   "audience": "Regulators",
+   "source": "Regulatory reporting hubs (e.g. Axiom, Wolters Kluwer OneSumX, Moody's, AWS/ERP data lakes)",
+   "agents": [
+    "capital-calculation-engine",
+    "financial-services-specialist",
+    "osfi-regulatory-monitor"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 200,
+   "category": "I",
+   "name": "Net interest income / NIM analysis",
+   "frequency": "M",
+   "audience": "ALCO, executives",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "treasury-management-agent",
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 201,
+   "category": "I",
+   "name": "Funds transfer pricing (FTP) report",
+   "frequency": "M",
+   "audience": "ALCO, FP&A",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "treasury-management-agent",
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 202,
+   "category": "I",
+   "name": "Asset/liability gap and duration report",
+   "frequency": "M",
+   "audience": "ALCO",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "treasury-management-agent",
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 203,
+   "category": "I",
+   "name": "Deposit mix, beta and runoff analysis",
+   "frequency": "M",
+   "audience": "ALCO",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "treasury-management-agent",
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 204,
+   "category": "I",
+   "name": "Loan portfolio composition and growth",
+   "frequency": "M",
+   "audience": "Credit, executives",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 205,
+   "category": "I",
+   "name": "Delinquency and roll-rate analysis",
+   "frequency": "M",
+   "audience": "Credit risk",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 206,
+   "category": "I",
+   "name": "Non-performing loans and watchlist",
+   "frequency": "M",
+   "audience": "Credit risk",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 207,
+   "category": "I",
+   "name": "Expected credit loss (IFRS 9 / CECL) model output",
+   "frequency": "Q",
+   "audience": "Finance, risk",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "irb-expected-loss",
+    "sap-fpsl-lead",
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 208,
+   "category": "I",
+   "name": "Stage 1/2/3 migration report",
+   "frequency": "Q",
+   "audience": "Finance, risk",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "irb-expected-loss",
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 209,
+   "category": "I",
+   "name": "ECL macro scenario and overlay report",
+   "frequency": "Q",
+   "audience": "Risk committee",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "irb-expected-loss",
+    "stress-testing",
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 210,
+   "category": "I",
+   "name": "Loan loss provision movement",
+   "frequency": "Q",
+   "audience": "Finance",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "irb-expected-loss",
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 211,
+   "category": "I",
+   "name": "Credit concentration by sector, geography, borrower",
+   "frequency": "M",
+   "audience": "CRO",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 212,
+   "category": "I",
+   "name": "Credit underwriting exceptions",
+   "frequency": "M",
+   "audience": "Credit risk",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 213,
+   "category": "I",
+   "name": "Collections and recoveries performance",
+   "frequency": "M",
+   "audience": "Collections",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 214,
+   "category": "I",
+   "name": "Trading P&L attribution",
+   "frequency": "D",
+   "audience": "Front office, finance",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "market-risk-frtb",
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 215,
+   "category": "I",
+   "name": "Independent price verification (IPV) report",
+   "frequency": "M",
+   "audience": "Finance, risk",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 216,
+   "category": "I",
+   "name": "VaR and stressed VaR report",
+   "frequency": "D",
+   "audience": "Market risk",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "market-risk-frtb",
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 217,
+   "category": "I",
+   "name": "Limit utilization and breach report",
+   "frequency": "D",
+   "audience": "Risk",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 218,
+   "category": "I",
+   "name": "Counterparty exposure and CVA/DVA",
+   "frequency": "D/M",
+   "audience": "Risk, finance",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 219,
+   "category": "I",
+   "name": "Collateral and margin call report",
+   "frequency": "D",
+   "audience": "Treasury, ops",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 220,
+   "category": "I",
+   "name": "Capital allocation and RAROC / RoRWA by business",
+   "frequency": "Q",
+   "audience": "CFO, CRO",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "capital-analytics",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 221,
+   "category": "I",
+   "name": "Return on tangible common equity by segment",
+   "frequency": "Q",
+   "audience": "CFO",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "capital-analytics",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 222,
+   "category": "I",
+   "name": "Fee income and wealth AUM / AUA report",
+   "frequency": "M",
+   "audience": "Wealth, FP&A",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 223,
+   "category": "I",
+   "name": "Card portfolio performance (interchange, charge-offs)",
+   "frequency": "M",
+   "audience": "Cards",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 224,
+   "category": "I",
+   "name": "Mortgage origination and pipeline report",
+   "frequency": "W/M",
+   "audience": "Mortgage",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 225,
+   "category": "I",
+   "name": "Digital adoption and channel cost report",
+   "frequency": "M",
+   "audience": "Retail",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 226,
+   "category": "I",
+   "name": "Branch profitability",
+   "frequency": "M",
+   "audience": "Retail",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 227,
+   "category": "I",
+   "name": "Customer acquisition cost and lifetime value",
+   "frequency": "Q",
+   "audience": "Marketing, finance",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 228,
+   "category": "I",
+   "name": "Operational loss and incident report",
+   "frequency": "M",
+   "audience": "Operational risk",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 229,
+   "category": "I",
+   "name": "Fraud losses and chargebacks",
+   "frequency": "M",
+   "audience": "Fraud",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 230,
+   "category": "I",
+   "name": "Key risk indicator dashboard",
+   "frequency": "M",
+   "audience": "Risk",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 231,
+   "category": "I",
+   "name": "Risk appetite statement monitoring",
+   "frequency": "Q",
+   "audience": "Board risk committee",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 232,
+   "category": "I",
+   "name": "Third-party / vendor risk report",
+   "frequency": "Q",
+   "audience": "Risk",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "third-party-risk-lead",
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 233,
+   "category": "I",
+   "name": "Model risk inventory and validation status",
+   "frequency": "Q",
+   "audience": "Model risk",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 234,
+   "category": "I",
+   "name": "Reconciliation of subledger to GL (loans, deposits)",
+   "frequency": "D/M",
+   "audience": "Finance operations",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "sap-bank-analyzer-lead",
+    "oracle-arcs-lead",
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 235,
+   "category": "I",
+   "name": "Nostro / vostro reconciliation",
+   "frequency": "D",
+   "audience": "Operations",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 236,
+   "category": "I",
+   "name": "Payments and settlement break report",
+   "frequency": "D",
+   "audience": "Operations",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "financial-services-specialist",
+    "capital-analytics"
+   ]
+  },
+  {
+   "id": 237,
+   "category": "I",
+   "name": "Capital adequacy forecast (3-5 year)",
+   "frequency": "Q",
+   "audience": "CFO, board",
+   "source": "Core banking, risk, ALM, data warehouse",
+   "agents": [
+    "capital-analytics",
+    "stress-testing",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 238,
+   "category": "J",
+   "name": "IFRS 17 balance sheet and insurance service result",
+   "frequency": "Q/A",
+   "audience": "Investors",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 239,
+   "category": "J",
+   "name": "Contractual service margin (CSM) roll-forward",
+   "frequency": "Q",
+   "audience": "Investors, actuarial",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 240,
+   "category": "J",
+   "name": "Risk adjustment roll-forward",
+   "frequency": "Q",
+   "audience": "Actuarial",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 241,
+   "category": "J",
+   "name": "Liability for remaining coverage / incurred claims movement",
+   "frequency": "Q",
+   "audience": "Actuarial, finance",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 242,
+   "category": "J",
+   "name": "Onerous contracts and loss component report",
+   "frequency": "Q",
+   "audience": "Finance",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 243,
+   "category": "J",
+   "name": "Insurance finance income/expense report",
+   "frequency": "Q",
+   "audience": "Finance",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 244,
+   "category": "J",
+   "name": "Claims development triangles",
+   "frequency": "Q",
+   "audience": "Actuarial",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 245,
+   "category": "J",
+   "name": "Reserve adequacy report",
+   "frequency": "Q/A",
+   "audience": "Actuarial, board",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 246,
+   "category": "J",
+   "name": "Combined ratio and loss ratio by line",
+   "frequency": "M",
+   "audience": "Executives",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 247,
+   "category": "J",
+   "name": "Premium written / earned / in-force",
+   "frequency": "M",
+   "audience": "Executives",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 248,
+   "category": "J",
+   "name": "Reinsurance recoverables and cessions",
+   "frequency": "Q",
+   "audience": "Finance, actuarial",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 249,
+   "category": "J",
+   "name": "Embedded value / new business value",
+   "frequency": "A",
+   "audience": "Investors",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 250,
+   "category": "J",
+   "name": "Drivers of earnings / source of earnings",
+   "frequency": "Q",
+   "audience": "Investors",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 251,
+   "category": "J",
+   "name": "LICAT capital ratio (Canada)",
+   "frequency": "Q",
+   "audience": "OSFI",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 252,
+   "category": "J",
+   "name": "MCT capital test (Canada P&C)",
+   "frequency": "Q",
+   "audience": "OSFI",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 253,
+   "category": "J",
+   "name": "RBC ratio (US)",
+   "frequency": "A",
+   "audience": "NAIC",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 254,
+   "category": "J",
+   "name": "Solvency II QRT templates",
+   "frequency": "Q/A",
+   "audience": "EIOPA",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 255,
+   "category": "J",
+   "name": "ORSA report",
+   "frequency": "A",
+   "audience": "Regulators",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 256,
+   "category": "J",
+   "name": "Statutory annual statement (NAIC)",
+   "frequency": "A",
+   "audience": "State regulators",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 257,
+   "category": "J",
+   "name": "Persistency, lapse and mortality experience",
+   "frequency": "Q",
+   "audience": "Actuarial",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 258,
+   "category": "J",
+   "name": "Investment portfolio yield and asset-liability matching",
+   "frequency": "M",
+   "audience": "Investments, ALM",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 259,
+   "category": "J",
+   "name": "Agent / broker commission and producer report",
+   "frequency": "M",
+   "audience": "Distribution",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 260,
+   "category": "J",
+   "name": "Catastrophe exposure and PML report",
+   "frequency": "Q",
+   "audience": "Risk",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 261,
+   "category": "J",
+   "name": "Policy administration to GL reconciliation",
+   "frequency": "M",
+   "audience": "Finance",
+   "source": "Insurance subledgers, actuarial and IFRS 17 engines",
+   "agents": [
+    "sap-insurance-accounting-specialist",
+    "sap-fpsl-lead",
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 262,
+   "category": "K",
+   "name": "Net asset value (NAV) report",
+   "frequency": "D/M",
+   "audience": "Investors",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 263,
+   "category": "K",
+   "name": "Assets under management roll-forward",
+   "frequency": "M",
+   "audience": "Executives",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 264,
+   "category": "K",
+   "name": "Fund financial statements",
+   "frequency": "S/A",
+   "audience": "Investors",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 265,
+   "category": "K",
+   "name": "Fee revenue and performance fee accrual",
+   "frequency": "M/Q",
+   "audience": "Finance",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 266,
+   "category": "K",
+   "name": "Fund expense ratio report",
+   "frequency": "Q",
+   "audience": "Compliance",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 267,
+   "category": "K",
+   "name": "Client portfolio performance and attribution",
+   "frequency": "M/Q",
+   "audience": "Clients",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 268,
+   "category": "K",
+   "name": "Client money / segregation report",
+   "frequency": "D",
+   "audience": "Regulators",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 269,
+   "category": "K",
+   "name": "Trade settlement fails report",
+   "frequency": "D",
+   "audience": "Operations",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 270,
+   "category": "K",
+   "name": "Broker-dealer net capital computation",
+   "frequency": "M",
+   "audience": "SEC, CIRO",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 271,
+   "category": "K",
+   "name": "Customer reserve formula computation",
+   "frequency": "W",
+   "audience": "SEC",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 272,
+   "category": "K",
+   "name": "Commission and trading revenue report",
+   "frequency": "M",
+   "audience": "Finance",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 273,
+   "category": "K",
+   "name": "Securities lending and repo balances",
+   "frequency": "D",
+   "audience": "Treasury",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 274,
+   "category": "K",
+   "name": "Payment volume, take rate and interchange report",
+   "frequency": "M",
+   "audience": "Payments",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 275,
+   "category": "K",
+   "name": "Settlement and float balances",
+   "frequency": "D",
+   "audience": "Treasury",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 276,
+   "category": "K",
+   "name": "Merchant / partner revenue share report",
+   "frequency": "M",
+   "audience": "Finance",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 277,
+   "category": "K",
+   "name": "Safeguarded customer funds report (fintech)",
+   "frequency": "D/M",
+   "audience": "Regulators",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 278,
+   "category": "K",
+   "name": "Loan servicing and securitization trustee report",
+   "frequency": "M",
+   "audience": "Investors",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 279,
+   "category": "K",
+   "name": "Private equity valuation and carry report",
+   "frequency": "Q",
+   "audience": "LPs",
+   "source": "Fund accounting, investment platforms",
+   "agents": [
+    "financial-services-specialist"
+   ]
+  },
+  {
+   "id": 280,
+   "category": "L",
+   "name": "Scope 1/2/3 emissions and financed emissions",
+   "frequency": "A",
+   "audience": "Regulators, investors",
+   "source": "ESG, data governance",
+   "agents": [
+    "esg-reporting-agent",
+    "si-data-analytics-lead"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 281,
+   "category": "L",
+   "name": "Climate-related financial disclosure (TCFD / ISSB S2)",
+   "frequency": "A",
+   "audience": "Investors",
+   "source": "ESG, data governance",
+   "agents": [
+    "esg-reporting-agent",
+    "si-data-analytics-lead"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 282,
+   "category": "L",
+   "name": "CSRD / ESRS sustainability statement",
+   "frequency": "A",
+   "audience": "Regulators",
+   "source": "ESG, data governance",
+   "agents": [
+    "esg-reporting-agent",
+    "si-data-analytics-lead"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 283,
+   "category": "L",
+   "name": "Green / sustainable finance portfolio report",
+   "frequency": "Q/A",
+   "audience": "Investors",
+   "source": "ESG, data governance",
+   "agents": [
+    "esg-reporting-agent",
+    "si-data-analytics-lead"
+   ]
+  },
+  {
+   "id": 284,
+   "category": "L",
+   "name": "Diversity and workforce metrics",
+   "frequency": "A",
+   "audience": "Board",
+   "source": "ESG, data governance",
+   "agents": [
+    "sap-sf-workforce-analytics-lead",
+    "esg-reporting-agent",
+    "si-data-analytics-lead"
+   ]
+  },
+  {
+   "id": 285,
+   "category": "L",
+   "name": "Data quality and lineage report (BCBS 239)",
+   "frequency": "Q",
+   "audience": "Risk, regulators",
+   "source": "ESG, data governance",
+   "agents": [
+    "bcar-data-governance",
+    "esg-reporting-agent",
+    "si-data-analytics-lead"
+   ],
+   "regulatory": true
+  },
+  {
+   "id": 286,
+   "category": "L",
+   "name": "Report inventory and owner attestation",
+   "frequency": "A",
+   "audience": "CFO, audit",
+   "source": "ESG, data governance",
+   "agents": [
+    "esg-reporting-agent",
+    "si-data-analytics-lead"
+   ]
+  },
+  {
+   "id": 287,
+   "category": "L",
+   "name": "Automation and manual-effort tracker (spreadsheet/EUC inventory)",
+   "frequency": "Q",
+   "audience": "Transformation office",
+   "source": "ESG, data governance",
+   "agents": [
+    "esg-reporting-agent",
+    "si-data-analytics-lead"
+   ]
+  },
+  {
+   "id": 288,
+   "category": "L",
+   "name": "ERP interface error and reconciliation report",
+   "frequency": "D/W",
+   "audience": "IT, finance",
+   "source": "ESG, data governance",
+   "agents": [
+    "integrations",
+    "esg-reporting-agent",
+    "si-data-analytics-lead"
+   ]
+  },
+  {
+   "id": 289,
+   "category": "L",
+   "name": "Cyber and operational resilience metrics",
+   "frequency": "Q",
+   "audience": "Board risk",
+   "source": "ESG, data governance",
+   "agents": [
+    "esg-reporting-agent",
+    "si-data-analytics-lead"
+   ]
+  },
+  {
+   "id": 290,
+   "category": "L",
+   "name": "Finance cost-to-serve and cost of compliance",
+   "frequency": "A",
+   "audience": "CFO",
+   "source": "ESG, data governance",
+   "agents": [
+    "esg-reporting-agent",
+    "si-data-analytics-lead"
+   ]
+  },
+  {
+   "id": 291,
+   "category": "L",
+   "name": "Cloud/FinOps cost allocation report",
+   "frequency": "M",
+   "audience": "CIO, CFO",
+   "source": "ESG, data governance",
+   "agents": [
+    "esg-reporting-agent",
+    "si-data-analytics-lead"
+   ]
+  }
+ ],
+ "platforms": [
+  {
+   "platform": "SAP S/4HANA",
+   "tools": "Group Reporting, Universal Journal (ACDOCA), Fiori apps (Trial Balance, Cash Position, Open Items), Bank Analyzer / Financial Products Subledger, SAP Analytics Cloud, BW/4HANA, Advanced Compliance Reporting, RAR (revenue accounting)",
+   "fs_note": "Strong for large banks and insurers; FPSL and Insurance (FS-CD, FS-RI) cover subledgers; statutory via Advanced Compliance Reporting"
+  },
+  {
+   "platform": "Oracle Fusion Cloud ERP",
+   "tools": "OTBI and BI Publisher, Financial Reporting Studio, Smart View, Account Monitor, FCC (Financial Consolidation and Close), Narrative Reporting, Planning, ARCS (reconciliation), Tax Reporting, Oracle FSDF/OFSAA for regulatory",
+   "fs_note": "OFSAA widely used for Basel, ECL and regulatory returns"
+  },
+  {
+   "platform": "Oracle NetSuite",
+   "tools": "Saved searches, SuiteAnalytics, Financial Report Builder, SuiteBI, NetSuite Planning and Budgeting, consolidated reporting (OneWorld)",
+   "fs_note": "Fits mid-market lenders, fintechs, asset managers"
+  },
+  {
+   "platform": "Microsoft Dynamics 365 Finance",
+   "tools": "Financial reporter (Management Reporter successor), Power BI, Electronic reporting (ER) for statutory formats, Cash and bank management, Fixed assets",
+   "fs_note": "Good for regional statutory formats; Power BI for management reports"
+  },
+  {
+   "platform": "Workday Financial Management",
+   "tools": "Prism Analytics, Accounting Center, Financial Reporting, Adaptive Planning, Close and consolidation",
+   "fs_note": "Strong for headcount and planning-led reporting"
+  },
+  {
+   "platform": "Sage Intacct",
+   "tools": "Dimension-based financial reports, Dashboards, multi-entity consolidation, Intacct Planning",
+   "fs_note": "Mid-market, funds, credit unions"
+  },
+  {
+   "platform": "Infor CloudSuite Financials",
+   "tools": "Infor Birst, Financial Reporting, Infor EPM",
+   "fs_note": "Industry cloud for mid-market"
+  },
+  {
+   "platform": "Specialist platforms around any ERP",
+   "tools": "Axiom/Nasdaq, Wolters Kluwer OneSumX, Moody's, Workiva (SEC/XBRL, ESG), BlackLine (close, reconciliation), OneStream, Anaplan, Board, Power BI/Tableau, Murex, Calypso/Adenza, FIS, Temenos, Finastra, Guidewire, Duck Creek",
+   "fs_note": "Typical sources for banking, trading, insurance subledgers feeding the GL"
+  }
+ ],
+ "attributes": [
+  "Owner, preparer, reviewer",
+  "Source system and ERP module",
+  "Manual / semi-automated / automated",
+  "Spreadsheet (EUC) dependency",
+  "Regulatory deadline or internal SLA",
+  "Reconciles to GL (Y/N)",
+  "Rationalization candidate (duplicate, low use, automate, retire)"
+ ],
+ "caveats": [
+  "Inventory is a research-based reference list, not a client-specific as-is inventory.",
+  "Regulator form names and thresholds change; confirm against OSFI, Federal Reserve, EBA, PRA, NAIC instructions for the jurisdiction and filer size.",
+  "ERP tool names evolve by release."
+ ]
+}

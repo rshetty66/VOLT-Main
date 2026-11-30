@@ -24,7 +24,8 @@ const INPUTS: Record<InputId, { ask: string; optional?: string }> = {
 };
 
 interface Step { tool: string; does: string; needs?: InputId[] }
-interface Goal { outcome: string; means: string; inputs: InputId[]; steps: Step[]; deliverable: string; not_yet: string[] }
+/** examples: ids in finance_examples whose worked structure the deliverable can follow. */
+interface Goal { outcome: string; means: string; inputs: InputId[]; steps: Step[]; deliverable: string; not_yet: string[]; examples?: string[] }
 
 const LOAD: Step[] = [
   { tool: "ledger_ingest_upload", does: "Load the trial balance", needs: ["trial_balance", "client", "period"] },
@@ -61,6 +62,7 @@ export const GOALS = {
       { tool: "ledger_propose_adjustment", does: "Propose instrument-level or GL-level adjustments only where a break needs one (they go to review)" },
       { tool: "ledger_build_statement", does: "Produce the balance sheet and income statement from the ledger" }],
     deliverable: "Close readiness view: unmapped accounts, tie-out status per balance, open adjustments awaiting review, statements, and the steps that shorten the close.",
+    examples: ["UC-CC-1", "UC-CC-2", "UC-CC-3"],
     not_yet: ["A close calendar with tasks, owners and day-by-day tracking.",
       "Period-on-period flux analysis (one period is loaded at a time today).",
       "The client's own instrument data: lineage runs on the synthetic bank dataset until it is loaded."],
@@ -75,6 +77,7 @@ export const GOALS = {
       { tool: "ledger_get_balances", does: "Baseline balances by business line and product" },
       { tool: "ledger_propose_allocation_rule", does: "Propose driver-based cost rules (driver values are entered by people)" }],
     deliverable: "Driver baseline: current KPIs and balances by segment, the drivers behind them, and the driver data still needed.",
+    examples: ["UC-FPA-3"],
     not_yet: ["Driver models, forecasts and scenarios (plan phase 4).", "Plan versus actual variance."],
   },
   segment_profitability: {
@@ -89,6 +92,7 @@ export const GOALS = {
       { tool: "ledger_run_allocation", does: "Run it once the rule is approved and driver values are entered", needs: ["allocation_basis"] },
       { tool: "ledger_compute_ratio", does: "Business-line metrics, including allocations" }],
     deliverable: "Segment P&L by business line: direct result, allocated costs, fully loaded result and metrics, each cited.",
+    examples: ["ARCH-1"],
     not_yet: ["Funds transfer pricing and capital charges."],
   },
   finance_ops_reports: {
@@ -101,6 +105,7 @@ export const GOALS = {
       { tool: "ledger_compute_ratio", does: "Compute the KPIs for the pack" },
       { tool: "ledger_run_exam", does: "Data quality scorecard: mapping, gaps and tie-out" }],
     deliverable: "Finance operations pack: statements, KPI table, data quality scorecard and items awaiting review.",
+    examples: ["UC-FPA-2", "UC-FPA-1"],
     not_yet: ["Scheduled report packs and distribution."],
   },
   finance_data_model: {
@@ -155,7 +160,7 @@ export function goalToolDefs(): Anthropic.Beta.BetaTool[] {
 }
 
 export type Plan = {
-  goals: { goal: GoalId; outcome: string; steps: { n: number; tool: string; does: string; status: "done" | "ready" | "waits" }[]; deliverable: string; not_yet: string[] }[];
+  goals: { goal: GoalId; outcome: string; steps: { n: number; tool: string; does: string; status: "done" | "ready" | "waits" }[]; deliverable: string; not_yet: string[]; examples?: string[] }[];
   ask: { input: InputId; question: string; if_skipped?: string }[];
   next: "ask" | "execute";
   instruction: string;
@@ -183,14 +188,15 @@ export function planGoal(input: unknown): { ok: true; plan: Plan } | { ok: false
       does: s.does,
       status: (s.tool === "ledger_ingest_upload" && known.doc_id ? "done" : (s.needs ?? []).every((i) => have.has(i)) ? "ready" : "waits") as "done" | "ready" | "waits",
     }));
-    return { goal, outcome: g.outcome, steps, deliverable: g.deliverable, not_yet: g.not_yet };
+    return { goal, outcome: g.outcome, steps, deliverable: g.deliverable, not_yet: g.not_yet, ...(g.examples ? { examples: g.examples } : {}) };
   });
   const ask = [...missing].map((i) => ({ input: i, question: INPUTS[i].ask, ...(INPUTS[i].optional ? { if_skipped: INPUTS[i].optional } : {}) }));
   const required = ask.filter((a) => !a.if_skipped);
   const next = required.length ? "ask" : "execute";
+  const examples = [...new Set(out.flatMap((o) => o.examples ?? []))];
   const instruction = next === "ask"
     ? `Ask the client only these ${ask.length} question${ask.length > 1 ? "s" : ""}, together in one short message, say in one line what you will do once you have them, then stop. Ask nothing else.`
-    : `Run the ready steps in order${ask.length ? ", note what the optional input would add" : ""}, skip steps that wait on an input, say plainly what is not built yet, and deliver: ${out.map((o) => o.deliverable).join(" ")}`;
+    : `Run the ready steps in order${ask.length ? ", note what the optional input would add" : ""}, skip steps that wait on an input, say plainly what is not built yet, and deliver: ${out.map((o) => o.deliverable).join(" ")}${examples.length ? ` Where the deliverable covers process change or automation, follow the worked examples ${examples.join(", ")} from finance_examples (current state, improvement opportunities, future state), rewritten for this client.` : ""}`;
   return { ok: true, plan: { goals: out, ask, next, instruction } };
 }
 

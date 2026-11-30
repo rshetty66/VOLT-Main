@@ -65,9 +65,12 @@ export const EXPORT_MIME: Record<ExportFormat, string> = {
  */
 const SMALL = new Set("a an and the of on in for to by with from at as is are be i we our my your their its each this that these those".split(" "));
 
+/** Consulting firm names (with a possessive), kept out of file names (Rakesh: no firm names, 2026-11-29). */
+const FIRMS = /\b(?:EY|E&Y|Ernst (?:&|and) Young|Deloitte|PwC|PricewaterhouseCoopers|KPMG|Accenture|McKinsey(?: & Company)?|BCG|Boston Consulting Group|Bain(?: & Company)?|Capgemini)(?:['\u2019]s)?(?![\w&])/g;
+
 /** A name field: up to `maxWords` meaningful words of `s`, capitalised, joined by "-", at most `maxLen` characters. */
 export function nameField(s: string, maxWords = 6, maxLen = 50): string {
-  const words = (s.replace(/\bpoints? of view\b/gi, "POV").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").match(/[A-Za-z0-9]+/g) ?? []).filter((w) => !SMALL.has(w.toLowerCase()));
+  const words = (s.replace(FIRMS, " ").replace(/\bpoints? of view\b/gi, "POV").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").match(/[A-Za-z0-9]+/g) ?? []).filter((w) => !SMALL.has(w.toLowerCase()));
   let out = "";
   for (const w of words.slice(0, maxWords)) {
     const word = w[0].toUpperCase() + w.slice(1);
