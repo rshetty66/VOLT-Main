@@ -7,6 +7,7 @@
  * agent loop; everything else is pure and runs here.
  */
 import { z } from "zod";
+import { estimateConsultingSpend } from "./consultingSpend.js";
 import { isFinanceTransformation, missingViews, needsViews } from "../shared/views.js";
 import type Anthropic from "@anthropic-ai/sdk";
 import { type Catalog, loadSkillBody, rankAgents, rankSkills } from "./catalog.js";
@@ -23,6 +24,9 @@ import { checkHub, hubSchema } from "../shared/accountingHub.js";
 import { hubPage, hubTitle } from "../shared/accountingHubPage.js";
 
 export const schemas = {
+  estimate_consulting_spend: z.object({
+    account_json: z.string().min(2).max(32000).describe("One account, currency, annual period and nonoverlapping spend records, as JSON matching the volt-agentic-finance skill. Use null for unknown amounts or shares."),
+  }),
   find_agents: z.object({
     query: z.string().describe("What the engagement needs, in plain language (e.g. 'Oracle FCCS intercompany eliminations')."),
     limit: z.number().int().min(1).max(10).optional().describe("Max agents to return (default 5)."),
@@ -146,6 +150,7 @@ export type ToolName = keyof typeof schemas;
 const DECK_FORMATS: string[] = ["pptx", "slides", "html"];
 
 const descriptions: Record<ToolName, string> = {
+  estimate_consulting_spend: "Compute gross external consulting spend, eligible scope and contestable spend from invoice or contract records. Use the volt-agentic-finance skill for the input contract. Report completeness and keep any synthetic results labelled.",
   find_agents:
     "Search the VOLT registry of 236 agents and return the best matches with layer and remit. Use when unsure which specialist owns a question.",
   find_skills:
@@ -194,6 +199,7 @@ export function toolDefs(names: ToolName[]): Anthropic.Beta.BetaTool[] {
 }
 
 export const ORCHESTRATOR_TOOLS: ToolName[] = [
+  "estimate_consulting_spend",
   "find_agents",
   "find_skills",
   "consult_agent",
@@ -217,14 +223,22 @@ export const ORCHESTRATOR_TOOLS: ToolName[] = [
 export const QUICK_TOOLS: ToolName[] = ORCHESTRATOR_TOOLS.filter((t) => t !== "consult_agent" && t !== "find_agents");
 
 /** A specialist talking to the user directly can make files; one consulted by Rudra cannot (Rudra makes the one file). */
-export const SPECIALIST_TOOLS: ToolName[] = ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "finance_examples", "build_report", "score_maturity", "appraise_investment", "build_value_case", "list_templates", "get_template", "create_file", "build_accounting_hub"];
+export const SPECIALIST_TOOLS: ToolName[] = ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "finance_examples", "build_report", "score_maturity", "appraise_investment", "build_value_case", "estimate_consulting_spend", "list_templates", "get_template", "create_file", "build_accounting_hub"];
 export const CONSULTED_TOOLS: ToolName[] = SPECIALIST_TOOLS.filter((t) => t !== "create_file" && t !== "build_accounting_hub" && t !== "build_report");
 
 /** `reply`, when set, is what the model reads back instead of the data (a made file is not echoed to it). */
 export type LocalResult = { ok: true; data: unknown; summary: string; reply?: string } | { ok: false; error: string };
 
 /** Runs every tool except consult_agent. Input must already be validated. */
-export function runLocalTool(catalog: Catalog, name: Exclude<ToolName, "consult_agent">, input: unknown, sources?:SourceRecord[]): LocalResult {
+export async function runConsoleTool(catalog: Catalog, name: Exclude<ToolName, "consult_agent">, input: unknown, sources?:SourceRecord[]): Promise<LocalResult> {
+  if (name === "estimate_consulting_spend") {
+    const parsed = schemas.estimate_consulting_spend.safeParse(input);
+    return parsed.success ? estimateConsultingSpend(parsed.data.account_json) : { ok: false, error: "Supply account JSON of up to 32,000 characters." };
+  }
+  return runLocalTool(catalog, name, input, sources);
+}
+
+export function runLocalTool(catalog: Catalog, name: Exclude<ToolName, "consult_agent" | "estimate_consulting_spend">, input: unknown, sources?:SourceRecord[]): LocalResult {
   switch (name) {
     case "find_agents": {
       const { query, limit } = input as z.infer<typeof schemas.find_agents>;

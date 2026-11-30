@@ -58,6 +58,8 @@ export function sourceForTool(name: ToolName, input: unknown): NewSource | null 
       return { title: `Finance transformation reference examples: ${String(i.id ?? i.query ?? i.section ?? "overview")}`, publisher: "VOLT finance transformation reference examples (generic)", date: "2026-11-29", type: "reference examples", authority: 6 };
     case "score_maturity":
       return { title: "VOLT maturity scoring (scores supplied in the request)", publisher: "VOLT analytics", date: month(), type: "calculation", authority: 6 };
+    case "estimate_consulting_spend":
+      return { title: "Addressable consulting spend (account inputs supplied in the request)", publisher: "VOLT analytics", date: month(), type: "calculation", authority: 6 };
     case "appraise_investment":
       return { title: "Investment appraisal (inputs supplied in the request)", publisher: "VOLT analytics", date: month(), type: "calculation", authority: 6 };
     case "build_value_case":

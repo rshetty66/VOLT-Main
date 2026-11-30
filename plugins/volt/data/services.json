@@ -1095,5 +1095,23 @@
   ],
   "skills": [],
   "coverage": "full"
+ },
+ {
+  "code": "MC-FT-011",
+  "name": "Agentic Finance and Addressable Consulting Spend",
+  "practice": "Management Consulting",
+  "subPractice": "Finance Transformation",
+  "description": "Scope finance agent workflows and qualify external consulting spend using client purchasing evidence. Controller-led pilots test the resulting opportunity.",
+  "agents": [
+   "si-finance-process-lead",
+   "financial-modeling-agent"
+  ],
+  "workflows": [
+   "finance-assessment"
+  ],
+  "skills": [
+   "volt-agentic-finance"
+  ],
+  "coverage": "partial"
  }
 ]

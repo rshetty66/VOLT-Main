@@ -3,6 +3,9 @@
 #   docker build -f apps/volt-console/Dockerfile -t volt-console .
 FROM node:22-slim
 
+# The agentic finance skill uses Python's standard-library decimal engine.
+RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 COPY plugins/volt ./plugins/volt
 COPY apps/volt-console ./apps/volt-console

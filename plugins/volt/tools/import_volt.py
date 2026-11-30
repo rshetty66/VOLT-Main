@@ -318,8 +318,10 @@ anthropic-agent-skills plugin.
     source = {k: json.loads(pkg.read_text()).get(k) for k in ("commit", "ref", "built_utc")} if pkg.exists() else {}
     (data / "source.json").write_text(json.dumps({"package": "volt_deploy", **source}, indent=1) + "\n", encoding="utf-8")
 
-    print(f"VOLT plugin: {len(registry)} agents, {len(workflows)} workflow commands, {len(shipped)} skills "
-          f"({len(PROVIDED_ELSEWHERE)} provided by other plugins), {len(services)} services -> {PLUGIN}")
+    import runpy
+    runpy.run_path(str(PLUGIN / "tools/package_agentic_finance.py"), run_name="__main__")
+    print(f"VOLT plugin: {len(registry)} agents, {len(workflows)} workflow commands, {len(shipped) + 1} skills "
+          f"({len(PROVIDED_ELSEWHERE)} provided by other plugins), {len(services) + 1} services -> {PLUGIN}")
 
 
 if __name__ == "__main__":
