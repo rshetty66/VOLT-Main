@@ -25,6 +25,13 @@ def test_token_required(monkeypatch, tmp_path):
     monkeypatch.setenv("VOLT_LEDGER_TOKEN", "test-token")
     c = TestClient(create_app(str(tmp_path / "x.db")))
     assert c.get("/healthz").status_code == 200
+
+
+def test_boot_creates_a_missing_database_directory(monkeypatch, tmp_path):
+    # A fresh clone has no data/ directory; the README's boot command must still work.
+    monkeypatch.setenv("VOLT_LEDGER_TOKEN", "test-token")
+    c = TestClient(create_app(str(tmp_path / "newdir" / "ledger.db")))
+    assert c.get("/healthz").status_code == 200
     assert c.post("/v1/tools/coverage", json={"doc_id": "D0001"}).status_code == 401
     assert c.post("/v1/tools/coverage", json={"doc_id": "D0001"}, headers={"Authorization": "Bearer nope"}).status_code == 401
 

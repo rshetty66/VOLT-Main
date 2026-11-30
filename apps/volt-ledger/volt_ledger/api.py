@@ -246,6 +246,9 @@ def _token() -> str:
 def create_app(db_path: str | None = None) -> FastAPI:
     token = _token()
     path = db_path or os.environ.get("VOLT_LEDGER_DB", str(Path(__file__).resolve().parent.parent / "data" / "ledger.db"))
+    # data/ is gitignored, so a fresh clone has no parent directory; sqlite3 would refuse to boot ("unable to open
+    # database file") and the console would report the ledger unreachable. ":memory:" has no parent to create.
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
     store = Store(path, check_same_thread=False)
     load_ontology(store)
     lock = threading.Lock()
