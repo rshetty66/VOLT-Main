@@ -1,6 +1,7 @@
 /** Event protocol streamed from the orchestrator to the UI (Server-Sent Events). */
 import type { Scope } from "./scope";
 import type { FxRate } from "./fx";
+import type { PriorTurn } from "./followUp";
 
 export type RunMode = "live" | "demo";
 
@@ -42,6 +43,8 @@ export interface RunRequest {
   demo?: boolean;
   /** Run every step on the Opus-tier model (the "Opus" switch): overrides the router for this run and the rest of the chat. */
   opus?: boolean;
+  /** Whether the project knowledge base may be used, chosen on the prompt review screen; when absent, the request's words decide. */
+  knowledge?: boolean;
   /** Run the independent reviewer on the answer, up to three hand-backs (shared/review.ts). */
   review?: boolean;
   /** Which provider the specialist workstreams run on: Claude (default), Auto (cross-provider), GPT or Grok. The lead always runs on Claude. */
@@ -53,7 +56,9 @@ export interface RunRequest {
   /** The project the chat belongs to: its memory and knowledge base are read into the run. */
   projectId?: string;
   /** Files the user attached, already read to text by POST /api/attachments/extract. */
-  attachments?: { name: string; text: string }[];
+  attachments?: { name: string; text: string; uploadId?: string }[];
+  /** The chat's earlier turns (shared/followUp.ts), so follow-ups work even when the server lost the conversation. */
+  history?: PriorTurn[];
 }
 
 export interface CatalogAgent {

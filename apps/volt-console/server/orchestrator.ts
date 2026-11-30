@@ -13,14 +13,16 @@
  * Every agent is a manual streaming tool loop so the UI can show progress
  * updates, tool calls and text as they happen.
  */
-import { attachmentsBlock, registerAttachments } from "./attachments.js";
+import { attachmentsBlock, limitText, registerAttachments } from "./attachments.js";
+import type { Attachment } from "../shared/attachments.js";
+import { followUpPrompt, lastRequest, priorTurnsBlock } from "../shared/followUp.js";
 import { lateForRewrite, runBudgetMs } from "./budget.js";
 import crypto from "node:crypto";
 import { MAX_HANDBACKS, wantsReviewInText } from "../shared/review.js";
 import { independentReview } from "./reviewer.js";
 import Anthropic from "@anthropic-ai/sdk";
 import type { AgentDef, Catalog, WorkflowDef } from "./catalog.js";
-import { assessDepth, CHAT_FORMAT, leadDeliverableGuide, MIN_WORDS, specialistDeliverableGuide, strengthenPrompt, DIRECT_GUIDE, directAsk, QUICK_GUIDE, quickAsk, wantsDeliverable } from "./deliverable.js";
+import { assessDepth, CHAT_FORMAT, leadDeliverableGuide, MIN_WORDS, VIEWS_GUIDE, specialistDeliverableGuide, strengthenPrompt, DIRECT_GUIDE, directAsk, QUICK_GUIDE, quickAsk, wantsDeliverable } from "./deliverable.js";
 import { CLIENT_OUTPUT, editorialBlocker, processLeak, wantsLongReport } from "../shared/clientOutput.js";
 import { missingViews, needsViews, trialBalanceGap } from "../shared/views.js";
 import { deliverablePatternGuide } from "./deliverablePatterns.js";
@@ -30,12 +32,13 @@ import { GOAL_GUIDE, PLAN_TOOL, goalToolDefs, planGoal } from "./goals.js";
 import { KNOWLEDGE_TOOL, asksForKnowledge, knowledgeNote, knowledgeToolDef, runKnowledgeTool } from "./knowledge.js";
 import { ANIMATION_GUIDE, MCP_BETA, animationChartEnabled, animationChartParams, asksForAnimation, stripMcpBlocks } from "./animationChart.js";
 import { memoryBlock } from "./memory.js";
-import { listUploads } from "./uploads.js";
+import { listUploads, readUploadText } from "./uploads.js";
 import { LEDGER_GUIDE, checkLedgerFigures, isLedgerTool, ledgerEnabled, ledgerToolDefs, runLedgerTool } from "./ledger.js";
 import { CONSULTED_TOOLS, ORCHESTRATOR_TOOLS, QUICK_TOOLS, SPECIALIST_TOOLS, type ToolName, runLocalTool, schemas, toolDefs } from "./tools.js";
 import { ORCHESTRATOR_LANE, type RunRequest, type VoltEvent } from "../shared/events.js";
 import { scopeBrief, scopeUsesKnowledge } from "../shared/scope.js";
 import { PCF_GUIDE } from "./pcf.js";
+import { EXAMPLES_GUIDE } from "./financeExamples.js";
 import { PartialStreamError, ProviderError, runResponsesLoop } from "./responsesLoop.js";
 import { recordFailure, providerOf, specialistModel, type Engine } from "./providers.js";
 import { estimateCost, higher, highStakes, modelFor, scopeOpusReason, specialistOpusReason, routingEnabled, ruleRoute, tierForStep, tierName, triage, type Route, type Tier } from "./router.js";
@@ -47,10 +50,14 @@ export interface RunInput extends RunRequest {
   template?: { id: string; name: string; guide: string };
 }
 
+/** Whether the knowledge base is used: the review screen's explicit choice, otherwise the request's words or the chat's scope. */
+export const usesKnowledge = (req: RunRequest): boolean =>
+  req.knowledge ?? (asksForKnowledge(req.projectId, req.prompt) || scopeUsesKnowledge(req.scope));
+
 /** The user's request, with its attached files, the chat's scope answers and the selected template's formatting guide. */
 export function withTemplate(req: RunInput, text = req.prompt): string {
   const scope = req.scope ? scopeBrief(req.scope) : "";
-  const files = `${attachmentsBlock(req.attachments)}${scope ? `\n\n${scope}` : ""}${memoryBlock(req.projectId)}${(asksForKnowledge(req.projectId, req.prompt) || scopeUsesKnowledge(req.scope)) ? knowledgeNote(req.projectId) : ""}`;
+  const files = `${attachmentsBlock(req.attachments)}${scope ? `\n\n${scope}` : ""}${memoryBlock(req.projectId)}${usesKnowledge(req) ? knowledgeNote(req.projectId) : ""}`;
   if (!req.template) return `${text}${files}`;
   return `${text}${files}
 
@@ -92,6 +99,8 @@ interface Session {
   leadTier?: Tier;
   /** True while a run is using this conversation; a second run on it is refused (see /api/run). */
   busy?: boolean;
+  /** The last request this conversation ran (after any follow-up was resolved), for "run again" and "same but ...". */
+  last?: { prompt: string; attachments?: Attachment[] };
   lastUsed: number;
 }
 
@@ -126,7 +135,7 @@ function orchestratorSystem(catalog: Catalog,request=""): string {
 You lead a bench of VOLT specialist agents. For any request that spans more than one domain, or needs depth you would otherwise approximate:
 1. Decide which workstreams the request really needs. Use find_agents when the right specialist is not obvious from the roster below.
 2. Delegate with consult_agent. Give each specialist a self-contained brief (client context, the precise question, the deliverable you need back). Put independent consults in the same turn so they run in parallel. For a client deliverable consult three to six specialists, one per workstream that matters, in parallel in the same turn, so the answer has the depth of a team.
-3. Use find_skills then load_skill when a VOLT method or reference pack would sharpen the answer. For growing a business, product or service on Instagram or social media, or for social media business ideas, load_skill insta-agent and follow it as Insta_Agent.
+3. Use find_skills then load_skill when a VOLT method or reference pack would sharpen the answer. For growing a business, product or service on Instagram or social media, or for social media business ideas, load_skill insta-agent and follow it as Insta_Agent. For questions about service offerings, which VOLT agents serve them, or which agents and skills are missing, use service_catalogue. For any finance, regulatory or management report (a statement, close or flux, ECL or CSM roll-forward, LCR or NSFR, a management pack, or what reports a bank or insurer produces), load_skill finance-report-builder and use report_inventory and build_report. ${EXAMPLES_GUIDE}
 4. Never do finance arithmetic in your head: benchmarks, maturity scores, NPV/IRR and value cases come from the apqc_benchmark, score_maturity, appraise_investment and build_value_case tools. ${PCF_GUIDE}
 5. Synthesise. The user reads your final answer, not the specialists' raw output: reconcile disagreements, keep what is decision-relevant, and write it as the firm's own work (no references to the specialists).
 
@@ -135,7 +144,7 @@ Write the final answer as an executive-grade consulting deliverable in Markdown:
 ${CHAT_FORMAT}
 ${CLIENT_OUTPUT}
 
-${leadDeliverableGuide(undefined,wantsLongReport(request))}
+${leadDeliverableGuide(undefined,wantsLongReport(request),needsViews(/\b(deck|slides?|presentation)\b/i.test(request)?"deck":"doc",request))}
 ${deliverablePatternGuide(request)}
 ${ledgerEnabled() ? `\n${GOAL_GUIDE}\n\n${LEDGER_GUIDE}\n` : ""}
 When a request matches one of the VOLT workflows below, mention it by name so the user can launch it as a full multi-phase run.
@@ -545,13 +554,45 @@ export function getSession(id?: string): Session {
   return s;
 }
 
-export async function runLive(catalog: Catalog, input: RunInput, session: Session, emit: Emit, signal: AbortSignal) {
+/**
+ * A follow-up ("run again", "redo", "same but for Q3") runs the previous request, with its files. When the server no
+ * longer holds the conversation (restart, deploy, dropped stream, chat reopened), it is rebuilt from the chat's earlier
+ * turns: their text goes in as context and the previous files are read again from the uploads library.
+ */
+export function resolveFollowUp(input: RunInput, session: Session, emit: Emit): { req: RunInput; earlier: string } {
+  const fresh = session.messages.length === 0;
+  const prior = fresh ? lastRequest(input.history) : undefined;
+  const previous = session.last ?? (prior && { prompt: prior.prompt, attachments: reattach(prior.attachments) });
+  const prompt = followUpPrompt(input.prompt, previous?.prompt);
+  let req = input;
+  if (prompt) {
+    // A live conversation already holds the earlier files; a rebuilt one gets them again.
+    const attachments = input.attachments?.length ? input.attachments : fresh ? previous?.attachments : undefined;
+    req = { ...input, prompt, attachments };
+    const files = attachments?.length ? `, with ${attachments.map((a) => a.name).join(", ")}` : "";
+    emit({ type: "status", lane: ORCHESTRATOR_LANE, text: `Follow-up: running your previous request again${files}` });
+  }
+  session.last = { prompt: req.prompt, attachments: req.attachments?.length ? req.attachments : prompt ? previous?.attachments : undefined };
+  return { req, earlier: fresh ? priorTurnsBlock(input.history) : "" };
+}
+
+/** Earlier files, read again from the uploads library by their upload id. Files without one are named in the context only. */
+function reattach(files: { name: string; uploadId?: string }[] | undefined): Attachment[] | undefined {
+  const out = (files ?? []).flatMap((f) => {
+    const text = f.uploadId ? readUploadText(f.uploadId) : undefined;
+    return text === undefined ? [] : [{ name: f.name, uploadId: f.uploadId, text: limitText(f.name, text).text }];
+  });
+  return out.length ? out : undefined;
+}
+
+export async function runLive(catalog: Catalog, raw: RunInput, session: Session, emit: Emit, signal: AbortSignal) {
+  const { req: input, earlier } = raw.workflowId ? { req: raw, earlier: "" } : resolveFollowUp(raw, session, emit);
   const registry = new SourceRegistry(input.prompt);
   registry.engine = input.engine;
   // Decided on this turn alone; the session's lead tier (which only moves up) plays no part.
   registry.turnOpus = specialistOpusReason(input) !== null;
   // The knowledge base is used only when the request asks for it; otherwise sources come from the tools and the web.
-  if (input.projectId && (asksForKnowledge(input.projectId, input.prompt) || scopeUsesKnowledge(input.scope))) registry.knowledgeProject = input.projectId;
+  if (input.projectId && usesKnowledge(input)) registry.knowledgeProject = input.projectId;
   // Each attached file is client data in the source register, so the answer can cite it.
   const req: RunInput = { ...input, attachments: registerAttachments(registry, input.attachments) };
   emit({ type: "research", tier: registry.tier });
@@ -567,7 +608,7 @@ export async function runLive(catalog: Catalog, input: RunInput, session: Sessio
   if (req.agentId && !agent) throw new Error(`Unknown agent '${req.agentId}'`);
   if (agent && agent.id !== "rudra") {
     session.agentId = agent.id;
-    session.messages.push({ role: "user", content: withTemplate(req) });
+    session.messages.push({ role: "user", content: `${withTemplate(req)}${earlier}` });
     emit({ type: "agent_start", lane: ORCHESTRATOR_LANE, parentLane: "", agentId: agent.id, name: agent.name, layer: agent.layer, icon: agent.icon, brief: req.prompt });
     await runAgentLoop({
       catalog,
@@ -593,7 +634,7 @@ export async function runLive(catalog: Catalog, input: RunInput, session: Sessio
   if (direct) emit({ type: "status", lane: ORCHESTRATOR_LANE, text: "Direct question: answering it in chat, without a full deliverable" });
   const leadTier = await routeLead(req, quick || direct, session, emit, signal);
   const guide = quick ? `\n\n${QUICK_GUIDE}` : direct ? `\n\n${DIRECT_GUIDE}` : registry.tier === "QUICK" ? "" : `\n\nInternal research depth: ${registry.tier}. Do not print the research tier in the deliverable.`;
-  session.messages.push({ role: "user", content: `${withTemplate(req)}${guide}` });
+  session.messages.push({ role: "user", content: `${withTemplate(req)}${earlier}${guide}` });
   const lead: LoopOptions = {
     catalog,
     lane: ORCHESTRATOR_LANE,
@@ -731,7 +772,7 @@ async function reviewDraft(loop: LoopOptions, draft: string, prompt: string, alw
   loop.emit({ type: "text_reset", lane: loop.lane });
   loop.messages.push({
     role: "user",
-    content: wantsLongReport(prompt) ? strengthenPrompt(report) : `Partner review: ${report.gaps.join("\n")}\nRepair only these issues. Preserve the requested format and length. Return the finished answer, not review notes.`,
+    content: wantsLongReport(prompt) ? strengthenPrompt(report) : `Partner review: ${report.gaps.join("\n")}\nRepair only these issues. Preserve the requested format and length. Return the finished answer, not review notes.${report.gaps.some((g) => g.startsWith("it is missing")) ? `\n\nWrite each missing view in exactly this JSON shape, or it cannot be drawn:\n${VIEWS_GUIDE}` : ""}`,
   });
   return await runAgentLoop(loop);
 }
@@ -741,7 +782,7 @@ export function madeFile(messages: Anthropic.Beta.BetaMessageParam[]): boolean {
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i];
     if (m.role === "user" && (typeof m.content === "string" || m.content.some((b) => b.type === "text"))) return false;
-    if (m.role === "assistant" && Array.isArray(m.content) && m.content.some((b) => b.type === "tool_use" && (b.name === "create_file" || b.name === "build_accounting_hub"))) return true;
+    if (m.role === "assistant" && Array.isArray(m.content) && m.content.some((b) => b.type === "tool_use" && (b.name === "create_file" || b.name === "build_accounting_hub" || b.name === "build_report"))) return true;
   }
   return false;
 }
@@ -804,7 +845,7 @@ Deliver the requested artifact, organized around the recipient's needs rather th
     lane: ORCHESTRATOR_LANE,
     system: orchestratorSystem(catalog,req.prompt),
     messages: session.messages,
-    tools: ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "score_maturity", "appraise_investment", "build_value_case", "list_templates", "get_template"],
+    tools: ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "finance_examples", "score_maturity", "appraise_investment", "build_value_case", "list_templates", "get_template"],
     model: modelFor(session.leadTier),
     effort: ORCHESTRATOR_EFFORT,
     emit,
