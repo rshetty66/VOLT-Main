@@ -32,7 +32,15 @@ class PackError(ValueError):
 
 
 def _sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    """Seal hash over LF-normalized bytes.
+
+    The repo checks out LF (.gitattributes `* text=auto eol=lf`) but a Windows
+    working tree holds CRLF (core.autocrlf); hashing raw bytes would make a sealed
+    pack verify on one and fail on the other. Hashing the normalized content keeps
+    the seal valid on both.
+    """
+    data = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    return hashlib.sha256(data).hexdigest()
 
 
 def load_pack(pack_id: str = "fs-bank", version: str = "1") -> dict:

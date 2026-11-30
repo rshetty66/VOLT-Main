@@ -48,13 +48,28 @@ def test_register_covers_every_posting_account(store, p):
     reg = pack.data_requirements(store, p)
     accounts = {r["account"] for r in reg["rows"]}
     assert len(accounts) == reg["posting_accounts"] == 55
-    assert reg["accounts_by_backing"] == {"gl": 27, "instrument": 16, "event": 12}
-    loans = [r for r in reg["rows"] if r["account"] == "13900"]
-    assert {r["backing"] for r in loans} == {"all", "instrument", "instrument:ALLOWANCE"}
-    assert any("n_ifrs9_stage" in r["attribute"] for r in loans)
+    assert reg["accounts_by_backing"] == {"gl": 43, "event": 12}
     assert all(r["why"] and r["dq_rule"] for r in reg["rows"])
     csv = pack.register_csv(reg)
     assert csv.startswith("account,account_name,concept_id") and csv.count("\n") == reg["requirements"] + 1
+
+
+def test_register_maps_the_information_model_chart(store, p):
+    """The pack's map rules are the FSDM rules, so a chart built from the loaded model gets real backing."""
+    fim.load_information_model(store)
+    con = fim._require(store)
+    chart = {"name": "FSDM reference chart", "accounts": [
+        {"code": r[0], "name": r[1], "concept_id": r[2] or "", "parent": r[3] or ""} for r in con.execute(
+            "SELECT a.v_gl_account_code, a.v_gl_account_name, a.v_concept_id, "
+            "(SELECT b.v_gl_account_code FROM dim_gl_account b WHERE b.n_gl_account_sk = a.n_parent_gl_sk) "
+            "FROM dim_gl_account a")]}
+    reg = pack.data_requirements(store, p, chart)
+    assert reg["posting_accounts"] == 56
+    assert reg["accounts_by_backing"] == {"gl": 37, "instrument": 15, "ifrs17_group": 2, "event": 2}
+    loans = [r for r in reg["rows"] if r["account"] == "1037"]
+    assert {r["backing"] for r in loans} >= {"instrument", "instrument:ALLOWANCE"}
+    assert any("n_ifrs9_stage" in r["attribute"] for r in loans)
+    assert all(r["why"] and r["dq_rule"] for r in reg["rows"])
 
 
 def test_exam_skips_what_it_cannot_score(store, p):

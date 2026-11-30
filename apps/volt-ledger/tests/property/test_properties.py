@@ -171,7 +171,7 @@ def test_p10_every_row_accounted_for(rows):
     w.writerows(rows)
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "tb.csv"
-        f.write_text(buf.getvalue())
+        f.write_bytes(buf.getvalue().encode())  # byte-exact: write_text would translate \n on Windows
         s = fresh_store()
         r = ingest_trial_balance(s, f, "P10", "2026-09", "USD", ColumnMap())
         n_rows = len(list(csv.reader(io.StringIO(buf.getvalue())))) - 1

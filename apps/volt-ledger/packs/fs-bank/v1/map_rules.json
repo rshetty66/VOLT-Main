@@ -1,222 +1,162 @@
 {
- "note": "Which GL account each balance type of each product posts to, IFRS ledger. The FSDF data's dim_gl_map_rule must match (tested).",
+ "note": "Which GL account each balance type of each product posts to, IFRS ledger. The FSDM data's dim_gl_map_rule must match (tested).",
  "ledger": "IFRS",
  "rules": [
   {
-   "product": "RES_MTG",
+   "product": "CASA_NOSTRO",
    "balance_type": "CARRYING",
-   "account": "13100",
+   "account": "1015",
    "sign": 1
   },
   {
-   "product": "RES_MTG",
+   "product": "TRADE_SEC",
+   "balance_type": "CARRYING",
+   "account": "1020",
+   "sign": 1
+  },
+  {
+   "product": "FX_NDF",
+   "balance_type": "CARRYING",
+   "account": "1021",
+   "sign": 1
+  },
+  {
+   "product": "IRS_HEDGE",
+   "balance_type": "CARRYING",
+   "account": "1021",
+   "sign": 1
+  },
+  {
+   "product": "WEALTH_BOND_AC",
+   "balance_type": "CARRYING",
+   "account": "1025",
+   "sign": 1
+  },
+  {
+   "product": "WEALTH_BOND_FVOCI",
+   "balance_type": "CARRYING",
+   "account": "1026",
+   "sign": 1
+  },
+  {
+   "product": "MORT_5Y_FIXED",
+   "balance_type": "CARRYING",
+   "account": "1030",
+   "sign": 1
+  },
+  {
+   "product": "MORT_5Y_VAR",
+   "balance_type": "CARRYING",
+   "account": "1030",
+   "sign": 1
+  },
+  {
+   "product": "LOAN_RETAIL",
+   "balance_type": "CARRYING",
+   "account": "1031",
+   "sign": 1
+  },
+  {
+   "product": "LOAN_CORP",
+   "balance_type": "CARRYING",
+   "account": "1032",
+   "sign": 1
+  },
+  {
+   "product": "MORT_5Y_FIXED",
    "balance_type": "ALLOWANCE",
-   "account": "13900",
+   "account": "1037",
    "sign": -1
   },
   {
-   "product": "COMM_LOAN",
-   "balance_type": "CARRYING",
-   "account": "13200",
-   "sign": 1
-  },
-  {
-   "product": "COMM_LOAN",
+   "product": "MORT_5Y_VAR",
    "balance_type": "ALLOWANCE",
-   "account": "13900",
+   "account": "1037",
    "sign": -1
   },
   {
-   "product": "EQUIP_LEASE",
-   "balance_type": "CARRYING",
-   "account": "13200",
-   "sign": 1
-  },
-  {
-   "product": "EQUIP_LEASE",
+   "product": "CARD_CORP",
    "balance_type": "ALLOWANCE",
-   "account": "13900",
+   "account": "1038",
    "sign": -1
   },
   {
-   "product": "BUS_OD",
-   "balance_type": "CARRYING",
-   "account": "13200",
-   "sign": 1
-  },
-  {
-   "product": "BUS_OD",
+   "product": "CARD_RETAIL",
    "balance_type": "ALLOWANCE",
-   "account": "13900",
+   "account": "1038",
    "sign": -1
   },
   {
-   "product": "CREDIT_CARD",
-   "balance_type": "CARRYING",
-   "account": "13300",
-   "sign": 1
-  },
-  {
-   "product": "CREDIT_CARD",
+   "product": "LOAN_CORP",
    "balance_type": "ALLOWANCE",
-   "account": "13900",
+   "account": "1038",
    "sign": -1
   },
   {
-   "product": "NOSTRO",
-   "balance_type": "CARRYING",
-   "account": "11200",
-   "sign": 1
-  },
-  {
-   "product": "REV_REPO",
-   "balance_type": "CARRYING",
-   "account": "11200",
-   "sign": 1
-  },
-  {
-   "product": "BOND_FVOCI",
-   "balance_type": "CARRYING",
-   "account": "12100",
-   "sign": 1
-  },
-  {
-   "product": "BOND_AC",
-   "balance_type": "CARRYING",
-   "account": "12200",
-   "sign": 1
-  },
-  {
-   "product": "EQUITY_HFT",
-   "balance_type": "CARRYING",
-   "account": "12300",
-   "sign": 1
-  },
-  {
-   "product": "IRS",
-   "balance_type": "FV_POSITIVE",
-   "account": "12400",
-   "sign": 1
-  },
-  {
-   "product": "IRS",
-   "balance_type": "FV_NEGATIVE",
-   "account": "23100",
-   "sign": 1
-  },
-  {
-   "product": "FX_FWD",
-   "balance_type": "FV_POSITIVE",
-   "account": "12400",
-   "sign": 1
-  },
-  {
-   "product": "FX_FWD",
-   "balance_type": "FV_NEGATIVE",
-   "account": "23100",
-   "sign": 1
-  },
-  {
-   "product": "CDS",
-   "balance_type": "FV_POSITIVE",
-   "account": "12400",
-   "sign": 1
-  },
-  {
-   "product": "CDS",
-   "balance_type": "FV_NEGATIVE",
-   "account": "23100",
-   "sign": 1
-  },
-  {
-   "product": "CURR_ACCT",
-   "balance_type": "CARRYING",
-   "account": "21200",
+   "product": "LOAN_RETAIL",
+   "balance_type": "ALLOWANCE",
+   "account": "1038",
    "sign": -1
   },
   {
-   "product": "SAVINGS",
+   "product": "CARD_CORP",
    "balance_type": "CARRYING",
-   "account": "21300",
-   "sign": -1
+   "account": "1040",
+   "sign": 1
   },
   {
-   "product": "TERM_DEP",
+   "product": "CARD_RETAIL",
    "balance_type": "CARRYING",
-   "account": "21400",
-   "sign": -1
+   "account": "1040",
+   "sign": 1
   },
   {
-   "product": "REPO",
-   "balance_type": "CARRYING",
-   "account": "21100",
-   "sign": -1
-  },
-  {
-   "product": "INTERBANK",
-   "balance_type": "CARRYING",
-   "account": "21100",
-   "sign": -1
-  },
-  {
-   "product": "ISSUED_BOND",
-   "balance_type": "CARRYING",
-   "account": "22100",
-   "sign": -1
-  },
-  {
-   "product": "SUB_DEBT",
-   "balance_type": "CARRYING",
-   "account": "22200",
-   "sign": -1
-  },
-  {
-   "product": "TERM_LIFE",
+   "product": "REINS_XOL",
    "balance_type": "IFRS17_LRC_LIC",
-   "account": "24100",
-   "sign": -1
-  },
-  {
-   "product": "UNIV_LIFE",
-   "balance_type": "IFRS17_LRC_LIC",
-   "account": "24100",
-   "sign": -1
-  },
-  {
-   "product": "ANNUITY",
-   "balance_type": "IFRS17_LRC_LIC",
-   "account": "24100",
-   "sign": -1
-  },
-  {
-   "product": "GRP_HEALTH",
-   "balance_type": "IFRS17_LRC_LIC",
-   "account": "24100",
-   "sign": -1
-  },
-  {
-   "product": "MOTOR",
-   "balance_type": "IFRS17_LRC_LIC",
-   "account": "24100",
-   "sign": -1
-  },
-  {
-   "product": "PROPERTY",
-   "balance_type": "IFRS17_LRC_LIC",
-   "account": "24100",
-   "sign": -1
-  },
-  {
-   "product": "REINS_ASSUMED",
-   "balance_type": "IFRS17_LRC_LIC",
-   "account": "24100",
-   "sign": -1
-  },
-  {
-   "product": "REINS_HELD",
-   "balance_type": "IFRS17_LRC_LIC",
-   "account": "18100",
+   "account": "1045",
    "sign": 1
+  },
+  {
+   "product": "CASA_SAVINGS",
+   "balance_type": "CARRYING",
+   "account": "2010",
+   "sign": -1
+  },
+  {
+   "product": "TD_1Y",
+   "balance_type": "CARRYING",
+   "account": "2015",
+   "sign": -1
+  },
+  {
+   "product": "BOND_ISSUED",
+   "balance_type": "CARRYING",
+   "account": "2030",
+   "sign": -1
+  },
+  {
+   "product": "PNC_COMM",
+   "balance_type": "IFRS17_LRC_LIC",
+   "account": "2040",
+   "sign": -1
+  },
+  {
+   "product": "PNC_HOME",
+   "balance_type": "IFRS17_LRC_LIC",
+   "account": "2040",
+   "sign": -1
+  },
+  {
+   "product": "PNC_MOTOR",
+   "balance_type": "IFRS17_LRC_LIC",
+   "account": "2040",
+   "sign": -1
+  },
+  {
+   "product": "REPO_GOV",
+   "balance_type": "CARRYING",
+   "account": "2045",
+   "sign": -1
   }
  ]
 }

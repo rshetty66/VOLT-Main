@@ -16,7 +16,7 @@ from volt_ledger.reporting import build_statement
 from volt_ledger.store import Store
 
 G = json.loads((GOLDEN / "synbank_target_coa.json").read_text())
-INSURANCE_ACCOUNTS = [   # as proposed by the FSDF synthetic insurer (entity 002)
+INSURANCE_ACCOUNTS = [   # as proposed by the FSDM synthetic insurer (entity 002)
     {"code": "18000", "name": "Insurance and reinsurance assets", "class": "asset", "parent": "10000"},
     {"code": "18100", "name": "Reinsurance contract assets", "class": "asset", "parent": "18000",
      "concept_id": "canon:ReinsuranceContractAssets"},
