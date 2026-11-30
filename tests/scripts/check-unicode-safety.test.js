@@ -41,7 +41,7 @@ let passed = 0;
 let failed = 0;
 
 if (
-  test('fails on invisible unicode and emoji before cleanup', () => {
+  test('fails on invisible unicode, allows emoji', () => {
     const root = makeTempRoot('ecc-unicode-check-');
     fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
     fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
@@ -51,14 +51,20 @@ if (
     const result = runCheck(root);
     assert.notStrictEqual(result.status, 0, result.stdout + result.stderr);
     assert.match(result.stderr, /dangerous-invisible U\+200B/);
-    assert.match(result.stderr, /emoji U\+26A0/);
+    assert.doesNotMatch(result.stderr, /emoji U\+26A0/, 'emoji are no longer a violation');
+
+    const emojiOnly = makeTempRoot('ecc-unicode-emoji-ok-');
+    fs.mkdirSync(path.join(emojiOnly, 'docs'), { recursive: true });
+    fs.writeFileSync(path.join(emojiOnly, 'docs', 'emoji.md'), `Launch ${rocketEmoji} today ${warningEmoji}\n`);
+    const ok = runCheck(emojiOnly);
+    assert.strictEqual(ok.status, 0, ok.stdout + ok.stderr);
   })
 )
   passed++;
 else failed++;
 
 if (
-  test('write mode removes emoji and invisible unicode', () => {
+  test('write mode removes invisible unicode and keeps emoji', () => {
     const root = makeTempRoot('ecc-unicode-fix-');
     fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
     fs.writeFileSync(path.join(root, 'docs', 'guide.md'), `> ${warningEmoji} Important launch note\n`);
@@ -68,8 +74,8 @@ if (
     const writeResult = runCheck(root, ['--write']);
     assert.strictEqual(writeResult.status, 0, writeResult.stdout + writeResult.stderr);
 
-    assert.strictEqual(fs.readFileSync(path.join(root, 'docs', 'guide.md'), 'utf8'), '> WARNING: Important launch note\n');
-    assert.strictEqual(fs.readFileSync(path.join(root, 'README.md'), 'utf8'), '## Tools\n');
+    assert.strictEqual(fs.readFileSync(path.join(root, 'docs', 'guide.md'), 'utf8'), `> ${warningEmoji} Important launch note\n`);
+    assert.strictEqual(fs.readFileSync(path.join(root, 'README.md'), 'utf8'), `## ${toolsEmoji} Tools\n`);
     assert.strictEqual(fs.readFileSync(path.join(root, 'note.txt'), 'utf8'), 'onetwo\n');
 
     const cleanResult = runCheck(root);
@@ -88,9 +94,24 @@ if (
     fs.writeFileSync(scriptFile, original);
 
     const result = runCheck(root, ['--write']);
-    assert.notStrictEqual(result.status, 0, result.stdout + result.stderr);
-    assert.match(result.stderr, /scripts[/\\]sample\.js:1:23 emoji U\+1F680/);
-    assert.strictEqual(fs.readFileSync(scriptFile, 'utf8'), original);
+    assert.strictEqual(result.status, 0, result.stdout + result.stderr);
+    assert.strictEqual(fs.readFileSync(scriptFile, 'utf8'), original,
+      'emoji are allowed and executable files are never rewritten');
+  })
+)
+  passed++;
+else failed++;
+
+if (
+  test('emoji sequences using ZWJ and variation selectors are allowed', () => {
+    const root = makeTempRoot('ecc-unicode-emoji-seq-');
+    fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
+    const family = [0x1F468, 0x200D, 0x1F469, 0x200D, 0x1F466].map(c => String.fromCodePoint(c)).join('');
+    const warning = String.fromCodePoint(0x26A0, 0xFE0F);
+    fs.writeFileSync(path.join(root, 'docs', 'sequence.md'), `Team ${family} status ${warning}\n`);
+
+    const result = runCheck(root);
+    assert.strictEqual(result.status, 0, result.stdout + result.stderr);
   })
 )
   passed++;

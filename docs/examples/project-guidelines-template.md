@@ -328,7 +328,7 @@ SUPABASE_KEY=eyJ...
 
 ## Critical Rules
 
-1. **No emojis** in code, comments, or documentation
+1. **No dangerous invisible Unicode** (zero-width characters, bidi controls, tag block) in code, comments, or documentation; emoji are allowed
 2. **Immutability** - never mutate objects or arrays
 3. **TDD** - write tests before implementation
 4. **80% coverage** minimum
