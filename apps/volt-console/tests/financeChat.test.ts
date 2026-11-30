@@ -92,6 +92,10 @@ describe("scenario assistant guards", () => {
     const { COSTLY } = await import("../server/security");
     expect(COSTLY.some((re) => re.test("/api/finance-model/chat"))).toBe(true);
   });
+  it("rate-limits the consulting spend tool route", async () => {
+    const { COSTLY } = await import("../server/security");
+    expect(COSTLY.some((re) => re.test("/api/tools/estimate_consulting_spend"))).toBe(true);
+  });
   it("applies nothing to a model that is already invalid", () => {
     const bad = structuredClone(REFERENCE_MODEL);
     bad.agents[0].on = ["ghost"];
