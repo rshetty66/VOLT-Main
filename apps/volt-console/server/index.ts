@@ -459,22 +459,38 @@ const RegisterExport = z.object({ design_id: z.string().regex(/^coa:[0-9]{4}$/).
 
 // The Solution Architect screen: one read that bundles the lifecycle view, the KPI catalog and the
 // target architecture from the ledger's read-only showcase tools. Figures come from the loaded model.
+// `products` is a comma-separated list: each selected product's lifecycle is fetched in parallel.
 app.get("/api/ledger/solution", async (req, res) => {
   if (!ledgerEnabled()) return void res.json({ enabled: false });
-  const product = String(req.query.product ?? "MRTG").slice(0, 40);
+  const products = String(req.query.products ?? req.query.product ?? "MRTG").split(",")
+    .map((p) => p.trim().toUpperCase().slice(0, 40)).filter(Boolean).slice(0, 6);
   const contract = req.query.contract ? String(req.query.contract).slice(0, 60) : undefined;
-  const [life, kpis, arch] = await Promise.all([
-    ledgerReadTool("solution_lifecycle", { product, ...(contract ? { contract } : {}) }),
+  const [lives, kpis, arch] = await Promise.all([
+    Promise.all(products.map((p) => ledgerReadTool("solution_lifecycle", { product: p, ...(contract ? { contract } : {}) }))),
     ledgerReadTool("kpi_catalog", {}),
     ledgerReadTool("solution_architecture", {}),
   ]);
-  if (life.status !== 200) return void res.status(life.status).json({ enabled: true, error: (life.json as { error?: string }).error ?? "the lifecycle view failed to load" });
+  const lifecycles: Record<string, unknown> = {};
+  const errors: Record<string, string> = {};
+  lives.forEach((life, i) => {
+    if (life.status === 200) lifecycles[products[i]] = (life.json as { data?: unknown }).data ?? null;
+    else errors[products[i]] = ((life.json as { error?: string }).error) ?? "the lifecycle view failed to load";
+  });
   res.json({
     enabled: true,
-    lifecycle: (life.json as { data?: unknown }).data ?? null,
+    lifecycles,
+    ...(Object.keys(errors).length ? { errors } : {}),
     kpis: (kpis.json as { data?: unknown }).data ?? [],
     architecture: (arch.json as { data?: unknown }).data ?? { flow: [], zones: [], wiring: [] },
   });
+});
+
+// The product picker's source: every product segment present in the loaded model.
+app.get("/api/ledger/products", async (_req, res) => {
+  if (!ledgerEnabled()) return void res.json({ enabled: false, products: [] });
+  const r = await ledgerReadTool("list_products", {});
+  if (r.status !== 200) return void res.status(r.status).json({ enabled: true, error: (r.json as { error?: string }).error ?? "the product list failed to load" });
+  res.json({ enabled: true, products: (r.json as { data?: unknown }).data ?? [] });
 });
 
 app.get("/api/ledger/data-requirements/export", async (req, res) => {

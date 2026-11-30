@@ -89,3 +89,17 @@ def test_lifecycle_view_refuses_before_the_model_is_loaded():
     load_ontology(s)
     with pytest.raises(FimError, match="no_dataset"):
         solution.lifecycle_view(s, "MRTG")
+
+
+def test_product_list_feeds_the_console_picker(model):
+    rows = solution.product_list(model)
+    assert rows, "the loaded model has products"
+    segs = [r["segment"] for r in rows]
+    assert len(segs) == len(set(segs)) and segs == sorted(segs)
+    for r in rows:
+        assert r["code"] and r["contracts"] > 0, f"product {r['segment']} needs a code and a contract count"
+    mrtg = next(r for r in rows if r["segment"] == "MRTG")
+    assert mrtg["treatment"] == "AMORT_COST" and mrtg["contracts"] == 420
+    # An unloaded model is refused the same way the lifecycle view is.
+    with pytest.raises(FimError, match="no_dataset"):
+        solution.product_list(Store(":memory:"))
