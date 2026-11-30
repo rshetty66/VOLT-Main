@@ -1456,6 +1456,35 @@
       "defaultInstall": false,
       "cost": "light",
       "stability": "stable"
+    },
+    {
+      "id": "volt-finance-skills",
+      "kind": "skills",
+      "description": "VOLT agentic finance skill: deterministic consulting-spend estimator and finance use-case scaffolding.",
+      "paths": [
+        "skills/volt-agentic-finance"
+      ],
+      "targets": [
+        "claude",
+        "claude-project",
+        "cursor",
+        "antigravity",
+        "codex",
+        "copilot",
+        "opencode",
+        "codebuddy",
+        "joycode",
+        "qwen",
+        "zed",
+        "hermes",
+        "openclaw",
+        "kimi",
+        "adal"
+      ],
+      "dependencies": [],
+      "defaultInstall": false,
+      "cost": "light",
+      "stability": "stable"
     }
   ]
 }

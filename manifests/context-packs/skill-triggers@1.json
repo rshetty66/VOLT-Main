@@ -1,16 +1,16 @@
 {
   "coverage": {
-    "skills": 316,
-    "withTriggers": 37
+    "skills": 317,
+    "withTriggers": 38
   },
-  "generatedAt": "2026-11-27T18:19:05.369Z",
+  "generatedAt": "2026-11-30",
   "id": "skill-triggers@1",
   "model": {
     "effort": null,
     "id": "hand-seeded",
     "source": "manual-curation-pending-regeneration"
   },
-  "registryDigest": "57b224407662dc2e4e08353b1544d41e5ce2098701ed62a9f573a2ca7fa17eca",
+  "registryDigest": "08a06da7d01e7ee00484efba382156a9e57f2a40725e7064e5f95ef56bd5db79",
   "schemaVersion": 1,
   "triggers": {
     "skill:agent-runtime-gateway-smoke-test": [
@@ -305,7 +305,21 @@
     "skill:volt-release-loop": [
       "run the volt release loop with independent verification",
       "take a volt backlog item through testing and release approval"
+    ],
+    "skill:volt-agentic-finance": [
+      "size an agentic finance engagement",
+      "estimate addressable consulting spend for an account",
+      "design a cfo consulting offer",
+      "finance automation account planning",
+      "statement of work for finance transformation",
+      "finance managed services proposition",
+      "pick a finance problem worth automating",
+      "banking finance process automation scope",
+      "consulting spend from invoices and contracts",
+      "is this finance workflow ready for an agent pilot",
+      "build a delivery proposition for the cfo",
+      "finance use case commercial estimate"
     ]
   },
-  "triggersDigest": "426225b6e0538e20251f7a4d48602f2935ee1f36d75f957a5c70e61b989ca86c"
+  "triggersDigest": "8398098fc486128463c83dc60695a2145666bf62ce6a3daed0f82a2ea62f080c"
 }

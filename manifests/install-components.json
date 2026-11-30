@@ -741,6 +741,14 @@
       "modules": [
         "documentation-test-regression"
       ]
+    },
+    {
+      "id": "skill:volt-agentic-finance",
+      "family": "skill",
+      "description": "Design and size a VOLT agentic finance engagement: CFO offer, addressable consulting spend and agent-ready workflow selection.",
+      "modules": [
+        "volt-finance-skills"
+      ]
     }
   ]
 }
