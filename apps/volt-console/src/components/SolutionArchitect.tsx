@@ -1,52 +1,131 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { errText } from "../netGuard";
-import { money, orderEvents, shortMoney, topInstruments, type Kpi, type SolutionPayload } from "../solutionView";
+import { applySuspense, buildStages, money, orderEvents, shortMoney, stageCaption, stageLegs,
+         type Kpi, type Lifecycle, type ProductInfo, type SolutionPayloadV2 } from "../solutionView";
+import { ContractBars, DrCrBars, HBars, PipeArrow, PostingTable, RuleCards, StageCards, TraceBar, ZoneGrid, C } from "./SolutionVisuals";
+import { SolutionAssistant, type AssistantCtx } from "./SolutionAssistant";
 
-/** The Solution Architect screen: one product's lifecycle from business event through the map rules to the GL
- * tie, the target architecture, and the KPI catalog - all read from the ledger's showcase tools, so every figure
- * is the loaded model's. Each drilldown carries the CFO question that hands the drilldown to the VOLT console
- * (onAsk starts that run); nothing here estimates. */
-export function SolutionArchitect({ onAsk }: { onAsk: (question: string, title: string) => void }) {
-  const [tab, setTab] = useState<"lifecycle" | "architecture" | "kpis">("lifecycle");
-  const [data, setData] = useState<SolutionPayload | null>(null);
+/** The Solution Architect screen: pick one or many products, watch the selected lifecycle stage travel
+ * business event -> accounting rules -> GL posting, read the tie as a bar, and keep the VOLT assistant in
+ * a docked sidebar (no navigation away). Every figure is the loaded model's; nothing here estimates. */
+export function SolutionArchitect() {
+  const [tab, setTab] = useState<"pipeline" | "architecture" | "kpis" | "lineage">("pipeline");
+  const [data, setData] = useState<SolutionPayloadV2 | null>(null);
   const [error, setError] = useState("");
+  const [catalog, setCatalog] = useState<ProductInfo[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [focus, setFocus] = useState("");
   const [stage, setStage] = useState(0);
-  const [product, setProduct] = useState("MRTG");
-  const [productInput, setProductInput] = useState("MRTG");
   const [contract, setContract] = useState("");
   const [kpiCat, setKpiCat] = useState("");
+  const [chatOpen, setChatOpen] = useState(false);
+  const [askNow, setAskNow] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(false);
+  const [suspense, setSuspense] = useState(false);
+  const keyRef = useRef("");
 
-  const load = () => {
-    const q = new URLSearchParams({ product });
+  // Product catalog once, for the dropdown.
+  useEffect(() => {
+    void fetch("/api/ledger/products").then(async (r) => {
+      const body = (await r.json().catch(() => ({}))) as { enabled?: boolean; products?: ProductInfo[]; error?: string };
+      if (!r.ok || body.error) throw new Error(body.error ?? `Could not load products (${r.status})`);
+      setCatalog(body.products ?? []);
+      if (body.products?.length) {
+        setSelected((s) => (s.length ? s : [body.products![0].segment]));
+        setFocus((f) => f || body.products![0].segment);
+      }
+    }).catch((e) => setError(errText(e)));
+  }, []);
+
+  const key = selected.join(",");
+  useEffect(() => {
+    if (!key) return;
+    keyRef.current = key;
+    const q = new URLSearchParams({ products: key });
     if (contract) q.set("contract", contract);
     void fetch(`/api/ledger/solution?${q}`)
       .then(async (r) => {
-        const body = (await r.json().catch(() => ({}))) as SolutionPayload;
+        const body = (await r.json().catch(() => ({}))) as SolutionPayloadV2;
         if (!r.ok || body.error) throw new Error(body.error ?? `Could not load (${r.status})`);
         setData(body);
         setError("");
       })
       .catch((e) => setError(errText(e)));
-  };
-  useEffect(load, [product, contract]);
+  }, [key, contract]);
 
-  const events = useMemo(() => orderEvents(data?.lifecycle?.events ?? []), [data]);
-  const life = data?.lifecycle ?? null;
+  const life: Lifecycle | null = data?.lifecycles?.[focus] ?? null;
+  const events = useMemo(() => orderEvents(life?.events ?? []), [life]);
+  const stages = useMemo(() => buildStages(events), [events]);
+  const stageIdx = Math.min(stage, stages.length - 1);
+  const active = stages.length ? stages[stageIdx] : null;
   const trace = life?.gl_trace ?? null;
-  const selected = events.length ? events[Math.min(stage, events.length - 1)] : null;
+  const legsRaw = useMemo(() => (active && life?.contract ? stageLegs(life.contract.journals, active.types) : null), [active, life]);
+  const legs = useMemo(() => {
+    if (!legsRaw) return null;
+    if (!suspense) return legsRaw;
+    const parked = applySuspense(legsRaw.rows);
+    return { ...legsRaw, rows: parked.rows };
+  }, [legsRaw, suspense]);
+  const accountNames = useMemo(() => new Map((life?.journal_accounts ?? []).map((a) => [a.account, a.name])), [life]);
+  const caption = active ? stageCaption(active) : "";
   const categories = useMemo(() => [...new Set((data?.kpis ?? []).map((k) => k.category))], [data]);
+  const ccy = "USD";
 
-  if (error) {
+  const ask = (q: string) => { setAskNow(q); setChatOpen(true); };
+
+  // Auto-tour: advance the stage while playing.
+  useEffect(() => {
+    if (!playing || stages.length < 2) return;
+    const t = setTimeout(() => setStage((s) => (s + 1) % stages.length), 6000);
+    return () => clearTimeout(t);
+  }, [playing, stage, stages.length]);
+
+  // Optional narration: browser voices, preferring a female English voice. Off by default.
+  useEffect(() => {
+    if (!voiceOn || !active || typeof speechSynthesis === "undefined") return;
+    const u = new SpeechSynthesisUtterance(caption);
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find((x) => /female|samantha|zira|jenny|aria|sonia|libby/i.test(x.name)) ?? vs.find((x) => x.lang?.startsWith("en"));
+    if (v) u.voice = v;
+    u.rate = 1.02;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    return () => speechSynthesis.cancel();
+  }, [voiceOn, caption]);
+
+  // What the sidebar is grounded in: the focused screen's own numbers, compact.
+  const ctx: AssistantCtx = useMemo(() => {
+    if (!life) return { text: "The Solution Architect screen is open but no product lifecycle has loaded yet.", starters: [] };
+    const st = stages.map((s, i) => `${i + 1}. ${s.title}: ${s.events.map((e) => `${e.event_type} x${e.count}`).join(", ")}`).join("\n");
+    const kpis = (data?.kpis ?? []).map((k) => `- ${k.name} (${k.unit}): ${k.formula}`).join("\n");
+    return {
+      text: `On screen now (VOLT Ledger, ${life.ledger} ledger, all figures from the loaded model):\n` +
+        `Product ${life.product.code} (${life.product.name ?? "?"}), segment ${life.product.segment}, treatment ${life.product.treatment ?? "not set"}, ${life.contract_count} contracts.\n` +
+        `GL tie ${trace?.account ?? "?"}: status ${trace?.status ?? "n/a"}, GL ${money(trace?.gl_minor ?? 0)}, from instruments ${money(trace?.from_instruments_minor ?? 0)}, untraced ${money(trace?.untraced_minor ?? 0)}.\n` +
+        `Map rules: ${life.map_rules.map((r) => `${r.balance_type}->${r.account} ${r.sign > 0 ? "DR" : "CR"}`).join("; ")}.\n` +
+        `Stages:\n${st}\n` +
+        (life.contract ? `Selected contract ${life.contract.instrument_id}: ${(life.contract.journals ?? []).length} journals.\n` : "") +
+        `KPI catalog (formulas, not computed figures):\n${kpis}`,
+      starters: [
+        trace ? `Explain the ${trace.status} tie on account ${trace.account} and what the untraced amount means for the close.` : "What would a tie-out need?",
+        active ? `Why does the ${active.title.toLowerCase()} stage post the way it does - walk the rules.` : "Walk the lifecycle stages.",
+        `Which of these KPIs would a CFO watch on close night for ${life.product.code}, and why?`,
+        "How would this same pipeline look for an insurer's premium lifecycle?",
+      ],
+    };
+  }, [life, stages, trace, data]);
+
+  if (error && !data) {
     return (
       <div className="stack">
-        <div><h2 className="page-title">Solution architect</h2>
-          <p className="page-sub">Event to GL to group: the product lifecycle, the architecture and the KPIs, read live from the VOLT Ledger.</p></div>
-        <div className="empty-state">{error}<div style={{ marginTop: 12 }}><button className="btn ghost sm" onClick={load}>Retry</button></div></div>
+        <div><h2 className="page-title">Solution architect</h2></div>
+        <div className="empty-state">{error}<div style={{ marginTop: 12 }}><button className="btn ghost sm" onClick={() => { setError(""); keyRef.current = ""; setSelected((s) => [...s]); }}>Retry</button></div></div>
       </div>
     );
   }
-  if (!data) return <div className="skeleton-page" />;
-  if (!data.enabled) {
+  if (!catalog.length && !error) return <div className="skeleton-page" />;
+  if (!data?.enabled) {
     return (
       <div className="stack">
         <div><h2 className="page-title">Solution architect</h2>
@@ -56,185 +135,250 @@ export function SolutionArchitect({ onAsk }: { onAsk: (question: string, title: 
     );
   }
 
-  const askTrace = "Prove the mortgage book ties before I sign the pack: trace the GL balance to instruments and show any untraced amount.";
-  const askProduct = life ? `Walk me through the ${life.product.code} book: treatment, map rules, lifecycle events and how the journals build the GL.` : "";
-
   return (
-    <div className="stack">
-      <div>
-        <h2 className="page-title">Solution architect</h2>
-        <p className="page-sub">One product traced end to end - business event, accounting rules, GL, group close, KPIs and agents - from the loaded VOLT Ledger model. Ask VOLT hands any drilldown to the console as a live question.</p>
-      </div>
-
-      <div className="row" style={{ alignItems: "center", gap: 8 }}>
-        <input className="input" style={{ maxWidth: 220 }} value={productInput} onChange={(e) => setProductInput(e.target.value.toUpperCase())}
-               onKeyDown={(e) => e.key === "Enter" && setProduct(productInput.trim() || "MRTG")} aria-label="Product segment" placeholder="Product segment, e.g. MRTG" />
-        <button className="btn ghost sm" onClick={() => setProduct(productInput.trim() || "MRTG")}>Load product</button>
-        {contract && <span className="chip on">contract {contract} <button className="link-btn" onClick={() => setContract("")}>clear</button></span>}
-      </div>
-
-      <div className="run-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === "lifecycle"} onClick={() => setTab("lifecycle")}>Lifecycle pipeline</button>
-        <button role="tab" aria-selected={tab === "architecture"} onClick={() => setTab("architecture")}>Target architecture</button>
-        <button role="tab" aria-selected={tab === "kpis"} onClick={() => setTab("kpis")}>KPI catalog</button>
-      </div>
-
-      {tab === "lifecycle" && life && (
-        <div className="stack" style={{ gap: 10 }}>
-          <div className="section-cards">
-            <div className="section-card"><div className="micro muted">Product</div><div>{life.product.code}</div><div className="micro muted">{life.product.treatment ?? "treatment not set"} - {life.ledger} ledger</div></div>
-            <div className="section-card"><div className="micro muted">Contracts</div><div>{life.contract_count.toLocaleString("en-US")}</div><div className="micro muted">{life.product.segment} segment</div></div>
-            <div className="section-card"><div className="micro muted">GL tie ({trace?.account ?? "?"})</div><div>{trace?.status ?? "n/a"}</div><div className="micro muted">untraced {money(trace?.untraced_minor ?? 0)}</div></div>
-            <div className="section-card"><div className="micro muted">Journals balance</div><div>{life.product_totals?.balanced ? "yes" : "no"}</div>
-              <div className="micro muted">DR {shortMoney(life.product_totals?.debits_minor)} = CR {shortMoney(life.product_totals?.credits_minor)}</div></div>
+    <div style={{ display: "grid", gridTemplateColumns: chatOpen ? "1fr 320px" : "1fr", gap: 14, alignItems: "start" }}>
+      <div className="stack" style={{ minWidth: 0 }}>
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <div>
+            <h2 className="page-title">Solution architect</h2>
+            <p className="page-sub" style={{ margin: 0 }}>Product lifecycle, accounting rules, GL tie, architecture and KPIs - read live from the VOLT Ledger model.</p>
           </div>
+          <ProductPicker catalog={catalog} selected={selected} onChange={(segs) => {
+            setSelected(segs);
+            if (!segs.includes(focus)) setFocus(segs[0] ?? "");
+            setStage(0);
+          }} />
+          <button className={`btn sm${chatOpen ? " primary" : ""}`} onClick={() => setChatOpen(!chatOpen)}>{chatOpen ? "Assistant open" : "VOLT assistant"}</button>
+        </div>
 
-          <div className="section">
-            <div className="section-body">
-              <b>Lifecycle events</b> <span className="micro muted">fct_event, the product's real event types in lifecycle order - select one to focus the strip below</span>
-              <div className="chips" style={{ marginTop: 8 }}>
-                {events.map((e, i) => (
-                  <button key={e.event_type} className={`chip click${i === Math.min(stage, events.length - 1) ? " on" : ""}`}
-                          onClick={() => setStage(i)} title={`${e.first ?? ""} to ${e.last ?? ""}`}>
-                    {e.event_type.replaceAll("_", " ")} <span className="muted">{e.count.toLocaleString("en-US")}</span>
-                  </button>
-                ))}
-              </div>
-              {selected && <div className="micro muted" style={{ marginTop: 6 }}>
-                {selected.count.toLocaleString("en-US")} events from {selected.first} to {selected.last}. Every one posted through the map rules below; a broken event parks in suspense and is reported, never smoothed.</div>}
-            </div>
-          </div>
+        {/* Books at a glance: one card per selected product; click to focus the pipeline. */}
+        <div className="section-cards">
+          {selected.map((seg) => {
+            const l = data.lifecycles?.[seg];
+            const err = data.errors?.[seg];
+            return (
+              <button key={seg} className="section-card" style={{ textAlign: "left", cursor: "pointer", border: seg === focus ? `1px solid ${C.cyan}` : undefined }}
+                      onClick={() => { setFocus(seg); setStage(0); }}>
+                <div className="micro muted">{seg === focus ? "focused" : "click to focus"}</div>
+                {err ? <div style={{ color: C.amber, fontSize: 12 }}>{err}</div>
+                  : l ? <>
+                    <div><b>{l.product.code}</b> <span className="micro muted">{l.product.treatment ?? "?"}</span></div>
+                    <div className="micro muted" style={{ marginTop: 2 }}>{l.contract_count.toLocaleString("en-US")} contracts - tie {l.gl_trace?.status ?? "n/a"} - {l.product_totals?.balanced ? "journals balance" : "journals do not balance"}</div>
+                  </> : <div className="micro muted">loading...</div>}
+              </button>
+            );
+          })}
+        </div>
 
-          <div className="section-cards">
-            <div className="section-card">
-              <b>Map rules</b> <span className="micro muted">dim_gl_map_rule, {life.ledger} ledger</span>
-              <div className="table-wrap" style={{ marginTop: 6 }}>
-                <table className="table">
-                  <thead><tr><th>Balance type</th><th>GL account</th><th>Sign</th></tr></thead>
-                  <tbody>
-                    {life.map_rules.map((r) => (
-                      <tr key={r.balance_type + r.account}><td>{r.balance_type}</td><td className="mono">{r.account}</td><td>{r.sign > 0 ? "DR +" : "CR -"}</td></tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-            <div className="section-card">
-              <b>Journals by GL account</b> <span className="micro muted">fct_journal, product-wide</span>
-              <div className="table-wrap" style={{ marginTop: 6 }}>
-                <table className="table">
-                  <thead><tr><th>Account</th><th>Journals</th><th>Debit</th><th>Credit</th></tr></thead>
-                  <tbody>
-                    {life.journal_accounts.slice(0, 12).map((a) => (
-                      <tr key={a.account}><td className="mono" title={a.name}>{a.account}</td><td>{a.journals.toLocaleString("en-US")}</td>
-                        <td>{shortMoney(a.debit_minor)}</td><td>{shortMoney(a.credit_minor)}</td></tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
+        <div className="run-tabs" role="tablist">
+          <button role="tab" aria-selected={tab === "pipeline"} onClick={() => setTab("pipeline")}>Pipeline</button>
+          <button role="tab" aria-selected={tab === "architecture"} onClick={() => setTab("architecture")}>Architecture</button>
+          <button role="tab" aria-selected={tab === "kpis"} onClick={() => setTab("kpis")}>KPI catalog</button>
+          <button role="tab" aria-selected={tab === "lineage"} onClick={() => setTab("lineage")}>Data & lineage</button>
+        </div>
 
-          <div className="section">
-            <div className="section-body">
-              <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
-                <span><b>GL trace</b> <span className="micro muted">ledger_trace_gl_balance - {trace?.status}, untraced {money(trace?.untraced_minor ?? 0)}</span></span>
-                <button className="btn ghost sm" onClick={() => onAsk(askTrace, "Ask VOLT: GL tie-out")}>Ask VOLT</button>
-              </div>
-              <div className="table-wrap" style={{ marginTop: 6 }}>
-                <table className="table">
-                  <thead><tr><th>Largest contracts</th><th>Entity</th><th>Line</th><th>Stage</th><th>Carrying</th></tr></thead>
-                  <tbody>
-                    {life.top_contracts.map((c) => (
-                      <tr key={c.contract_id}>
-                        <td><button className="link-btn mono" onClick={() => setContract(c.contract_id)}>{c.contract_id}</button></td>
-                        <td>{c.entity}</td><td>{c.business_line}</td><td>{c.credit_stage}</td><td>{money(c.carrying_minor)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {topInstruments(trace).length > 0 && (
-                <div className="micro muted" style={{ marginTop: 6 }}>
-                  Top instruments behind the tie: {topInstruments(trace).map((t) => `${t.instrument_id} (${money(t.amount_minor)})`).join(", ")}.
-                  {trace?.note ? ` Note: ${trace.note}` : ""}</div>
-              )}
-            </div>
-          </div>
+        {tab === "pipeline" && life && (
+          <div className="stack" style={{ gap: 10 }}>
+            <StageCards stages={stages} active={stageIdx} onPick={(i) => { setStage(i); setSuspense(false); }} />
 
-          {life.contract && (
+            {active && (
+              <div className="section">
+                <div className="section-body">
+                  <div className="row" style={{ gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                    <button className="btn sm" onClick={() => setPlaying(!playing)} aria-label={playing ? "Pause the walkthrough" : "Play the walkthrough"}>
+                      {playing ? "\u2759\u2759 pause" : "\u25B6 play"}
+                    </button>
+                    <button className={`btn sm${voiceOn ? " primary" : ""}`} onClick={() => setVoiceOn(!voiceOn)} title="Narrate the captions with the browser's voice">
+                      {voiceOn ? "voice on" : "voice off"}
+                    </button>
+                    <span style={{ flex: 1, minWidth: 240, fontSize: 12.5 }}>{caption}</span>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 34px 1fr 34px 1.2fr", gap: 8, alignItems: "stretch", marginTop: 10 }}>
+                    <PipeCard title="Core banking event" tag="fct_event">
+                      {active.events.map((e) => (
+                        <div key={e.event_type} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 11, padding: "3px 0", borderBottom: "1px solid var(--line)" }}>
+                          <span className="mono">{e.event_type}</span>
+                          <span className="mono" style={{ color: C.cyan }}>{e.count.toLocaleString("en-US")}</span>
+                        </div>
+                      ))}
+                      <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>
+                        {active.events[0]?.first} to {active.events[0]?.last}. {life.contract ? <>Event packet: contract <span className="mono">{life.contract.instrument_id}</span>.</> : "Pick a contract below to see one event's posting."}
+                      </div>
+                    </PipeCard>
+                    <PipeArrow label="map" />
+                    <PipeCard title="Accounting rules engine" tag={`dim_gl_map_rule - ${life.ledger} primary`}>
+                      <RuleCards rules={life.map_rules} />
+                      <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>Treatment {life.product.treatment ?? "not set"}: the rule, not the clerk, decides the account.</div>
+                    </PipeCard>
+                    <PipeArrow label="post" />
+                    <PipeCard title="General ledger posting" tag="fct_journal">
+                      {legs && legs.n > 0 ? <>
+                        <PostingTable legs={legs.rows} names={accountNames} balanced={legs.balanced} ccy={ccy} />
+                        {suspense ? <>
+                          <div className="micro" style={{ marginTop: 6, fontSize: 10, color: C.amber }}>
+                            Exception simulation [Illus.]: a failed leg parked in {legs.rows.find((r) => r.account === "2999-999") ? "2999-999" : "suspense"} - the books still balance; close is not blocked.
+                          </div>
+                          <button className="btn sm" style={{ marginTop: 6 }} onClick={() => setSuspense(false)}>Auto-resolve &amp; reclass to GL</button>
+                        </> : (
+                          <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => setSuspense(true)} title="Illustrative: watch the engine park a broken leg in suspense and reclass it back">&bull; Simulate exception / suspense</button>
+                        )}
+                      </> : <div className="micro muted" style={{ fontSize: 10 }}>
+                        {legsRaw ? "No journals for the selected contract in this stage." : "Pick a contract below to see its balanced double-entry for this stage."}
+                      </div>}
+                    </PipeCard>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="section-cards">
+              <Card title="Event volumes" sub="fct_event, this product">
+                <HBars rows={events.map((e) => ({ label: e.event_type, value: e.count }))} fmt={(v) => v.toLocaleString("en-US")} />
+              </Card>
+              <Card title="Journals by GL account" sub="fct_journal, DR vs CR">
+                <DrCrBars rows={life.journal_accounts.slice(0, 8)} ccy={ccy} />
+              </Card>
+              <Card title="Largest contracts" sub="click to select for the drilldown">
+                <ContractBars rows={life.top_contracts.slice(0, 6)} ccy={ccy} selected={contract}
+                              onSelect={(id) => setContract(id === contract ? "" : id)} />
+              </Card>
+            </div>
+
             <div className="section">
               <div className="section-body">
-                <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
-                  <span><b>Selected contract {life.contract.instrument_id}</b> <span className="micro muted">{(life.contract.journals ?? []).length} journals on the IFRS ledger</span></span>
-                  <button className="btn ghost sm" onClick={() => onAsk(`Explain contract ${life.contract?.instrument_id}: every journal it fired, and what changed the allowance.`, `Ask VOLT: contract ${life.contract?.instrument_id}`)}>Ask VOLT</button>
-                </div>
-                <div className="micro muted" style={{ marginTop: 4 }}>Ask VOLT to walk its journals; the agent cites the same trace this screen reads.</div>
-              </div>
-            </div>
-          )}
-
-          <div className="row">
-            <button className="btn ghost sm" onClick={() => onAsk(askProduct, "Ask VOLT: product walkthrough")}>Ask VOLT: walk me through this product</button>
-          </div>
-        </div>
-      )}
-
-      {tab === "architecture" && (
-        <div className="stack" style={{ gap: 10 }}>
-          <div className="chips">{(data.architecture.flow ?? []).map((f) => <span key={f} className="chip">{f}</span>)}</div>
-          {(data.architecture.zones ?? []).map((z) => (
-            <div className="section" key={z.id}>
-              <div className="section-body">
-                <b>{z.title}</b> <span className="micro muted">control: {z.control}</span>
-                <div className="section-cards" style={{ marginTop: 8 }}>
-                  {z.nodes.map((n) => (
-                    <div className="section-card" key={n.id}>
-                      <b>{n.title}</b>
-                      <div className="micro muted" style={{ marginTop: 2 }}>{n.note}</div>
-                      <div className="micro mono muted" style={{ marginTop: 4 }}>{n.datasets.join(" - ")}</div>
-                      <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => onAsk(n.ask, `Ask VOLT: ${n.title}`)}>Ask VOLT</button>
-                    </div>
-                  ))}
+                <b>GL tie</b> <span className="micro muted">ledger_trace_gl_balance - account {trace?.account ?? "?"}</span>
+                <div style={{ marginTop: 8 }}><TraceBar trace={trace} ccy={ccy} /></div>
+                {contract && life.contract && (
+                  <div className="micro muted" style={{ marginTop: 8, fontSize: 10 }}>
+                    Selected contract {life.contract.instrument_id}: {(life.contract.journals ?? []).length} journals on the {life.ledger} ledger.
+                    <button className="link-btn" style={{ marginLeft: 6 }} onClick={() => ask(`Walk contract ${life.contract?.instrument_id}: every journal it fired and what changed the allowance.`)}>ask the assistant</button>
+                    <button className="link-btn" style={{ marginLeft: 6 }} onClick={() => setContract("")}>clear</button>
+                  </div>
+                )}
+                <div style={{ marginTop: 8 }}>
+                  <button className="btn ghost sm" onClick={() => ask(trace ? `Explain the ${trace.status} tie on account ${trace.account}: GL ${money(trace.gl_minor ?? 0)}, instruments ${money(trace.from_instruments_minor ?? 0)}, untraced ${money(trace.untraced_minor ?? 0)}.` : "What would a tie-out need?")}>Ask about the tie</button>
                 </div>
               </div>
             </div>
-          ))}
-          <div className="micro muted mono">
-            {(data.architecture.wiring ?? []).map(([a, b, label], i) => (
-              <div key={i}>{a} &#8594; {b}: {label}</div>
-            ))}
           </div>
-        </div>
-      )}
+        )}
 
-      {tab === "kpis" && (
-        <div className="stack" style={{ gap: 10 }}>
-          <div className="chips">
-            <button className={`chip click${kpiCat === "" ? " on" : ""}`} onClick={() => setKpiCat("")}>All</button>
-            {categories.map((c) => (
-              <button key={c} className={`chip click${kpiCat === c ? " on" : ""}`} onClick={() => setKpiCat(c)}>{c}</button>
-            ))}
+        {tab === "architecture" && (
+          <div className="section"><div className="section-body">
+            <b>Target architecture</b> <span className="micro muted">click any node to hand it to the assistant</span>
+            <div style={{ marginTop: 10 }}><ZoneGrid arch={data.architecture} onNode={(t, q) => ask(q)} /></div>
+            <div className="micro muted mono" style={{ marginTop: 10 }}>
+              {(data.architecture.wiring ?? []).map(([a, b, label], i) => <div key={i}>{a} &#8594; {b}: {label}</div>)}
+            </div>
+          </div></div>
+        )}
+
+        {tab === "kpis" && (
+          <div className="stack" style={{ gap: 10 }}>
+            <div className="chips">
+              <button className={`chip click${kpiCat === "" ? " on" : ""}`} onClick={() => setKpiCat("")}>All</button>
+              {categories.map((c) => <button key={c} className={`chip click${kpiCat === c ? " on" : ""}`} onClick={() => setKpiCat(c)}>{c}</button>)}
+            </div>
+            <div className="section-cards">
+              {data.kpis.filter((k) => !kpiCat || k.category === kpiCat).map((k) => <KpiCard key={k.kpi_id} k={k} onAsk={ask} />)}
+            </div>
           </div>
-          {data.kpis.filter((k) => !kpiCat || k.category === kpiCat).map((k) => <KpiRow key={k.kpi_id} k={k} onAsk={onAsk} />)}
-        </div>
-      )}
+        )}
+
+        {tab === "lineage" && <LineageTab arch={data.architecture} />}
+      </div>
+
+      {chatOpen && <SolutionAssistant ctx={ctx} askNow={askNow} onClose={() => { setChatOpen(false); setAskNow(null); }} />}
     </div>
   );
 }
 
-function KpiRow({ k, onAsk }: { k: Kpi; onAsk: (question: string, title: string) => void }) {
+function PipeCard({ title, tag, children }: { title: string; tag: string; children: React.ReactNode }) {
   return (
-    <div className="section">
-      <div className="section-body">
-        <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
-          <span><b>{k.name}</b> <span className="chip">{k.category}</span></span>
-          <button className="btn ghost sm" onClick={() => onAsk(k.ask, `Ask VOLT: ${k.name}`)}>Ask VOLT</button>
-        </div>
-        <div className="micro muted" style={{ marginTop: 2 }}>{k.definition}</div>
-        <div className="micro mono" style={{ marginTop: 4 }}>formula: {k.formula} ({k.unit})</div>
-        <div className="micro muted" style={{ marginTop: 2 }}>computes from {k.source_datasets.join(", ")} - serves {k.related_reports.join(", ")}</div>
+    <div style={{ border: "1px solid var(--line)", borderRadius: 10, padding: "8px 10px", background: "rgba(255,255,255,0.02)", minWidth: 0 }}>
+      <b style={{ fontSize: 12 }}>{title}</b>
+      <div className="micro mono muted" style={{ fontSize: 9.5, margin: "2px 0 6px" }}>{tag}</div>
+      {children}
+    </div>
+  );
+}
+
+function Card({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
+  return (
+    <div className="section-card">
+      <b style={{ fontSize: 12 }}>{title}</b>
+      <div className="micro muted" style={{ fontSize: 10, marginBottom: 8 }}>{sub}</div>
+      {children}
+    </div>
+  );
+}
+
+function KpiCard({ k, onAsk }: { k: Kpi; onAsk: (q: string) => void }) {
+  return (
+    <div className="section-card">
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
+        <b style={{ fontSize: 12 }}>{k.name}</b>
+        <span className="chip" style={{ fontSize: 9.5 }}>{k.category}</span>
       </div>
+      <div className="micro muted" style={{ marginTop: 3, fontSize: 10.5 }}>{k.definition}</div>
+      <div className="micro mono" style={{ marginTop: 4, fontSize: 10 }}>formula: {k.formula} ({k.unit})</div>
+      <div className="micro muted" style={{ marginTop: 2, fontSize: 10 }}>computes from {k.source_datasets.join(", ")}</div>
+      <button className="btn ghost sm" style={{ marginTop: 6 }} onClick={() => onAsk(k.ask)}>ask</button>
+    </div>
+  );
+}
+
+/** Datasets grouped by zone with the wiring between them: the lineage view, from the architecture payload. */
+function LineageTab({ arch }: { arch: SolutionPayloadV2["architecture"] }) {
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      {arch.zones.map((z) => (
+        <div className="section" key={z.id}>
+          <div className="section-body">
+            <b style={{ fontSize: 12 }}>{z.title}</b> <span className="micro muted">control: {z.control}</span>
+            <div className="chips" style={{ marginTop: 6 }}>
+              {[...new Set(z.nodes.flatMap((n) => n.datasets))].map((d) => <span key={d} className="chip mono" style={{ fontSize: 10 }}>{d}</span>)}
+            </div>
+          </div>
+        </div>
+      ))}
+      <div className="section"><div className="section-body">
+        <b style={{ fontSize: 12 }}>Wiring</b> <span className="micro muted">how the datasets hand off - the reconciliation points</span>
+        <div className="micro mono" style={{ marginTop: 6 }}>
+          {(arch.wiring ?? []).map(([a, b, label], i) => <div key={i} style={{ padding: "2px 0", borderBottom: "1px solid var(--line)" }}>{a} &#8594; {b} <span className="muted">{label}</span></div>)}
+        </div>
+      </div></div>
+    </div>
+  );
+}
+
+/** Multi-select product dropdown: checkboxes, at least one product stays selected. */
+function ProductPicker({ catalog, selected, onChange }: { catalog: ProductInfo[]; selected: string[]; onChange: (segs: string[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const toggle = (seg: string) => {
+    const next = selected.includes(seg) ? selected.filter((s) => s !== seg) : [...selected, seg];
+    if (next.length) onChange(next);
+  };
+  return (
+    <div style={{ position: "relative" }}>
+      <button className="btn sm" onClick={() => setOpen(!open)} aria-expanded={open}>
+        {selected.length <= 2 ? selected.join(", ") || "pick products" : `${selected.length} products`} &#9662;
+      </button>
+      {open && (
+        <div style={{ position: "absolute", zIndex: 30, top: "100%", right: 0, marginTop: 4, minWidth: 300, maxHeight: 340, overflow: "auto",
+                      background: "var(--surface, #0a0a0a)", border: "1px solid var(--line-strong, #333)", borderRadius: 10, padding: 8, boxShadow: "0 8px 24px rgba(0,0,0,0.5)" }}>
+          {catalog.map((p) => (
+            <label key={p.segment} style={{ display: "flex", gap: 8, padding: "5px 6px", cursor: "pointer", alignItems: "baseline", fontSize: 11.5 }}>
+              <input type="checkbox" checked={selected.includes(p.segment)} onChange={() => toggle(p.segment)} />
+              <span className="mono">{p.segment}</span>
+              <span className="micro muted" style={{ fontSize: 10 }}>{p.name ?? p.code} - {p.treatment ?? "?"} - {p.contracts.toLocaleString("en-US")} contracts</span>
+            </label>
+          ))}
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 6 }}>
+            <button className="btn sm primary" onClick={() => setOpen(false)}>Done</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

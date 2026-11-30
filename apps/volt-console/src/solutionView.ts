@@ -28,6 +28,83 @@ export interface Kpi {
 }
 export interface SolutionPayload { enabled: boolean; lifecycle: Lifecycle | null; kpis: Kpi[]; architecture: Architecture; error?: string }
 
+/** The v2 payload: lifecycles keyed by product segment (multi-select), plus the static catalogs. */
+export interface ProductInfo { segment: string; code: string; name?: string | null; treatment?: string | null; contracts: number }
+export interface SolutionPayloadV2 {
+  enabled: boolean; lifecycles: Record<string, Lifecycle | null>;
+  kpis: Kpi[]; architecture: Architecture; errors?: Record<string, string>; error?: string;
+}
+
+/** A lifecycle stage card: real event types grouped the way a product actually lives. Stages with no
+ * events in the loaded model simply do not appear - nothing is drawn that has no data behind it. */
+export const STAGE_DEFS: { title: string; sub: string; types: string[] }[] = [
+  { title: "Origination & funding", sub: "Loan disbursed, fee recognized", types: ["ORIGINATION", "FEE_CHARGE", "DISBURSEMENT"] },
+  { title: "Monthly installment", sub: "Principal and interest by rule", types: ["REPAYMENT", "INTEREST_PAID"] },
+  { title: "Interest accrual", sub: "End-of-period accrual", types: ["INTEREST_ACCRUAL"] },
+  { title: "Rate reset & modification", sub: "Re-measurement by rule", types: ["RATE_RESET", "MODIFICATION"] },
+  { title: "Delinquency & ECL", sub: "Staging and provisioning", types: ["ECL_UPDATE", "WRITE_OFF", "PREMIUM_DUE", "CLAIM_PAID", "RESERVE_CHANGE", "MTM"] },
+];
+
+export interface StageCard { title: string; sub: string; types: string[]; count: number; events: SolutionEvent[] }
+
+/** Group a lifecycle's ordered events into the stage cards; empty stages are dropped. */
+export function buildStages(events: SolutionEvent[]): StageCard[] {
+  return STAGE_DEFS
+    .map((d) => {
+      const es = events.filter((e) => d.types.includes(e.event_type));
+      return { ...d, events: es, count: es.reduce((a, e) => a + e.count, 0) };
+    })
+    .filter((s) => s.events.length > 0);
+}
+
+/** The selected contract's journal legs for one stage, aggregated by account: positive net is a debit,
+ * negative a credit. `balanced` is true only when the legs sum to zero - shown, never smoothed. */
+export function stageLegs(journals: { event_type: string; account: string; net_minor: number; date: string }[] | undefined,
+                          types: string[]): { rows: { account: string; net_minor: number; n: number }[]; balanced: boolean; n: number } {
+  const legs = (journals ?? []).filter((j) => types.includes(j.event_type));
+  const by = new Map<string, { net_minor: number; n: number }>();
+  for (const j of legs) {
+    const cur = by.get(j.account) ?? { net_minor: 0, n: 0 };
+    by.set(j.account, { net_minor: cur.net_minor + j.net_minor, n: cur.n + 1 });
+  }
+  const rows = [...by.entries()].map(([account, v]) => ({ account, ...v })).sort((a, b) => Math.abs(b.net_minor) - Math.abs(a.net_minor));
+  return { rows, balanced: rows.reduce((a, r) => a + r.net_minor, 0) === 0, n: legs.length };
+}
+
+/** Proportional bar widths (percent) for a set of values, scaled to the largest. */
+export function barWids(values: number[]): number[] {
+  const max = Math.max(0, ...values);
+  return values.map((v) => (max > 0 ? Math.max(2, Math.round((v / max) * 100)) : 0));
+}
+
+/** The caption-bar stories, one per lifecycle stage, filled only with the focused lifecycle's real numbers. */
+const STORY: Record<string, (n: string) => string> = {
+  "Origination & funding": (n) => `The borrower signs: ${n}. The engine books cash in, the loan asset up, and the fee to income - one event, three accounting decisions.`,
+  "Monthly installment": (n) => `The month turns: ${n} split principal and interest by rule, not by hand.`,
+  "Interest accrual": (n) => `End of period: ${n} post before anyone opens the ledger.`,
+  "Rate reset & modification": (n) => `The rate moves: ${n} re-measure the position by rule.`,
+  "Delinquency & ECL": (n) => `Credit moves: ${n} re-stage the book and push the allowance through the P&L.`,
+};
+
+/** The caption for a stage card, from the lifecycle's own event stats - no invented figures. */
+export function stageCaption(stage: StageCard): string {
+  const n = `${stage.count.toLocaleString("en-US")} ${stage.types[0]?.toLowerCase().replaceAll("_", " ") ?? ""} events since ${stage.events[0]?.first ?? "load"}`;
+  return (STORY[stage.title] ?? ((x) => `Stage: ${x}`))(n);
+}
+
+/** The illustrative suspense account used by the exception simulation; always labelled [Illus.]. */
+export const SUSPENSE = { account: "2999-999", name: "Unallocated suspense [Illus.]" };
+export type Leg = { account: string; net_minor: number; n: number };
+
+/** Exception simulation: park the smallest leg in suspense. The books stay balanced - that is the point of
+ * suspense routing - and the parked amount is returned for the badge. Zero legs in, zero out. */
+export function applySuspense(rows: Leg[]): { rows: Leg[]; parked: number } {
+  if (!rows.length) return { rows, parked: 0 };
+  const smallest = rows.reduce((a, r) => (Math.abs(r.net_minor) < Math.abs(a.net_minor) ? r : a), rows[0]);
+  const rest = rows.filter((r) => r !== smallest);
+  return { rows: [...rest, { account: SUSPENSE.account, net_minor: smallest.net_minor, n: smallest.n }], parked: smallest.net_minor };
+}
+
 /** Canonical lifecycle order: a book is born, earns, and is sometimes written off; unknown types go last. */
 export const LIFECYCLE_ORDER = ["ORIGINATION", "FEE_CHARGE", "DISBURSEMENT", "REPAYMENT", "INTEREST_ACCRUAL",
   "INTEREST_PAID", "PREMIUM_DUE", "CLAIM_PAID", "RESERVE_CHANGE", "MTM", "RATE_RESET", "MODIFICATION",

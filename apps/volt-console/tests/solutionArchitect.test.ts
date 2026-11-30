@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ledgerReadTool } from "../server/ledger";
-import { LIFECYCLE_ORDER, money, orderEvents, shortMoney, topInstruments } from "../src/solutionView";
+import { applySuspense, barWids, buildStages, LIFECYCLE_ORDER, money, orderEvents, shortMoney, stageCaption, stageLegs, SUSPENSE, topInstruments } from "../src/solutionView";
 
 const ok = (data: unknown, evidence_id: string | null = "E000042") =>
   new Response(JSON.stringify({ status: "ok", evidence_id, data, display: {}, warnings: [] }), { status: 200 });
@@ -34,6 +34,63 @@ describe("solution view shaping", () => {
     const trace = { status: "ties", instruments: Array.from({ length: 8 }, (_, i) => ({ instrument_id: `C${i}`, amount_minor: i })) };
     expect(topInstruments(trace, 5)).toHaveLength(5);
     expect(topInstruments(null, 5)).toEqual([]);
+  });
+
+  it("groups real event types into lifecycle stage cards and drops empty stages", () => {
+    const stages = buildStages(orderEvents([
+      { event_type: "ORIGINATION", count: 60 },
+      { event_type: "REPAYMENT", count: 4920 },
+      { event_type: "INTEREST_ACCRUAL", count: 5019 },
+      { event_type: "ECL_UPDATE", count: 427 },
+    ]));
+    expect(stages.map((s) => s.title)).toEqual(["Origination & funding", "Monthly installment", "Interest accrual", "Delinquency & ECL"]);
+    expect(stages[0].count).toBe(60); // no RATE_RESET events in the model, so that stage is absent
+    expect(stages.find((s) => s.title.startsWith("Rate reset"))).toBeUndefined();
+  });
+
+  it("aggregates a contract's stage journals into DR/CR legs and checks the balance", () => {
+    const journals = [
+      { event_type: "ORIGINATION", account: "1030", net_minor: 45000000, date: "2026-01-28" },
+      { event_type: "ORIGINATION", account: "1010", net_minor: -44500000, date: "2026-01-28" },
+      { event_type: "FEE_CHARGE", account: "4020", net_minor: -500000, date: "2026-01-28" },
+      { event_type: "ECL_UPDATE", account: "1037", net_minor: -188882, date: "2026-03-31" },
+      { event_type: "ECL_UPDATE", account: "4520", net_minor: 188882, date: "2026-03-31" },
+    ];
+    const orig = stageLegs(journals, ["ORIGINATION", "FEE_CHARGE"]);
+    expect(orig.balanced).toBe(true);
+    expect(orig.n).toBe(3);
+    expect(orig.rows[0].account).toBe("1030");
+    const ecl = stageLegs(journals, ["ECL_UPDATE"]);
+    expect(ecl.balanced).toBe(true);
+    expect(ecl.rows.map((r) => r.account).sort()).toEqual(["1037", "4520"]);
+    expect(stageLegs([{ event_type: "ORIGINATION", account: "1030", net_minor: 1, date: "2026-01-28" }], ["ORIGINATION"]).balanced).toBe(false);
+    expect(stageLegs(undefined, ["ORIGINATION"])).toEqual({ rows: [], balanced: true, n: 0 });
+  });
+
+  it("scales bar widths proportionally and never below a sliver", () => {
+    expect(barWids([100, 50, 0])).toEqual([100, 50, 2]);
+    expect(barWids([])).toEqual([]);
+    expect(barWids([0, 0])).toEqual([0, 0]);
+  });
+
+  it("narrates a stage caption from the lifecycle's own numbers", () => {
+    const stages = buildStages([{ event_type: "ORIGINATION", count: 60, first: "2026-01-28" }]);
+    const cap = stageCaption(stages[0]);
+    expect(cap).toContain("60 origination events since 2026-01-28");
+    expect(cap).toContain("borrower signs");
+  });
+
+  it("parks the smallest leg in suspense and keeps the books balanced", () => {
+    const rows = [
+      { account: "1030", net_minor: 45000000, n: 1 },
+      { account: "1010", net_minor: -44500000, n: 1 },
+      { account: "4020", net_minor: -500000, n: 1 },
+    ];
+    const out = applySuspense(rows);
+    expect(out.rows.find((r) => r.account === SUSPENSE.account)?.net_minor).toBe(-500000);
+    expect(out.rows.filter((r) => r.account !== SUSPENSE.account)).toHaveLength(2);
+    expect(out.rows.reduce((a, r) => a + r.net_minor, 0)).toBe(0); // suspense keeps the ledger balanced
+    expect(applySuspense([])).toEqual({ rows: [], parked: 0 });
   });
 });
 

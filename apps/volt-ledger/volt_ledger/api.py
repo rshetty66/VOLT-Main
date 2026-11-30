@@ -229,6 +229,10 @@ class KpiCatalogBody(BaseModel):
     category: str | None = None
 
 
+class ProductsBody(BaseModel):
+    pass
+
+
 class RegisterBody(BaseModel):
     design_id: str | None = None
 
@@ -742,6 +746,12 @@ def create_app(db_path: str | None = None) -> FastAPI:
         arch = solution.solution_architecture()
         nodes = [n for z in arch["zones"] for n in z["nodes"]]
         return ok(None, arch, {"zones": str(len(arch["zones"])), "nodes": str(len(nodes))})
+
+    @app.post("/v1/tools/list_products", dependencies=[Depends(auth)])
+    def list_products(body: ProductsBody) -> dict:
+        with locked() as s:
+            rows = solution.product_list(s)
+        return ok(None, rows, {"products": str(len(rows))})
 
     # ---- people only: never offered to the model ----------------------------------------------------------------
 

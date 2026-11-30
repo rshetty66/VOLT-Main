@@ -86,6 +86,27 @@ def lifecycle_view(store, product: str, ledger: str = "IFRS", contract: str | No
     }
 
 
+# ---- product list --------------------------------------------------------------------------------------------------
+
+def product_list(store) -> list[dict]:
+    """Products with a presence in the loaded model, for the console's product picker: segment, a
+    representative product code, treatment and contract count. The product chart is ledger-agnostic;
+    lifecycle traces apply the ledger."""
+    con = fim._require(store)
+    out = []
+    for seg, code, name, treat in con.execute(
+            "SELECT p.v_segment_code, MIN(p.v_product_code), MIN(p.v_product_name), MAX(p.v_acct_treatment) "
+            "FROM dim_product p WHERE p.v_segment_code != 'NONE' AND p.n_product_sk != -1 "
+            "GROUP BY p.v_segment_code ORDER BY p.v_segment_code"):
+        sks = [r[0] for r in con.execute(
+            "SELECT n_product_sk FROM dim_product WHERE v_segment_code = ? AND n_product_sk != -1", (seg,))]
+        marks = ",".join("?" * len(sks))
+        n = con.execute(f"SELECT COUNT(DISTINCT v_contract_id) FROM fsi_d_contract WHERE n_product_sk IN ({marks})",
+                        sks).fetchone()[0]
+        out.append({"segment": seg, "code": code, "name": name, "treatment": treat, "contracts": n})
+    return out
+
+
 # ---- KPI catalog (reference data) ----------------------------------------------------------------------------------
 
 # (kpi_id, name, category, definition, formula, unit, source datasets, related reports, CFO question)

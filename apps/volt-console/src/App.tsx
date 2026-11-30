@@ -427,7 +427,7 @@ export function App() {
           <Console setup={steps} onNavigate={(v) => setView(v as View)} recent={history.slice(0, 8)} onOpenRecent={openRun} catalog={catalog} runs={runs} target={target} setTarget={setTarget} live={live} onStart={start} onStop={stop} onOpenAgent={setOpenAgent} userName={me} />
         )}
         {view === "diagrams" && <Diagrams/>}
-        {view === "architect" && <SolutionArchitect onAsk={(q, title) => void start({ prompt: q }, title, "orchestrate")} />}
+        {view === "architect" && <SolutionArchitect />}
         {view === "studio" && <Studio />}
         {view === "workflows" && <Workflows key={projectId} projectId={projectId} catalog={catalog} live={live} onLaunch={start} onOpenAgent={setOpenAgent} />}
         {isReferenceView(view) && <ReferenceNav view={view} onSelect={setView} />}
