@@ -56,20 +56,9 @@ const writeModeSkip = new Set([
   path.normalize('tests/scripts/check-unicode-safety.test.js'),
 ]);
 
-const emojiRe = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})/gu;
-const allowedSymbolCodePoints = new Set([
-  0x00A9,
-  0x00AE,
-  0x2122,
-]);
-
-const targetedReplacements = [
-  [new RegExp(`${String.fromCodePoint(0x26A0)}(?:\\uFE0F)?`, 'gu'), 'WARNING:'],
-  [new RegExp(`${String.fromCodePoint(0x23ED)}(?:\\uFE0F)?`, 'gu'), 'SKIPPED:'],
-  [new RegExp(String.fromCodePoint(0x2705), 'gu'), 'PASS:'],
-  [new RegExp(String.fromCodePoint(0x274C), 'gu'), 'FAIL:'],
-  [new RegExp(String.fromCodePoint(0x2728), 'gu'), ''],
-];
+// Emoji are allowed as of 2026-11-30 (owner decision): they are legitimate UI and
+// documentation content. The check still blocks dangerous invisible Unicode, which is
+// a prompt-injection and homograph vector, not a style question.
 
 function shouldSkip(entryPath) {
   return entryPath.split(path.sep).some(part => ignoredDirs.has(part));
@@ -106,18 +95,17 @@ function lineAndColumn(text, index) {
   return { line, column };
 }
 
-function isAllowedEmojiLikeSymbol(char) {
-  return allowedSymbolCodePoints.has(char.codePointAt(0));
-}
-
 function isDangerousInvisibleCodePoint(codePoint) {
   return (
-    (codePoint >= 0x200B && codePoint <= 0x200D) ||
+    (codePoint >= 0x200B && codePoint <= 0x200C) ||
+    // U+200D ZERO WIDTH JOINER is allowed: it is a required component of
+    // legitimate emoji sequences now that emoji are permitted.
     codePoint === 0x2060 ||
     codePoint === 0xFEFF ||
     (codePoint >= 0x202A && codePoint <= 0x202E) ||
     (codePoint >= 0x2066 && codePoint <= 0x2069) ||
-    (codePoint >= 0xFE00 && codePoint <= 0xFE0F) ||
+    // U+FE00-U+FE0F variation selectors are allowed: they select emoji
+    // presentation and are part of legitimate emoji sequences.
     (codePoint >= 0xE0100 && codePoint <= 0xE01EF) ||
     // Unicode Tag block (U+E0000–U+E007F). Tag characters were proposed
     // for language tagging in Unicode 3.1 and have been deprecated since
@@ -160,11 +148,6 @@ function sanitizeText(text) {
   let next = text;
   next = stripDangerousInvisibleChars(next);
 
-  for (const [pattern, replacement] of targetedReplacements) {
-    next = next.replace(pattern, replacement);
-  }
-
-  next = next.replace(emojiRe, match => (isAllowedEmojiLikeSymbol(match) ? match : ''));
   next = next.replace(/^ +(?=\*\*)/gm, '');
   next = next.replace(/^(\*\*)\s+/gm, '$1');
   next = next.replace(/^(#+)\s{2,}/gm, '$1 ');
@@ -174,26 +157,6 @@ function sanitizeText(text) {
   next = next.replace(/[ \t]+$/gm, '');
 
   return next;
-}
-
-function collectMatches(text, regex, kind) {
-  const matches = [];
-  for (const match of text.matchAll(regex)) {
-    const char = match[0];
-    if (kind === 'emoji' && isAllowedEmojiLikeSymbol(char)) {
-      continue;
-    }
-    const index = match.index ?? 0;
-    const { line, column } = lineAndColumn(text, index);
-    matches.push({
-      kind,
-      char,
-      codePoint: `U+${char.codePointAt(0).toString(16).toUpperCase()}`,
-      line,
-      column,
-    });
-  }
-  return matches;
 }
 
 function collectDangerousInvisibleMatches(text) {
@@ -245,7 +208,6 @@ for (const filePath of listFiles(repoRoot)) {
 
   const fileViolations = [
     ...collectDangerousInvisibleMatches(text),
-    ...collectMatches(text, emojiRe, 'emoji'),
   ];
 
   for (const violation of fileViolations) {
