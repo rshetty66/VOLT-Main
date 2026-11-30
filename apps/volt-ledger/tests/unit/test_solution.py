@@ -1,0 +1,91 @@
+"""Solution showcase: the lifecycle view composes the model's real story; the catalogs are reference data."""
+from __future__ import annotations
+
+import pytest
+
+from volt_ledger import solution
+from volt_ledger.fim import FimError
+from volt_ledger.ontology import load_ontology
+from volt_ledger.store import Store
+
+
+@pytest.fixture(scope="module")
+def model() -> Store:
+    """One loaded model for the whole module: the synthetic FSDM build costs tens of seconds."""
+    s = Store(":memory:")
+    load_ontology(s)
+    s.first_load = fim_load(s)
+    return s
+
+
+def fim_load(s: Store) -> dict:
+    from volt_ledger import fim
+    return fim.load_information_model(s)
+
+
+def test_kpi_catalog_is_complete_reference_data():
+    rows = solution.kpi_catalog()
+    assert len(rows) >= 10
+    ids = [k["kpi_id"] for k in rows]
+    assert len(ids) == len(set(ids))
+    for k in rows:
+        assert k["definition"] and k["formula"] and k["ask"]
+        assert k["source_datasets"], f"{k['kpi_id']} names no datasets"
+    assert [k["kpi_id"] for k in solution.kpi_catalog("Credit")].count("KPI-ECL-COVERAGE") == 1
+    assert solution.kpi_catalog("no-such-category") == []
+
+
+def test_architecture_wiring_is_consistent():
+    arch = solution.solution_architecture()
+    assert arch["flow"] == ["ENTER", "STAGE", "ORGANIZE", "TRANSLATE", "REPORT", "ANALYZE"]
+    nodes = {n["id"] for z in arch["zones"] for n in z["nodes"]}
+    assert len(nodes) == sum(len(z["nodes"]) for z in arch["zones"])
+    for z in arch["zones"]:
+        assert z["control"], f"zone {z['id']} has no control at the hand-off"
+    for src, dst, label in arch["wiring"]:
+        assert src in nodes and dst in nodes, f"wiring {src}->{dst} references an unknown node"
+        assert label
+    for z in arch["zones"]:
+        for n in z["nodes"]:
+            assert n["datasets"] and n["ask"], f"node {n['id']} needs datasets and a CFO question"
+
+
+def test_lifecycle_view_tells_the_mortgage_story(model):
+    d = solution.lifecycle_view(model, "MRTG")
+    assert d["product"]["code"] == "MORT_5Y_FIXED" or d["product"]["segment"] == "MRTG"
+    assert d["product"]["treatment"] == "AMORT_COST"
+    assert d["contract_count"] == 420
+    types = {e["event_type"]: e for e in d["events"]}
+    assert {"ORIGINATION", "REPAYMENT", "INTEREST_ACCRUAL"} <= set(types)
+    # The product's journals balance: debits equal credits to the cent.
+    assert d["product_totals"]["balanced"] and d["product_totals"]["debits_minor"] > 0
+    # The top contract is the one live verification named, and its view carries journals and the GL tie.
+    assert d["top_contracts"][0]["contract_id"] == "02-000386"
+    assert d["contract"]["instrument_id"] == "02-000386"
+    accounts = {a["account"]: a for a in d["journal_accounts"]}
+    assert "1030" in accounts and accounts["1030"]["debit_minor"] > 0
+    assert d["gl_trace"]["status"] == "ties" and d["gl_trace"]["untraced_minor"] == 0
+    assert d["gl_trace"]["gl_minor"] == d["gl_trace"]["from_instruments_minor"]
+
+
+def test_lifecycle_view_accepts_a_product_code_or_segment_and_explicit_contract(model):
+    by_segment = solution.lifecycle_view(model, "MRTG", contract="02-000386")
+    by_code = solution.lifecycle_view(model, "MORT_5Y_FIXED", contract="02-000386")
+    assert by_segment["product"]["code"] == by_code["product"]["code"]
+    assert by_segment["contract"]["position"]["n_carrying_amt"] == 60442084  # 604,420.84 USD in cents
+    assert by_segment["contract"]["measure_class"] == by_code["contract"]["measure_class"]
+
+
+def test_lifecycle_view_refuses_unknown_products_and_contracts(model):
+    with pytest.raises(FimError, match="unknown_product"):
+        solution.lifecycle_view(model, "NOT-A-PRODUCT")
+    with pytest.raises(FimError, match="unknown_instrument"):
+        solution.lifecycle_view(model, "MRTG", contract="02-999999")
+
+
+def test_lifecycle_view_refuses_before_the_model_is_loaded():
+    from volt_ledger import fim
+    s = Store(":memory:")
+    load_ontology(s)
+    with pytest.raises(FimError, match="no_dataset"):
+        solution.lifecycle_view(s, "MRTG")

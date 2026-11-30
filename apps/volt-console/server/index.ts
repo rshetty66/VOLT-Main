@@ -63,7 +63,7 @@ import { generateDiagram } from "./diagrams.js";
 import { assertSafeToListen, limitCostly, loginHandler, loginPostHandler, logoutHandler, rateLimit, requestUser, requireToken, sameOriginWrites, securityConfig } from "./security.js";
 import { bootstrapUsers, hasAccounts } from "./accounts.js";
 import { studioRouter } from "./studio.js";
-import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople } from "./ledger.js";
+import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
 import { scopeSchema } from "../shared/scope.js";
 import { MAX_PRIOR_ANSWER_CHARS, MAX_PRIOR_TURNS } from "../shared/followUp.js";
 
@@ -456,6 +456,26 @@ app.get("/api/ledger/coa/export", async (req, res) => {
 });
 
 const RegisterExport = z.object({ design_id: z.string().regex(/^coa:[0-9]{4}$/).optional() });
+
+// The Solution Architect screen: one read that bundles the lifecycle view, the KPI catalog and the
+// target architecture from the ledger's read-only showcase tools. Figures come from the loaded model.
+app.get("/api/ledger/solution", async (req, res) => {
+  if (!ledgerEnabled()) return void res.json({ enabled: false });
+  const product = String(req.query.product ?? "MRTG").slice(0, 40);
+  const contract = req.query.contract ? String(req.query.contract).slice(0, 60) : undefined;
+  const [life, kpis, arch] = await Promise.all([
+    ledgerReadTool("solution_lifecycle", { product, ...(contract ? { contract } : {}) }),
+    ledgerReadTool("kpi_catalog", {}),
+    ledgerReadTool("solution_architecture", {}),
+  ]);
+  if (life.status !== 200) return void res.status(life.status).json({ enabled: true, error: (life.json as { error?: string }).error ?? "the lifecycle view failed to load" });
+  res.json({
+    enabled: true,
+    lifecycle: (life.json as { data?: unknown }).data ?? null,
+    kpis: (kpis.json as { data?: unknown }).data ?? [],
+    architecture: (arch.json as { data?: unknown }).data ?? { flow: [], zones: [], wiring: [] },
+  });
+});
 
 app.get("/api/ledger/data-requirements/export", async (req, res) => {
   const parsed = RegisterExport.safeParse(req.query);

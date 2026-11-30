@@ -28,7 +28,7 @@ from .coa import (CoaError, check_design, coverage as coa_coverage, design_statu
                   posting_accounts, propose_design, propose_mapping)
 from .drivers import DriverError, record_driver_value
 from .evidence import write_evidence
-from . import fim
+from . import fim, solution
 from .fim import FimError
 from .ingest import ColumnMap, IngestError, ingest_trial_balance
 from .mapping import (MappingError, client_visible, coverage, flag_policy_gap, get_ontology_context,
@@ -217,6 +217,16 @@ class AdjustmentBody(BaseModel):
 class ReverseAdjBody(BaseModel):
     adj_id: str
     rationale: str
+
+
+class SolutionBody(BaseModel):
+    product: str = "MRTG"
+    contract: str | None = None
+    ledger: str = "IFRS"
+
+
+class KpiCatalogBody(BaseModel):
+    category: str | None = None
 
 
 class RegisterBody(BaseModel):
@@ -704,6 +714,34 @@ def create_app(db_path: str | None = None) -> FastAPI:
         """Called by the console on a draft, not offered to the model."""
         with locked() as s:
             return ok(None, check_output(s, body.text, body.evidence_ids))
+
+    # ---- solution showcase: read-only views for the architect screen ---------------------------------------------
+
+    @app.post("/v1/tools/solution_lifecycle", dependencies=[Depends(auth)])
+    def solution_lifecycle(body: SolutionBody) -> dict:
+        try:
+            with locked() as s:
+                d = solution.lifecycle_view(s, body.product, body.ledger, body.contract)
+                t = d["gl_trace"] or {}
+                display = {"product": f"{d['product']['code']} - {d['product']['treatment'] or '?'}",
+                           "contracts": str(d["contract_count"]),
+                           "tie": f"{t.get('status', '?')} untraced {money(t.get('untraced_minor', 0), CCY)}",
+                           "balanced": "yes" if d["product_totals"]["balanced"] else "no"}
+                ev = recorded(s, "solution_lifecycle", body.model_dump(), wire(d), display)
+        except FimError as e:
+            return fim_refused(e)
+        return ok(ev, wire(d), display)
+
+    @app.post("/v1/tools/kpi_catalog", dependencies=[Depends(auth)])
+    def kpi_catalog(body: KpiCatalogBody) -> dict:
+        rows = solution.kpi_catalog(body.category)
+        return ok(None, rows, {"kpis": str(len(rows))})
+
+    @app.post("/v1/tools/solution_architecture", dependencies=[Depends(auth)])
+    def architecture() -> dict:
+        arch = solution.solution_architecture()
+        nodes = [n for z in arch["zones"] for n in z["nodes"]]
+        return ok(None, arch, {"zones": str(len(arch["zones"])), "nodes": str(len(nodes))})
 
     # ---- people only: never offered to the model ----------------------------------------------------------------
 

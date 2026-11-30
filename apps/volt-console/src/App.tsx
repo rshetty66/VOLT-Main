@@ -6,6 +6,7 @@ import { SignIn } from "./components/SignIn";
 import { History } from "./components/History";
 import { Uploads } from "./components/Uploads";
 import { LedgerReview } from "./components/LedgerReview";
+import { SolutionArchitect } from "./components/SolutionArchitect";
 import { Studio } from "./components/Studio";
 import { Usage } from "./components/Usage";
 import { mergeHistory } from "./history";
@@ -33,7 +34,7 @@ import { setupProgress, setupSteps } from "./setup";
 import { kpiScorecard } from "./charts/results";
 import { errText } from "./netGuard";
 
-export type View = "console" | "workflows" | ReferenceView | "services" | "templates" | "analytics" | "health" | "history" | "usage" | "uploads" | "ledger" | "projects" | "diagrams" | "studio";
+export type View = "console" | "workflows" | ReferenceView | "services" | "templates" | "analytics" | "health" | "history" | "usage" | "uploads" | "ledger" | "projects" | "diagrams" | "studio" | "architect";
 type RailView = Exclude<View, ReferenceView> | "reference";
 
 export function App() {
@@ -269,6 +270,7 @@ export function App() {
     ["console", "Console", "Agent Console", runs.length || ""],
     ["workflows", "Workflows", "Workflows", catalog.workflows.length],
     ["diagrams", "Diagrams", "Diagrams", ""],
+    ["architect", "Architect", "Solution architect", ""],
     ["studio", "Studio", "Intelligence Studio", ""],
     ["reference", "Reference", "Reference", ""],
     ["services", "Services", "Services", catalog.services.length],
@@ -425,6 +427,7 @@ export function App() {
           <Console setup={steps} onNavigate={(v) => setView(v as View)} recent={history.slice(0, 8)} onOpenRecent={openRun} catalog={catalog} runs={runs} target={target} setTarget={setTarget} live={live} onStart={start} onStop={stop} onOpenAgent={setOpenAgent} userName={me} />
         )}
         {view === "diagrams" && <Diagrams/>}
+        {view === "architect" && <SolutionArchitect onAsk={(q, title) => void start({ prompt: q }, title, "orchestrate")} />}
         {view === "studio" && <Studio />}
         {view === "workflows" && <Workflows key={projectId} projectId={projectId} catalog={catalog} live={live} onLaunch={start} onOpenAgent={setOpenAgent} />}
         {isReferenceView(view) && <ReferenceNav view={view} onSelect={setView} />}
