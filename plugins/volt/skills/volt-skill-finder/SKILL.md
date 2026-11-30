@@ -33,6 +33,8 @@ always-on listing to save context, and opened through this skill.
 
 ## Examples
 
+For a finance engagement tied to external consulting budgets, load `volt:volt-agentic-finance` to map finance workstreams and calculate eligible and contestable spend.
+
 | Task | Skills |
 |---|---|
 | Reconcile nostro accounts across 40 currencies | `banking-nostro-recon`, `matching-cascade-engine`, `tolerance-config` |
