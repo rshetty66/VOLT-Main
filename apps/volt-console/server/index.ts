@@ -38,7 +38,7 @@ import { TaxonomyError, importTaxonomy } from "./financeTaxonomy.js";
 import { z } from "zod";
 import { optimizePrompt, tailorPrompt } from "./optimize.js";
 import { loadCatalog, loadSkillBody, rankSkills } from "./catalog.js";
-import { runLocalTool, schemas, type ToolName } from "./tools.js";
+import { runConsoleTool, schemas, type ToolName } from "./tools.js";
 import { benchmarks } from "./analytics.js";
 import { fxRate, startFx } from "./fx.js";
 import { ModelLedger, routingEnabled } from "./router.js";
@@ -167,13 +167,13 @@ app.get("/api/skills", (req, res) => {
 });
 
 /** Direct access to the deterministic analytics tools (same code the agents call). */
-const DIRECT_TOOLS = new Set<ToolName>(["apqc_benchmark", "score_maturity", "appraise_investment", "build_value_case", "find_agents", "find_skills"]);
-app.post("/api/tools/:name", (req, res) => {
+const DIRECT_TOOLS = new Set<ToolName>(["estimate_consulting_spend", "apqc_benchmark", "score_maturity", "appraise_investment", "build_value_case", "find_agents", "find_skills"]);
+app.post("/api/tools/:name", async (req, res) => {
   const name = req.params.name as ToolName;
   if (!DIRECT_TOOLS.has(name)) return void res.status(404).json({ error: "unknown tool" });
   const parsed = schemas[name].safeParse(req.body);
   if (!parsed.success) return void res.status(400).json({ error: parsed.error.message });
-  const r = runLocalTool(catalog, name as Exclude<ToolName, "consult_agent">, parsed.data);
+  const r = await runConsoleTool(catalog, name as Exclude<ToolName, "consult_agent">, parsed.data);
   res.status(r.ok ? 200 : 400).json(r);
 });
 

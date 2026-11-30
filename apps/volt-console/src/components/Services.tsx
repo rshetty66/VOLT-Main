@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { CatalogResponse, RunKind, RunRequest } from "../../shared/events";
 import { WorkflowLauncher } from "./Workflows";
+import { ConsultingSpend } from "./ConsultingSpend";
 
 interface Props {
   catalog: CatalogResponse;
@@ -12,6 +13,7 @@ interface Props {
 /** VOLT consulting services catalogue: practice → sub-practice → service, with agent/workflow coverage. */
 export function Services({ catalog, live, onOpenAgent, onLaunch }: Props) {
   const [practice, setPractice] = useState("");
+  const [showSpend, setShowSpend] = useState(false);
   const [selection, setSelection] = useState<{workflow: string; service: string} | null>(null);
   const practices = useMemo(() => [...new Set(catalog.services.map((s) => s.practice))], [catalog]);
   const services = catalog.services.filter((s) => !practice || s.practice === practice);
@@ -20,6 +22,7 @@ export function Services({ catalog, live, onOpenAgent, onLaunch }: Props) {
   const agentName = (id: string) => catalog.agents.find((a) => a.id === id)?.name ?? id;
   const wf = (id: string) => catalog.workflows.find((w) => w.id === id);
   const selected = selection && wf(selection.workflow);
+  if (showSpend) return <ConsultingSpend onBack={() => setShowSpend(false)} />;
   if (selection && selected) return <WorkflowLauncher catalog={catalog} live={live} wf={selected}
     initialPrompt={`${selection.service}: `} backLabel="Back to services" onBack={() => setSelection(null)}
     onOpenAgent={onOpenAgent} onLaunch={onLaunch} />;
@@ -79,6 +82,7 @@ export function Services({ catalog, live, onOpenAgent, onLaunch }: Props) {
                     </td>
                     <td>
                       <div className="stack" style={{ gap: 4 }}>
+                        {s.skills.includes("volt-agentic-finance") && <button type="button" className="btn sm" onClick={() => setShowSpend(true)}>Estimate consulting spend</button>}
                         {s.workflows.filter(wf).map((w) => (
                           <button
                             key={w}

@@ -34,7 +34,7 @@ import { ANIMATION_GUIDE, MCP_BETA, animationChartEnabled, animationChartParams,
 import { memoryBlock } from "./memory.js";
 import { listUploads, readUploadText } from "./uploads.js";
 import { LEDGER_GUIDE, checkLedgerFigures, isLedgerTool, ledgerEnabled, ledgerToolDefs, runLedgerTool } from "./ledger.js";
-import { CONSULTED_TOOLS, ORCHESTRATOR_TOOLS, QUICK_TOOLS, SPECIALIST_TOOLS, type ToolName, runLocalTool, schemas, toolDefs } from "./tools.js";
+import { CONSULTED_TOOLS, ORCHESTRATOR_TOOLS, QUICK_TOOLS, SPECIALIST_TOOLS, type ToolName, runConsoleTool, runLocalTool, schemas, toolDefs } from "./tools.js";
 import { ORCHESTRATOR_LANE, type RunRequest, type VoltEvent } from "../shared/events.js";
 import { scopeBrief, scopeUsesKnowledge } from "../shared/scope.js";
 import { PCF_GUIDE } from "./pcf.js";
@@ -474,7 +474,7 @@ async function executeTool(
     }
   }
 
-  const r = runLocalTool(catalog, name, parsed.data,registry.sources);
+  const r = await runConsoleTool(catalog, name, parsed.data, registry.sources);
   if (!r.ok) return fail(r.error);
   emit({ type: "tool_result", lane, callId: tu.id, name, summary: r.summary, data: name === "load_skill" || name === "get_template" ? undefined : r.data });
   const body = r.reply ?? (typeof r.data === "string" ? r.data : JSON.stringify(r.data));
