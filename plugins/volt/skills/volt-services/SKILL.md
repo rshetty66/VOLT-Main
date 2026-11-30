@@ -23,6 +23,8 @@ Match the request to the services, then run the listed workflow command or deleg
 
 ## Examples
 
+- **MC-FT-011 Agentic Finance and Addressable Consulting Spend.** Load `volt:volt-agentic-finance` to qualify opportunities from contract or invoice lines and select a controlled pilot. The console exposes the estimator directly under Consulting Services.
+
 - "Accelerate our month-end close" maps to the close optimization and record-to-report service: its agents, then `/volt:run-close-optimization`.
 - "OSFI capital reporting for a D-SIB" maps to the industry service for regulatory capital: `osfi-bcar-master`, then `/volt:run-bcar-capital-reporting`.
 
