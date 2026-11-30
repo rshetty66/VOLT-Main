@@ -96,12 +96,12 @@ const lifecycle = {
 
 const fim = {
   title: "Finance information model: every mortgage balance traces to its contracts",
-  balance: { account: "13900 Residential mortgages", value: "CAD 4.2bn", status: "ties" },
+  balance: { account: "1030 Residential mortgages", value: "CAD 4.2bn", status: "ties" },
   chain: [
     { level: "Source", items: ["Core banking", "Treasury system"] },
     { level: "Instrument", items: ["Mortgage contract", "Daily position"] },
     { level: "Accounting event", items: ["Fee deferral (EIR)", "ECL stage change"] },
-    { level: "GL balance", items: ["13900 Residential mortgages"] },
+    { level: "GL balance", items: ["1030 Residential mortgages"] },
     { level: "Report", items: ["Balance sheet", "Segment P&L"] },
   ],
   adjustments: [

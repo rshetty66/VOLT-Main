@@ -155,11 +155,11 @@ export const ledgerSchemas = {
     name: z.literal("synthetic").default("synthetic").describe("v1 loads the bundled synthetic bank and insurer only."),
   }),
   ledger_trace_gl_balance: z.object({
-    account: z.string().describe("A posting account of the information model's chart, e.g. 13900."),
+    account: z.string().describe("A posting account of the information model's chart, e.g. 1030."),
     filters: z.object({
       entity: z.string().optional(), business_line: z.string().optional(), product: z.string().optional(),
       credit_stage: z.enum(["1", "2", "3", "POCI", "NA"]).optional(),
-    }).optional().describe("Segment values, e.g. {product: 'MTG', credit_stage: '3'}. Cost centre and intercompany are summed over."),
+    }).optional().describe("Segment values, e.g. {product: 'MRTG', credit_stage: '3'}. Cost centre and intercompany are summed over."),
   }),
   ledger_instrument_summary: z.object({ instrument_id: z.string().describe("Contract id, e.g. 01-000088.") }),
   ledger_propose_adjustment: z.object({
