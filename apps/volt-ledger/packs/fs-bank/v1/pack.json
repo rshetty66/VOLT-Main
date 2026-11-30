@@ -23,7 +23,7 @@
     "information_model": {
       "what": "Reference finance information model (FSDM): contracts, positions, events, journals, GL balances, control and integration catalogue",
       "path": "fsdm/schema.sql",
-      "sha256": "33f52c37b9a9129019d3c6e8f546c1b23f5b75491c45b580c12ad217b2776d78"
+      "sha256": "dfc253afe3baaae4874d1b7b3e6dc65fcc3c168a6f100a6de393e6a4604b72ab"
     },
     "map_rules": {
       "what": "Which GL account each balance type of each product posts to",
