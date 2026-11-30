@@ -138,33 +138,55 @@ export function ZoneGrid({ arch, onNode }: { arch: Architecture; onNode: (title:
   );
 }
 
-/** The rules column content: this product's map rules as the "rule, not the clerk" cards. */
+/** The rules column content: this product's map rules as numbered "the rule, not the clerk" cards. */
 export function RuleCards({ rules }: { rules: MapRule[] }) {
   return (
     <div style={{ display: "grid", gap: 5 }}>
-      {rules.map((r) => (
+      {rules.map((r, i) => (
         <div key={r.balance_type + r.account} style={{ border: "1px solid var(--line)", borderRadius: 8, padding: "5px 8px", background: "rgba(255,255,255,0.02)", display: "grid", gap: 1 }}>
-          <span className="micro muted" style={{ fontSize: 10 }}>{r.balance_type}</span>
-          <span className="mono" style={{ fontSize: 12, color: r.sign > 0 ? C.cyan : C.gold }}>{r.account} {r.sign > 0 ? "DR" : "CR"}</span>
+          <span className="micro mono" style={{ fontSize: 9.5, color: C.dim }}>rule {i + 1}</span>
+          <span style={{ fontSize: 11 }}>{r.balance_type} routes to <span className="mono" style={{ color: r.sign > 0 ? C.cyan : C.gold }}>{r.account} {r.sign > 0 ? "DR" : "CR"}</span></span>
         </div>
       ))}
     </div>
   );
 }
 
-/** Stage cards row: the clickable lifecycle. */
+/** Stage cards row: the clickable lifecycle, numbered like the wireframe. */
 export function StageCards({ stages, active, onPick }: { stages: { title: string; sub: string; count: number; events: SolutionEvent[] }[]; active: number; onPick: (i: number) => void }) {
   return (
     <div style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "1fr", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
       {stages.map((s, i) => (
         <button key={s.title} onClick={() => onPick(i)}
                 style={{ border: `1px solid ${i === active ? C.cyan : "var(--line)"}`, borderRadius: 10, padding: "8px 10px", background: i === active ? "rgba(0,229,255,0.06)" : "rgba(255,255,255,0.02)", textAlign: "left", cursor: "pointer", minWidth: 150 }}>
-          <div className="micro muted" style={{ fontSize: 10 }}>Step {i + 1}</div>
+          <span className="mono micro" style={{ fontSize: 10, color: i === active ? C.cyan : C.dim }}>{String(i + 1).padStart(2, "0")}</span>
           <b style={{ fontSize: 12, display: "block", marginTop: 2 }}>{s.title}</b>
           <div className="micro muted" style={{ fontSize: 10, marginTop: 2 }}>{s.sub}</div>
           <div className="mono" style={{ fontSize: 11, marginTop: 5, color: i === active ? C.cyan : "var(--text)" }}>{s.count.toLocaleString("en-US")} events</div>
         </button>
       ))}
+    </div>
+  );
+}
+
+/** The GL posting table: full account, name, DR and CR columns, the balanced badge under it. */
+export function PostingTable({ legs, names, balanced, ccy }: { legs: { account: string; net_minor: number }[]; names: Map<string, string>; balanced: boolean; ccy?: string }) {
+  return (
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: "70px 1fr 84px 84px", gap: 6, fontSize: 10, color: C.dim, borderBottom: "1px solid var(--line)", paddingBottom: 3 }}>
+        <span>ACCOUNT</span><span>NAME</span><span style={{ textAlign: "right" }}>DR</span><span style={{ textAlign: "right" }}>CR</span>
+      </div>
+      {legs.map((r) => (
+        <div key={r.account} style={{ display: "grid", gridTemplateColumns: "70px 1fr 84px 84px", gap: 6, fontSize: 11, padding: "4px 0", borderBottom: "1px solid var(--line)", alignItems: "baseline" }}>
+          <span className="mono" title={r.account}>{r.account}</span>
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={names.get(r.account) ?? r.account}>{names.get(r.account) ?? r.account}</span>
+          <span className="mono" style={{ textAlign: "right", color: r.net_minor >= 0 ? C.cyan : C.dim }}>{r.net_minor >= 0 ? money(r.net_minor, ccy) : ""}</span>
+          <span className="mono" style={{ textAlign: "right", color: r.net_minor < 0 ? C.gold : C.dim }}>{r.net_minor < 0 ? money(-r.net_minor, ccy) : ""}</span>
+        </div>
+      ))}
+      <span className="chip" style={{ marginTop: 8, display: "inline-block", fontSize: 10.5, color: balanced ? C.green : C.amber, borderColor: balanced ? C.green : C.amber }}>
+        {balanced ? "\u25cf Balanced: 0.00 variance" : "\u25cf does not balance"}
+      </span>
     </div>
   );
 }

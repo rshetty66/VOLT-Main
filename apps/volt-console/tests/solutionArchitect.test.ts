@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ledgerReadTool } from "../server/ledger";
-import { barWids, buildStages, LIFECYCLE_ORDER, money, orderEvents, shortMoney, stageLegs, topInstruments } from "../src/solutionView";
+import { applySuspense, barWids, buildStages, LIFECYCLE_ORDER, money, orderEvents, shortMoney, stageCaption, stageLegs, SUSPENSE, topInstruments } from "../src/solutionView";
 
 const ok = (data: unknown, evidence_id: string | null = "E000042") =>
   new Response(JSON.stringify({ status: "ok", evidence_id, data, display: {}, warnings: [] }), { status: 200 });
@@ -71,6 +71,26 @@ describe("solution view shaping", () => {
     expect(barWids([100, 50, 0])).toEqual([100, 50, 2]);
     expect(barWids([])).toEqual([]);
     expect(barWids([0, 0])).toEqual([0, 0]);
+  });
+
+  it("narrates a stage caption from the lifecycle's own numbers", () => {
+    const stages = buildStages([{ event_type: "ORIGINATION", count: 60, first: "2026-01-28" }]);
+    const cap = stageCaption(stages[0]);
+    expect(cap).toContain("60 origination events since 2026-01-28");
+    expect(cap).toContain("borrower signs");
+  });
+
+  it("parks the smallest leg in suspense and keeps the books balanced", () => {
+    const rows = [
+      { account: "1030", net_minor: 45000000, n: 1 },
+      { account: "1010", net_minor: -44500000, n: 1 },
+      { account: "4020", net_minor: -500000, n: 1 },
+    ];
+    const out = applySuspense(rows);
+    expect(out.rows.find((r) => r.account === SUSPENSE.account)?.net_minor).toBe(-500000);
+    expect(out.rows.filter((r) => r.account !== SUSPENSE.account)).toHaveLength(2);
+    expect(out.rows.reduce((a, r) => a + r.net_minor, 0)).toBe(0); // suspense keeps the ledger balanced
+    expect(applySuspense([])).toEqual({ rows: [], parked: 0 });
   });
 });
 

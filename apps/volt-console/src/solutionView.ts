@@ -77,6 +77,34 @@ export function barWids(values: number[]): number[] {
   return values.map((v) => (max > 0 ? Math.max(2, Math.round((v / max) * 100)) : 0));
 }
 
+/** The caption-bar stories, one per lifecycle stage, filled only with the focused lifecycle's real numbers. */
+const STORY: Record<string, (n: string) => string> = {
+  "Origination & funding": (n) => `The borrower signs: ${n}. The engine books cash in, the loan asset up, and the fee to income - one event, three accounting decisions.`,
+  "Monthly installment": (n) => `The month turns: ${n} split principal and interest by rule, not by hand.`,
+  "Interest accrual": (n) => `End of period: ${n} post before anyone opens the ledger.`,
+  "Rate reset & modification": (n) => `The rate moves: ${n} re-measure the position by rule.`,
+  "Delinquency & ECL": (n) => `Credit moves: ${n} re-stage the book and push the allowance through the P&L.`,
+};
+
+/** The caption for a stage card, from the lifecycle's own event stats - no invented figures. */
+export function stageCaption(stage: StageCard): string {
+  const n = `${stage.count.toLocaleString("en-US")} ${stage.types[0]?.toLowerCase().replaceAll("_", " ") ?? ""} events since ${stage.events[0]?.first ?? "load"}`;
+  return (STORY[stage.title] ?? ((x) => `Stage: ${x}`))(n);
+}
+
+/** The illustrative suspense account used by the exception simulation; always labelled [Illus.]. */
+export const SUSPENSE = { account: "2999-999", name: "Unallocated suspense [Illus.]" };
+export type Leg = { account: string; net_minor: number; n: number };
+
+/** Exception simulation: park the smallest leg in suspense. The books stay balanced - that is the point of
+ * suspense routing - and the parked amount is returned for the badge. Zero legs in, zero out. */
+export function applySuspense(rows: Leg[]): { rows: Leg[]; parked: number } {
+  if (!rows.length) return { rows, parked: 0 };
+  const smallest = rows.reduce((a, r) => (Math.abs(r.net_minor) < Math.abs(a.net_minor) ? r : a), rows[0]);
+  const rest = rows.filter((r) => r !== smallest);
+  return { rows: [...rest, { account: SUSPENSE.account, net_minor: smallest.net_minor, n: smallest.n }], parked: smallest.net_minor };
+}
+
 /** Canonical lifecycle order: a book is born, earns, and is sometimes written off; unknown types go last. */
 export const LIFECYCLE_ORDER = ["ORIGINATION", "FEE_CHARGE", "DISBURSEMENT", "REPAYMENT", "INTEREST_ACCRUAL",
   "INTEREST_PAID", "PREMIUM_DUE", "CLAIM_PAID", "RESERVE_CHANGE", "MTM", "RATE_RESET", "MODIFICATION",

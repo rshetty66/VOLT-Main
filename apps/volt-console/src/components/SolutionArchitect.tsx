@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { errText } from "../netGuard";
-import { buildStages, money, orderEvents, shortMoney, stageLegs,
+import { applySuspense, buildStages, money, orderEvents, shortMoney, stageCaption, stageLegs,
          type Kpi, type Lifecycle, type ProductInfo, type SolutionPayloadV2 } from "../solutionView";
-import { ContractBars, DrCrBars, HBars, PipeArrow, RuleCards, StageCards, TraceBar, ZoneGrid, C } from "./SolutionVisuals";
+import { ContractBars, DrCrBars, HBars, PipeArrow, PostingTable, RuleCards, StageCards, TraceBar, ZoneGrid, C } from "./SolutionVisuals";
 import { SolutionAssistant, type AssistantCtx } from "./SolutionAssistant";
 
 /** The Solution Architect screen: pick one or many products, watch the selected lifecycle stage travel
@@ -20,6 +20,9 @@ export function SolutionArchitect() {
   const [kpiCat, setKpiCat] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
   const [askNow, setAskNow] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(false);
+  const [suspense, setSuspense] = useState(false);
   const keyRef = useRef("");
 
   // Product catalog once, for the dropdown.
@@ -54,13 +57,42 @@ export function SolutionArchitect() {
   const life: Lifecycle | null = data?.lifecycles?.[focus] ?? null;
   const events = useMemo(() => orderEvents(life?.events ?? []), [life]);
   const stages = useMemo(() => buildStages(events), [events]);
-  const active = stages.length ? stages[Math.min(stage, stages.length - 1)] : null;
+  const stageIdx = Math.min(stage, stages.length - 1);
+  const active = stages.length ? stages[stageIdx] : null;
   const trace = life?.gl_trace ?? null;
-  const legs = useMemo(() => (active && life?.contract ? stageLegs(life.contract.journals, active.types) : null), [active, life]);
+  const legsRaw = useMemo(() => (active && life?.contract ? stageLegs(life.contract.journals, active.types) : null), [active, life]);
+  const legs = useMemo(() => {
+    if (!legsRaw) return null;
+    if (!suspense) return legsRaw;
+    const parked = applySuspense(legsRaw.rows);
+    return { ...legsRaw, rows: parked.rows };
+  }, [legsRaw, suspense]);
+  const accountNames = useMemo(() => new Map((life?.journal_accounts ?? []).map((a) => [a.account, a.name])), [life]);
+  const caption = active ? stageCaption(active) : "";
   const categories = useMemo(() => [...new Set((data?.kpis ?? []).map((k) => k.category))], [data]);
   const ccy = "USD";
 
   const ask = (q: string) => { setAskNow(q); setChatOpen(true); };
+
+  // Auto-tour: advance the stage while playing.
+  useEffect(() => {
+    if (!playing || stages.length < 2) return;
+    const t = setTimeout(() => setStage((s) => (s + 1) % stages.length), 6000);
+    return () => clearTimeout(t);
+  }, [playing, stage, stages.length]);
+
+  // Optional narration: browser voices, preferring a female English voice. Off by default.
+  useEffect(() => {
+    if (!voiceOn || !active || typeof speechSynthesis === "undefined") return;
+    const u = new SpeechSynthesisUtterance(caption);
+    const vs = speechSynthesis.getVoices();
+    const v = vs.find((x) => /female|samantha|zira|jenny|aria|sonia|libby/i.test(x.name)) ?? vs.find((x) => x.lang?.startsWith("en"));
+    if (v) u.voice = v;
+    u.rate = 1.02;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+    return () => speechSynthesis.cancel();
+  }, [voiceOn, caption]);
 
   // What the sidebar is grounded in: the focused screen's own numbers, compact.
   const ctx: AssistantCtx = useMemo(() => {
@@ -147,12 +179,22 @@ export function SolutionArchitect() {
 
         {tab === "pipeline" && life && (
           <div className="stack" style={{ gap: 10 }}>
-            <StageCards stages={stages} active={Math.min(stage, stages.length - 1)} onPick={setStage} />
+            <StageCards stages={stages} active={stageIdx} onPick={(i) => { setStage(i); setSuspense(false); }} />
+
             {active && (
               <div className="section">
                 <div className="section-body">
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 34px 1fr 34px 1fr", gap: 8, alignItems: "stretch" }}>
-                    <PipeCard title="Business event" tag="fct_event">
+                  <div className="row" style={{ gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                    <button className="btn sm" onClick={() => setPlaying(!playing)} aria-label={playing ? "Pause the walkthrough" : "Play the walkthrough"}>
+                      {playing ? "\u2759\u2759 pause" : "\u25B6 play"}
+                    </button>
+                    <button className={`btn sm${voiceOn ? " primary" : ""}`} onClick={() => setVoiceOn(!voiceOn)} title="Narrate the captions with the browser's voice">
+                      {voiceOn ? "voice on" : "voice off"}
+                    </button>
+                    <span style={{ flex: 1, minWidth: 240, fontSize: 12.5 }}>{caption}</span>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 34px 1fr 34px 1.2fr", gap: 8, alignItems: "stretch", marginTop: 10 }}>
+                    <PipeCard title="Core banking event" tag="fct_event">
                       {active.events.map((e) => (
                         <div key={e.event_type} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 11, padding: "3px 0", borderBottom: "1px solid var(--line)" }}>
                           <span className="mono">{e.event_type}</span>
@@ -160,28 +202,28 @@ export function SolutionArchitect() {
                         </div>
                       ))}
                       <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>
-                        {active.events[0]?.first} to {active.events[0]?.last} - latest event shown at right when a contract is picked.
+                        {active.events[0]?.first} to {active.events[0]?.last}. {life.contract ? <>Event packet: contract <span className="mono">{life.contract.instrument_id}</span>.</> : "Pick a contract below to see one event's posting."}
                       </div>
                     </PipeCard>
                     <PipeArrow label="map" />
-                    <PipeCard title="Accounting rules" tag={`dim_gl_map_rule - ${life.ledger}`}>
+                    <PipeCard title="Accounting rules engine" tag={`dim_gl_map_rule - ${life.ledger} primary`}>
                       <RuleCards rules={life.map_rules} />
-                      <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>Treatment {life.product.treatment ?? "not set"}: the rule, not the clerk, decides the account. A broken event parks in suspense - shown, never smoothed.</div>
+                      <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>Treatment {life.product.treatment ?? "not set"}: the rule, not the clerk, decides the account.</div>
                     </PipeCard>
                     <PipeArrow label="post" />
-                    <PipeCard title="GL posting" tag="fct_journal">
+                    <PipeCard title="General ledger posting" tag="fct_journal">
                       {legs && legs.n > 0 ? <>
-                        {legs.rows.map((r) => (
-                          <div key={r.account} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 11, padding: "3px 0", borderBottom: "1px solid var(--line)" }}>
-                            <span className="mono">{r.account}</span>
-                            <span className="mono" style={{ color: r.net_minor >= 0 ? C.cyan : C.gold }}>{r.net_minor >= 0 ? "DR" : "CR"} {money(Math.abs(r.net_minor))}</span>
+                        <PostingTable legs={legs.rows} names={accountNames} balanced={legs.balanced} ccy={ccy} />
+                        {suspense ? <>
+                          <div className="micro" style={{ marginTop: 6, fontSize: 10, color: C.amber }}>
+                            Exception simulation [Illus.]: a failed leg parked in {legs.rows.find((r) => r.account === "2999-999") ? "2999-999" : "suspense"} - the books still balance; close is not blocked.
                           </div>
-                        ))}
-                        <div className="chip" style={{ marginTop: 8, color: legs.balanced ? C.green : C.amber, borderColor: legs.balanced ? C.green : C.amber, display: "inline-block" }}>
-                          {legs.balanced ? "balanced" : "does not balance"} - {legs.n} journals
-                        </div>
+                          <button className="btn sm" style={{ marginTop: 6 }} onClick={() => setSuspense(false)}>Auto-resolve &amp; reclass to GL</button>
+                        </> : (
+                          <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => setSuspense(true)} title="Illustrative: watch the engine park a broken leg in suspense and reclass it back">&bull; Simulate exception / suspense</button>
+                        )}
                       </> : <div className="micro muted" style={{ fontSize: 10 }}>
-                        {legs ? "No journals for the selected contract in this stage." : "Pick a contract below to see its balanced double-entry for this stage."}
+                        {legsRaw ? "No journals for the selected contract in this stage." : "Pick a contract below to see its balanced double-entry for this stage."}
                       </div>}
                     </PipeCard>
                   </div>
