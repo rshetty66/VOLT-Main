@@ -1,0 +1,47 @@
+{
+  "account": "Illustrative Canadian bank (synthetic)",
+  "currency": "CAD",
+  "period": "FY2026",
+  "records": [
+    {
+      "id": "L1",
+      "source_ref": "SYN-AP-001-01",
+      "workstream": "Close and reconciliation",
+      "category": "external_consulting",
+      "amount": 500000,
+      "eligible_share": 0.8,
+      "contestable_share": 0.5,
+      "evidence": "Synthetic invoice line; illustrative shares for matching and exception triage, with part of scope open for competition."
+    },
+    {
+      "id": "L2",
+      "source_ref": "SYN-AP-002-01",
+      "workstream": "Accounting policy and event mapping",
+      "category": "external_consulting",
+      "amount": 300000,
+      "eligible_share": 0.5,
+      "contestable_share": 0.2,
+      "evidence": "Synthetic invoice line; illustrative shares for product-event rule design and contestability."
+    },
+    {
+      "id": "L3",
+      "source_ref": "SYN-AP-003-01",
+      "workstream": "Planning and reporting",
+      "category": "external_consulting",
+      "amount": 200000,
+      "eligible_share": 0.25,
+      "contestable_share": 0.2,
+      "evidence": "Synthetic invoice line; illustrative shares for forecast commentary and scenario analysis."
+    },
+    {
+      "id": "L4",
+      "source_ref": "SYN-AP-004-01",
+      "workstream": "Close and reconciliation",
+      "category": "excluded",
+      "amount": 300000,
+      "eligible_share": null,
+      "contestable_share": null,
+      "evidence": "Synthetic ERP software licence invoice; outside the external consulting spend perimeter."
+    }
+  ]
+}

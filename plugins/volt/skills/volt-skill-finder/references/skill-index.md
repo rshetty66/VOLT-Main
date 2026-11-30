@@ -483,3 +483,7 @@
 | `theme-factory` | example-skills@anthropic-agent-skills |
 | `webapp-testing` | example-skills@anthropic-agent-skills |
 | `xlsx` | document-skills@anthropic-agent-skills |
+
+## Repository-owned finance offering
+
+- `volt:volt-agentic-finance` (core). Design and size a VOLT agentic finance engagement. Use for CFO consulting offers, banking finance automation, account planning, addressable consulting spend, statement-of-work design, or finance managed services.

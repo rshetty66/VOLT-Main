@@ -2644,5 +2644,12 @@
   "description": "Produce a .xlsx file on disk (headless) instead of driving a live Excel workbook — for managed-agent sessions with no open Office app.",
   "category": "General",
   "tier": "on-demand"
+ },
+ {
+  "id": "volt-agentic-finance",
+  "name": "volt-agentic-finance",
+  "description": "Design and size a VOLT agentic finance engagement. Use for CFO consulting offers, banking finance automation, account planning, addressable consulting spend, statement-of-work design, or finance managed services.",
+  "category": "Finance Transformation",
+  "tier": "core"
  }
 ]

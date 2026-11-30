@@ -539,3 +539,12 @@ Financial carve-out planning, standalone cost analysis, separation of shared ser
 - Agents: `ma-carve-out-finance-lead`, `ma-tsa-standalone-finance-lead`
 - Workflows: `/volt:run-ma-finance-transformation`
 - Skills: none
+
+## MC-FT-011 Agentic Finance and Addressable Consulting Spend
+
+*Management Consulting > Finance Transformation* | coverage: **partial**
+
+Scope finance agent workflows and qualify external consulting spend using client purchasing evidence. Controller-led pilots test the resulting opportunity.
+
+- Skills: `volt:volt-agentic-finance`
+- Workflow: `/volt:run-finance-assessment`
