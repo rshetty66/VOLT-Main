@@ -502,3 +502,22 @@ Supporting tools, used for the design rather than as the deliverable:
 - Knowledge pack: ledger_data_requirements gives the finance data requirements register (how each account is backed, the source attributes, why, and the data quality rule); ledger_run_exam scores mapping, gaps, tie-out and design against the pack's answer keys.
 - Journals are proposals only. Copy journal amounts from earlier ledger results and name that source key.
 - Mappings below 90% confidence, first-run mappings, every policy gap, allocation rule, CoA design, design decision and CoA mapping go to the engagement lead's review queue. Say what awaits review.`;
+
+/** Read-only calls to the ledger's solution-showcase tools (the Solution Architect screen's data).
+ * These are reads, never model tools: they shape no figures of their own. */
+export async function ledgerReadTool(name: "solution_lifecycle" | "kpi_catalog" | "solution_architecture",
+                                     input: unknown): Promise<{ status: number; json: unknown }> {
+  const base = ledgerBaseUrl();
+  const token = process.env.VOLT_LEDGER_TOKEN?.trim();
+  if (!base || !token) return { status: 503, json: { error: "VOLT Ledger is not configured." } };
+  try {
+    const res = await fetch(`${base}/v1/tools/${name}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify(input ?? {}),
+    });
+    return { status: res.status, json: await res.json().catch(() => ({})) };
+  } catch (err) {
+    return { status: 502, json: { error: `VOLT Ledger is unreachable: ${err instanceof Error ? err.message : String(err)}` } };
+  }
+}
