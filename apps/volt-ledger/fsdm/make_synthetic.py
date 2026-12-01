@@ -524,8 +524,9 @@ def build_reference(rows: Rows, fx: dict) -> None:
                     ("EVENT_TYPE", "OPEN_BALANCE", "Opening balance sheet (engine)"),
                     ("EVENT_TYPE", "TRADE_SETTLE", "Securities and derivatives trade settlement"),
                     ("EVENT_TYPE", "PREMIUM_PAID", "Insurance premium collected"),
+                    ("EVENT_TYPE", "RATE_RESET", "Floating-rate contract reset to the new index rate"),
                     ("EVENT_TYPE", "DELINQUENCY_TRIGGER", "Delinquency stage transition (planned)"),
-                    ("EVENT_TYPE", "MODIFICATION", "Contract modification (planned)"),
+                    ("EVENT_TYPE", "MODIFICATION", "Contract modification (terms renegotiated, fee charged)"),
                     ("EVENT_TYPE", "PAYOFF", "Loan payoff and discharge (planned)"),
                     ("EVENT_TYPE", "COVENANT_BREACH", "Covenant breach trigger (planned)"),
                     ("EVENT_TYPE", "RESTRUCTURE", "Troubled loan restructure (planned)"),
@@ -769,6 +770,22 @@ def build_acct_rules() -> None:
               [(1, "DR", PACC[prod]["allowance"], "EVENT_AMOUNT", 1, None),
                (2, "DR", PACC[prod]["asset"], "EVENT_AMOUNT", -1, None)],
               "POL-IFRS9", "Write-off utilises the allowance")
+    # Floating-rate resets: the contract re-prices at the anniversary; the
+    # stub-period interest is re-measured from the reset effective date and
+    # future accruals run at the new rate. The carrying amount itself does not
+    # re-measure (contractual rate reset, not a modification of cash flows).
+    for prod in ("MORT_5Y_VAR", "LOAN_CORP", "LOAN_RETAIL"):
+        _rule(f"R-RSTRT-{prod}", "VAL_IFRS", "RATE_RESET", prod,
+              [(1, "DR", "1035", "EVENT_AMOUNT", 1, None),
+               (2, "DR", "4010", "EVENT_AMOUNT", -1, None)],
+              "POL-IFRS9", "Rate reset: stub-period interest re-measured at the new index rate; future accruals run at the new rate")
+    # Contract modifications: renegotiated terms that fail the 10% cash-flow
+    # test do not extinguish the instrument; the modification fee is earned.
+    for prod in ("MORT_5Y_FIXED", "MORT_5Y_VAR"):
+        _rule(f"R-MOD-{prod}", "VAL_IFRS", "MODIFICATION", prod,
+              [(1, "DR", "1010", "EVENT_AMOUNT", 1, None),
+               (2, "DR", "4020", "EVENT_AMOUNT", -1, None)],
+              "POL-IFRS9", "Modification fee earned; 10% cash-flow test not met, no extinguishment, carrying amount unchanged")
     # Insurance.
     _rule("R-PREM", "VAL_IFRS", "PREMIUM_DUE", "ALL",
           [(1, "DR", "1042", "EVENT_AMOUNT", 1, None),
@@ -1091,6 +1108,30 @@ def _bank_lifecycle(rows: Rows) -> None:
                 c["allowance"] = Decimal("0")
                 rows.add("fsi_d_contract_modification", COLUMNS["fsi_d_contract_modification"],
                          [c["sk"], c["sk"], date(FY, 8, 28), "RESTRUCTURE", "N", None])
+            # Floating-rate reset at the origination anniversary: the contract
+            # re-prices, the stub-period interest (15th to month end) is
+            # re-measured, and future accruals run at the new rate.
+            if prod in ("MORT_5Y_VAR", "LOAN_CORP", "LOAN_RETAIL") and c["status"] == "ACTIVE" \
+                    and not orig_in_fy and pd.month == c["orig"].month:
+                step = (c["sk"] % 7) - 3
+                step = 1 if step == 0 else step
+                new_rate = (c["rate"] + Decimal(step) * Decimal("0.0025")).quantize(
+                    Decimal("0.0001"), rounding=ROUND_HALF_UP)
+                true_up = (c["principal"] * (new_rate - c["rate"]) / Decimal(24)).quantize(
+                    C2, rounding=ROUND_HALF_UP)
+                if true_up != 0:
+                    _event(c, "RATE_RESET", date(FY, pd.month, 15), date(FY, pd.month, 28),
+                           true_up, f"RSTRT:{c['id']}:{m}")
+                c["rate"] = new_rate
+            # Contract modification: a small deterministic tranche renegotiates
+            # terms in March and pays a modification fee (10% test not met).
+            if prod in ("MORT_5Y_FIXED", "MORT_5Y_VAR") and c["status"] == "ACTIVE" \
+                    and not orig_in_fy and c["sk"] % 47 == 0 and pd.month == 3:
+                fee = (Decimal("150") + Decimal(c["sk"] % 9) * Decimal("50")).quantize(
+                    C2, rounding=ROUND_HALF_UP)
+                _event(c, "MODIFICATION", date(FY, 3, 15), date(FY, 3, 28), fee, f"MOD:{c['id']}")
+                rows.add("fsi_d_contract_modification", COLUMNS["fsi_d_contract_modification"],
+                         [c["sk"], c["sk"], date(FY, 3, 15), "MODIFICATION", "N", None])
             # Principal repayment / withdrawal at schedule or maturity.
             if c["status"] == "ACTIVE" and fam in ("MORTGAGE", "LOAN"):
                 months_left = max(1, 300 - ((FY - c["orig"].year) * 12 + pd.month - c["orig"].month))
@@ -1353,6 +1394,9 @@ LIFECYCLE: list[tuple] = [
     ("MORTGAGE", 50, "REPAYMENT", "Principal repayment",
      "Scheduled amortisation payment reduces the receivable",
      "Customer payment", "Derecognition of repayment component", None, "Y"),
+    ("MORTGAGE", 55, "RATE_RESET", "Rate reset",
+     "Floating-rate contract re-priced at the anniversary; stub-period interest re-measured",
+     "Index reset date", "Stub interest re-measured; future accruals at the new rate", None, "Y"),
     ("MORTGAGE", 60, "ECL_UPDATE", "Impairment stage update",
      "SICR reassessment and allowance remeasurement",
      "Month-end risk review", "IFRS 9 general approach staging and ECL (5.5)",
@@ -1366,7 +1410,7 @@ LIFECYCLE: list[tuple] = [
     ("MORTGAGE", 90, "MODIFICATION", "Contract modification",
      "Rate or tenor renegotiated with the borrower",
      "Approved hardship application", "Modification accounting (gain/loss assessment)",
-     None, "N"),
+     None, "Y"),
     ("MORTGAGE", 100, "PAYOFF", "Payoff and discharge",
      "Early settlement and charge release",
      "Redemption request", "Derecognition (IFRS 9 3.2)", None, "N"),
@@ -1378,6 +1422,8 @@ LIFECYCLE: list[tuple] = [
      "Customer payment", "Cash receipt clears receivable", None, "Y"),
     ("LOAN", 40, "REPAYMENT", "Principal repayment", "Scheduled amortisation",
      "Customer payment", "Derecognition of repayment component", None, "Y"),
+    ("LOAN", 45, "RATE_RESET", "Rate reset", "Floating-rate loan re-priced at the anniversary",
+     "Index reset date", "Stub interest re-measured; future accruals at the new rate", None, "Y"),
     ("LOAN", 50, "ECL_UPDATE", "Impairment stage update", "Allowance remeasurement",
      "Month-end risk review", "IFRS 9 general approach", None, "Y"),
     ("LOAN", 60, "WRITE_OFF", "Write-off", "Unrecoverable balance written off",
