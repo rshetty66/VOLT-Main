@@ -4,6 +4,11 @@
 
 export interface SolutionEvent { event_type: string; count: number; first?: string | null; last?: string | null }
 export interface MapRule { balance_type: string; account: string; sign: number }
+/** One line of an accounting rule (fsdm_d_acct_rule): the engine's own posting definition. Lines are
+ * written as DR with a sign; a negative sign flips the line to its credit side. */
+export interface AcctRuleLine { seq: number; dr_cr: string; account: string; basis: string; sign: number; delta?: string | null }
+export interface AcctRule { rule_id: string; product: string; entity: string; policy: string; note: string; lines: AcctRuleLine[] }
+export interface RuleGroup { event_type: string; rules: AcctRule[] }
 export interface TraceInstrument { instrument_id: string; amount_minor: number; via?: string[] }
 export interface GlTrace {
   account?: string; status: string; gl_minor?: number; from_instruments_minor?: number;
@@ -14,7 +19,7 @@ export interface ContractRow { contract_id: string; entity: string; business_lin
 export interface JournalAccount { account: string; name: string; debit_minor: number; credit_minor: number; journals: number }
 export interface Lifecycle {
   product: { code: string; name?: string; segment: string; business_class?: string; family?: string; treatment?: string | null };
-  ledger: string; contract_count: number; map_rules: MapRule[]; events: SolutionEvent[];
+  ledger: string; contract_count: number; map_rules: MapRule[]; acct_rules?: RuleGroup[]; events: SolutionEvent[];
   top_contracts: ContractRow[]; journal_accounts: JournalAccount[]; gl_trace: GlTrace | null;
   contract?: { instrument_id: string; journals?: { event_type: string; account: string; net_minor: number; date: string }[] } | null;
   product_totals?: { debits_minor: number; credits_minor: number; balanced: boolean };
@@ -76,6 +81,26 @@ export function stageLegs(journals: { event_type: string; account: string; net_m
   return { rows, balanced: rows.reduce((a, r) => a + r.net_minor, 0) === 0, n: legs.length };
 }
 
+/** The accounting rules that apply to one stage: the rule groups whose event type is one of the
+ * stage's types. This is the model's own scenario catalog (fsdm_d_acct_rule), so a stage shows the
+ * rules that would fire there - not the product's whole rule dump on every stage. */
+export function stageRuleGroups(life: Lifecycle | null, types: string[]): RuleGroup[] {
+  return (life?.acct_rules ?? []).filter((g) => types.includes(g.event_type));
+}
+
+/** The posting shape a not-yet-fired scenario would take, read straight from its rule lines: one row
+ * per distinct account with the side it would post. No amounts exist - nothing is invented; the
+ * caller renders the amounts as an en dash and badges the table as a rule preview. */
+export function rulePreviewRows(groups: RuleGroup[]): { account: string; sign: number; rule_ids: string[] }[] {
+  const by = new Map<string, { sign: number; rule_ids: Set<string> }>();
+  for (const g of groups) for (const r of g.rules) for (const l of r.lines) {
+    const cur = by.get(l.account);
+    if (cur) cur.rule_ids.add(r.rule_id);
+    else by.set(l.account, { sign: l.sign, rule_ids: new Set([r.rule_id]) });
+  }
+  return [...by.entries()].map(([account, v]) => ({ account, sign: v.sign, rule_ids: [...v.rule_ids] }));
+}
+
 /** Proportional bar widths (percent) for a set of values, scaled to the largest. */
 export function barWids(values: number[]): number[] {
   const max = Math.max(0, ...values);
@@ -96,7 +121,7 @@ const STORY: Record<string, (n: string, product: string) => string> = {
  * stage says plainly that the scenario has not fired, and that the rule path still stands. */
 export function stageCaption(stage: StageCard, product: string): string {
   if (stage.empty) {
-    return `${product}: no ${stage.types[0]?.toLowerCase().replaceAll("_", " ") ?? "lifecycle"} events in the loaded model - the scenario has not fired yet, and the map rules below still define what would post.`;
+    return `${product}: no ${stage.types[0]?.toLowerCase().replaceAll("_", " ") ?? "lifecycle"} events in the loaded model - the scenario has not fired yet, and the rule path below still defines what would post.`;
   }
   const n = `${stage.count.toLocaleString("en-US")} ${stage.types[0]?.toLowerCase().replaceAll("_", " ") ?? ""} events since ${stage.events[0]?.first ?? "load"}`;
   return (STORY[stage.title] ?? ((x) => `Stage: ${x}`))(n, product);
@@ -127,6 +152,10 @@ export function normalizeLifecycle(raw: Lifecycle | null | undefined): Lifecycle
     ...raw,
     contract_count: num(raw.contract_count),
     events: (raw.events ?? []).map((e) => ({ ...e, count: num(e.count) })),
+    acct_rules: (raw.acct_rules ?? []).map((g) => ({
+      ...g,
+      rules: g.rules.map((r) => ({ ...r, lines: r.lines.map((l) => ({ ...l, seq: num(l.seq), sign: num(l.sign) })) })),
+    })),
     top_contracts: (raw.top_contracts ?? []).map((c) => ({ ...c, carrying_minor: num(c.carrying_minor) })),
     journal_accounts: (raw.journal_accounts ?? []).map((a) => ({ ...a, debit_minor: num(a.debit_minor), credit_minor: num(a.credit_minor), journals: num(a.journals) })),
     gl_trace: t ? {

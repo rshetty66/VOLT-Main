@@ -19,6 +19,37 @@ from .fim import FimError, cents
 
 # ---- lifecycle view ------------------------------------------------------------------------------------------------
 
+# Ledger name -> the valuation area whose accounting rules apply to it.
+ACCT_AREA = {"IFRS": "VAL_IFRS", "USGAAP": "VAL_USGAAP", "LOCALGAAP": "VAL_LOCALGAAP", "TAX": "VAL_TAX"}
+
+
+def _acct_rules(con, ledger: str, segment: str) -> list[dict]:
+    """The rules engine's own scenario catalog (fsdm_d_acct_rule): per event type, the ordered posting
+    lines that define what would post. A rule exists whether or not the loaded model has fired its
+    event, so a scenario the book has not seen yet still has a rule path to show - the model's own
+    definition, not an invention. Wildcard rules (v_product_code 'ALL') apply to every segment."""
+    area = ACCT_AREA.get(ledger, "VAL_IFRS")
+    codes = [r[0] for r in con.execute(
+        "SELECT DISTINCT v_product_code FROM dim_product WHERE v_segment_code = ? AND n_product_sk != -1",
+        (segment,))]
+    marks = ",".join("?" * (len(codes) + 1))
+    out: dict[str, dict] = {}
+    for rid, etype, prod, ent, seq, dc, acct, basis, sign, dcode, policy, ptrace in con.execute(
+            f"SELECT v_rule_id, v_event_type, v_product_code, v_entity_code, n_line_seq, v_dr_cr, "
+            f"v_gl_account_code, v_amount_basis, n_sign, v_delta_code, v_policy_id, v_policy_trace "
+            f"FROM fsdm_d_acct_rule WHERE v_valuation_area = ? AND v_status = 'EFFECTIVE' "
+            f"AND (v_product_code IN ({marks})) ORDER BY v_event_type, v_rule_id, n_line_seq",
+            [area] + codes + ["ALL"]):
+        grp = out.setdefault(etype, {"event_type": etype, "rules": []})
+        rule = grp["rules"][-1] if grp["rules"] and grp["rules"][-1]["rule_id"] == rid else None
+        if rule is None:
+            rule = {"rule_id": rid, "product": prod, "entity": ent, "policy": policy, "note": ptrace, "lines": []}
+            grp["rules"].append(rule)
+        rule["lines"].append({"seq": seq, "dr_cr": dc, "account": acct, "basis": basis,
+                              "sign": int(sign), "delta": dcode})
+    return sorted(out.values(), key=lambda g: g["event_type"])
+
+
 def lifecycle_view(store, product: str, ledger: str = "IFRS", contract: str | None = None) -> dict:
     """One product's story: treatment, map rules, events, journals, top contracts and the GL tie."""
     con = fim._require(store)
@@ -74,6 +105,7 @@ def lifecycle_view(store, product: str, ledger: str = "IFRS", contract: str | No
         "ledger": ledger,
         "contract_count": len(positions),
         "map_rules": [{"balance_type": r["v_balance_type"], "account": r["account"], "sign": r["n_sign"]} for r in rules],
+        "acct_rules": _acct_rules(con, ledger, segment),
         "events": events,
         "top_contracts": [{"contract_id": p["v_contract_id"], "entity": p["entity"], "business_line": p["business_line"],
                            "credit_stage": fim._stage(p), "carrying_minor": fim._position_amount(p, "CARRYING")}
