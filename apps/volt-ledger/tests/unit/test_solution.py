@@ -60,7 +60,7 @@ def test_lifecycle_view_tells_the_mortgage_story(model):
     d = solution.lifecycle_view(model, "MRTG")
     assert d["product"]["code"] == "MORT_5Y_FIXED" or d["product"]["segment"] == "MRTG"
     assert d["product"]["treatment"] == "AMORT_COST"
-    assert d["contract_count"] == 420
+    assert d["contract_count"] == 1050
     types = {e["event_type"]: e for e in d["events"]}
     assert {"ORIGINATION", "REPAYMENT", "INTEREST_ACCRUAL"} <= set(types)
     # The product's journals balance: debits equal credits to the cent.
@@ -123,7 +123,7 @@ def test_product_list_feeds_the_console_picker(model):
     for r in rows:
         assert r["code"] and r["contracts"] > 0, f"product {r['segment']} needs a code and a contract count"
     mrtg = next(r for r in rows if r["segment"] == "MRTG")
-    assert mrtg["treatment"] == "AMORT_COST" and mrtg["contracts"] == 420
+    assert mrtg["treatment"] == "AMORT_COST" and mrtg["contracts"] == 1050
     # An unloaded model is refused the same way the lifecycle view is.
     with pytest.raises(FimError, match="no_dataset"):
         solution.product_list(Store(":memory:"))

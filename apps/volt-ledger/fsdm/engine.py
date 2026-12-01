@@ -293,8 +293,8 @@ class Journals:
         event_sk, ledger = key
         org, period, ccy, default_delta = self._meta.pop(key)
         legs = self._legs.pop(key)
-        dr = sum(l[1] for l in legs)
-        cr = sum(l[2] for l in legs)
+        dr = sum((_d(l[1]) for l in legs), Decimal("0"))
+        cr = sum((_d(l[2]) for l in legs), Decimal("0"))
         if _c2(dr) != _c2(cr):
             raise RuntimeError(
                 f"DR=CR gate failed (9.2): event {event_sk} ledger {ledger} "

@@ -30,7 +30,7 @@ def test_loading_is_idempotent_and_recorded(model):
     a = model.first_load
     b = fim.load_information_model(model)
     assert a["created"] and not b["created"] and a["dataset_id"] == b["dataset_id"]
-    assert a["contracts"] == 1661 and model.count("fim_dataset") == 1
+    assert a["contracts"] == 4301 and model.count("fim_dataset") == 1
     with pytest.raises(FimError, match="unknown_dataset"):
         fim.load_information_model(model, "client.xlsx")
 
@@ -42,7 +42,7 @@ def test_tools_refuse_before_the_model_is_loaded(store):
 
 def test_every_instrument_backed_and_ifrs17_balance_ties_to_the_cent(model):
     r = fim.reconcile(model)
-    assert r["balances_checked"] == 108 and r["ties"] == 108 and r["breaks"] == []
+    assert r["balances_checked"] == 126 and r["ties"] == 126 and r["breaks"] == []
 
 
 def test_a_loan_balance_traces_to_its_contracts(model):
@@ -50,7 +50,7 @@ def test_a_loan_balance_traces_to_its_contracts(model):
     assert t["backing"] == "instrument" and t["status"] == "ties"
     assert t["gl_minor"] == t["from_instruments_minor"] == sum(c["amount_minor"] for c in
                                                                 fim.trace_gl_balance(model, "1030", {"business_line": "BL01"}, top=10_000)["instruments"])
-    assert t["untraced_minor"] == 0 and len(t["instruments"]) == 20 and t["instrument_count"] == 420
+    assert t["untraced_minor"] == 0 and len(t["instruments"]) == 20 and t["instrument_count"] == 1050
     assert all(c["via"] == ["position CARRYING x 1"] for c in t["instruments"])
 
 
@@ -173,3 +173,21 @@ def test_amounts_keep_exact_cents(model):
     assert fim.cents("741867.68") == 74186768 and fim.cents(None) == 0
     with pytest.raises(FimError, match="precision"):
         fim.cents("1.005")
+
+
+def test_model_schema_inventories_every_table_with_columns_and_counts(model):
+    d = fim.model_schema(model)
+    names = [t["name"] for t in d["tables"]]
+    for must in ("fct_gl_balance", "fct_journal", "dim_gl_map_rule", "fsi_d_contract"):
+        assert must in names
+    gl = next(t for t in d["tables"] if t["name"] == "fct_gl_balance")
+    assert gl["layer"] == "fact" and gl["rows"] > 0 and gl["grain"]
+    cols = {c["name"] for c in gl["columns"]}
+    assert {"n_gl_account_sk", "n_balance"} <= cols and all(c["type"] for c in gl["columns"])
+    j = next(t for t in d["tables"] if t["name"] == "fct_journal")
+    refs = {r["table"] for r in j["references"]}
+    assert {"fct_event", "dim_gl_account"} <= refs
+    assert {"dimension", "master", "fact", "governance", "connector"} <= {t["layer"] for t in d["tables"]}
+    assert d["dataset"] and d["dataset"]["as_of"]
+    with pytest.raises(FimError, match="no_dataset"):
+        fim.model_schema(Store(":memory:"))

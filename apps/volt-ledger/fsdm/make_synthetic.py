@@ -51,7 +51,7 @@ PROFILE = os.environ.get("FSDM_PROFILE", "demo")
 if PROFILE == "gsib":
     N_MORT, N_CASA, N_TD, N_CARD, N_WEALTH, N_CM, N_PNC = 6000, 5000, 2000, 3000, 2000, 2500, 1500
 else:
-    N_MORT, N_CASA, N_TD, N_CARD, N_WEALTH, N_CM, N_PNC = 420, 300, 140, 180, 150, 120, 90
+    N_MORT, N_CASA, N_TD, N_CARD, N_WEALTH, N_CM, N_PNC = 1050, 1200, 500, 720, 150, 120, 90
 
 # ---------------------------------------------------------------------------
 # Shared dimensions

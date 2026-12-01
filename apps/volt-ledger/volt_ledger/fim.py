@@ -576,3 +576,117 @@ def chart(store: Store) -> list[dict]:
     return [{"account": k, "name": v["v_gl_account_name"], "concept_id": v["v_concept_id"],
              "statement": v["v_statement_class"]} for k, v in sorted(_accounts(con).items()) if not v["children"]]
 
+
+# ---- source schema -------------------------------------------------------------------------------------------------
+
+_GRAIN: dict[str, str] = {
+    "dim_code": "Conformed code sets shared across the dimensions.",
+    "dim_currency": "Currencies and their minor-unit decimals.",
+    "dim_country": "Countries and regions.",
+    "dim_product": "Product dimension: business class, family, accounting treatment, rate basis.",
+    "dim_org_unit": "Legal and management organisation hierarchy with functional currency.",
+    "dim_gl_account": "Chart of accounts: type, normal balance, statement class, concept id.",
+    "dim_gl_map_rule": "Posting map: product x balance type x ledger routes to a GL account with a sign.",
+    "fsi_d_party": "Customers and counterparties with KYC risk rating and LEI.",
+    "fsi_d_party_relationship": "Party-to-party links with ownership share.",
+    "fsi_d_party_rating": "External and internal ratings with 12-month PD.",
+    "fsi_d_contract": "Contract master: product, org, currency, origination and maturity dates.",
+    "fsi_d_contract_party": "Parties on a contract with role and share.",
+    "fsi_d_contract_link": "Parent/child links between contracts.",
+    "fsi_d_contract_modification": "Contract modifications with substantial-change flag.",
+    "fsi_d_lifecycle_event": "Product lifecycle catalogue: event types, triggers, accounting treatment.",
+    "fsi_d_loan_contract": "Loan extension: type, term, rate index and spread, repayment plan.",
+    "fsi_d_casa_contract": "Deposit extension: account type, interest, overdraft, stability class.",
+    "fsi_d_term_deposit": "Term-deposit extension: principal, rate, renewal and penalty terms.",
+    "fsi_d_card_contract": "Card extension: limit, APRs, minimum payment, fees, rewards.",
+    "fsi_d_instrument": "Securities master: ISIN, type, coupon, issuer.",
+    "fsi_d_investment_holding": "IFRS 9 investment positions by contract and instrument.",
+    "fsi_d_derivative": "Derivative contracts: type, notional, hedge designation, option terms.",
+    "fsi_d_derivative_leg": "Derivative legs: pay/receive, rate, frequency, day count.",
+    "fsi_d_repo_sbl": "Repo and securities-lending transactions with haircut and collateral.",
+    "fsi_d_borrowing": "Issued borrowings with rate, call terms and capital tier.",
+    "fsi_d_collateral": "Collateral items with market value, haircut and lien rank.",
+    "fsi_d_contract_collateral": "Collateral allocated to contracts.",
+    "fsi_d_ins_group": "IFRS 17 groups of contracts: cohort, model, direction.",
+    "fsi_d_ins_policy": "Insurance policies: line of business, dates, premium, group.",
+    "fsi_d_ins_coverage": "Coverages and riders per policy with limits.",
+    "fsi_d_ins_insured_object": "Insured objects with value and risk zone.",
+    "fsi_d_ins_pnc": "Premium-and-claims classes per policy.",
+    "fsi_d_ins_claim": "Claims: dates, status, cause, catastrophe flag.",
+    "fsi_d_ins_reins_treaty": "Reinsurance treaties with retention and limits.",
+    "fsi_d_ins_reins_cession": "Cessions of policies under treaties.",
+    "fct_fx_rate": "FX rates by date, pair and rate type.",
+    "fct_rate_curve": "Rate curves by date, curve and tenor.",
+    "fct_market_price": "Market prices by date and instrument with fair-value level.",
+    "fct_position": "Per-contract carrying amounts per date and ledger: principal, accrued, fees, allowance, fair value.",
+    "fct_cashflow": "Contracted cash flows by date and flow type.",
+    "fct_event": "Business events fired by contracts: type, booking date, amount.",
+    "fct_journal": "Journal lines: event x ledger x GL account with debit/credit and all segment columns.",
+    "fct_gl_balance": "Trial balance: account x segments x currency x ledger, per date.",
+    "fct_expected_loss": "IFRS 9 ECL: PD, LGD, EAD, stages per contract and scenario.",
+    "fct_ins_premium": "Insurance premium run: written, earned, unearned, ceded.",
+    "fct_ins_claim_financial": "Claim financials: paid, reserves, IBNR, recoveries.",
+    "fct_ifrs17_measurement": "IFRS 17 measurement per group: BEL, RA, CSM, LRC/LIC, revenue.",
+    "fsdm_d_policy": "Accounting policies with source references and versions.",
+    "fsdm_d_valuation_area": "Ledger/valuation areas and their GAAP basis.",
+    "fsdm_d_acct_rule": "Accounting rules: event x product x entity routes to account with line sequence.",
+    "fsdm_fct_translation": "Currency translation per entity and ledger with CTA.",
+    "fsdm_f_mgmt_allocation": "Management allocations: FTP and overhead postings between lines.",
+    "fsdm_f_close_task": "Close tasks with owner, segregation-of-duties role and status.",
+    "fsdm_f_recon_item": "Reconciliation items by account, source system and aging.",
+    "fsdm_f_invoice": "Open invoices with days outstanding.",
+    "fsdm_f_treasury_item": "Treasury flows by category.",
+    "fsdm_f_risk_metric": "Risk metrics with limits and breach status.",
+    "fsdm_f_am_position": "Asset-management funds: NAV, AUM, fee accruals.",
+    "fsdm_f_esg_datapoint": "ESG metrics with methodology and data quality.",
+    "fsdm_d_control": "Internal controls mapped to APQC processes.",
+    "fsdm_f_control_test": "Control test results with sample sizes and exceptions.",
+    "fsdm_f_control_coverage": "What each control covers.",
+    "fsdm_d_deficiency": "Deficiencies raised against controls.",
+    "fsdm_d_capability_agent": "AI agents allowed to operate, with tool allowlists.",
+    "fsdm_d_process": "Process taxonomy (APQC/PCF) with sourcing and flow stage.",
+    "fsdm_d_report": "Reports and disclosures with owners and GL reconciliation flag.",
+    "fsdm_d_report_line": "Report line definitions mapped to GL accounts.",
+    "fsdm_d_disclosure": "Note and disclosure requirements per framework.",
+    "fsdm_d_disclosure_map": "Disclosure-to-report-line mapping.",
+    "fsdm_f_run_log": "Engine runs: events and journals posted per date.",
+    "ent_d_connector": "Source systems (ERP connectors): role, integration pattern, auth.",
+    "ent_d_object": "Source objects per connector and their FSDM anchor.",
+    "ent_d_field_map": "Field-level source-to-FSDM mappings with transforms.",
+    "ent_d_mcp_tool": "MCP tools exposed per connector with input schemas.",
+}
+
+_LAYER_ORDER = [("dimension", "dim_"), ("master", "fsi_d_"), ("fact", "fct_"),
+                ("governance", "fsdm_"), ("connector", "ent_")]
+
+
+def _layer(table: str) -> str:
+    for layer, prefix in _LAYER_ORDER:
+        if table.startswith(prefix):
+            return layer
+    return "other"
+
+
+def model_schema(store: Store) -> dict:
+    """Full source-schema inventory: every table in the loaded model with columns, keys and row counts."""
+    con = _require(store)
+    names = sorted(r[0] for r in con.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"))
+    ds = dataset(store)
+    tables = []
+    for name in names:
+        cols = [{"name": c[1], "type": c[2] or "TEXT", "pk": bool(c[5])}
+                for c in con.execute(f"PRAGMA table_info({name})")]
+        fks: dict[str, list[str]] = {}
+        for fk in con.execute(f"PRAGMA foreign_key_list({name})"):
+            fks.setdefault(fk[2], []).append(fk[3])
+        n = con.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
+        tables.append({"name": name, "layer": _layer(name), "grain": _GRAIN.get(name, ""),
+                       "rows": n, "columns": cols,
+                       "references": [{"table": t, "columns": sorted(set(cs))}
+                                      for t, cs in sorted(fks.items())]})
+    order = {layer: i for i, (layer, _) in enumerate(_LAYER_ORDER)}
+    tables.sort(key=lambda t: (order.get(t["layer"], 9), t["name"]))
+    return {"dataset": {"name": ds["name"], "as_of": ds["as_of"]} if ds else None,
+            "tables": tables}
+
