@@ -8,7 +8,7 @@
  */
 import { z } from "zod";
 import { estimateConsultingSpend } from "./consultingSpend.js";
-import { isFinanceTransformation, missingViews, needsViews } from "../shared/views.js";
+import { archQualityGaps, brokenVisualBlocks, isFinanceTransformation, missingViews, needsViews } from "../shared/views.js";
 import type Anthropic from "@anthropic-ai/sdk";
 import { type Catalog, loadSkillBody, rankAgents, rankSkills } from "./catalog.js";
 import { BENCHMARKS, appraiseInvestment, buildValueCase, compareToBenchmark, MATURITY_DIMENSIONS, scoreMaturity } from "./analytics.js";
@@ -378,6 +378,12 @@ export function runLocalTool(catalog: Catalog, name: Exclude<ToolName, "consult_
         if (slides > 14 && f.format !== "docx") gaps.push(`it has ${slides} '##' slides; condense to 14 or fewer, one idea per slide, merging sections that make the same point`);
         if (/\b(download card|card above|in this chat|interactive page is)\b/i.test(f.markdown)) gaps.push("it talks about the chat or the download card; the file is for the client, so say nothing about how it was delivered");
         if (gaps.length) return { ok: false, error: `Before this file is made, add what it lacks and call again:\n${gaps.map((g) => `- ${g}`).join("\n")}` };
+      }
+      // A block that would draw as an empty box, or a target architecture where nothing changes, must not ship
+      // (the Product-to-GL deck of 2026-11-30 carried three empty figures and four all-(kept) stacks).
+      if (["html", "slides", "pptx", "docx"].includes(f.format)) {
+        const quality = [...brokenVisualBlocks(f.markdown), ...archQualityGaps(f.markdown)];
+        if (quality.length) return { ok: false, error: `Before this file is made, fix these and call again:\n${quality.map((g) => `- ${g}`).join("\n")}` };
       }
       const spec: FileSpec = { format: f.format, title, subtitle: f.subtitle, markdown: f.markdown, tables: f.tables, templateId: f.template_id };
       const label = `${FILE_LABEL[f.format]}: ${title}`;

@@ -4,7 +4,7 @@
  *   commands/run-client-deliverable.md, section 3     what it contains, in order (the table of contents)
  */
 import { countVisuals } from "../shared/viz.js";
-import { isFinanceTransformation, missingViews } from "../shared/views.js";
+import { archQualityGaps, brokenVisualBlocks, isFinanceTransformation, missingViews } from "../shared/views.js";
 import { CLIENT_OUTPUT } from "../shared/clientOutput.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -166,6 +166,8 @@ export function assessDepth(markdown: string): DepthReport {
   if (visuals < 4) gaps.push(`it has ${visuals} visual${visuals === 1 ? "" : "s"}; it needs at least four: two data charts in \`\`\`chart blocks (JSON) and two Mermaid diagrams`);
   if (!/\bSource:/i.test(markdown)) gaps.push("no exhibit carries a Source line");
   if (isFinanceTransformation(markdown)) for (const v of missingViews(markdown)) gaps.push(`it is missing ${v}`);
+  if (isFinanceTransformation(markdown)) gaps.push(...archQualityGaps(markdown));
+  gaps.push(...brokenVisualBlocks(markdown));
   if (/\b(specialists?|sub-?agents?|consult_agent|find_agents)\b/i.test(prose)) gaps.push("it refers to specialists, agents or tools, which the client must not see");
   return { words, tables, exhibits, visuals, gaps, ok: gaps.length === 0 };
 }
