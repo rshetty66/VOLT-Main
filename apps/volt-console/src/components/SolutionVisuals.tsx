@@ -192,3 +192,111 @@ export function PostingTable({ legs, names, balanced, ccy }: { legs: { account: 
     </div>
   );
 }
+
+/** Slice palette for the donuts: the console colors first, then lighter kin of the same family. */
+const SLICE = [C.cyan, C.violet, C.gold, C.green, C.amber, C.red, "#67e8f9", "#a5b4fc", "#fcd34d", "#6ee7b7", "#fda4af", "#c4b5fd"];
+
+/** A donut chart with a clickable legend: each slice and each legend row selects whatever the screen
+ * decides a slice means (an event type, a GL account). Zero-value slices are skipped; a single slice
+ * renders as a full ring. Pure SVG, no chart dependency. */
+export function Donut({ rows, size = 132, thickness = 24, center, picked, onPick }: {
+  rows: { label: string; value: number }[]; size?: number; thickness?: number;
+  center?: { top: string; sub?: string }; picked?: string; onPick?: (label: string) => void;
+}) {
+  const data = rows.filter((r) => r.value > 0);
+  const total = data.reduce((a, r) => a + r.value, 0);
+  const cx = size / 2, r1 = size / 2 - 1, r0 = r1 - thickness;
+  const color = (label: string) => SLICE[data.findIndex((d) => d.label === label) % SLICE.length];
+  const arc = (a0: number, a1: number) => {
+    const large = a1 - a0 > Math.PI ? 1 : 0;
+    const p = (r: number, a: number) => `${(cx + r * Math.cos(a)).toFixed(2)} ${(cx + r * Math.sin(a)).toFixed(2)}`;
+    return `M${p(r1, a0)} A${r1} ${r1} 0 ${large} 1 ${p(r1, a1)} L${p(r0, a1)} A${r0} ${r0} 0 ${large} 0 ${p(r0, a0)} Z`;
+  };
+  let a = -Math.PI / 2;
+  const slices = data.map((d) => {
+    const a0 = a, a1 = a + (d.value / total) * Math.PI * 2;
+    a = a1;
+    return { ...d, a0, a1: a1 - 0.02 }; // a hair of gap so slices read as slices
+  });
+  return (
+    <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+      <svg width={size} height={size} role="img" aria-label={center?.top ?? "donut"}>
+        {slices.length === 0
+          ? <circle cx={cx} cy={size / 2} r={(r0 + r1) / 2} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth={thickness} />
+          : slices.length === 1
+            ? <circle cx={cx} cy={size / 2} r={(r0 + r1) / 2} fill="none" stroke={color(slices[0].label)} strokeWidth={thickness} opacity={0.85} />
+            : slices.map((s) => (
+              <path key={s.label} d={arc(s.a0, s.a1)} fill={color(s.label)}
+                    opacity={picked && picked !== s.label ? 0.28 : 0.88}
+                    style={{ cursor: onPick ? "pointer" : "default" }}
+                    onClick={() => onPick?.(s.label)}>
+                <title>{`${s.label}: ${s.value.toLocaleString("en-US")}`}</title>
+              </path>
+            ))}
+        <text x={cx} y={size / 2 - 2} textAnchor="middle" fill="var(--text)" fontSize="13" fontWeight="700" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+          {center?.top ?? ""}
+        </text>
+        {center?.sub ? <text x={cx} y={size / 2 + 13} textAnchor="middle" fill="var(--text-dim)" fontSize="9">{center.sub}</text> : null}
+      </svg>
+      <div style={{ display: "grid", gap: 3, flex: 1, minWidth: 150 }}>
+        {data.map((d) => (
+          <button key={d.label} className="link-btn" onClick={() => onPick?.(d.label)}
+                  style={{ display: "grid", gridTemplateColumns: "10px 1fr auto", gap: 7, alignItems: "center", fontSize: 10.5, textAlign: "left", padding: "1px 0", opacity: picked && picked !== d.label ? 0.45 : 1 }}>
+            <i style={{ width: 9, height: 9, borderRadius: 3, background: color(d.label), display: "inline-block" }} />
+            <span className="mono" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={d.label}>{d.label}</span>
+            <span className="mono muted">{d.value.toLocaleString("en-US")} &middot; {total ? Math.round((d.value / total) * 100) : 0}%</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The rules column for one stage: the fsdm_d_acct_rule groups that fire there, as rule cards with
+ * their posting lines - "the rule, not the clerk" at the grain the engine actually runs. */
+export function RuleLines({ groups }: { groups: { event_type: string; rules: { rule_id: string; product: string; entity: string; policy: string; note: string; lines: { seq: number; dr_cr: string; account: string; basis: string; sign: number; delta?: string | null }[] }[] }[] }) {
+  return (
+    <div style={{ display: "grid", gap: 6 }}>
+      {groups.map((g) => g.rules.map((r) => (
+        <div key={r.rule_id} style={{ border: "1px solid var(--line)", borderRadius: 8, padding: "5px 8px", background: "rgba(255,255,255,0.02)", display: "grid", gap: 3 }}>
+          <div style={{ display: "flex", gap: 6, alignItems: "baseline", justifyContent: "space-between" }}>
+            <span className="mono micro" style={{ fontSize: 9.5, color: C.dim }}>{r.rule_id}</span>
+            <span className="chip mono" style={{ fontSize: 8.5, padding: "0 5px" }}>{r.policy}</span>
+          </div>
+          <span className="micro muted" style={{ fontSize: 9.5 }}>{r.note}</span>
+          {r.lines.map((l) => (
+            <div key={l.seq} style={{ display: "flex", gap: 6, fontSize: 10.5, alignItems: "baseline" }}>
+              <span className="mono" style={{ color: C.dim, fontSize: 9 }}>{l.seq}</span>
+              <span className="mono" style={{ color: l.sign > 0 ? C.cyan : C.gold, width: 18 }}>{l.sign > 0 ? "DR" : "CR"}</span>
+              <span className="mono">{l.account}</span>
+              <span className="micro muted" style={{ marginLeft: "auto", fontSize: 9 }}>{l.basis}{l.delta ? ` - ${l.delta}` : ""}</span>
+            </div>
+          ))}
+        </div>
+      )))}
+    </div>
+  );
+}
+
+/** What a not-yet-fired scenario would post: the rule shape with account and side, amounts as an en
+ * dash because no event exists to amount - and an amber badge saying exactly that. */
+export function RulePreview({ rows, names }: { rows: { account: string; sign: number; rule_ids: string[] }[]; names: Map<string, string> }) {
+  return (
+    <div>
+      <div style={{ display: "grid", gridTemplateColumns: "70px 1fr 84px 84px", gap: 6, fontSize: 10, color: C.dim, borderBottom: "1px solid var(--line)", paddingBottom: 3 }}>
+        <span>ACCOUNT</span><span>NAME</span><span style={{ textAlign: "right" }}>DR</span><span style={{ textAlign: "right" }}>CR</span>
+      </div>
+      {rows.map((r) => (
+        <div key={r.account} style={{ display: "grid", gridTemplateColumns: "70px 1fr 84px 84px", gap: 6, fontSize: 11, padding: "4px 0", borderBottom: "1px solid var(--line)", alignItems: "baseline" }}>
+          <span className="mono" title={r.rule_ids.join(", ")}>{r.account}</span>
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={names.get(r.account) ?? r.account}>{names.get(r.account) ?? r.account}</span>
+          <span className="mono" style={{ textAlign: "right", color: r.sign > 0 ? C.cyan : C.dim }}>{r.sign > 0 ? "\u2014" : ""}</span>
+          <span className="mono" style={{ textAlign: "right", color: r.sign < 0 ? C.gold : C.dim }}>{r.sign < 0 ? "\u2014" : ""}</span>
+        </div>
+      ))}
+      <span className="chip" style={{ marginTop: 8, display: "inline-block", fontSize: 10.5, color: C.amber, borderColor: C.amber }}>
+        {"\u25cf Rule preview - not posted (no events in the loaded model)"}
+      </span>
+    </div>
+  );
+}

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ledgerReadTool } from "../server/ledger";
-import { applySuspense, barWids, buildStages, LIFECYCLE_ORDER, money, normalizeLifecycle, orderEvents, shortMoney, stageCaption, stageLegs, SUSPENSE, topInstruments } from "../src/solutionView";
+import { applySuspense, barWids, buildStages, LIFECYCLE_ORDER, money, normalizeLifecycle, orderEvents, rulePreviewRows, shortMoney, stageCaption, stageLegs, stageRuleGroups, SUSPENSE, topInstruments } from "../src/solutionView";
 
 const ok = (data: unknown, evidence_id: string | null = "E000042") =>
   new Response(JSON.stringify({ status: "ok", evidence_id, data, display: {}, warnings: [] }), { status: 200 });
@@ -60,7 +60,7 @@ describe("solution view shaping", () => {
     const cap = stageCaption(stages.find((s) => s.title.startsWith("Rate reset"))!, "MRTG");
     expect(cap).toContain("MRTG");
     expect(cap).toContain("has not fired");
-    expect(cap).toContain("map rules");
+    expect(cap).toContain("rule path");
   });
 
   it("aggregates a contract's stage journals into DR/CR legs and checks the balance", () => {
@@ -127,6 +127,37 @@ describe("solution view shaping", () => {
     expect(out.rows.filter((r) => r.account !== SUSPENSE.account)).toHaveLength(2);
     expect(out.rows.reduce((a, r) => a + r.net_minor, 0)).toBe(0); // suspense keeps the ledger balanced
     expect(applySuspense([])).toEqual({ rows: [], parked: 0 });
+  });
+
+  const LIFE = {
+    contract_count: 1, map_rules: [{ balance_type: "CARRYING", account: "1030", sign: 1 }],
+    acct_rules: [
+      { event_type: "REPAYMENT", rules: [{ rule_id: "R-REPAY-MORT_5Y_FIXED", product: "MORT_5Y_FIXED", entity: "ALL", policy: "POL-IFRS9", note: "Principal repaid derecognises the loan",
+        lines: [{ seq: "1", dr_cr: "DR", account: "1010", basis: "EVENT_AMOUNT", sign: "1", delta: null }, { seq: "2", dr_cr: "DR", account: "1030", basis: "EVENT_AMOUNT", sign: "-1", delta: null }] }] },
+      { event_type: "WRITE_OFF", rules: [{ rule_id: "R-WOFF-MORT_5Y_FIXED", product: "MORT_5Y_FIXED", entity: "ALL", policy: "POL-IFRS9", note: "Write-off utilises the allowance",
+        lines: [{ seq: "1", dr_cr: "DR", account: "1037", basis: "EVENT_AMOUNT", sign: "1", delta: null }] }] },
+    ],
+    events: [{ event_type: "REPAYMENT", count: 4920 }],
+  };
+
+  it("scopes the accounting rules to the selected stage, not the product's whole dump", () => {
+    const l = normalizeLifecycle(LIFE as never);
+    const repayment = stageRuleGroups(l, ["REPAYMENT", "INTEREST_PAID"]);
+    expect(repayment).toHaveLength(1);
+    expect(repayment[0].rules[0].rule_id).toBe("R-REPAY-MORT_5Y_FIXED");
+    expect(stageRuleGroups(l, ["RATE_RESET", "MODIFICATION"])).toEqual([]); // no rule: the gap shows honestly
+    // Wire strings coerced: seq and sign are numbers after normalization.
+    expect(repayment[0].rules[0].lines[0].seq).toBe(1);
+    expect(repayment[0].rules[0].lines[1].sign).toBe(-1);
+  });
+
+  it("builds the not-fired posting preview from the rule lines, with no invented amounts", () => {
+    const l = normalizeLifecycle(LIFE as never);
+    const rows = rulePreviewRows(stageRuleGroups(l, ["REPAYMENT", "INTEREST_PAID"]));
+    expect(rows.map((r) => r.account).sort()).toEqual(["1010", "1030"]);
+    expect(rows.find((r) => r.account === "1030")!.sign).toBe(-1); // the credit side of the derecognition
+    expect(rows.find((r) => r.account === "1030")!.rule_ids).toEqual(["R-REPAY-MORT_5Y_FIXED"]);
+    expect(rulePreviewRows([])).toEqual([]);
   });
 });
 

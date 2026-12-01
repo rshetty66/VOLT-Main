@@ -97,6 +97,24 @@ def test_lifecycle_view_refuses_before_the_model_is_loaded():
         solution.lifecycle_view(s, "MRTG")
 
 
+def test_lifecycle_view_carries_the_acct_rule_scenario_catalog(model):
+    """The rules engine's own definitions (fsdm_d_acct_rule) ride with the lifecycle: per event type,
+    the ordered posting lines - so a scenario that has not fired still shows what would post."""
+    d = solution.lifecycle_view(model, "MRTG")
+    groups = {g["event_type"]: g for g in d["acct_rules"]}
+    # The mortgage rule catalog the model actually seeds.
+    assert {"ORIGINATION", "REPAYMENT", "INTEREST_ACCRUAL", "INTEREST_PAID", "ECL_UPDATE", "WRITE_OFF"} <= set(groups)
+    orig = groups["ORIGINATION"]["rules"][0]
+    assert orig["policy"] == "POL-IFRS9" and orig["note"]
+    sides = {(l["account"], l["sign"]) for l in orig["lines"]}
+    assert ("1010", -1) in sides  # the clearing credit side of initial recognition
+    assert all(l["basis"] == "EVENT_AMOUNT" for l in orig["lines"])
+    assert all("amount" not in l for l in orig["lines"])  # rules carry shape, never amounts
+    # The model seeds no rate-reset rule: the catalog gap is visible, not papered over.
+    assert "RATE_RESET" not in groups
+    assert "MODIFICATION" not in groups
+
+
 def test_product_list_feeds_the_console_picker(model):
     rows = solution.product_list(model)
     assert rows, "the loaded model has products"

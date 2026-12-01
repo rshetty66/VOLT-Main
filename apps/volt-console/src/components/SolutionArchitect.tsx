@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { errText } from "../netGuard";
-import { applySuspense, buildStages, money, normalizeLifecycle, orderEvents, shortMoney, stageCaption, stageLegs,
+import { applySuspense, buildStages, money, normalizeLifecycle, orderEvents, rulePreviewRows, shortMoney, stageCaption, stageLegs, stageRuleGroups,
          type Kpi, type Lifecycle, type ProductInfo, type SolutionPayloadV2 } from "../solutionView";
-import { ContractBars, DrCrBars, HBars, PipeArrow, PostingTable, RuleCards, StageCards, TraceBar, ZoneGrid, C } from "./SolutionVisuals";
+import { ContractBars, Donut, PipeArrow, PostingTable, RuleCards, RuleLines, RulePreview, StageCards, TraceBar, ZoneGrid, C } from "./SolutionVisuals";
 import { SolutionAssistant, type AssistantCtx } from "./SolutionAssistant";
 
 /** The Solution Architect screen: pick one or many products, watch the selected lifecycle stage travel
@@ -68,7 +68,21 @@ export function SolutionArchitect() {
     return { ...legsRaw, rows: parked.rows };
   }, [legsRaw, suspense]);
   const accountNames = useMemo(() => new Map((life?.journal_accounts ?? []).map((a) => [a.account, a.name])), [life]);
+  // The stage's own rules from fsdm_d_acct_rule, and the posting shape they would take if the
+  // scenario has not fired - the model's definitions, never invented amounts.
+  const stageRules = useMemo(() => (active ? stageRuleGroups(life, active.types) : []), [active, life]);
+  const preview = useMemo(() => rulePreviewRows(stageRules), [stageRules]);
   const caption = active ? stageCaption(active, life?.product.code ?? "the selected product") : "";
+  // Donut data: the event mix (click a slice to open that stage) and the posting mix by GL account
+  // (click a slice to ask the assistant what flows through that account).
+  const eventMix = useMemo(() => events.map((e) => ({ label: e.event_type, value: e.count })), [events]);
+  const postingMix = useMemo(() => {
+    const top = life?.journal_accounts.slice(0, 7) ?? [];
+    const rest = (life?.journal_accounts ?? []).slice(7);
+    const rows = top.map((a) => ({ label: a.account, value: a.debit_minor + a.credit_minor }));
+    if (rest.length) rows.push({ label: "other", value: rest.reduce((s, a) => s + a.debit_minor + a.credit_minor, 0) });
+    return rows;
+  }, [life]);
   const categories = useMemo(() => [...new Set((data?.kpis ?? []).map((k) => k.category))], [data]);
   const ccy = "USD";
 
@@ -102,11 +116,14 @@ export function SolutionArchitect() {
     if (!life) return { text: "The Solution Architect screen is open but no product lifecycle has loaded yet.", starters: [] };
     const st = stages.map((s, i) => `${i + 1}. ${s.title}: ${s.events.map((e) => `${e.event_type} x${e.count}`).join(", ")}`).join("\n");
     const kpis = (data?.kpis ?? []).map((k) => `- ${k.name} (${k.unit}): ${k.formula}`).join("\n");
+    const stageRuleText = stageRules.map((g) => g.rules.map((r) =>
+      `${r.rule_id} (${r.policy}, ${r.note}): ${r.lines.map((l) => `line ${l.seq} ${l.sign > 0 ? "DR" : "CR"} ${l.account} on ${l.basis}`).join("; ")}`).join(" | ")).join("\n") || "none defined for this stage";
     return {
       text: `On screen now (VOLT Ledger, ${life.ledger} ledger, all figures from the loaded model):\n` +
         `Product ${life.product.code} (${life.product.name ?? "?"}), segment ${life.product.segment}, treatment ${life.product.treatment ?? "not set"}, ${life.contract_count} contracts.\n` +
         `GL tie ${trace?.account ?? "?"}: status ${trace?.status ?? "n/a"}, GL ${money(trace?.gl_minor ?? 0)}, from instruments ${money(trace?.from_instruments_minor ?? 0)}, untraced ${money(trace?.untraced_minor ?? 0)}.\n` +
         `Map rules: ${life.map_rules.map((r) => `${r.balance_type}->${r.account} ${r.sign > 0 ? "DR" : "CR"}`).join("; ")}.\n` +
+        `Accounting rules for the active stage (fsdm_d_acct_rule):\n${stageRuleText}\n` +
         `Stages:\n${st}\n` +
         (life.contract ? `Selected contract ${life.contract.instrument_id}: ${(life.contract.journals ?? []).length} journals.\n` : "") +
         `KPI catalog (formulas, not computed figures):\n${kpis}`,
@@ -117,7 +134,7 @@ export function SolutionArchitect() {
         "How would this same pipeline look for an insurer's premium lifecycle?",
       ],
     };
-  }, [life, stages, trace, data]);
+  }, [life, stages, trace, data, stageRules]);
 
   if (error && !data) {
     return (
@@ -206,7 +223,7 @@ export function SolutionArchitect() {
                       ))}
                       {active.empty ? (
                         <div className="micro" style={{ marginTop: 6, fontSize: 10, color: C.amber }}>
-                          No events of this type in the loaded model: the scenario has not fired for this book. Nothing is simulated here - the rule path in the middle is what would post.
+                          Not fired in the loaded model: 0 {active.types[0]?.toLowerCase().replaceAll("_", " ")} events. The rule path in the middle shows what would post.
                         </div>
                       ) : (
                         <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>
@@ -215,9 +232,16 @@ export function SolutionArchitect() {
                       )}
                     </PipeCard>
                     <PipeArrow label="map" />
-                    <PipeCard title="Accounting rules engine" tag={`dim_gl_map_rule - ${life.ledger} primary`}>
-                      <RuleCards rules={life.map_rules} />
-                      <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>Treatment {life.product.treatment ?? "not set"}: the rule, not the clerk, decides the account.</div>
+                    <PipeCard title="Accounting rules engine" tag={stageRules.length ? `fsdm_d_acct_rule - ${life.ledger}` : `dim_gl_map_rule - ${life.ledger} primary`}>
+                      {stageRules.length ? <>
+                        <RuleLines groups={stageRules} />
+                        <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>
+                          CoA coupling: {life.map_rules.length} map rules via dim_gl_map_rule. Treatment {life.product.treatment ?? "not set"} - the rule, not the clerk, decides the account.
+                        </div>
+                      </> : <>
+                        <RuleCards rules={life.map_rules} />
+                        <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>Treatment {life.product.treatment ?? "not set"}: the rule, not the clerk, decides the account.</div>
+                      </>}
                     </PipeCard>
                     <PipeArrow label="post" />
                     <PipeCard title="General ledger posting" tag="fct_journal">
@@ -229,10 +253,17 @@ export function SolutionArchitect() {
                           </div>
                           <button className="btn sm" style={{ marginTop: 6 }} onClick={() => setSuspense(false)}>Auto-resolve &amp; reclass to GL</button>
                         </> : (
-                          <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => setSuspense(true)} title="Illustrative: watch the engine park a broken leg in suspense and reclass it back">&bull; Simulate exception / suspense</button>
+                          <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => setSuspense(true)} title="Illustrative: watch the engine park a broken leg in suspense and reclass it back">
+                            {suspense ? "exception simulation: on" : "exception simulation: off"}
+                          </button>
                         )}
+                      </> : preview.length ? <>
+                        <RulePreview rows={preview} names={accountNames} />
+                        <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>
+                          The shape comes from the rules; amounts wait for a real event - nothing is simulated here.
+                        </div>
                       </> : <div className="micro muted" style={{ fontSize: 10 }}>
-                        {active.empty ? "No postings: the scenario has not fired in the loaded model."
+                        {active.empty ? "The loaded model defines no posting rule for this scenario - a rule-catalog gap, which is exactly what this screen exists to surface."
                           : legsRaw ? "No journals for the selected contract in this stage." : "Pick a contract below to see its balanced double-entry for this stage."}
                       </div>}
                     </PipeCard>
@@ -242,11 +273,17 @@ export function SolutionArchitect() {
             )}
 
             <div className="section-cards wide">
-              <Card title="Event volumes" sub="fct_event, this product">
-                <HBars rows={events.map((e) => ({ label: e.event_type, value: e.count }))} fmt={(v) => v.toLocaleString("en-US")} />
+              <Card title="Event mix" sub="fct_event - click a slice to open that stage">
+                <Donut rows={eventMix} center={{ top: events.reduce((a, e) => a + e.count, 0).toLocaleString("en-US"), sub: "events" }}
+                       picked={active && !active.empty ? active.events[0]?.event_type : undefined}
+                       onPick={(t) => { const i = stages.findIndex((s) => s.types.includes(t)); if (i >= 0) { setStage(i); setSuspense(false); } }} />
               </Card>
-              <Card title="Journals by GL account" sub="fct_journal, DR vs CR">
-                <DrCrBars rows={life.journal_accounts.slice(0, 8)} ccy={ccy} />
+              <Card title="Posting mix" sub="fct_journal by GL account - click a slice to ask the assistant">
+                <Donut rows={postingMix}
+                       center={{ top: shortMoney((life?.product_totals?.debits_minor ?? 0), ccy), sub: "gross postings" }}
+                       onPick={(acct) => ask(acct === "other"
+                         ? `Which other GL accounts does ${life?.product.code ?? "the product"} post to besides the main ones, and what flows through them?`
+                         : `What flows through GL account ${acct} (${accountNames.get(acct) ?? "account"}) for ${life?.product.code ?? "the product"}, and which map rule sends it there?`)} />
               </Card>
               <Card title="Largest contracts" sub="click to select for the drilldown">
                 <ContractBars rows={life.top_contracts.slice(0, 6)} ccy={ccy} selected={contract}
