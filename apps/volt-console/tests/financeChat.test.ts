@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { REFERENCE_MODEL, type FinanceModel } from "../shared/financeReference";
 import { applyChanges, linkExists, parseChange, type ModelChange } from "../shared/financeChat";
-import { checkClientModel, modelBrief, scenarioTurn } from "../server/financeChat";
+import { checkClientModel, modelBrief, sanitizeChart, sanitizeTable, scenarioTurn } from "../server/financeChat";
 
 const newAgent: ModelChange = { op: "add_agent", agent: { id: "ag_accrual", name: "Accrual agent", on: ["op_rules"], activities: ["Estimate accruals"], approver: "GL accountant", does: "Drafts accrual estimates from contract data.", guardrail: "Drafts only." } };
 const signal = new AbortController().signal;
@@ -55,6 +55,42 @@ describe("scenario changes to the finance model", () => {
     expect(linkExists(REFERENCE_MODEL, "cap:Intercompany")).toBe(true);
     expect(linkExists(REFERENCE_MODEL, "cmp:nope")).toBe(false);
     expect(linkExists(REFERENCE_MODEL, "javascript:alert(1)")).toBe(false);
+  });
+});
+
+describe("assistant tables and charts", () => {
+  it("keeps a clean table and pads short rows to the columns", () => {
+    const t = sanitizeTable({ columns: ["KPI", "Value", "Unit"], rows: [["NII", "310,000,000", "USD"], ["ECL coverage"]] });
+    expect(t!.columns).toEqual(["KPI", "Value", "Unit"]);
+    expect(t!.rows[0]).toEqual(["NII", "310,000,000", "USD"]);
+    expect(t!.rows[1]).toEqual(["ECL coverage", "", ""]);
+  });
+
+  it("drops a table with fewer than 2 columns and clamps oversized content", () => {
+    expect(sanitizeTable({ columns: ["One"], rows: [["x"]] })).toBeUndefined();
+    expect(sanitizeTable("junk")).toBeUndefined();
+    const t = sanitizeTable({ columns: Array.from({ length: 20 }, (_, i) => `c${i}<b>`), rows: Array.from({ length: 40 }, () => ["x"]) });
+    expect(t!.columns).toHaveLength(8);
+    expect(t!.columns[0]).toBe("c0b"); // brackets stripped, content kept
+    expect(t!.rows).toHaveLength(12);
+  });
+
+  it("keeps a chart of finite numbers and rejects junk values", () => {
+    const c = sanitizeChart({ title: "Events by type", items: [{ label: "REPAYMENT", value: 2160 }, { label: "ORIGINATION", value: "60" }, { label: "bad", value: "many" }] });
+    expect(c!.title).toBe("Events by type");
+    expect(c!.items).toHaveLength(2);
+    expect(c!.items[1].value).toBe(60);
+    expect(sanitizeChart({ items: [{ label: "x", value: 1 }] })).toBeUndefined(); // no title
+    expect(sanitizeChart(null)).toBeUndefined();
+  });
+
+  it("scenarioTurn passes a table and chart through the reply", async () => {
+    const client = clientReturning({ bullets: ["b"], links: [], changes: [],
+      table: { columns: ["Account", "Balance"], rows: [["1030", "153,767,415.71"]] },
+      chart: { title: "Events", items: [{ label: "REPAYMENT", value: 2160 }] } });
+    const r = await scenarioTurn(REFERENCE_MODEL, [], "Show the tie", true, signal, client as never);
+    expect(r.table!.rows[0][0]).toBe("1030");
+    expect(r.chart!.items[0].value).toBe(2160);
   });
 });
 

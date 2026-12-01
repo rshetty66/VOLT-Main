@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ledgerReadTool } from "../server/ledger";
-import { applySuspense, barWids, buildStages, LIFECYCLE_ORDER, money, orderEvents, shortMoney, stageCaption, stageLegs, SUSPENSE, topInstruments } from "../src/solutionView";
+import { applySuspense, barWids, buildStages, LIFECYCLE_ORDER, money, normalizeLifecycle, orderEvents, shortMoney, stageCaption, stageLegs, SUSPENSE, topInstruments } from "../src/solutionView";
 
 const ok = (data: unknown, evidence_id: string | null = "E000042") =>
   new Response(JSON.stringify({ status: "ok", evidence_id, data, display: {}, warnings: [] }), { status: 200 });
@@ -36,16 +36,31 @@ describe("solution view shaping", () => {
     expect(topInstruments(null, 5)).toEqual([]);
   });
 
-  it("groups real event types into lifecycle stage cards and drops empty stages", () => {
+  it("returns the ENTIRE lifecycle: every stage selectable, empty ones flagged not dropped", () => {
     const stages = buildStages(orderEvents([
       { event_type: "ORIGINATION", count: 60 },
       { event_type: "REPAYMENT", count: 4920 },
       { event_type: "INTEREST_ACCRUAL", count: 5019 },
       { event_type: "ECL_UPDATE", count: 427 },
+      { event_type: "WRITE_OFF", count: 7 },
     ]));
-    expect(stages.map((s) => s.title)).toEqual(["Origination & funding", "Monthly installment", "Interest accrual", "Delinquency & ECL"]);
-    expect(stages[0].count).toBe(60); // no RATE_RESET events in the model, so that stage is absent
-    expect(stages.find((s) => s.title.startsWith("Rate reset"))).toBeUndefined();
+    expect(stages.map((s) => s.title)).toEqual([
+      "Origination & funding", "Payments & interest", "Interest accrual",
+      "Rate reset & modification", "Delinquency & ECL", "Write-off & recovery",
+    ]);
+    const reset = stages.find((s) => s.title.startsWith("Rate reset"))!;
+    expect(reset.empty).toBe(true); // no RATE_RESET events in the model, but the scenario stays selectable
+    expect(reset.count).toBe(0);
+    expect(stages.find((s) => s.title.startsWith("Write-off"))!.count).toBe(7);
+    expect(stages.find((s) => s.title.startsWith("Origination"))!.empty).toBe(false);
+  });
+
+  it("narrates an empty stage as a scenario that has not fired, never an error", () => {
+    const stages = buildStages([]);
+    const cap = stageCaption(stages.find((s) => s.title.startsWith("Rate reset"))!, "MRTG");
+    expect(cap).toContain("MRTG");
+    expect(cap).toContain("has not fired");
+    expect(cap).toContain("map rules");
   });
 
   it("aggregates a contract's stage journals into DR/CR legs and checks the balance", () => {
@@ -73,11 +88,32 @@ describe("solution view shaping", () => {
     expect(barWids([0, 0])).toEqual([0, 0]);
   });
 
-  it("narrates a stage caption from the lifecycle's own numbers", () => {
+  it("narrates a stage caption from the lifecycle's own numbers, named for the focused product", () => {
     const stages = buildStages([{ event_type: "ORIGINATION", count: 60, first: "2026-01-28" }]);
-    const cap = stageCaption(stages[0]);
+    const cap = stageCaption(stages[0], "CARD_RETAIL");
     expect(cap).toContain("60 origination events since 2026-01-28");
-    expect(cap).toContain("borrower signs");
+    expect(cap).toContain("CARD_RETAIL is born");
+    expect(cap).not.toContain("borrower"); // a card book is focused: no loan words
+  });
+
+  it("coerces the ledger's integer-string amounts before any arithmetic", () => {
+    // The wire carries minor units as strings; adding two strings concatenates and once printed a 4.6e27 debit.
+    const l = normalizeLifecycle({
+      contract_count: "420", events: [{ event_type: "REPAYMENT", count: "2160" }],
+      top_contracts: [{ contract_id: "02-000386", entity: "002", business_line: "BL01", credit_stage: "1", carrying_minor: "60442084" }],
+      journal_accounts: [{ account: "1030", name: "Mortgage loans receivable", debit_minor: "15376741571", credit_minor: "0", journals: "420" }],
+      gl_trace: { status: "ties", gl_minor: "15376741571", from_instruments_minor: "15376741571", untraced_minor: "0", instruments: [{ instrument_id: "02-000386", amount_minor: "60442084" }] },
+      contract: { instrument_id: "02-000386", journals: [{ event_type: "REPAYMENT", account: "1010", net_minor: "-100000", date: "2026-02-28" }, { event_type: "REPAYMENT", account: "1030", net_minor: "90000", date: "2026-02-28" }] },
+      product_totals: { debits_minor: "1000", credits_minor: "1000", balanced: true },
+    } as never);
+    expect(l!.contract_count).toBe(420);
+    expect(l!.gl_trace!.gl_minor).toBe(15376741571);
+    expect(l!.top_contracts![0].carrying_minor).toBe(60442084);
+    // The contract legs now sum as numbers: balanced, not a concatenated mega-string.
+    const legs = stageLegs(l!.contract!.journals, ["REPAYMENT"]);
+    expect(legs.balanced).toBe(false); // 90,000 - 100,000 = -10,000 left over: honest, and a number
+    expect(legs.rows[0].net_minor).toBe(-100000); // rows sort by magnitude
+    expect(legs.rows.reduce((a, r) => a + r.net_minor, 0)).toBe(-10000);
   });
 
   it("parks the smallest leg in suspense and keeps the books balanced", () => {

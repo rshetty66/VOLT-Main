@@ -35,26 +35,29 @@ export interface SolutionPayloadV2 {
   kpis: Kpi[]; architecture: Architecture; errors?: Record<string, string>; error?: string;
 }
 
-/** A lifecycle stage card: real event types grouped the way a product actually lives. Stages with no
- * events in the loaded model simply do not appear - nothing is drawn that has no data behind it. */
+/** A lifecycle stage card: real event types grouped the way any product book lives. Titles and subs are
+ * product-neutral - a card book, a deposit book and a mortgage book all walk these stages, so nothing
+ * here says "loan" or "borrower" while a card book is on screen. EVERY stage is always returned: a
+ * scenario with no events in the loaded model stays visible and selectable (empty: true), because the
+ * lifecycle is the full catalog, not just what has fired so far. */
 export const STAGE_DEFS: { title: string; sub: string; types: string[] }[] = [
-  { title: "Origination & funding", sub: "Loan disbursed, fee recognized", types: ["ORIGINATION", "FEE_CHARGE", "DISBURSEMENT"] },
-  { title: "Monthly installment", sub: "Principal and interest by rule", types: ["REPAYMENT", "INTEREST_PAID"] },
+  { title: "Origination & funding", sub: "First posting, fee recognized", types: ["ORIGINATION", "FEE_CHARGE", "DISBURSEMENT"] },
+  { title: "Payments & interest", sub: "Principal and interest by rule", types: ["REPAYMENT", "INTEREST_PAID"] },
   { title: "Interest accrual", sub: "End-of-period accrual", types: ["INTEREST_ACCRUAL"] },
   { title: "Rate reset & modification", sub: "Re-measurement by rule", types: ["RATE_RESET", "MODIFICATION"] },
-  { title: "Delinquency & ECL", sub: "Staging and provisioning", types: ["ECL_UPDATE", "WRITE_OFF", "PREMIUM_DUE", "CLAIM_PAID", "RESERVE_CHANGE", "MTM"] },
+  { title: "Delinquency & ECL", sub: "Staging and provisioning", types: ["ECL_UPDATE", "PREMIUM_DUE", "CLAIM_PAID", "RESERVE_CHANGE", "MTM"] },
+  { title: "Write-off & recovery", sub: "The loss realized, then tracked", types: ["WRITE_OFF", "RECOVERY"] },
 ];
 
-export interface StageCard { title: string; sub: string; types: string[]; count: number; events: SolutionEvent[] }
+export interface StageCard { title: string; sub: string; types: string[]; count: number; events: SolutionEvent[]; empty: boolean }
 
-/** Group a lifecycle's ordered events into the stage cards; empty stages are dropped. */
+/** Group a lifecycle's ordered events into the stage cards; every stage is returned, empty or not. */
 export function buildStages(events: SolutionEvent[]): StageCard[] {
   return STAGE_DEFS
     .map((d) => {
       const es = events.filter((e) => d.types.includes(e.event_type));
-      return { ...d, events: es, count: es.reduce((a, e) => a + e.count, 0) };
-    })
-    .filter((s) => s.events.length > 0);
+      return { ...d, events: es, count: es.reduce((a, e) => a + e.count, 0), empty: es.length === 0 };
+    });
 }
 
 /** The selected contract's journal legs for one stage, aggregated by account: positive net is a debit,
@@ -64,8 +67,10 @@ export function stageLegs(journals: { event_type: string; account: string; net_m
   const legs = (journals ?? []).filter((j) => types.includes(j.event_type));
   const by = new Map<string, { net_minor: number; n: number }>();
   for (const j of legs) {
+    // Coerce again here: the ledger's integer-string amounts must never meet the + operator as strings.
+    const net = num(j.net_minor);
     const cur = by.get(j.account) ?? { net_minor: 0, n: 0 };
-    by.set(j.account, { net_minor: cur.net_minor + j.net_minor, n: cur.n + 1 });
+    by.set(j.account, { net_minor: cur.net_minor + net, n: cur.n + 1 });
   }
   const rows = [...by.entries()].map(([account, v]) => ({ account, ...v })).sort((a, b) => Math.abs(b.net_minor) - Math.abs(a.net_minor));
   return { rows, balanced: rows.reduce((a, r) => a + r.net_minor, 0) === 0, n: legs.length };
@@ -77,19 +82,24 @@ export function barWids(values: number[]): number[] {
   return values.map((v) => (max > 0 ? Math.max(2, Math.round((v / max) * 100)) : 0));
 }
 
-/** The caption-bar stories, one per lifecycle stage, filled only with the focused lifecycle's real numbers. */
-const STORY: Record<string, (n: string) => string> = {
-  "Origination & funding": (n) => `The borrower signs: ${n}. The engine books cash in, the loan asset up, and the fee to income - one event, three accounting decisions.`,
-  "Monthly installment": (n) => `The month turns: ${n} split principal and interest by rule, not by hand.`,
+/** The caption-bar stories, one per lifecycle stage, filled only with the focused lifecycle's real
+ * numbers and named for the focused product - no loan words over a card book. */
+const STORY: Record<string, (n: string, product: string) => string> = {
+  "Origination & funding": (n, p) => `${p} is born: ${n}. The engine books the position, its clearing side and the fee by rule - one event, three accounting decisions.`,
+  "Payments & interest": (n) => `The month turns: ${n} post by rule, not by hand.`,
   "Interest accrual": (n) => `End of period: ${n} post before anyone opens the ledger.`,
   "Rate reset & modification": (n) => `The rate moves: ${n} re-measure the position by rule.`,
   "Delinquency & ECL": (n) => `Credit moves: ${n} re-stage the book and push the allowance through the P&L.`,
 };
 
-/** The caption for a stage card, from the lifecycle's own event stats - no invented figures. */
-export function stageCaption(stage: StageCard): string {
+/** The caption for a stage card, from the lifecycle's own event stats - no invented figures. An empty
+ * stage says plainly that the scenario has not fired, and that the rule path still stands. */
+export function stageCaption(stage: StageCard, product: string): string {
+  if (stage.empty) {
+    return `${product}: no ${stage.types[0]?.toLowerCase().replaceAll("_", " ") ?? "lifecycle"} events in the loaded model - the scenario has not fired yet, and the map rules below still define what would post.`;
+  }
   const n = `${stage.count.toLocaleString("en-US")} ${stage.types[0]?.toLowerCase().replaceAll("_", " ") ?? ""} events since ${stage.events[0]?.first ?? "load"}`;
-  return (STORY[stage.title] ?? ((x) => `Stage: ${x}`))(n);
+  return (STORY[stage.title] ?? ((x) => `Stage: ${x}`))(n, product);
 }
 
 /** The illustrative suspense account used by the exception simulation; always labelled [Illus.]. */
@@ -103,6 +113,36 @@ export function applySuspense(rows: Leg[]): { rows: Leg[]; parked: number } {
   const smallest = rows.reduce((a, r) => (Math.abs(r.net_minor) < Math.abs(a.net_minor) ? r : a), rows[0]);
   const rest = rows.filter((r) => r !== smallest);
   return { rows: [...rest, { account: SUSPENSE.account, net_minor: smallest.net_minor, n: smallest.n }], parked: smallest.net_minor };
+}
+
+/** The ledger wires every minor-unit amount as an integer STRING (a JSON float would lose cents). Adding
+ * two strings with + concatenates them, which once printed a 4.6e27 USD debit: coerce every numeric
+ * field here, once, when a lifecycle arrives from the network. */
+const num = (v: unknown): number => (typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : 0);
+
+export function normalizeLifecycle(raw: Lifecycle | null | undefined): Lifecycle | null {
+  if (!raw) return null;
+  const t = raw.gl_trace;
+  return {
+    ...raw,
+    contract_count: num(raw.contract_count),
+    events: (raw.events ?? []).map((e) => ({ ...e, count: num(e.count) })),
+    top_contracts: (raw.top_contracts ?? []).map((c) => ({ ...c, carrying_minor: num(c.carrying_minor) })),
+    journal_accounts: (raw.journal_accounts ?? []).map((a) => ({ ...a, debit_minor: num(a.debit_minor), credit_minor: num(a.credit_minor), journals: num(a.journals) })),
+    gl_trace: t ? {
+      ...t,
+      gl_minor: num(t.gl_minor), from_instruments_minor: num(t.from_instruments_minor),
+      untraced_minor: num(t.untraced_minor), adjusted_gl_minor: num(t.adjusted_gl_minor),
+      instrument_count: num(t.instrument_count),
+      instruments: (t.instruments ?? []).map((i) => ({ ...i, amount_minor: num(i.amount_minor) })),
+    } : null,
+    contract: raw.contract?.journals
+      ? { ...raw.contract, journals: raw.contract.journals.map((j) => ({ ...j, net_minor: num(j.net_minor) })) }
+      : (raw.contract ?? null),
+    product_totals: raw.product_totals
+      ? { debits_minor: num(raw.product_totals.debits_minor), credits_minor: num(raw.product_totals.credits_minor), balanced: !!raw.product_totals.balanced }
+      : undefined,
+  };
 }
 
 /** Canonical lifecycle order: a book is born, earns, and is sometimes written off; unknown types go last. */

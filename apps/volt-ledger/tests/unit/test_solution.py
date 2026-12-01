@@ -48,6 +48,12 @@ def test_architecture_wiring_is_consistent():
     for z in arch["zones"]:
         for n in z["nodes"]:
             assert n["datasets"] and n["ask"], f"node {n['id']} needs datasets and a CFO question"
+    # Product-specific asks are templates, not hardcode: the focused product fills {product}.
+    nodes = {n["id"]: n for z in arch["zones"] for n in z["nodes"]}
+    assert "{product}" in nodes["kpi"]["ask"], "the profitability node must ask about the focused product"
+    assert "{product}" in nodes["fsdm_ledger"]["ask"], "the tie node must ask about the focused product"
+    assert "mortgage" not in nodes["kpi"]["ask"].lower(), "no node but the mortgage source may hardcode a product"
+    assert "mortgage" in nodes["mortgage_src"]["ask"].lower(), "the mortgage source node keeps its own wording"
 
 
 def test_lifecycle_view_tells_the_mortgage_story(model):
