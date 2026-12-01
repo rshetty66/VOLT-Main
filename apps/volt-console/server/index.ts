@@ -42,7 +42,7 @@ import { runConsoleTool, schemas, type ToolName } from "./tools.js";
 import { benchmarks } from "./analytics.js";
 import { fxRate, startFx } from "./fx.js";
 import { ModelLedger, routingEnabled } from "./router.js";
-import { availableProviders } from "./providers.js";
+import { availableProviders, ENGINES } from "./providers.js";
 import { MODEL, errorMessage, getSession, intakeFor, runLive, type Emit, type RunInput } from "./orchestrator.js";
 import { runDemo } from "./demo.js";
 import { commandPrompt, commandStatus, loadRudraCommands, matchCommand } from "./commands.js";
@@ -568,7 +568,7 @@ const RunBody = z.object({
   opus: z.boolean().optional(),
   review: z.boolean().optional(),
   knowledge: z.boolean().optional(),
-  engine: z.enum(["claude", "auto", "gpt", "grok"]).optional(),
+  engine: z.enum(ENGINES).optional(),
   templateId: z.string().max(32).optional(),
   scope: scopeSchema.optional(),
   projectId: z.string().regex(/^(general|[0-9a-f-]{36})$/).optional(),
