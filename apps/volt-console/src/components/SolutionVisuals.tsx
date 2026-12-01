@@ -1,5 +1,6 @@
 /** Visual components for the Solution Architect screen: pure SVG/CSS, no chart dependency, every figure
  * passed in from the ledger payload. Colors follow the console vars; grey means no source. */
+import { Fragment } from "react";
 import { money, shortMoney, type Architecture, type ContractRow, type MapRule, type SolutionEvent } from "../solutionView";
 
 export const C = { cyan: "#00e5ff", gold: "#d4af37", green: "#22c55e", amber: "#f59e0b", red: "#f43f5e", violet: "#818cf8", line: "var(--line)", dim: "var(--text-dim)" };
@@ -153,20 +154,39 @@ export function RuleCards({ rules }: { rules: MapRule[] }) {
 }
 
 /** Stage cards row: the clickable lifecycle, numbered like the wireframe. */
-export function StageCards({ stages, active, onPick }: { stages: { title: string; sub: string; count: number; events: SolutionEvent[]; empty?: boolean }[]; active: number; onPick: (i: number) => void }) {
+export function StageCards({ stages, active, onPick, lit }: { stages: { title: string; sub: string; count: number; events: SolutionEvent[]; empty?: boolean }[]; active: number; onPick: (i: number) => void; lit?: number[] | null }) {
+  const fired = stages.reduce((a, s) => a + s.count, 0);
   return (
-    <div style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "1fr", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
-      {stages.map((s, i) => (
-        <button key={s.title} onClick={() => onPick(i)}
-                style={{ border: `1px solid ${i === active ? (s.empty ? C.gold : C.cyan) : "var(--line)"}`, borderRadius: 10, padding: "8px 10px", background: i === active ? (s.empty ? "rgba(245,158,11,0.05)" : "rgba(0,229,255,0.06)") : "rgba(255,255,255,0.02)", textAlign: "left", cursor: "pointer", minWidth: 150, opacity: s.empty && i !== active ? 0.55 : 1 }}>
-          <span className="mono micro" style={{ fontSize: 10, color: i === active ? (s.empty ? C.amber : C.cyan) : C.dim }}>{String(i + 1).padStart(2, "0")}</span>
-          <b style={{ fontSize: 12, display: "block", marginTop: 2 }}>{s.title}</b>
-          <div className="micro muted" style={{ fontSize: 10, marginTop: 2 }}>{s.sub}</div>
-          <div className="mono" style={{ fontSize: 11, marginTop: 5, color: s.empty ? C.amber : i === active ? C.cyan : "var(--text)" }}>
-            {s.empty ? "0 - scenario not fired" : `${s.count.toLocaleString("en-US")} events`}
-          </div>
-        </button>
-      ))}
+    <div style={{ display: "flex", alignItems: "stretch", gap: 0, overflowX: "auto", paddingBottom: 4 }}>
+      {stages.map((s, i) => {
+        const dimmed = lit != null && !lit.includes(i);
+        const share = fired > 0 ? Math.round((s.count / fired) * 100) : 0;
+        const onPath = lit != null && lit.includes(i);
+        return (
+          <Fragment key={s.title}>
+            {i > 0 && (
+              <span aria-hidden="true" style={{ display: "grid", placeItems: "center", padding: "0 2px", fontSize: 13, color: onPath && lit.includes(i - 1) ? C.cyan : C.dim }}>
+                {"\u2192"}
+              </span>
+            )}
+            <button onClick={() => onPick(i)} aria-current={i === active ? "step" : undefined}
+                    style={{ flex: "1 1 0", border: `1px solid ${i === active ? (s.empty ? C.gold : C.cyan) : "var(--line)"}`, borderRadius: 10, padding: "8px 10px", background: i === active ? (s.empty ? "rgba(245,158,11,0.05)" : "rgba(0,229,255,0.06)") : "rgba(255,255,255,0.02)", textAlign: "left", cursor: "pointer", minWidth: 150, opacity: dimmed ? 0.3 : s.empty && i !== active ? 0.55 : 1 }}>
+              <span className="mono micro" style={{ fontSize: 10, color: i === active ? (s.empty ? C.amber : C.cyan) : C.dim }}>{String(i + 1).padStart(2, "0")}</span>
+              <b style={{ fontSize: 12, display: "block", marginTop: 2 }}>{s.title}</b>
+              <div className="micro muted" style={{ fontSize: 10, marginTop: 2 }}>{s.sub}</div>
+              <div className="mono" style={{ fontSize: 11, marginTop: 5, color: s.empty ? C.amber : i === active ? C.cyan : "var(--text)" }}>
+                {s.empty ? "0 - scenario not fired" : `${s.count.toLocaleString("en-US")} events`}
+              </div>
+              {!s.empty && (
+                <div role="img" aria-label={`${share}% of fired event volume`} title={`${share}% of fired event volume`}
+                     style={{ marginTop: 4, height: 3, borderRadius: 2, background: "rgba(255,255,255,0.06)", overflow: "hidden" }}>
+                  <div style={{ width: `${Math.max(3, share)}%`, height: "100%", background: C.cyan }} />
+                </div>
+              )}
+            </button>
+          </Fragment>
+        );
+      })}
     </div>
   );
 }

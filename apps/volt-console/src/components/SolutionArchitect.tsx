@@ -1,9 +1,16 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { errText } from "../netGuard";
 import { applySuspense, buildStages, money, normalizeLifecycle, orderEvents, rulePreviewRows, shortMoney, stageCaption, stageLegs, stageRuleGroups,
          type Kpi, type Lifecycle, type ProductInfo, type SolutionPayloadV2 } from "../solutionView";
 import { ContractBars, Donut, PipeArrow, PostingTable, RuleCards, RuleLines, RulePreview, StageCards, TraceBar, ZoneGrid, C } from "./SolutionVisuals";
 import { SolutionAssistant, type AssistantCtx } from "./SolutionAssistant";
+
+/** Stage indexes each lifecycle path touches, over the fixed six-stage order of buildStages. */
+const PATH_STAGES: Record<"happy" | "exception" | "failure", number[]> = {
+  happy: [0, 1, 2, 3],
+  exception: [0, 1, 2, 4],
+  failure: [0, 1, 2, 4, 5],
+};
 
 /** The Solution Architect screen: pick one or many products, watch the selected lifecycle stage travel
  * business event -> accounting rules -> GL posting, read the tie as a bar, and keep the VOLT assistant in
@@ -23,6 +30,8 @@ export function SolutionArchitect() {
   const [playing, setPlaying] = useState(false);
   const [voiceOn, setVoiceOn] = useState(false);
   const [suspense, setSuspense] = useState(false);
+  // The lifecycle path overlay: which stages a scenario class touches. null = no path chosen.
+  const [path, setPath] = useState<"happy" | "exception" | "failure" | null>(null);
   const keyRef = useRef("");
 
   // Product catalog once, for the dropdown.
@@ -200,7 +209,22 @@ export function SolutionArchitect() {
 
         {tab === "pipeline" && life && (
           <div className="stack" style={{ gap: 10 }}>
-            <StageCards stages={stages} active={stageIdx} onPick={(i) => { setStage(i); setSuspense(false); }} />
+            <div className="row" style={{ gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+              <span className="micro muted">path:</span>
+              {([["happy", "The book performs - origination, servicing and accrual post by rule; floating rates reset at the anniversary."],
+                 ["exception", "A missed payment re-stages the contract and pushes the allowance through the P&L (stage 05)."],
+                 ["failure", "The loss is realised - write-off utilises the allowance, recoveries tracked (stages 05-06)."]] as const).map(([p, note]) => (
+                <Fragment key={p}>
+                  <button className={`btn sm${path === p ? " primary" : ""}`} aria-pressed={path === p}
+                          onClick={() => setPath(path === p ? null : p)} title={note}>
+                    {p} path
+                  </button>
+                  {path === p && <span className="micro muted">{note}</span>}
+                </Fragment>
+              ))}
+            </div>
+            <StageCards stages={stages} active={stageIdx} onPick={(i) => { setStage(i); setSuspense(false); }}
+                        lit={path ? PATH_STAGES[path] : null} />
 
             {active && (
               <div className="section">
