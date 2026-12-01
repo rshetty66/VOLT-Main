@@ -22,7 +22,7 @@ export class SourceRegistry {
   /** The project whose knowledge base the agents may search (search_knowledge), when it has documents. */
   knowledgeProject?: string;
   /** Which provider the specialists run on (see providers.ts); the lead always runs on Claude. */
-  engine?: "claude" | "auto" | "gpt" | "grok";
+  engine?: "claude" | "auto" | "gpt" | "grok" | "mistral";
   /** This turn alone asked for Opus-grade specialists (high-stakes wording, Deep or file scope, Opus switch). Not sticky across turns. */
   turnOpus = false;
 

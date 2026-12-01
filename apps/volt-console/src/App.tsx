@@ -89,7 +89,7 @@ export function App() {
     };
   }, []);
   /** Which provider the specialist workstreams run on; the lead stays on Claude. */
-  const [engine, setEngine] = useState<"claude" | "auto" | "gpt" | "grok">(() => (localStorage.getItem("volt.engine") as "claude" | "auto" | "gpt" | "grok") || "claude");
+  const [engine, setEngine] = useState<"claude" | "auto" | "gpt" | "grok" | "mistral">(() => (localStorage.getItem("volt.engine") as "claude" | "auto" | "gpt" | "grok" | "mistral") || "claude");
   useEffect(() => localStorage.setItem("volt.engine", engine), [engine]);
   const [openAgent, setOpenAgent] = useState<string | null>(null);
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
@@ -348,14 +348,15 @@ export function App() {
                 <input type="checkbox" checked={review} onChange={(e) => setReview(e.target.checked)} /> Independent review (max 3 rounds)
               </label>
             )}
-            {live && (catalog.engines?.gpt || catalog.engines?.grok) && (
-              <label className="row body" title="Which provider runs the specialist workstreams. The lead and high-stakes finance work stay on Claude.">
+            {live && (catalog.engines?.gpt || catalog.engines?.grok || catalog.engines?.mistral) && (
+              <label className="row body" title="Which provider runs the specialist workstreams. The decision weighs the task's stakes, capability fit and token cost; the lead and high-stakes finance work stay on Claude Opus.">
                 Specialists
                 <select className="select" value={engine} onChange={(e) => setEngine(e.target.value as typeof engine)}>
                   <option value="claude">Claude</option>
-                  <option value="auto">Auto (best across)</option>
+                  <option value="auto">Auto (cheapest fit)</option>
                   {catalog.engines?.gpt && <option value="gpt">GPT</option>}
                   {catalog.engines?.grok && <option value="grok">Grok</option>}
+                  {catalog.engines?.mistral && <option value="mistral">Mistral (Large / DeepSeek / GLM Flash)</option>}
                 </select>
               </label>
             )}

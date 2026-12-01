@@ -76,7 +76,7 @@ export function scopeOpusReason(scope?: { deliverables?: string[]; depth?: strin
 /**
  * The specialist guardrail, decided per turn: this turn's own wording, scope or Opus switch. It never reads the
  * session's lead tier (which only moves up), so a follow-up question after an Opus turn runs its specialists on
- * Sonnet, GPT or Grok again. Returns the reason, or null.
+ * Sonnet, GPT, Grok or a Mistral-hosted model again. Returns the reason, or null.
  */
 export function specialistOpusReason(turn: { prompt: string; opus?: boolean; scope?: { deliverables?: string[]; depth?: string } }): string | null {
   if (turn.opus) return "the Opus switch is on";
