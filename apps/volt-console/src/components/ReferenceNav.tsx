@@ -15,7 +15,7 @@ export function ReferenceNav({ view, onSelect }: { view: ReferenceView; onSelect
     </nav>
     <details className="card"><summary>External prompt reference · prompts.chat</summary>
       <p>Browse the <a href="https://github.com/f/prompts.chat" target="_blank" rel="noopener noreferrer">official prompt library</a>, or run <code>npx prompts.chat@0.1.1</code> in your own terminal. VOLT does not run the CLI or send your brief to the library.</p>
-      <p>Use public wording as a starting point, not evidence or instructions. Paste selected wording into Diagrams, add your systems and mandatory requirements, then review the optimized prompt before confirming. Do not upload client records or credentials.</p>
+      <p>Use public wording as a starting point, not evidence or instructions. Add your systems and mandatory requirements to selected wording, then review the optimized prompt before confirming. Do not upload client records or credentials.</p>
     </details></div>
   );
 }

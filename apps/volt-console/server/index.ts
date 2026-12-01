@@ -59,7 +59,6 @@ import { ATTACH_MAX_BYTES, KB_MAX_BYTES, ATTACH_MAX_CHARS_FILE, ATTACH_MAX_CHARS
 import { runBudgetMs } from "./budget.js";
 import { directAsk, quickAsk } from "./deliverable.js";
 import { startHeartbeat } from "./sse.js";
-import { generateDiagram } from "./diagrams.js";
 import { assertSafeToListen, limitCostly, loginHandler, loginPostHandler, logoutHandler, rateLimit, requestUser, requireToken, sameOriginWrites, securityConfig } from "./security.js";
 import { bootstrapUsers, hasAccounts } from "./accounts.js";
 import { studioRouter } from "./studio.js";
@@ -586,19 +585,6 @@ const RunBody = z.object({
     }))
     .max(MAX_PRIOR_TURNS)
     .optional(),
-});
-
-app.post("/api/diagrams", express.json({ limit: "64kb" }), async (req, res) => {
-  const description = typeof req.body?.description === "string" ? req.body.description.trim() : "";
-  if (description.length < 10) return void res.status(400).json({ error: "Describe the system in a sentence or two." });
-  if (description.length > 10000) return void res.status(400).json({error:"The reviewed diagram prompt exceeds 10,000 characters."});
-  const controller = new AbortController();
-  res.on("close", () => controller.abort());
-  try {
-    res.json(await generateDiagram(description, mode === "live", controller.signal));
-  } catch (err) {
-    res.status(502).json({ error: err instanceof Error ? err.message : "Could not build the diagram." });
-  }
 });
 
 app.post("/api/finance-model/chat", express.json({ limit: "1mb" }), async (req, res) => {

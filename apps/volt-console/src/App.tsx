@@ -18,7 +18,6 @@ import type { TemplateSummary } from "../shared/templates";
 import { applyEvent, newRun, priorTurns, type Run } from "./runState";
 import { Console } from "./components/Console";
 import { Workflows } from "./components/Workflows";
-import { Diagrams } from "./components/Diagrams";
 import { Agents, AgentDrawer } from "./components/Agents";
 import { SkillFinder } from "./components/SkillFinder";
 import { ReferenceNav, isReferenceView, referenceDefault, type ReferenceView } from "./components/ReferenceNav";
@@ -34,7 +33,7 @@ import { setupProgress, setupSteps } from "./setup";
 import { kpiScorecard } from "./charts/results";
 import { errText } from "./netGuard";
 
-export type View = "console" | "workflows" | ReferenceView | "services" | "templates" | "analytics" | "health" | "history" | "usage" | "uploads" | "ledger" | "projects" | "diagrams" | "studio" | "architect";
+export type View = "console" | "workflows" | ReferenceView | "services" | "templates" | "analytics" | "health" | "history" | "usage" | "uploads" | "ledger" | "projects" | "studio" | "architect";
 type RailView = Exclude<View, ReferenceView> | "reference";
 
 export function App() {
@@ -277,7 +276,6 @@ export function App() {
   const nav: [RailView, string, string, number | string][] = [
     ["console", "Console", "Agent Console", runs.length || ""],
     ["workflows", "Workflows", "Workflows", catalog.workflows.length],
-    ["diagrams", "Diagrams", "Diagrams", ""],
     ["architect", "Architect", "Solution architect", ""],
     ["studio", "Studio", "Intelligence Studio", ""],
     ["reference", "Reference", "Reference", ""],
@@ -460,7 +458,6 @@ export function App() {
         {view === "console" && (
           <Console setup={steps} onNavigate={(v) => setView(v as View)} recent={history.slice(0, 8)} onOpenRecent={openRun} catalog={catalog} runs={runs} target={target} setTarget={setTarget} live={live} onStart={start} onStop={stop} onOpenAgent={setOpenAgent} userName={me} />
         )}
-        {view === "diagrams" && <Diagrams/>}
         {view === "architect" && <SolutionArchitect />}
         {view === "studio" && <Studio />}
         {view === "workflows" && <Workflows key={projectId} projectId={projectId} catalog={catalog} live={live} onLaunch={start} onOpenAgent={setOpenAgent} />}

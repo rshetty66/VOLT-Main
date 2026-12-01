@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import { activities, CONTAINERS, REFERENCE_MODEL, validateFinanceModel, type FinanceModel } from "../shared/financeReference";
 import { taxonomyCounts } from "../shared/views";
 import { findPcfElement } from "../server/pcf";
-import { financeViewsHtml } from "../src/diagrams/financeViews";
-import template from "../src/diagrams/finance-views.html?raw";
 
 const pcfExists = (id: string) => findPcfElement(id) !== null;
 const clone = (): FinanceModel => structuredClone(REFERENCE_MODEL);
@@ -45,27 +43,5 @@ describe("finance reference model", () => {
     m.taxonomy[0].groups[0].processes[0].pcf = "99.99.99";
     const errs = validateFinanceModel(m, pcfExists).join("\n");
     for (const s of ['unknown "nope"', 'segments "x"', "used twice", 'unknown component "ghost"', '"Invented activity"', '"Not a group" is not an L2 group', 'L2 group "General Ledger & Journals" has no capability', "99.99.99"]) expect(errs).toContain(s);
-  });
-});
-
-describe("finance views page", () => {
-  it("embeds the model as inert JSON and keeps the title escaped", () => {
-    const m = clone();
-    m.title = 'Bank <script>alert(1)</script> & "co"';
-    m.agents[0].does = "</script><img src=x onerror=alert(1)>";
-    const html = financeViewsHtml(m);
-    expect(html).not.toContain("__MODEL__");
-    expect(html).not.toContain("<script>alert");
-    expect(html).not.toContain("</script><img");
-    expect(html).toContain("<title>Bank &lt;script&gt;alert(1)&lt;/script&gt; &amp; &quot;co&quot;</title>");
-  });
-
-  it("follows the v3 build rules: no innerHTML, no inline handlers, APQC notice, tour", () => {
-    expect(template).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
-    expect(template).not.toMatch(/\son[a-z]+="/);
-    expect(template).toContain("©2026 APQC. ALL RIGHTS RESERVED");
-    expect(template).toMatch(/prefers-reduced-motion:reduce/);
-    expect(template).toContain('id="tourb"');
-    expect(template.match(/^ \["/gm)).toHaveLength(6);
   });
 });
