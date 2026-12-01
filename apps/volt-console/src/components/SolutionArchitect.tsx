@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { errText } from "../netGuard";
-import { applySuspense, buildStages, money, orderEvents, shortMoney, stageCaption, stageLegs,
+import { applySuspense, buildStages, money, normalizeLifecycle, orderEvents, shortMoney, stageCaption, stageLegs,
          type Kpi, type Lifecycle, type ProductInfo, type SolutionPayloadV2 } from "../solutionView";
 import { ContractBars, DrCrBars, HBars, PipeArrow, PostingTable, RuleCards, StageCards, TraceBar, ZoneGrid, C } from "./SolutionVisuals";
 import { SolutionAssistant, type AssistantCtx } from "./SolutionAssistant";
@@ -54,7 +54,7 @@ export function SolutionArchitect() {
       .catch((e) => setError(errText(e)));
   }, [key, contract]);
 
-  const life: Lifecycle | null = data?.lifecycles?.[focus] ?? null;
+  const life: Lifecycle | null = normalizeLifecycle(data?.lifecycles?.[focus] ?? null);
   const events = useMemo(() => orderEvents(life?.events ?? []), [life]);
   const stages = useMemo(() => buildStages(events), [events]);
   const stageIdx = Math.min(stage, stages.length - 1);
@@ -68,11 +68,14 @@ export function SolutionArchitect() {
     return { ...legsRaw, rows: parked.rows };
   }, [legsRaw, suspense]);
   const accountNames = useMemo(() => new Map((life?.journal_accounts ?? []).map((a) => [a.account, a.name])), [life]);
-  const caption = active ? stageCaption(active) : "";
+  const caption = active ? stageCaption(active, life?.product.code ?? "the selected product") : "";
   const categories = useMemo(() => [...new Set((data?.kpis ?? []).map((k) => k.category))], [data]);
   const ccy = "USD";
 
   const ask = (q: string) => { setAskNow(q); setChatOpen(true); };
+  // Node and KPI asks carry a {product} template from the ledger; it fills with the focused product,
+  // so clicking Profitability while a card book is focused asks about cards, never about mortgages.
+  const askFocused = (q: string) => ask(q.replaceAll("{product}", life?.product.code ?? life?.product.segment ?? "the selected product"));
 
   // Auto-tour: advance the stage while playing.
   useEffect(() => {
@@ -154,7 +157,7 @@ export function SolutionArchitect() {
         {/* Books at a glance: one card per selected product; click to focus the pipeline. */}
         <div className="section-cards">
           {selected.map((seg) => {
-            const l = data.lifecycles?.[seg];
+            const l = normalizeLifecycle(data.lifecycles?.[seg] ?? null);
             const err = data.errors?.[seg];
             return (
               <button key={seg} className="section-card" style={{ textAlign: "left", cursor: "pointer", border: seg === focus ? `1px solid ${C.cyan}` : undefined }}
@@ -201,9 +204,15 @@ export function SolutionArchitect() {
                           <span className="mono" style={{ color: C.cyan }}>{e.count.toLocaleString("en-US")}</span>
                         </div>
                       ))}
-                      <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>
-                        {active.events[0]?.first} to {active.events[0]?.last}. {life.contract ? <>Event packet: contract <span className="mono">{life.contract.instrument_id}</span>.</> : "Pick a contract below to see one event's posting."}
-                      </div>
+                      {active.empty ? (
+                        <div className="micro" style={{ marginTop: 6, fontSize: 10, color: C.amber }}>
+                          No events of this type in the loaded model: the scenario has not fired for this book. Nothing is simulated here - the rule path in the middle is what would post.
+                        </div>
+                      ) : (
+                        <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>
+                          {active.events[0]?.first} to {active.events[0]?.last}. {life.contract ? <>Event packet: contract <span className="mono">{life.contract.instrument_id}</span>.</> : "Pick a contract below to see one event's posting."}
+                        </div>
+                      )}
                     </PipeCard>
                     <PipeArrow label="map" />
                     <PipeCard title="Accounting rules engine" tag={`dim_gl_map_rule - ${life.ledger} primary`}>
@@ -223,7 +232,8 @@ export function SolutionArchitect() {
                           <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => setSuspense(true)} title="Illustrative: watch the engine park a broken leg in suspense and reclass it back">&bull; Simulate exception / suspense</button>
                         )}
                       </> : <div className="micro muted" style={{ fontSize: 10 }}>
-                        {legsRaw ? "No journals for the selected contract in this stage." : "Pick a contract below to see its balanced double-entry for this stage."}
+                        {active.empty ? "No postings: the scenario has not fired in the loaded model."
+                          : legsRaw ? "No journals for the selected contract in this stage." : "Pick a contract below to see its balanced double-entry for this stage."}
                       </div>}
                     </PipeCard>
                   </div>
@@ -231,7 +241,7 @@ export function SolutionArchitect() {
               </div>
             )}
 
-            <div className="section-cards">
+            <div className="section-cards wide">
               <Card title="Event volumes" sub="fct_event, this product">
                 <HBars rows={events.map((e) => ({ label: e.event_type, value: e.count }))} fmt={(v) => v.toLocaleString("en-US")} />
               </Card>
@@ -241,24 +251,19 @@ export function SolutionArchitect() {
               <Card title="Largest contracts" sub="click to select for the drilldown">
                 <ContractBars rows={life.top_contracts.slice(0, 6)} ccy={ccy} selected={contract}
                               onSelect={(id) => setContract(id === contract ? "" : id)} />
-              </Card>
-            </div>
-
-            <div className="section">
-              <div className="section-body">
-                <b>GL tie</b> <span className="micro muted">ledger_trace_gl_balance - account {trace?.account ?? "?"}</span>
-                <div style={{ marginTop: 8 }}><TraceBar trace={trace} ccy={ccy} /></div>
                 {contract && life.contract && (
-                  <div className="micro muted" style={{ marginTop: 8, fontSize: 10 }}>
-                    Selected contract {life.contract.instrument_id}: {(life.contract.journals ?? []).length} journals on the {life.ledger} ledger.
+                  <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>
+                    {life.contract.instrument_id}: {(life.contract.journals ?? []).length} journals on the {life.ledger} ledger.
                     <button className="link-btn" style={{ marginLeft: 6 }} onClick={() => ask(`Walk contract ${life.contract?.instrument_id}: every journal it fired and what changed the allowance.`)}>ask the assistant</button>
-                    <button className="link-btn" style={{ marginLeft: 6 }} onClick={() => setContract("")}>clear</button>
                   </div>
                 )}
+              </Card>
+              <Card title="GL tie" sub={`ledger_trace_gl_balance - account ${trace?.account ?? "?"}`}>
+                <TraceBar trace={trace} ccy={ccy} />
                 <div style={{ marginTop: 8 }}>
                   <button className="btn ghost sm" onClick={() => ask(trace ? `Explain the ${trace.status} tie on account ${trace.account}: GL ${money(trace.gl_minor ?? 0)}, instruments ${money(trace.from_instruments_minor ?? 0)}, untraced ${money(trace.untraced_minor ?? 0)}.` : "What would a tie-out need?")}>Ask about the tie</button>
                 </div>
-              </div>
+              </Card>
             </div>
           </div>
         )}
@@ -266,7 +271,7 @@ export function SolutionArchitect() {
         {tab === "architecture" && (
           <div className="section"><div className="section-body">
             <b>Target architecture</b> <span className="micro muted">click any node to hand it to the assistant</span>
-            <div style={{ marginTop: 10 }}><ZoneGrid arch={data.architecture} onNode={(t, q) => ask(q)} /></div>
+            <div style={{ marginTop: 10 }}><ZoneGrid arch={data.architecture} onNode={(_t, q) => askFocused(q)} /></div>
             <div className="micro muted mono" style={{ marginTop: 10 }}>
               {(data.architecture.wiring ?? []).map(([a, b, label], i) => <div key={i}>{a} &#8594; {b}: {label}</div>)}
             </div>
@@ -280,7 +285,7 @@ export function SolutionArchitect() {
               {categories.map((c) => <button key={c} className={`chip click${kpiCat === c ? " on" : ""}`} onClick={() => setKpiCat(c)}>{c}</button>)}
             </div>
             <div className="section-cards">
-              {data.kpis.filter((k) => !kpiCat || k.category === kpiCat).map((k) => <KpiCard key={k.kpi_id} k={k} onAsk={ask} />)}
+              {data.kpis.filter((k) => !kpiCat || k.category === kpiCat).map((k) => <KpiCard key={k.kpi_id} k={k} onAsk={askFocused} />)}
             </div>
           </div>
         )}

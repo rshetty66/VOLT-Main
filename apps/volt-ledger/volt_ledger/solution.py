@@ -196,7 +196,7 @@ _ARCH = {
              "ask": "Walk me through the origination posting for the largest mortgage contract."},
             {"id": "other_src", "title": "Cards, deposits, treasury, insurance", "datasets": ["src_other"],
              "note": "Every product carries a governed lifecycle catalog and map rules - same event contract.",
-             "ask": "Which products feed the GL besides mortgages, and how are they treated?"}]},
+             "ask": "Which products feed the GL, and what treatment does each carry?"}]},
         {"id": "foundation", "title": "Databricks data foundation", "control": "data quality + source recon", "nodes": [
             {"id": "land", "title": "Land + standardize (FSDM schema, Unity Catalog)",
              "datasets": ["stg_events", "fsi_d_contract", "fct_position", "fct_event"],
@@ -209,14 +209,14 @@ _ARCH = {
         {"id": "rules", "title": "Accounting rules engine", "control": "balancing gate + validations", "nodes": [
             {"id": "map_rules", "title": "Map rules", "datasets": ["dim_gl_map_rule"],
              "note": "Business events become journal lines deterministically: same event, same posting, every time.",
-             "ask": "How does the rules engine decide which accounts an event hits?"},
+             "ask": "How does the rules engine decide which accounts a {product} event hits, and what happens to an event that matches no rule?"},
             {"id": "ecl", "title": "ECL + measurement", "datasets": ["fct_expected_loss"],
              "note": "IFRS 9 stage moves and allowance land as journals, with model governance controls attached.",
-             "ask": "How does ECL staging work and who governs it?"}]},
+             "ask": "How does ECL staging work for the {product} book, and who governs the model?"}]},
         {"id": "ledger", "title": "GL + group close", "control": "GL tie-out at every hand-off", "nodes": [
             {"id": "fsdm_ledger", "title": "FSDM ledger", "datasets": ["fct_journal", "fct_gl_balance"],
              "note": "Append-only, evidence-sealed; balances tie to instruments at every close.",
-             "ask": "Prove to me the mortgage book ties before I sign the pack."},
+             "ask": "Prove to me the {product} book ties before I sign the pack."},
             {"id": "group_close", "title": "Allocation, intercompany, consolidation",
              "datasets": ["fct_gl_balance", "fsdm_f_mgmt_allocation"],
              "note": "Entity close, then overhead + FTP through the memo book (71xx-73xx), IC matrix and netting, eliminations and CTA (3510) to group FS.",
@@ -224,10 +224,10 @@ _ARCH = {
         {"id": "value", "title": "Value layer", "control": "human approval on postings", "nodes": [
             {"id": "kpi", "title": "Profitability + KPI catalog", "datasets": ["fsdm_d_report", "kpi_catalog"],
              "note": "FTP and allocation books carry management profitability; the catalog serves executive and regulatory views.",
-             "ask": "Show me profitability on the mortgage book."},
+             "ask": "Show me how {product} profitability is built from the allocation and FTP books, and which catalog KPIs it feeds."},
             {"id": "agents", "title": "VOLT agents + AO", "datasets": ["fsdm_d_capability_agent"],
              "note": "Agents run on the same tables the close reads: close deck, reconciliation, variance, CFO Q&A.",
-             "ask": "What can the VOLT agents do from here?"}]},
+             "ask": "Which VOLT agents run on the {product} tables, and what can each do from here?"}]},
     ],
     "wiring": [
         ["mortgage_src", "land", "fct_event"],

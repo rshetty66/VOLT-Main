@@ -17,7 +17,11 @@ export type ModelChange =
 
 export interface ChatLink { label: string; target: string }
 export interface ChatTurn { role: "user" | "assistant"; text: string }
-export interface ChatReply { bullets: string[]; links: ChatLink[]; changes: ModelChange[] }
+/** An optional comparison table in an answer: at most 8 columns and 12 rows of short strings. */
+export interface ChatTable { columns: string[]; rows: string[][] }
+/** An optional chart in an answer: one named numeric series, at most 8 points, drawn client-side. */
+export interface ChatChart { title: string; items: { label: string; value: number }[] }
+export interface ChatReply { bullets: string[]; links: ChatLink[]; changes: ModelChange[]; table?: ChatTable; chart?: ChatChart }
 
 const s = (v: unknown, max: number): string | undefined => (typeof v === "string" && v.trim() ? v.trim().replace(/[<>]/g, "").slice(0, max) : undefined);
 const list = (v: unknown, max: number, len: number): string[] | undefined => (Array.isArray(v) ? v.map((x) => s(x, len)).filter((x): x is string => !!x).slice(0, max) : undefined);

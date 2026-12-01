@@ -12,7 +12,7 @@ export function HBars({ rows, color = C.cyan, fmt }: { rows: { label: string; va
       {rows.map((r) => (
         <div key={r.label} style={{ display: "grid", gridTemplateColumns: "150px 1fr auto", gap: 8, alignItems: "center", fontSize: 11 }}>
           <span className="mono" style={{ color: "var(--text-dim)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={r.label}>{r.label}</span>
-          <span style={{ height: 10, background: "rgba(255,255,255,0.05)", borderRadius: 5, overflow: "hidden", display: "block" }}>
+          <span style={{ height: 14, background: "rgba(255,255,255,0.05)", borderRadius: 5, overflow: "hidden", display: "block" }}>
             <span style={{ display: "block", height: "100%", width: `${Math.max(2, (r.value / max) * 100)}%`, background: color, opacity: 0.85, borderRadius: 5 }} />
           </span>
           <span className="mono" style={{ textAlign: "right" }}>{fmt(r.value)}{r.sub ? <span className="muted"> {r.sub}</span> : null}</span>
@@ -34,8 +34,8 @@ export function DrCrBars({ rows, ccy }: { rows: { account: string; name?: string
         <div key={r.account} style={{ display: "grid", gridTemplateColumns: "64px 1fr", gap: 8, alignItems: "center" }}>
           <span className="mono" style={{ fontSize: 11 }} title={r.name ?? r.account}>{r.account}</span>
           <div style={{ display: "grid", gap: 2 }}>
-            <span title={`DR ${money(r.debit_minor)}`} style={{ display: "block", height: 6, width: `${Math.max(2, (r.debit_minor / max) * 100)}%`, background: C.cyan, opacity: 0.85, borderRadius: 3 }} />
-            <span title={`CR ${money(r.credit_minor)}`} style={{ display: "block", height: 6, width: `${Math.max(2, (r.credit_minor / max) * 100)}%`, background: C.gold, opacity: 0.8, borderRadius: 3 }} />
+            <span title={`DR ${money(r.debit_minor)}`} style={{ display: "block", height: 8, width: `${Math.max(2, (r.debit_minor / max) * 100)}%`, background: C.cyan, opacity: 0.85, borderRadius: 3 }} />
+            <span title={`CR ${money(r.credit_minor)}`} style={{ display: "block", height: 8, width: `${Math.max(2, (r.credit_minor / max) * 100)}%`, background: C.gold, opacity: 0.8, borderRadius: 3 }} />
           </div>
         </div>
       ))}
@@ -78,7 +78,7 @@ export function ContractBars({ rows, onSelect, selected, ccy }: { rows: Contract
         <button key={c.contract_id} className="link-btn" onClick={() => onSelect?.(c.contract_id)}
                 style={{ display: "grid", gridTemplateColumns: "92px 1fr auto", gap: 8, alignItems: "center", fontSize: 11, textAlign: "left", padding: "2px 0" }}>
           <span className="mono" style={{ color: selected === c.contract_id ? C.cyan : "var(--text-dim)" }}>{c.contract_id}</span>
-          <span style={{ height: 10, background: "rgba(255,255,255,0.05)", borderRadius: 5, display: "block", overflow: "hidden" }}>
+          <span style={{ height: 12, background: "rgba(255,255,255,0.05)", borderRadius: 5, display: "block", overflow: "hidden" }}>
             <span style={{ display: "block", height: "100%", width: `${Math.max(2, (c.carrying_minor / max) * 100)}%`, background: selected === c.contract_id ? C.cyan : C.violet, opacity: 0.85, borderRadius: 5 }} />
           </span>
           <span className="mono">{money(c.carrying_minor, ccy)}</span>
@@ -153,16 +153,18 @@ export function RuleCards({ rules }: { rules: MapRule[] }) {
 }
 
 /** Stage cards row: the clickable lifecycle, numbered like the wireframe. */
-export function StageCards({ stages, active, onPick }: { stages: { title: string; sub: string; count: number; events: SolutionEvent[] }[]; active: number; onPick: (i: number) => void }) {
+export function StageCards({ stages, active, onPick }: { stages: { title: string; sub: string; count: number; events: SolutionEvent[]; empty?: boolean }[]; active: number; onPick: (i: number) => void }) {
   return (
     <div style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "1fr", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
       {stages.map((s, i) => (
         <button key={s.title} onClick={() => onPick(i)}
-                style={{ border: `1px solid ${i === active ? C.cyan : "var(--line)"}`, borderRadius: 10, padding: "8px 10px", background: i === active ? "rgba(0,229,255,0.06)" : "rgba(255,255,255,0.02)", textAlign: "left", cursor: "pointer", minWidth: 150 }}>
-          <span className="mono micro" style={{ fontSize: 10, color: i === active ? C.cyan : C.dim }}>{String(i + 1).padStart(2, "0")}</span>
+                style={{ border: `1px solid ${i === active ? (s.empty ? C.gold : C.cyan) : "var(--line)"}`, borderRadius: 10, padding: "8px 10px", background: i === active ? (s.empty ? "rgba(245,158,11,0.05)" : "rgba(0,229,255,0.06)") : "rgba(255,255,255,0.02)", textAlign: "left", cursor: "pointer", minWidth: 150, opacity: s.empty && i !== active ? 0.55 : 1 }}>
+          <span className="mono micro" style={{ fontSize: 10, color: i === active ? (s.empty ? C.amber : C.cyan) : C.dim }}>{String(i + 1).padStart(2, "0")}</span>
           <b style={{ fontSize: 12, display: "block", marginTop: 2 }}>{s.title}</b>
           <div className="micro muted" style={{ fontSize: 10, marginTop: 2 }}>{s.sub}</div>
-          <div className="mono" style={{ fontSize: 11, marginTop: 5, color: i === active ? C.cyan : "var(--text)" }}>{s.count.toLocaleString("en-US")} events</div>
+          <div className="mono" style={{ fontSize: 11, marginTop: 5, color: s.empty ? C.amber : i === active ? C.cyan : "var(--text)" }}>
+            {s.empty ? "0 - scenario not fired" : `${s.count.toLocaleString("en-US")} events`}
+          </div>
         </button>
       ))}
     </div>

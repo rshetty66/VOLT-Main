@@ -7,11 +7,12 @@ import Anthropic from "@anthropic-ai/sdk";
 import { modelFor } from "./router.js";
 import { extractJson } from "../shared/diagram.js";
 import { activities, validateFinanceModel, type FinanceModel } from "../shared/financeReference.js";
-import { applyChanges, linkExists, parseChange, type ChatLink, type ChatTurn, type ModelChange } from "../shared/financeChat.js";
+import { applyChanges, linkExists, parseChange, type ChatChart, type ChatLink, type ChatTable, type ChatTurn, type ModelChange } from "../shared/financeChat.js";
 
 const SYSTEM = `You are VOLT's finance transformation scenario assistant. The user talks through future-state business scenarios for a finance function, and you answer against the finance reference model given in <model>: a reference architecture (components by key), agents placed on components, an L1-L4 process taxonomy with GenAI impact ratings and APQC PCF ids, and business capabilities with maturity 1-3 today and target.
 Reply with one JSON object and nothing else:
-{"bullets":[str, 2 to 5 items, each at most 200 characters],"links":[{"label":str,"target":"cmp:<key>"|"agent:<id>"|"l4:<activity name>"|"cap:<capability name>"}],"changes":[change]}
+{"bullets":[str, 2 to 5 items, each at most 200 characters],"links":[{"label":str,"target":"cmp:<key>"|"agent:<id>"|"l4:<activity name>"|"cap:<capability name>"}],"changes":[change],"table":{"columns":[str, 2 to 8],"rows":[[str], up to 12, each row as long as columns]},"chart":{"title":str,"items":[{"label":str,"value":number}, 1 to 8]}}
+The table and chart are optional; include them when a comparison or one numeric series serves the answer better than prose. Every number in a table or chart must come from <model> or <attachments> exactly as stated there - never compute, convert or estimate a new figure. A value that is not in the sources does not appear.
 A change is one of:
 {"op":"add_agent","agent":{"id":"ag_<snake>","name":str,"on":[component keys],"activities":[exact activity names],"approver":str,"does":str,"guardrail":str}}
 {"op":"update_agent","id":str,"on"?:[keys],"activities"?:[names],"approver"?:str,"does"?:str,"guardrail"?:str}
@@ -44,6 +45,8 @@ export function attachmentBlock(files: ChatAttachment[]): string {
 
 export interface ScenarioResult {
   bullets: string[];
+  table?: ChatTable;
+  chart?: ChatChart;
   links: ChatLink[];
   applied: string[];
   rejected: string[];
@@ -63,6 +66,32 @@ export function checkClientModel(raw: unknown): FinanceModel | null {
   } catch {
     return null;
   }
+}
+
+/** A comparison table from untrusted output: 2-8 clean columns, at most 12 rows padded to them. */
+export function sanitizeTable(raw: unknown): ChatTable | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const columns = (Array.isArray(r.columns) ? r.columns : [])
+    .filter((c): c is string => typeof c === "string" && !!c.trim()).map((c) => c.replace(/[<>]/g, "").slice(0, 40)).slice(0, 8);
+  if (columns.length < 2) return undefined;
+  const rows = (Array.isArray(r.rows) ? r.rows : []).slice(0, 12)
+    .map((row) => (Array.isArray(row) ? row : []).map((c) => String(c ?? "").replace(/[<>]/g, "").slice(0, 60)))
+    .map((cells) => { const out = cells.slice(0, columns.length); while (out.length < columns.length) out.push(""); return out; })
+    .filter((cells) => cells.some((c) => c !== ""));
+  return rows.length ? { columns, rows } : undefined;
+}
+
+/** A chart from untrusted output: a title and 1-8 points whose values are real finite numbers. */
+export function sanitizeChart(raw: unknown): ChatChart | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const title = typeof r.title === "string" ? r.title.replace(/[<>]/g, "").slice(0, 80) : "";
+  const items = (Array.isArray(r.items) ? r.items : []).slice(0, 8)
+    .map((it) => (it && typeof it === "object" ? it as Record<string, unknown> : null))
+    .filter((it): it is Record<string, unknown> => !!it && typeof it.label === "string" && Number.isFinite(Number(it.value)))
+    .map((it) => ({ label: (it.label as string).replace(/[<>]/g, "").slice(0, 40), value: Number(it.value) }));
+  return title && items.length ? { title, items } : undefined;
 }
 
 export async function scenarioTurn(
@@ -99,8 +128,12 @@ export async function scenarioTurn(
     .filter((l) => typeof l.label === "string" && typeof l.target === "string" && linkExists(result.model, l.target))
     .slice(0, 8)
     .map((l) => ({ label: String(l.label).replace(/[<>]/g, "").slice(0, 60), target: String(l.target) }));
+  const table = sanitizeTable(raw.table);
+  const chart = sanitizeChart(raw.chart);
   return {
     bullets: bullets.length ? bullets : ["No answer came back. Try rephrasing the scenario."],
+    table,
+    chart,
     links,
     applied: result.applied,
     rejected: shapeErrors ? [...result.rejected, `${shapeErrors} change${shapeErrors > 1 ? "s" : ""} had the wrong shape and were skipped`] : result.rejected,

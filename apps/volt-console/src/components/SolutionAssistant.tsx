@@ -5,9 +5,11 @@
  * is the primary path. */
 import { useEffect, useRef, useState } from "react";
 import { REFERENCE_MODEL } from "../../shared/financeReference";
+import type { ChatChart, ChatTable } from "../../shared/financeChat";
+import { HBars } from "./SolutionVisuals";
 
 export interface AssistantCtx { text: string; starters: string[] }
-interface Turn { role: "user" | "assistant"; text: string; demo?: boolean }
+interface Turn { role: "user" | "assistant"; text: string; demo?: boolean; table?: ChatTable; chart?: ChatChart }
 
 /** The sidebar. `ctx` changes when the screen's focus changes; `askNow` seeds a question and sends it. */
 export function SolutionAssistant({ ctx, askNow, onClose }: { ctx: AssistantCtx; askNow: string | null; onClose: () => void }) {
@@ -32,9 +34,9 @@ export function SolutionAssistant({ ctx, askNow, onClose }: { ctx: AssistantCtx;
         body: JSON.stringify({ model: REFERENCE_MODEL, history, message: q,
           attachments: [{ name: "solution-architect-context.md", text: ctx.text }] }),
       });
-      const body = (await r.json().catch(() => ({}))) as { bullets?: string[]; error?: string; demo?: boolean };
+      const body = (await r.json().catch(() => ({}))) as { bullets?: string[]; error?: string; demo?: boolean; table?: ChatTable; chart?: ChatChart };
       if (!r.ok || body.error) throw new Error(body.error ?? `the assistant failed (${r.status})`);
-      setTurns((ts) => [...ts, { role: "assistant", text: (body.bullets ?? []).map((b) => `- ${b}`).join("\n") || "(no answer)", demo: body.demo }]);
+      setTurns((ts) => [...ts, { role: "assistant", text: (body.bullets ?? []).map((b) => `- ${b}`).join("\n") || "(no answer)", demo: body.demo, table: body.table, chart: body.chart }]);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setTurns((ts) => ts.filter((t, i) => !(i === ts.length - 1 && t.role === "user" && t.text === q)));
@@ -68,6 +70,20 @@ export function SolutionAssistant({ ctx, askNow, onClose }: { ctx: AssistantCtx;
           ? <div key={i} className="fv-m fv-u">{t.text}</div>
           : <div key={i} className="fv-m">{t.text.split("\n").map((line, j) => line.startsWith("- ")
               ? <li key={j}>{line.slice(2)}</li> : <p key={j} style={{ margin: 0 }}>{line}</p>)}
+              {t.table && (
+                <div style={{ overflowX: "auto", marginTop: 6 }}>
+                  <table className="table" style={{ fontSize: 10.5 }}>
+                    <thead><tr>{t.table.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+                    <tbody>{t.table.rows.map((row, ri) => <tr key={ri}>{row.map((cell, ci) => <td key={ci}>{cell}</td>)}</tr>)}</tbody>
+                  </table>
+                </div>
+              )}
+              {t.chart && (
+                <figure style={{ margin: "8px 0 0" }}>
+                  <figcaption className="micro muted" style={{ fontSize: 10, marginBottom: 4 }}>{t.chart.title}</figcaption>
+                  <HBars rows={t.chart.items.map((it) => ({ label: it.label, value: it.value }))} fmt={(v) => v.toLocaleString("en-US")} />
+                </figure>
+              )}
               {t.demo && <div className="fv-upd">Demo mode: connect a Claude key for live answers.</div>}
             </div>)}
         {busy && <div className="usage">Thinking...</div>}
