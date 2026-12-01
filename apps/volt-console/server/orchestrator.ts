@@ -40,6 +40,7 @@ import { scopeBrief, scopeUsesKnowledge } from "../shared/scope.js";
 import { PCF_GUIDE } from "./pcf.js";
 import { EXAMPLES_GUIDE } from "./financeExamples.js";
 import { PartialStreamError, ProviderError, runResponsesLoop } from "./responsesLoop.js";
+import { runChatCompletionsLoop } from "./chatCompletionsLoop.js";
 import { recordFailure, providerOf, specialistModel, type Engine } from "./providers.js";
 import { estimateCost, higher, highStakes, modelFor, scopeOpusReason, specialistOpusReason, routingEnabled, ruleRoute, tierForStep, tierName, triage, type Route, type Tier } from "./router.js";
 
@@ -339,9 +340,9 @@ async function runAgentLoop(opts: LoopOptions): Promise<string> {
 }
 
 /**
- * A specialist on GPT or Grok. Their brief is a single message, so the loop needs no Claude session. If the
- * provider refuses before any text appears (bad key, retired model id), the step reruns on Claude and the model
- * is skipped for the rest of the process, so a wrong id never fails a run.
+ * A specialist on GPT, Grok or a Mistral-hosted model. Their brief is a single message, so the loop needs no
+ * Claude session. If the provider refuses before any text appears (bad key, retired model id), the step reruns
+ * on Claude and the model is skipped for the rest of the process, so a wrong id never fails a run.
  */
 async function runOtherProvider(opts: LoopOptions): Promise<string> {
   const { catalog, lane, emit, signal, messages } = opts;
@@ -350,25 +351,28 @@ async function runOtherProvider(opts: LoopOptions): Promise<string> {
   const tools = [...toolDefs(opts.tools), ...(opts.registry.knowledgeProject ? [knowledgeToolDef()] : [])];
   emit({ type: "status", lane, text: `Running on ${opts.model}` });
   try {
-    const text = await runResponsesLoop({
+    const loop = {
       model: opts.model,
       system: opts.system,
       input: brief,
       tools,
-      effort: opts.effort,
       maxTurns: MAX_TURNS,
       signal,
-      onText: (t) => emit({ type: "text_delta", lane, text: t }),
-      onUsage: (u) => {
+      onText: (t: string) => emit({ type: "text_delta", lane, text: t }),
+      onUsage: (u: { inputTokens: number; outputTokens: number; cacheReadTokens: number; reasoningTokens?: number }) => {
         const { reasoningTokens, ...counts } = u;
         emit({ type: "usage", lane, ...counts, model: opts.model, costUsd: estimateCost(opts.model, counts) });
         if (reasoningTokens) emit({ type: "status", lane, text: `${opts.model}: ${counts.inputTokens} in, ${counts.cacheReadTokens} cached, ${counts.outputTokens} out (${reasoningTokens} reasoning)` });
       },
-      execute: async (c) => {
+      execute: async (c: { id: string; name: string; input: unknown }) => {
         const r = await executeTool(catalog, lane, { type: "tool_use", id: c.id, name: c.name, input: c.input } as Anthropic.Beta.BetaToolUseBlock, emit, signal, opts.registry, opts.specialistTier);
         return { content: typeof r.content === "string" ? r.content : JSON.stringify(r.content), isError: r.is_error };
       },
-    });
+    };
+    // Mistral La Plateforme (Mistral, Zai GLM, DeepSeek models) speaks chat completions, not the Responses API.
+    const text = providerOf(opts.model) === "mistral"
+      ? await runChatCompletionsLoop(loop)
+      : await runResponsesLoop({ ...loop, effort: opts.effort });
     messages.push({ role: "assistant", content: [{ type: "text", text }] });
     return text;
   } catch (err) {
@@ -514,7 +518,7 @@ async function runSpecialist(
       messages: [{ role: "user", content: brief }],
       tools: CONSULTED_TOOLS,
       // A brief in high-stakes finance work runs on Opus even when the lead's run was routed lower.
-      // The engine selector can move the other briefs to GPT or Grok (never the lead, never Opus work).
+      // The engine selector can move the other briefs to GPT, Grok or a Mistral-hosted model (never the lead, never Opus work).
       // The guard is this turn's (the brief's wording, or the turn's scope or Opus switch), never the session lead's tier.
       model: pickModel(registry, brief, modelFor(guard ? "opus" : tier), guard, emit, lane),
       effort: SPECIALIST_EFFORT,

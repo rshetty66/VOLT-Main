@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { codeLike, COOLDOWN_MS, isHealthy, providerOf, recordFailure, resetBroken, markBroken, setClock, specialistModel } from "../server/providers";
+import { codeLike, COOLDOWN_MS, isHealthy, LIGHT_BRIEF_CHARS, providerOf, recordFailure, resetBroken, markBroken, setClock, specialistModel } from "../server/providers";
 import { specialistOpusReason } from "../server/router";
 import { estimateCost } from "../server/router";
 
@@ -9,6 +9,7 @@ const env = { ...process.env };
 beforeEach(() => {
   delete process.env.OPENAI_API_KEY;
   delete process.env.XAI_API_KEY;
+  delete process.env.MISTRAL_API_KEY;
   resetBroken();
 });
 afterEach(() => {
@@ -21,6 +22,10 @@ describe("providerOf", () => {
     expect(providerOf("gpt-6.2-sol")).toBe("openai");
     expect(providerOf("grok-4.3")).toBe("xai");
     expect(providerOf("grok-code-fast-1")).toBe("xai");
+    expect(providerOf("mistral-large-4-0")).toBe("mistral");
+    expect(providerOf("mistral-medium-latest")).toBe("mistral");
+    expect(providerOf("deepseek-v4-1-flash-1017")).toBe("mistral");
+    expect(providerOf("zai-glm-5-3-flash")).toBe("mistral");
   });
 });
 
@@ -52,6 +57,12 @@ describe("specialistModel", () => {
     delete process.env.OPENAI_API_KEY;
     expect(specialistModel("auto", brief, SONNET).model).toBe("grok-4.3");
   });
+  it("auto takes the cheapest fit when only Mistral has a key", () => {
+    process.env.MISTRAL_API_KEY = "k";
+    expect(specialistModel("auto", "Write a python script for the ETL", SONNET).model).toBe("deepseek-v4-1-flash-1017");
+    expect(specialistModel("auto", brief, SONNET).model).toBe("deepseek-v4-1-flash-1017");
+    expect(specialistModel("auto", brief, SONNET).why).toMatch(/cheapest/);
+  });
   it("skips a model that was refused", () => {
     process.env.OPENAI_API_KEY = "k";
     markBroken("gpt-6.2-sol");
@@ -61,6 +72,46 @@ describe("specialistModel", () => {
     process.env.XAI_API_KEY = "k";
     process.env.VOLT_MODEL_GROK = "grok-4.7";
     expect(specialistModel("grok", brief, SONNET).model).toBe("grok-4.7");
+  });
+});
+
+describe("the Mistral engine: the Opus-or-DeepSeek decision", () => {
+  const brief = "Assess the close process maturity and propose a roadmap.";
+  it("keeps high-stakes finance work on Claude whatever the engine", () => {
+    process.env.MISTRAL_API_KEY = "k";
+    expect(specialistModel("mistral", brief, OPUS).model).toBe(OPUS);
+    expect(specialistModel("mistral", "design the chart of accounts", SONNET, true).model).toBe(SONNET);
+  });
+  it("stays on Claude with no key", () => {
+    expect(specialistModel("mistral", brief, SONNET).model).toBe(SONNET);
+  });
+  it("sends code-like briefs to DeepSeek and light briefs to the budget arm", () => {
+    process.env.MISTRAL_API_KEY = "k";
+    expect(specialistModel("mistral", "Write a SQL script to reconcile the ledger", SONNET).model).toBe("deepseek-v4-1-flash-1017");
+    expect(specialistModel("mistral", "a plain light brief", SONNET).model).toBe("zai-glm-5-3-flash");
+    expect(specialistModel("mistral", "a plain light brief", SONNET).why).toMatch(/light/);
+  });
+  it("sends a heavy brief to the Opus-class Mistral arm", () => {
+    process.env.MISTRAL_API_KEY = "k";
+    const heavy = "Assess the target operating model. ".repeat(120);
+    expect(heavy.length).toBeGreaterThan(LIGHT_BRIEF_CHARS);
+    expect(specialistModel("mistral", heavy, SONNET).model).toBe("mistral-large-4-0");
+  });
+  it("falls down the arms when a model was refused, and to Claude when all are", () => {
+    process.env.MISTRAL_API_KEY = "k";
+    markBroken("deepseek-v4-1-flash-1017");
+    expect(specialistModel("mistral", "Write a SQL script to reconcile the ledger", SONNET).model).toBe("zai-glm-5-3-flash");
+    markBroken("zai-glm-5-3-flash");
+    expect(specialistModel("mistral", "a plain light brief", SONNET).model).toBe("mistral-large-4-0");
+    markBroken("mistral-large-4-0");
+    expect(specialistModel("mistral", "a plain light brief", SONNET).model).toBe(SONNET);
+    resetBroken();
+  });
+  it("honours model overrides on every arm", () => {
+    process.env.MISTRAL_API_KEY = "k";
+    process.env.VOLT_MODEL_MISTRAL = "mistral-medium-latest";
+    const heavy = "Assess the target operating model. ".repeat(120);
+    expect(specialistModel("mistral", heavy, SONNET).model).toBe("mistral-medium-latest");
   });
 });
 
@@ -78,6 +129,9 @@ describe("codeLike and prices", () => {
     expect(estimateCost("gpt-6.2-sol", t)).toBeCloseTo(12);
     expect(estimateCost("grok-4.3", t)).toBeCloseTo(3.75);
     expect(estimateCost("claude-sonnet-5-5", t)).toBeCloseTo(12);
+    expect(estimateCost("mistral-large-4-0", t)).toBeCloseTo(8);
+    expect(estimateCost("deepseek-v4-1-flash-1017", t)).toBeCloseTo(1.5);
+    expect(estimateCost("zai-glm-5-3-flash", t)).toBeCloseTo(0.75);
   });
 });
 

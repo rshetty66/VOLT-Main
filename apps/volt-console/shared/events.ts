@@ -47,8 +47,8 @@ export interface RunRequest {
   knowledge?: boolean;
   /** Run the independent reviewer on the answer, up to three hand-backs (shared/review.ts). */
   review?: boolean;
-  /** Which provider the specialist workstreams run on: Claude (default), Auto (cross-provider), GPT or Grok. The lead always runs on Claude. */
-  engine?: "claude" | "auto" | "gpt" | "grok";
+  /** Which provider the specialist workstreams run on: Claude (default), Auto (cross-provider), GPT, Grok or Mistral. The lead always runs on Claude. */
+  engine?: "claude" | "auto" | "gpt" | "grok" | "mistral";
   /** Uploaded template whose formatting guide the agents apply (see shared/templates.ts). */
   templateId?: string;
   /** The chat's answers to the scope questions (see shared/scope.ts), sent with every message. */
@@ -79,7 +79,7 @@ export interface CatalogResponse {
   /** True when VOLT picks the model per step (VOLT_ROUTING is not off). */
   routing?: boolean;
   /** Non-Claude providers with an API key on the server; the engine selector offers only these. */
-  engines?: { gpt: boolean; grok: boolean };
+  engines?: { gpt: boolean; grok: boolean; mistral: boolean };
   agents: CatalogAgent[];
   workflows: { id: string; name: string; icon: string; description: string; agents: string[]; phases: { name: string; agents: string[] }[] }[];
   services: { code: string; name: string; practice: string; subPractice: string; description: string; agents: string[]; workflows: string[]; skills: string[]; coverage: string }[];
