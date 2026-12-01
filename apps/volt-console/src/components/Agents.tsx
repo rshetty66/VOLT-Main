@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { CatalogResponse } from "../../shared/events";
 import { getJSON } from "../api";
 import { errText } from "../netGuard";
+import { Icon } from "./Icon";
 
 export function Agents({ catalog, onOpen }: { catalog: CatalogResponse; onOpen: (id: string) => void }) {
   const [q, setQ] = useState("");
@@ -93,7 +94,7 @@ export function AgentDrawer({ catalog, agentId, onClose, onChat }: { catalog: Ca
                 <div className="body">{a.description}</div>
               </div>
               <button className="btn ghost" onClick={onClose} aria-label="Close">
-                ✕
+                <Icon name="close" size={16} />
               </button>
             </div>
             <div className="row">

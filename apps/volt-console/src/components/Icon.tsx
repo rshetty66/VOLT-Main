@@ -28,6 +28,7 @@ const PATHS: Record<string, string> = {
   spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 3v4M17 5h4",
   send: "M4 12l16-8-6 16-2.5-6.5zM11.5 13.5L20 4",
   clip: "M20 11l-8 8a5 5 0 01-7-7l8.5-8.5a3.5 3.5 0 015 5L10 17a2 2 0 01-3-3l7.5-7.5",
+  close: "M6 6l12 12M18 6L6 18",
 };
 
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {
