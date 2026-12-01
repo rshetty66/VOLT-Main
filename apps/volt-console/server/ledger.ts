@@ -99,7 +99,7 @@ export const ledgerSchemas = {
       .describe("Dimension name to column header, e.g. {\"BusinessLine\": \"business_line\"}. Detected from the header row when left out."),
   }),
   ledger_list_accounts: z.object({
-    doc_id: z.string().describe("Trial balance document id from ledger_ingest_upload, e.g. D0001."),
+    doc_id: z.string().describe("Trial balance document id from ledger_ingest_upload or ledger_seed_trial_balance, e.g. D0001."),
   }),
   ledger_get_balances: z.object({
     period: PERIOD,
@@ -134,7 +134,7 @@ export const ledgerSchemas = {
     period: PERIOD,
     idempotency_key: z.string().min(1).max(200),
   }),
-  ledger_diagnose_coa: z.object({ doc_id: z.string().describe("The ingested trial balance, e.g. D0001.") }),
+  ledger_diagnose_coa: z.object({ doc_id: z.string().describe("The ingested trial balance, e.g. D0001 (from ledger_ingest_upload or ledger_seed_trial_balance).") }),
   ledger_check_coa_design: z.object({ design: COA_DESIGN }),
   ledger_propose_coa_design: z.object({
     design: COA_DESIGN,
@@ -151,6 +151,14 @@ export const ledgerSchemas = {
     })).min(1),
   }),
   ledger_coa_status: z.object({ design_id: z.string() }),
+  ledger_seed_trial_balance: z.object({
+    client: z.string().regex(/^[A-Za-z0-9_-]+$/).default("SYNBANK")
+      .describe("Client id for the seeded rows; the demo model's client is SYNBANK."),
+    ledger: z.enum(["IFRS", "USGAAP", "LOCALGAAP", "TAX"]).default("IFRS")
+      .describe("Which ledger's GL balances become the trial balance."),
+    currency: z.string().regex(/^[A-Z]{3}$/).default("USD")
+      .describe("The currency to seed; the model holds CAD, CHF, EUR, GBP, HKD, JPY, SGD and USD."),
+  }),
   ledger_load_information_model: z.object({
     name: z.literal("synthetic").default("synthetic").describe("v1 loads the bundled synthetic bank and insurer only."),
   }),
@@ -197,6 +205,8 @@ const descriptions: Record<LedgerToolName, string> = {
   ledger_propose_coa_mapping:
     "Store the old-to-new account mapping for a design and trial balance. Every trial-balance row must be placed exactly once; the balances are recut under the new chart and tied out by total, class and concept.",
   ledger_coa_status: "The latest version of a design, and the review state of the design, each decision and each mapping.",
+  ledger_seed_trial_balance:
+    "Seed a demo trial balance from the loaded information model (one row per GL account and entity at the latest period, debit and credit split by balance sign) without a file upload. Call this when diagnose_coa reports that no trial balance is ingested, then diagnose the returned doc_id. Idempotent: the same model state returns the same document.",
   ledger_load_information_model:
     "Load the finance information model (FSDF-shaped contracts, positions, events, journals and GL balances; v1: the synthetic bank and insurer) and tie every instrument-backed GL balance to its instruments. Do this once before tracing or adjusting.",
   ledger_trace_gl_balance:
@@ -256,6 +266,7 @@ const routes: Record<LedgerToolName, string> = {
   ledger_propose_coa_design: "/v1/tools/propose_coa_design",
   ledger_propose_coa_mapping: "/v1/tools/propose_coa_mapping",
   ledger_coa_status: "/v1/tools/coa_status",
+  ledger_seed_trial_balance: "/v1/tools/seed_trial_balance",
   ledger_load_information_model: "/v1/tools/load_information_model",
   ledger_trace_gl_balance: "/v1/tools/trace_gl_balance",
   ledger_instrument_summary: "/v1/tools/instrument_summary",
@@ -270,6 +281,7 @@ const CITABLE: ReadonlySet<LedgerToolName> = new Set([
   "ledger_map_line_item", "ledger_flag_policy_gap", "ledger_propose_journal", "ledger_reverse_journal", "ledger_coverage",
   "ledger_ingest_upload", "ledger_get_balances", "ledger_build_statement", "ledger_compute_ratio",
   "ledger_propose_allocation_rule", "ledger_run_allocation", "ledger_diagnose_coa", "ledger_propose_coa_design", "ledger_propose_coa_mapping",
+  "ledger_seed_trial_balance",
   "ledger_load_information_model", "ledger_trace_gl_balance", "ledger_instrument_summary", "ledger_propose_adjustment",
   "ledger_reverse_adjustment", "ledger_data_requirements", "ledger_run_exam",
 ]);
@@ -385,7 +397,7 @@ export async function runLedgerTool(name: LedgerToolName, input: unknown, regist
       title: `VOLT Ledger ${name.replace("ledger_", "").replace(/_/g, " ")} (evidence ${envelope.evidence_id ?? "n/a"})`,
       publisher: "VOLT Ledger",
       date: new Date().toISOString().slice(0, 7),
-      type: name === "ledger_diagnose_coa" || name === "ledger_ingest_upload" ? "client data" : "calculation",
+      type: name === "ledger_diagnose_coa" || name === "ledger_ingest_upload" || name === "ledger_seed_trial_balance" ? "client data" : "calculation",
       authority: 8,
     });
     const map = resultData.get(registry) ?? new Map<string, string>();
@@ -486,7 +498,7 @@ export const LEDGER_GUIDE = `## VOLT Ledger: the CFO finance brain
 You have ledger_* tools backed by a deterministic accounting service. It checks and computes; you reason, design and explain. It serves the finance goals above for banks, insurers, credit unions, pension funds and asset managers; chart-of-accounts (CoA) design is its deepest workflow.
 
 The CoA design workflow (follow it in order whenever the client wants a chart designed, redesigned, rationalised or diagnosed):
-1. Load: when the client attaches a CSV or XLSX trial balance (it shows an upload id), call ledger_ingest_upload, then ledger_list_accounts.
+1. Load: when the client attaches a CSV or XLSX trial balance (it shows an upload id), call ledger_ingest_upload, then ledger_list_accounts. When no trial balance is attached, load the information model (ledger_load_information_model) and seed the demo trial balance with ledger_seed_trial_balance, then ledger_list_accounts on the returned doc_id.
 2. Map the current chart: look up concepts with ledger_get_ontology_context, then map every account in ONE ledger_map_line_items call (the whole chart; fix only refused items). Where a policy decision is needed, use ledger_flag_policy_gap instead of forcing a mapping. Finish with ledger_coverage.
 3. Diagnose: ledger_diagnose_coa. Explain each finding in plain language and the design question it raises.
 4. Design the target chart: segments (entity, natural account, cost centre, business line, product, credit stage where relevant, intercompany), fixed-length natural account codes in class ranges, a posting and roll-up hierarchy, and a canonical concept on every posting account so IFRS, US GAAP, statutory and management roll-ups follow from it. Record each choice that needs judgement as a decision (topic, choice, alternatives, rationale, paragraph references). For an insurer, anchor IFRS 17 accounts to the insurance concepts (insurance and reinsurance contract assets and liabilities, insurance revenue, insurance service expenses, net expense from reinsurance held, insurance finance income or expenses, investment contract and segregated fund liabilities); carry LRC and LIC in an InsuranceCoverage segment, and treat the CSM, risk adjustment and present value of future cash flows as disclosure (memo) concepts, not accounts. Build the whole design before checking it. Call ledger_check_coa_design, fix only the accounts and segments listed in failed_checks, check once more, then call ledger_propose_coa_design. Do not redraft a passing design.

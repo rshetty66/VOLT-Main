@@ -44,7 +44,7 @@ describe("VOLT Ledger tools", () => {
       "ledger_get_balances", "ledger_build_statement", "ledger_list_metrics", "ledger_compute_ratio",
       "ledger_propose_allocation_rule", "ledger_run_allocation",
       "ledger_diagnose_coa", "ledger_check_coa_design", "ledger_propose_coa_design", "ledger_propose_coa_mapping",
-      "ledger_coa_status", "ledger_load_information_model", "ledger_trace_gl_balance", "ledger_instrument_summary",
+      "ledger_coa_status", "ledger_seed_trial_balance", "ledger_load_information_model", "ledger_trace_gl_balance", "ledger_instrument_summary",
       "ledger_propose_adjustment", "ledger_reverse_adjustment", "ledger_data_requirements", "ledger_run_exam"]);
     expect(names.some((n) => /driver_value|check_output/.test(n))).toBe(false);
     expect(names.some((n) => /review|decision/.test(n))).toBe(false);
@@ -153,6 +153,18 @@ describe("VOLT Ledger tools", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("seeds the demo trial balance from the information model and registers the result as client data", async () => {
+    fetchMock.mockResolvedValueOnce(ok({ doc_id: "D0002", created: true, data_rows: 58, stored: 58,
+      total_debit: "15376741571", total_credit: "15376741571", balanced: true }, { doc_id: "D0002", rows: "58" }));
+    const registry = new SourceRegistry("diagnose the chart");
+    const r = await runLedgerTool("ledger_seed_trial_balance", {}, registry);
+    expect(r.ok).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("http://ledger.test/v1/tools/seed_trial_balance");
+    expect(JSON.parse(init.body)).toEqual({ client: "SYNBANK", ledger: "IFRS", currency: "USD" }); // defaults filled in
+    expect(r.ok && r.newSource).toBeTruthy(); // citable: the diagnosis may cite its figures
   });
 
   it("checks only sentences that cite a ledger result, against that result's evidence", async () => {
