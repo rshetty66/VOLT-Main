@@ -21,6 +21,8 @@
  *    "adjustments":[{"level":"instrument","name":"EIR fee deferral","value":"-CAD 3.1M"}],"keys":["Entity","Product"],
  *    "change":"Lineage reaches the instrument at D+1","note":"...","source":"..."}
  */
+import { archSpecResult, parseChartSpec, parseProcessSpec } from "./viz.js";
+
 export type Impact = "high" | "moderate" | "low";
 const IMPACTS: Impact[] = ["high", "moderate", "low"];
 
@@ -238,6 +240,61 @@ export function missingViews(markdown: string): string[] {
  */
 export const needsViews = (kind: string, text: string): boolean =>
   isFinanceTransformation(text) && (/^(pptx|slides|deck)$/.test(kind) || /\b(point of view|POV|strategy|target state|roadmap|transformation (?:plan|case))\b/i.test(text.slice(0, 600)));
+
+const FENCE = (kind: string) => new RegExp("^```" + kind + "[^\\n]*\\n([\\s\\S]*?)^```", "gm");
+/** 1st, 2nd, 3rd ... for the n-th fenced block of a kind (n is 1-based here). */
+const ord = (n: number) => {
+  const rem10 = n % 10, rem100 = n % 100;
+  return `${n}${rem10 === 1 && rem100 !== 11 ? "st" : rem10 === 2 && rem100 !== 12 ? "nd" : rem10 === 3 && rem100 !== 13 ? "rd" : "th"}`;
+};
+const MERMAID_START = /^(flowchart|graph|sequenceDiagram|gantt|quadrantChart|pie|stateDiagram|erDiagram|classDiagram|journey|timeline|mindmap|gitGraph|sankey|xychart)\b/;
+
+/**
+ * Every fenced visual block that would draw as an empty box in the rendered file, in words the writer can act on.
+ * The empty figure is how a broken block ships silently (the Product-to-GL deck of 2026-11-30 carried three), so the
+ * gate refuses the file while any block fails to parse.
+ */
+export function brokenVisualBlocks(markdown: string): string[] {
+  const gaps: string[] = [];
+  const blocks = (kind: string) => [...markdown.matchAll(FENCE(kind))];
+  blocks("chart").forEach((m, i) => { if (!parseChartSpec(m[1])) gaps.push(`its ${ord(i + 1)} \`chart\` block does not parse as one JSON object (type, title, unit, labels, series with one values entry per label), so it would draw as an empty box - fix the JSON or cut the block`); });
+  blocks("process").forEach((m, i) => { if (!parseProcessSpec(m[1])) gaps.push(`its ${ord(i + 1)} \`process\` block does not parse (one JSON object: title, lanes, two to twenty-four steps each naming a listed lane, links naming step ids), so it would draw as an empty box - fix the JSON or cut the block`); });
+  blocks("architecture").forEach((m, i) => {
+    const r = archSpecResult(m[1]);
+    if ("error" in r) gaps.push(`its ${ord(i + 1)} \`architecture\` block would draw nothing: ${r.error} - fix the JSON or cut the block`);
+  });
+  for (const kind of ["taxonomy", "lifecycle", "fim"] as const)
+    blocks(kind).forEach((m, i) => { if (!parseView(kind, m[1])) gaps.push(`its ${ord(i + 1)} \`${kind}\` block does not parse as its JSON view object, so it would draw as an empty box - fix the JSON or cut the block`); });
+  blocks("mermaid").forEach((m, i) => { if (!MERMAID_START.test(m[1].trim())) gaps.push(`its ${ord(i + 1)} \`mermaid\` block does not start with a diagram type (flowchart, sequenceDiagram, gantt, quadrantChart, pie, stateDiagram, erDiagram), so it would draw as an empty box - fix it or cut the block`); });
+  return gaps;
+}
+
+const REQUIRED_ARCH_TITLE = /business reference architecture|technology reference architecture|AI finance lens|agentic finance platform/i;
+
+/**
+ * A target architecture where nothing changes is not a design (the Product-to-GL deck of 2026-11-30 drew four
+ * stacks with thirty (kept) components and nothing new). The required-view architectures must show what is built
+ * and what is switched off, and name the data that moves between their layers.
+ */
+export function archQualityGaps(markdown: string): string[] {
+  const gaps: string[] = [];
+  for (const m of markdown.matchAll(FENCE("architecture"))) {
+    const body = m[1];
+    const title = (/"title"\s*:\s*"([^"]*)"/.exec(body)?.[1] ?? "").slice(0, 60);
+    if (!REQUIRED_ARCH_TITLE.test(title)) continue; // a current-state or option stack is exempt
+    const r = archSpecResult(body);
+    if (!("spec" in r)) continue; // a broken block is reported by brokenVisualBlocks
+    const items = r.spec.layers.flatMap((l) => l.items);
+    if (items.length >= 2 && items.every((it) => it.status === "keep"))
+      gaps.push(`its "${title}" architecture marks every component (kept); a target architecture must show what changes - mark at least one item "new" and, where something is switched off, "retire"`);
+    if (items.length >= 2 && r.spec.flows.length < 2)
+      gaps.push(`its "${title}" architecture draws ${r.spec.flows.length} flow${r.spec.flows.length === 1 ? "" : "s"}; name the main integrations between the layers as {from, to, label} flows (the guide asks for four to eight)`);
+  }
+  return gaps;
+}
+
+/** Everything that would ship as an empty box or a do-nothing architecture, in repair words. */
+export const viewQualityGaps = (markdown: string): string[] => [...brokenVisualBlocks(markdown), ...archQualityGaps(markdown)];
 
 /**
  * A trial balance request must show a trial balance: a table with an IFRS column, a GAAP difference (delta) column,

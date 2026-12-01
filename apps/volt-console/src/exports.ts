@@ -55,6 +55,14 @@ export function mermaidSources(markdown: string): string[] {
 }
 
 /**
+ * A visible placeholder for an exhibit that failed to build: an empty figure ships the failure silently, which is
+ * how the Product-to-GL deck of 2026-11-30 carried three empty figures. The create_file gate refuses the block
+ * first; this is the belt for anything that slips past it.
+ */
+const brokenBox = (kind: string) =>
+  `<div style="border:1px solid #d4af37;border-radius:4px;padding:12px 16px;background:rgba(212,175,55,0.08);color:#d4af37;font-family:Inter,sans-serif;font-size:13px;line-height:1.5"><b>${kind} failed to render</b><br>Fix its JSON and rebuild the file before sending.</div>`;
+
+/**
  * A deliverable's title: its first "# " heading, else the first line of the request with at least two words (a stray
  * "s" typed above the question is not a title), whitespace collapsed and cut at a word near 120 characters.
  */
@@ -137,6 +145,7 @@ async function base64(blob: Blob): Promise<string> {
 async function pictures(d: Deliverable) {
   const charts = await Promise.all((d.charts ?? []).map((c) => chartSvg(chartFor(c).render)));
   const diagrams = await Promise.all(mermaidSources(d.markdown).map((code) => renderMermaid(code, "default").catch(() => "")));
+  // Binary exports take these as images; a broken block yields no image, and the create_file gate refuses it first.
   const specs = chartBlocks(d.markdown).map((spec) => (spec ? specSvg(spec, LIGHT) : ""));
   const archs = archBlocks(d.markdown).map((spec) => (spec ? archSvg(spec, LIGHT) : ""));
   const procs = processBlocks(d.markdown).map((spec) => (spec ? processSvg(spec, LIGHT) : ""));
@@ -187,11 +196,11 @@ export async function deckDocument(d: Deliverable): Promise<string> {
 async function htmlPages(d: Deliverable) {
   const { renderToStaticMarkup } = await import("react-dom/server");
   const charts = await Promise.all((d.charts ?? []).map((c) => chartFor(c).render(DARK)).map((el) => renderToStaticMarkup(el)));
-  const diagrams = await Promise.all(mermaidSources(d.markdown).map((code) => renderMermaid(code, "dark").catch(() => "")));
+  const diagrams = await Promise.all(mermaidSources(d.markdown).map((code) => renderMermaid(code, "dark").catch(() => brokenBox("mermaid diagram"))));
   const specs = chartBlocks(d.markdown);
-  const archs = archBlocks(d.markdown).map((spec) => (spec ? archSvg(spec, DARK) : ""));
+  const archs = archBlocks(d.markdown).map((spec) => (spec ? archSvg(spec, DARK) : brokenBox("architecture")));
   const procs = processBlocks(d.markdown);
-  const views = viewBlocks(d.markdown).map((v) => (v ? viewSvg(v, DARK) : ""));
+  const views = viewBlocks(d.markdown).map((v) => (v ? viewSvg(v, DARK) : brokenBox("view")));
   let v = 0;
   let n = 0;
   let c = 0;
@@ -200,7 +209,7 @@ async function htmlPages(d: Deliverable) {
   const figure = (cls: string, svg: string) => createElement("figure", { className: cls, dangerouslySetInnerHTML: { __html: svg } });
   // A KPI chart becomes the reference layout's strip of tiles; every other chart stays an SVG exhibit.
   const chart = (spec: ChartSpec | null | undefined) =>
-    !spec ? figure("chart", "")
+    !spec ? figure("chart", brokenBox("chart"))
     : spec.type === "kpi" ? createElement("div", { className: "kpi-slot", dangerouslySetInnerHTML: { __html: kpiStrip(spec) } })
     : createElement("figure", {
         className: "chart",
@@ -210,7 +219,7 @@ async function htmlPages(d: Deliverable) {
       });
   const flow = () => {
     const spec = procs[f++];
-    if (!spec) return createElement("figure", null);
+    if (!spec) return createElement("figure", { className: "flow", dangerouslySetInnerHTML: { __html: brokenBox("process flow") } });
     return createElement("figure", { className: "flow", "data-steps": JSON.stringify(flowSteps(spec)), dangerouslySetInnerHTML: { __html: processSvg(spec, DARK) } });
   };
   const body = renderToStaticMarkup(
@@ -225,10 +234,10 @@ async function htmlPages(d: Deliverable) {
         },
         code: ({ className, children }) =>
           isProcess(className) ? flow()
-          : isArchitecture(className) ? figure("arch", archs[a++] || "")
-          : viewKind(className) ? figure("view", views[v++] || "")
+          : isArchitecture(className) ? figure("arch", archs[a++] || brokenBox("architecture"))
+          : viewKind(className) ? figure("view", views[v++] || brokenBox(`${viewKind(className)} view`))
           : isChart(className) ? chart(specs[c++])
-          : isMermaid(className) ? figure("diagram", diagrams[n++] || "")
+          : isMermaid(className) ? figure("diagram", diagrams[n++] || brokenBox("mermaid diagram"))
           : createElement("code", { className }, children),
       },
       // The title is the page's own heading, so a leading "# Title" line is not repeated.
