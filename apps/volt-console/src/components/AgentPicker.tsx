@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CatalogAgent } from "../../shared/events";
+import { Icon } from "./Icon";
 
 const RECENT_KEY = "volt.recentAgents";
 const readRecent = (): string[] => {
@@ -88,7 +89,7 @@ export function AgentPicker({ agents, value, onChange }: { agents: CatalogAgent[
   return (
     <div className="picker" ref={root} onKeyDown={onKey}>
       <button ref={button} type="button" className="select picker-btn" aria-label={`Talk to: ${label}`} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        {label} <span aria-hidden="true">▾</span>
+        {label} <Icon name="down" size={14} />
       </button>
       {open && (
         <div className="picker-pop">

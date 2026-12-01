@@ -55,6 +55,12 @@ export function App() {
   const [authMode, setAuthMode] = useState<AuthMode>("token");
   const [me, setMe] = useState<string | null>(null);
   const [view, setView] = useState<View>("console");
+  /** Which tab the Usage screen opens on; the account card deep-links Billing. */
+  const [usageTab, setUsageTab] = useState<"usage" | "billing">("usage");
+  const goUsage = (tab: "usage" | "billing") => {
+    setUsageTab(tab);
+    setView("usage");
+  };
   const [runs, setRuns] = useState<Run[]>([]);
   const runsRef = useRef(runs);
   runsRef.current = runs;
@@ -66,12 +72,14 @@ export function App() {
   /** "Opus" switch: every step of the next runs on Opus, and the chat stays there (see server/router.ts). */
   const [forceOpus, setForceOpus] = useState(false);
   const [review, setReview] = useState(false);
-  // The top bar's Settings menu closes on a click outside it or on Escape.
+  // The top bar's Settings menu and the account card close on a click outside them or on Escape.
   const settings = useRef<HTMLDetailsElement>(null);
+  const account = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (e: Event) => {
-      const el = settings.current;
-      if (el?.open && (e.type === "keydown" ? (e as KeyboardEvent).key === "Escape" : !el.contains(e.target as Node))) el.open = false;
+      for (const el of [settings.current, account.current]) {
+        if (el?.open && (e.type === "keydown" ? (e as KeyboardEvent).key === "Escape" : !el.contains(e.target as Node))) el.open = false;
+      }
     };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", close);
@@ -375,9 +383,6 @@ export function App() {
             ))}
           </select>
         </label>
-        <button className="btn ghost sm" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} title="Switch between the dark and light theme" aria-pressed={theme === "light"}>
-          {theme === "dark" ? "Light" : "Dark"}
-        </button>
         <button className="btn ghost sm" onClick={() => setPresent(!present)} title="Hide cost, tokens, model names and admin screens before showing the console to a client" aria-pressed={present}>
           {present ? "Exit presentation" : "Present"}
         </button>
@@ -386,7 +391,7 @@ export function App() {
         {nav.filter(([id]) => !(present && (id === "usage" || id === "health" || id === "ledger"))).map(([id, label, full, count]) => (
           <div key={id} style={{ display: "contents" }}>
             {(id === "workflows" || id === "history") && <div className="sep" />}
-            <button className={activeRail === id ? "active" : ""} aria-current={activeRail === id ? "page" : undefined} onClick={() => setView(id === "reference" ? referenceDefault : id)} title={id === "health" && missing > 0 ? `${missing} skills referenced by agents are missing from this build` : count !== "" ? `${full} (${count})` : full} aria-label={id === "health" && missing > 0 ? `${full}: ${missing} missing skills` : full}>
+            <button className={activeRail === id ? "active" : ""} aria-current={activeRail === id ? "page" : undefined} onClick={() => (id === "usage" ? goUsage("usage") : setView(id === "reference" ? referenceDefault : id))} title={id === "health" && missing > 0 ? `${missing} skills referenced by agents are missing from this build` : count !== "" ? `${full} (${count})` : full} aria-label={id === "health" && missing > 0 ? `${full}: ${missing} missing skills` : full}>
               <span className="rail-icon">
                 <Icon name={id} />
                 {id === "health" && missing > 0 && <span className="rail-badge count" aria-hidden="true">{missing > 99 ? "99+" : missing}</span>}
@@ -404,15 +409,43 @@ export function App() {
             <span className="rail-icon"><Icon name="help" />{steps.some((s) => !s.done) && <span className="rail-badge blue" />}</span>
             <span className="rail-label">Help</span>
           </button>
+          {/* The account card: profile, billing and usage grouped in a popover, not a bare avatar (Rakesh's SaaS rules). */}
           {me ? (
-            <button className="rail-avatar" title={`Signed in as ${me}. Click to sign out.`} aria-label={`Signed in as ${me}. Sign out`} onClick={async () => {
-              if (!(await confirmDialog(`Sign out ${me}?`, "Sign out"))) return;
-              await signOut();
-              load();
-            }}>
-              <span aria-hidden="true" style={{ fontWeight: 700 }}>{me.slice(0, 1).toUpperCase()}</span>
-              <span className="presence" />
-            </button>
+            <details className="rail-account" ref={account}>
+              <summary className="rail-avatar" title={`Signed in as ${me}`} aria-label={`Account menu for ${me}`}>
+                <span aria-hidden="true" style={{ fontWeight: 700 }}>{me.slice(0, 1).toUpperCase()}</span>
+                <span className="presence" />
+              </summary>
+              <div className="account-pop" role="group" aria-label="Account">
+                <div className="account-id">
+                  <b>{me}</b>
+                  <span className="muted">{live ? "Live" : "Demo"} · signed in</span>
+                </div>
+                {!present && (
+                  <button onClick={() => (account.current && (account.current.open = false), goUsage("usage"))}>
+                    <Icon name="usage" size={16} /> Usage
+                  </button>
+                )}
+                {!present && (
+                  <button onClick={() => (account.current && (account.current.open = false), goUsage("billing"))}>
+                    <Icon name="coin" size={16} /> Billing
+                  </button>
+                )}
+                <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+                  <Icon name="spark" size={16} /> {theme === "dark" ? "Light theme" : "Dark theme"}
+                </button>
+                <button
+                  onClick={async () => {
+                    account.current && (account.current.open = false);
+                    if (!(await confirmDialog(`Sign out ${me}?`, "Sign out"))) return;
+                    await signOut();
+                    load();
+                  }}
+                >
+                  <Icon name="user" size={16} /> Sign out
+                </button>
+              </div>
+            </details>
           ) : (
             <div className="rail-avatar" title="Signed in" aria-label="Signed in">
               <Icon name="user" size={18} />
@@ -454,6 +487,7 @@ export function App() {
         {view === "ledger" && <LedgerReview />}
         {view === "usage" && (
           <Usage
+            tab={usageTab}
             history={history}
             onOpenChat={(chatRuns) => {
               setRuns((rs) => [...rs, ...chatRuns.filter((c) => !rs.some((r) => r.id === c.id))]);

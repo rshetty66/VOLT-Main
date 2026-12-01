@@ -482,6 +482,40 @@ span.pill { cursor: default; }
 .rail-avatar { position: relative; align-self: center; width: 38px; height: 38px; margin: 6px 0; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--body); border: 1px solid var(--line-strong); }
 .rail-avatar .presence { position: absolute; right: -1px; top: -1px; width: 10px; height: 10px; border-radius: 50%; background: #3fb950; border: 2px solid var(--void); box-sizing: content-box; }
 
+/* Account card: the popover that opens from the rail avatar (profile, usage, billing, theme, sign out). */
+.rail-account { position: relative; align-self: center; }
+.rail-account > summary { list-style: none; cursor: pointer; }
+.rail-account > summary::-webkit-details-marker { display: none; }
+.rail-account > summary.rail-avatar { margin: 6px 0; }
+.account-pop { position: absolute; left: 8px; bottom: calc(100% + 10px); z-index: 60; width: 232px; padding: 10px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); display: grid; gap: 2px; }
+.account-id { display: grid; padding: 4px 8px 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+.account-id b { color: var(--heading); font-size: var(--fs-4); }
+.account-pop > button { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border: 0; background: none; color: var(--body); font: inherit; font-size: var(--fs-3); border-radius: 8px; cursor: pointer; text-align: left; }
+.account-pop > button:hover { background: var(--tint-08, rgba(255, 255, 255, 0.06)); color: var(--heading); }
+.account-pop > button svg { color: var(--muted); }
+
+/* Usage screen: tabs, donut cards and the two-column grid. */
+.usage-head-row { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.tabs { display: inline-flex; gap: 2px; border: 1px solid var(--line); border-radius: 10px; padding: 2px; }
+.tabs button { border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--fs-3); padding: 6px 16px; border-radius: 8px; cursor: pointer; }
+.tabs button.on { background: var(--tint-08, rgba(255, 255, 255, 0.08)); color: var(--heading); font-weight: 600; }
+.usage-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: var(--sp-3); align-items: start; }
+@media (max-width: 1000px) { .usage-grid { grid-template-columns: 1fr; } }
+.donut-card { display: grid; gap: var(--sp-2); }
+.donut-row { display: flex; align-items: center; gap: var(--sp-3); }
+.donut-total { fill: var(--heading); font-size: 15px; font-weight: 600; font-family: var(--font); }
+.donut-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; flex: 1; }
+.donut-legend li { display: flex; align-items: center; gap: 8px; font-size: var(--fs-3); color: var(--body); }
+.donut-legend li i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.donut-legend li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.donut-legend li b { color: var(--heading); font-family: var(--mono); font-size: var(--fs-2); }
+.plan-card { display: grid; gap: 6px; }
+.plan-name { font-size: var(--fs-4); color: var(--muted); font-weight: 600; }
+.plan-price { font-size: 34px; line-height: 1.1; color: var(--heading); font-weight: 700; font-family: var(--mono); }
+.plan-price small { display: block; font-size: var(--fs-3); font-weight: 400; color: var(--muted); font-family: var(--font); margin-top: 4px; }
+.pay-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; flex: none; }
+.table tr.current td { background: rgba(0, 229, 255, 0.05); }
+
 /* iPhone: both orientations. Respect the notch and home bar, no zoom on focus, no text inflation on rotate. */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body, #root { height: 100%; }
