@@ -202,3 +202,97 @@ def _result_from_outputs(doc_id: str, out: dict, created: bool, evidence_id: str
     return IngestResult(doc_id, created, out["data_rows"], out["stored"],
                         [Rejected(r["row"], r["reason"]) for r in out["rejected"]],
                         int(out["total_debit"]), int(out["total_credit"]), out["balanced"], evidence_id or "")
+
+
+def seed_trial_balance_from_model(store: Store, client: str = "SYNBANK", ledger: str = "IFRS",
+                                  currency: str = "USD", actor: str = "system") -> IngestResult:
+    """Seed a trial balance from the loaded information model, no file upload: one row per GL balance
+    line (account x segment) in the asked currency at that ledger's latest period, debit and credit
+    split by the sign of the balance. A trial balance is per currency; the model holds several
+    (CAD, EUR, GBP, USD...), so the caller picks one. Rows land in the same tb_row / source_document /
+    evidence storage as a file ingest, so diagnose_coa and the mapping flow run on them unchanged.
+    Idempotent: re-seeding the same model state returns the existing document."""
+    from . import fim  # local import: fim does not depend on ingest
+
+    con = fim._require(store)
+    period_date = con.execute("SELECT MAX(fic_mis_date) FROM fct_gl_balance WHERE v_ledger = ? AND v_ccy_code = ?",
+                              (ledger, currency)).fetchone()[0]
+    if not period_date:
+        have = [r[0] for r in con.execute(
+            "SELECT DISTINCT v_ccy_code FROM fct_gl_balance WHERE v_ledger = ? ORDER BY 1", (ledger,))]
+        raise IngestError(f"the model holds no {ledger} balances in {currency}; available: {', '.join(have) or 'none'}")
+    period = str(period_date)[:7]  # DATE 'YYYY-MM-DD' -> YYYY-MM
+    # One tb_row per fct_gl_balance row: the table's grain (account x entity x cost centre x business
+    # line x product x credit stage x intercompany) is already the trial-balance line grain, and each
+    # row's balance is the net at that grain. Grouping coarser than that would net segments together
+    # and lose the gross. cents() per row, integer sums: SUM() in SQLite would drift.
+    # LEFT JOINs: balances with no org unit or no chart account (-1 keys) must still reach the TB.
+    org_code = {r[0]: r[1] for r in con.execute("SELECT n_org_sk, v_org_code FROM dim_org_unit")}
+    prod_code = {r[0]: r[1] for r in con.execute("SELECT n_product_sk, v_product_code FROM dim_product")}
+    rows = con.execute(
+        "SELECT COALESCE(a.v_gl_account_code, '?'), COALESCE(a.v_gl_account_name, '?'), "
+        "b.n_org_sk, b.n_cost_centre_sk, b.n_mgmt_org_sk, b.n_product_sk, b.v_credit_stage, b.n_ic_org_sk, b.n_balance "
+        "FROM fct_gl_balance b "
+        "LEFT JOIN dim_gl_account a ON a.n_gl_account_sk = b.n_gl_account_sk "
+        "WHERE b.v_ledger = ? AND b.fic_mis_date = ? AND b.v_ccy_code = ? "
+        "ORDER BY a.v_gl_account_code, b.n_org_sk", (ledger, period_date, currency)).fetchall()
+    if not rows:
+        raise IngestError("the information model holds no GL balances at the latest period")
+    stored = []
+    for code, name, org_sk, cc_sk, bl_sk, prod_sk, stage, ic_sk, bal in rows:
+        dims: dict[str, str] = {}
+        if org_sk != -1 and org_code.get(org_sk):
+            dims["Entity"] = org_code[org_sk]
+        if cc_sk != -1 and org_code.get(cc_sk):
+            dims["CostCentre"] = org_code[cc_sk]
+        if bl_sk != -1 and org_code.get(bl_sk):
+            dims["BusinessLine"] = org_code[bl_sk]
+        if prod_sk != -1 and prod_code.get(prod_sk):
+            dims["Product"] = prod_code[prod_sk]
+        if stage != "NA":
+            dims["CreditStage"] = stage
+        if ic_sk != -1 and org_code.get(ic_sk):
+            dims["Intercompany"] = org_code[ic_sk]
+        signed = fim.cents(bal)
+        stored.append({"code": code, "name": name or code, "dims": dims, "signed": signed,
+                       "debit": signed if signed > 0 else 0, "credit": -signed if signed < 0 else 0})
+
+    canonical = json.dumps({"client": client, "ledger": ledger, "period": period, "currency": currency,
+                            "rows": [[r["code"], json.dumps(r["dims"], sort_keys=True), r["signed"]] for r in stored]},
+                           sort_keys=True)
+    sha = hashlib.sha256(canonical.encode()).hexdigest()
+    existing = store.conn.execute(
+        "SELECT d.doc_id, e.outputs, d.evidence_id FROM source_document d JOIN evidence e ON e.evidence_id = d.evidence_id "
+        "WHERE d.sha256 = ? AND d.period = ? AND d.kind = 'trial_balance'", (sha, period)).fetchone()
+    if existing:
+        return _result_from_outputs(existing[0], json.loads(existing[1]), created=False, evidence_id=existing[2])
+
+    total_debit = sum(r["debit"] for r in stored)
+    total_credit = sum(r["credit"] for r in stored)
+    with store.transaction() as cur:
+        n = cur.execute("SELECT COUNT(*) FROM source_document").fetchone()[0] + 1
+        doc_id = f"D{n:04d}"
+        filename = f"information_model:{ledger}"
+        outputs = {"doc_id": doc_id, "data_rows": len(stored), "stored": len(stored), "rejected": [],
+                   "total_debit": to_wire(total_debit), "total_credit": to_wire(total_credit),
+                   "balanced": total_debit == total_credit}
+        ev = write_evidence(cur, "seed_trial_balance",
+                            {"source": "information_model", "ledger": ledger, "client": client,
+                             "period": period, "currency": currency},
+                            outputs, [{"file": filename, "sha256": sha}], actor)
+        cur.execute("INSERT INTO source_document (doc_id, kind, filename, sha256, period, currency, uploaded_by, evidence_id) "
+                    "VALUES (?,?,?,?,?,?,?,?)",
+                    (doc_id, "trial_balance", filename, sha, period, currency, actor, ev.evidence_id))
+        for i, r in enumerate(stored, start=1):
+            account_id = f"acct:{client}:{r['code']}"
+            cur.execute("INSERT OR IGNORE INTO element (element_id, element_type, label, traits, provenance, evidence_id) "
+                        "VALUES (?,?,?,?,?,?)",
+                        (account_id, "account", r["name"], json.dumps({"client_code": r["code"]}),
+                         json.dumps({"source": "fim_model", "ledger": ledger, "entity": r["dims"].get("Entity", "-")}),
+                         ev.evidence_id))
+            cur.execute("INSERT INTO tb_row (doc_id, row_number, account_id, account_code, account_name, debit_minor, "
+                        "credit_minor, currency, period, dimensions, raw) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                        (doc_id, i, account_id, r["code"], r["name"], r["debit"], r["credit"], currency, period,
+                         json.dumps(r["dims"], sort_keys=True),
+                         json.dumps([r["code"], r["dims"], r["debit"], r["credit"]])))
+    return _result_from_outputs(doc_id, outputs, created=True, evidence_id=ev.evidence_id)

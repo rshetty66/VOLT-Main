@@ -30,7 +30,7 @@ from .drivers import DriverError, record_driver_value
 from .evidence import write_evidence
 from . import fim, solution
 from .fim import FimError
-from .ingest import ColumnMap, IngestError, ingest_trial_balance
+from .ingest import ColumnMap, IngestError, ingest_trial_balance, seed_trial_balance_from_model
 from .mapping import (MappingError, client_visible, coverage, flag_policy_gap, get_ontology_context,
                       map_line_item_to_element, record_review_decision, tb_accounts)
 from .money import AmountError, format_amount, from_wire, to_wire
@@ -167,6 +167,12 @@ class DriverBody(BaseModel):
 
 class DiagnoseBody(BaseModel):
     doc_id: str
+
+
+class SeedTbBody(BaseModel):
+    client: str = "SYNBANK"
+    ledger: str = "IFRS"
+    currency: str = "USD"
 
 
 class DesignBody(BaseModel):
@@ -514,9 +520,31 @@ def create_app(db_path: str | None = None) -> FastAPI:
     # ---- chart-of-accounts design (the primary output) ------------------------------------------------------------
 
     def coa_refused(e: CoaError) -> dict:
-        r = refused(e.code, str(e))
+        message = str(e)
+        if e.code == "unknown_document":
+            # The usual cause is that no trial balance has been ingested; tell the model how to self-serve.
+            message += (" No trial balance is ingested yet: call ledger_seed_trial_balance to seed the demo "
+                        "trial balance from the loaded information model, then retry with the returned doc_id.")
+        r = refused(e.code, message)
         r["data"]["details"] = e.details
         return r
+
+    @app.post("/v1/tools/seed_trial_balance", dependencies=[Depends(auth)])
+    def seed_tb(body: SeedTbBody) -> dict:
+        """Seed the demo trial balance from the loaded information model, no file upload."""
+        try:
+            with locked() as s:
+                r = seed_trial_balance_from_model(s, body.client, body.ledger, body.currency, actor="model")
+        except FimError as e:
+            return fim_refused(e)
+        except (IngestError, AmountError) as e:
+            return refused("seed_trial_balance", str(e))
+        data = {"doc_id": r.doc_id, "created": r.created, "data_rows": r.data_rows, "stored": r.stored,
+                "total_debit": to_wire(r.total_debit), "total_credit": to_wire(r.total_credit), "balanced": r.balanced}
+        display = {"doc_id": r.doc_id, "rows": str(r.stored),
+                   "total_debit": f"{format_amount(r.total_debit, body.currency)} {body.currency}",
+                   "total_credit": f"{format_amount(r.total_credit, body.currency)} {body.currency}"}
+        return ok(r.evidence_id or None, data, display)
 
     @app.post("/v1/tools/diagnose_coa", dependencies=[Depends(auth)])
     def diagnose(body: DiagnoseBody) -> dict:
