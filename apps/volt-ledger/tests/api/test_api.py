@@ -185,7 +185,7 @@ def test_coa_design_over_http(client):
 def test_information_model_routes_trace_adjust_and_feed_the_gate(client, monkeypatch, tmp_path):
     assert client.post("/v1/tools/trace_gl_balance", headers=H, json={"account": "1030"}).json()["status"] == "refused"
     r = client.post("/v1/tools/load_information_model", headers=H, json={}).json()
-    assert r["status"] == "ok" and r["data"]["tie_out"] == {"balances_checked": 108, "ties": 108, "breaks": 0}
+    assert r["status"] == "ok" and r["data"]["tie_out"] == {"balances_checked": 126, "ties": 126, "breaks": 0}
     t = client.post("/v1/tools/trace_gl_balance", headers=H, json={"account": "1030", "filters": {"product": "MRTG"}}).json()
     assert t["status"] == "ok" and t["data"]["status"] == "ties" and t["data"]["untraced_minor"] == "0"
     inst = t["data"]["instruments"][0]["instrument_id"]

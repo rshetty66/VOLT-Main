@@ -96,7 +96,9 @@ console disk holds projects, chats and uploads.
   rules.
 - **Facts**: `fct_event` (business events), `fct_journal` (double-entry lines, `n_debit_amt` /
   `n_credit_amt` as text), `fct_position`, `fct_gl_balance`, plus IFRS 17 measurement tables.
-- **Synthetic reality**: about 1,600 contracts, 76,000+ journals, a 58-account CoA, entities 001-002.
+- **Synthetic reality**: about 4,300 contracts, 200,000+ journals, a 56-posting-account CoA, entities 001-002.
+  Products: MRTG 1,050, CASA 1,200, CARD 720, TDEP 500, LNCORP 233, PNC 180, WMGT 150, CMKT 120,
+  LNRET 117, plus FUND, NOSTRO and REIN.
   Event types: ORIGINATION, FEE_CHARGE, REPAYMENT, INTEREST_ACCRUAL, INTEREST_PAID, ECL_UPDATE,
   WRITE_OFF (no rate-reset events or rules are seeded - the Solution Architect shows that gap on
   purpose).

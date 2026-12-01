@@ -45,7 +45,7 @@ describe("VOLT Ledger tools", () => {
       "ledger_propose_allocation_rule", "ledger_run_allocation",
       "ledger_diagnose_coa", "ledger_check_coa_design", "ledger_propose_coa_design", "ledger_propose_coa_mapping",
       "ledger_coa_status", "ledger_seed_trial_balance", "ledger_load_information_model", "ledger_trace_gl_balance", "ledger_instrument_summary",
-      "ledger_propose_adjustment", "ledger_reverse_adjustment", "ledger_data_requirements", "ledger_run_exam"]);
+      "ledger_propose_adjustment", "ledger_reverse_adjustment", "ledger_data_requirements", "ledger_run_exam", "ledger_model_schema"]);
     expect(names.some((n) => /driver_value|check_output/.test(n))).toBe(false);
     expect(names.some((n) => /review|decision/.test(n))).toBe(false);
     expect(isLedgerTool("ledger_coverage")).toBe(true);

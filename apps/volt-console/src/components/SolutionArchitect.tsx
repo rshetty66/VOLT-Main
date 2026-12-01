@@ -9,7 +9,7 @@ import { SolutionAssistant, type AssistantCtx } from "./SolutionAssistant";
  * business event -> accounting rules -> GL posting, read the tie as a bar, and keep the VOLT assistant in
  * a docked sidebar (no navigation away). Every figure is the loaded model's; nothing here estimates. */
 export function SolutionArchitect() {
-  const [tab, setTab] = useState<"pipeline" | "architecture" | "kpis" | "lineage">("pipeline");
+  const [tab, setTab] = useState<"pipeline" | "architecture" | "kpis" | "lineage" | "schema">("pipeline");
   const [data, setData] = useState<SolutionPayloadV2 | null>(null);
   const [error, setError] = useState("");
   const [catalog, setCatalog] = useState<ProductInfo[]>([]);
@@ -194,7 +194,8 @@ export function SolutionArchitect() {
           <button role="tab" aria-selected={tab === "pipeline"} onClick={() => setTab("pipeline")}>Pipeline</button>
           <button role="tab" aria-selected={tab === "architecture"} onClick={() => setTab("architecture")}>Architecture</button>
           <button role="tab" aria-selected={tab === "kpis"} onClick={() => setTab("kpis")}>KPI catalog</button>
-          <button role="tab" aria-selected={tab === "lineage"} onClick={() => setTab("lineage")}>Data & lineage</button>
+          <button role="tab" aria-selected={tab === "lineage"} onClick={() => setTab("lineage")}>Data &amp; lineage</button>
+          <button role="tab" aria-selected={tab === "schema"} onClick={() => setTab("schema")}>Schema</button>
         </div>
 
         {tab === "pipeline" && life && (
@@ -328,6 +329,8 @@ export function SolutionArchitect() {
         )}
 
         {tab === "lineage" && <LineageTab arch={data.architecture} />}
+
+        {tab === "schema" && <SchemaTab onAsk={ask} />}
       </div>
 
       {chatOpen && <SolutionAssistant ctx={ctx} askNow={askNow} onClose={() => { setChatOpen(false); setAskNow(null); }} />}
@@ -366,6 +369,103 @@ function KpiCard({ k, onAsk }: { k: Kpi; onAsk: (q: string) => void }) {
       <div className="micro mono" style={{ marginTop: 4, fontSize: 10 }}>formula: {k.formula} ({k.unit})</div>
       <div className="micro muted" style={{ marginTop: 2, fontSize: 10 }}>computes from {k.source_datasets.join(", ")}</div>
       <button className="btn ghost sm" style={{ marginTop: 6 }} onClick={() => onAsk(k.ask)}>ask</button>
+    </div>
+  );
+}
+
+type SchemaTable = {
+  name: string; layer: string; grain: string; rows: number;
+  columns: { name: string; type: string; pk: boolean }[];
+  references: { table: string; columns: string[] }[];
+};
+type SchemaPayload = { enabled?: boolean; error?: string; dataset?: { name: string; as_of: string } | null; tables?: SchemaTable[] };
+
+const LAYER_TITLES: Record<string, string> = {
+  dimension: "Dimensions", master: "Contract & party master data", fact: "Facts",
+  governance: "Governance & close", connector: "ERP connectors", other: "Other",
+};
+
+/** The loaded model's full source schema: every table with columns, keys and row counts, read live
+ * from the information model via /api/ledger/schema. Pick a table on the left, read it on the right. */
+function SchemaTab({ onAsk }: { onAsk: (q: string) => void }) {
+  const [data, setData] = useState<SchemaPayload | null>(null);
+  const [error, setError] = useState("");
+  const [pick, setPick] = useState("");
+  const [filter, setFilter] = useState("");
+  useEffect(() => {
+    void fetch("/api/ledger/schema").then(async (r) => {
+      const body = (await r.json().catch(() => ({}))) as SchemaPayload;
+      if (!r.ok || body.error) throw new Error(body.error ?? `Could not load the schema (${r.status})`);
+      setData(body);
+      setPick((p) => p || body.tables?.find((t) => t.name === "fct_gl_balance")?.name || body.tables?.[0]?.name || "");
+    }).catch((e) => setError(errText(e)));
+  }, []);
+  const tables = data?.tables ?? [];
+  const q = filter.trim().toLowerCase();
+  const shown = q ? tables.filter((t) => `${t.name} ${t.grain}`.toLowerCase().includes(q)) : tables;
+  const layers = [...new Set(shown.map((t) => t.layer))];
+  const sel = tables.find((t) => t.name === pick) ?? null;
+  if (error) return <div className="section"><div className="section-body"><div className="micro" style={{ color: C.amber }}>{error}</div></div></div>;
+  return (
+    <div className="stack" style={{ gap: 8 }}>
+      <div className="row" style={{ gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        <input className="input" style={{ maxWidth: 260 }} placeholder="filter tables..." value={filter}
+               onChange={(e) => setFilter(e.target.value)} aria-label="Filter schema tables" />
+        {data?.dataset && <span className="micro muted">
+          {data.dataset.name} - data as of <span className="mono">{data.dataset.as_of}</span> - {tables.length} tables, {tables.reduce((a, t) => a + t.rows, 0).toLocaleString("en-US")} rows</span>}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(210px, 270px) 1fr", gap: 8, alignItems: "start" }}>
+        <div className="section" style={{ maxHeight: 560, overflow: "auto" }}><div className="section-body" style={{ padding: "6px 8px" }}>
+          {layers.map((layer) => (
+            <div key={layer}>
+              <div className="micro muted" style={{ margin: "8px 2px 2px", fontSize: 9.5, textTransform: "uppercase", letterSpacing: 0.6 }}>
+                {LAYER_TITLES[layer] ?? layer}</div>
+              {shown.filter((t) => t.layer === layer).map((t) => (
+                <button key={t.name} onClick={() => setPick(t.name)} aria-pressed={t.name === pick}
+                        style={{ display: "flex", width: "100%", justifyContent: "space-between", gap: 8, alignItems: "baseline",
+                                 background: t.name === pick ? "rgba(0,229,255,0.08)" : "transparent", border: "1px solid transparent",
+                                 borderBottom: "1px solid var(--line)", color: t.name === pick ? C.cyan : "inherit",
+                                 cursor: "pointer", font: "inherit", textAlign: "left", padding: "4px 4px", borderRadius: 6 }}>
+                  <span className="mono" style={{ fontSize: 10.5 }}>{t.name}</span>
+                  <span className="mono micro" style={{ fontSize: 9.5, color: "var(--muted, #888)" }}>{t.rows.toLocaleString("en-US")}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+          {!shown.length && <div className="micro muted" style={{ padding: 8 }}>no table matches &quot;{filter}&quot;</div>}
+        </div></div>
+        <div className="section"><div className="section-body">
+          {sel ? <>
+            <div className="row" style={{ gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
+              <b className="mono" style={{ fontSize: 12.5 }}>{sel.name}</b>
+              <span className="micro muted">{LAYER_TITLES[sel.layer] ?? sel.layer} - {sel.rows.toLocaleString("en-US")} rows</span>
+              <button className="btn ghost sm" style={{ marginLeft: "auto" }}
+                      onClick={() => onAsk(`Explain the ${sel.name} table in the loaded model: its grain, its key columns, and how it links to ${sel.references.length ? sel.references.map((r) => r.table).join(", ") : "the other tables"}.`)}>
+                ask the assistant</button>
+            </div>
+            {sel.grain && <div className="micro muted" style={{ margin: "4px 0 8px", fontSize: 10.5 }}>{sel.grain}</div>}
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10.5 }}>
+              <thead><tr>
+                {["COLUMN", "TYPE", "KEY"].map((h) => <th key={h} className="micro muted" style={{ textAlign: "left", padding: "3px 6px", borderBottom: "1px solid var(--line-strong, #333)" }}>{h}</th>)}
+              </tr></thead>
+              <tbody>
+                {sel.columns.map((c) => (
+                  <tr key={c.name}>
+                    <td className="mono" style={{ padding: "2.5px 6px", borderBottom: "1px solid var(--line)" }}>{c.name}</td>
+                    <td className="mono muted" style={{ padding: "2.5px 6px", borderBottom: "1px solid var(--line)", fontSize: 10 }}>{c.type}</td>
+                    <td style={{ padding: "2.5px 6px", borderBottom: "1px solid var(--line)" }}>{c.pk ? <span className="mono" style={{ color: C.cyan, fontSize: 9.5 }}>PK</span> : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {sel.references.length > 0 && <>
+              <div className="micro muted" style={{ margin: "8px 0 2px", fontSize: 9.5, textTransform: "uppercase", letterSpacing: 0.6 }}>References</div>
+              {sel.references.map((r) => <div key={r.table} className="micro mono" style={{ fontSize: 10, padding: "2px 0" }}>
+                &#8594; {r.table} <span className="muted">({r.columns.join(", ")})</span></div>)}
+            </>}
+          </> : <div className="micro muted">loading...</div>}
+        </div></div>
+      </div>
     </div>
   );
 }

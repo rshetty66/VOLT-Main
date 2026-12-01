@@ -493,6 +493,14 @@ app.get("/api/ledger/products", async (_req, res) => {
   res.json({ enabled: true, products: (r.json as { data?: unknown }).data ?? [] });
 });
 
+// The full source schema of the loaded model: FSDM tables, columns, keys and row counts.
+app.get("/api/ledger/schema", async (_req, res) => {
+  if (!ledgerEnabled()) return void res.json({ enabled: false, tables: [] });
+  const r = await ledgerReadTool("model_schema", {});
+  if (r.status !== 200) return void res.status(r.status).json({ enabled: true, error: (r.json as { error?: string }).error ?? "the schema failed to load" });
+  res.json({ enabled: true, ...(r.json as { data?: unknown }).data as object });
+});
+
 app.get("/api/ledger/data-requirements/export", async (req, res) => {
   const parsed = RegisterExport.safeParse(req.query);
   if (!parsed.success) return void res.status(400).json({ error: parsed.error.message });

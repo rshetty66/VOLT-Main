@@ -239,6 +239,10 @@ class ProductsBody(BaseModel):
     pass
 
 
+class SchemaBody(BaseModel):
+    pass
+
+
 class RegisterBody(BaseModel):
     design_id: str | None = None
 
@@ -780,6 +784,16 @@ def create_app(db_path: str | None = None) -> FastAPI:
         with locked() as s:
             rows = solution.product_list(s)
         return ok(None, rows, {"products": str(len(rows))})
+
+    @app.post("/v1/tools/model_schema", dependencies=[Depends(auth)])
+    def model_schema(body: SchemaBody) -> dict:
+        try:
+            with locked() as s:
+                d = fim.model_schema(s)
+        except FimError as e:
+            return fim_refused(e)
+        return ok(None, d, {"tables": str(len(d["tables"])),
+                            "rows": str(sum(t["rows"] for t in d["tables"]))})
 
     # ---- people only: never offered to the model ----------------------------------------------------------------
 

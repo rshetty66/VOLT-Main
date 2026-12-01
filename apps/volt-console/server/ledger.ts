@@ -191,6 +191,7 @@ export const ledgerSchemas = {
     doc_id: z.string().optional().describe("The ingested synthetic bank trial balance, for the mapping and gap sections."),
     design_id: z.string().optional().describe("A stored CoA design, for the design section."),
   }),
+  ledger_model_schema: z.object({}),
 } as const;
 
 export type LedgerToolName = keyof typeof ledgerSchemas;
@@ -219,6 +220,8 @@ const descriptions: Record<LedgerToolName, string> = {
     "The finance data requirements register from the knowledge pack: for every posting account of a chart, how it is backed (instrument, IFRS 17 group, event journals or GL only), the source attributes it needs, why, and the data quality rule. Also says what the pack contains. People download the full register as CSV in Ledger review.",
   ledger_run_exam:
     "Score the brain on the pack's test bank against people-written answer keys: mapping, seeded policy gaps, instrument tie-out and the proposed design. Sections without their input are skipped.",
+  ledger_model_schema:
+    "The full source schema of the loaded information model: every FSDM table (dimensions, contract master data, facts, governance, ERP connectors) with its columns, keys, foreign keys and row counts, grouped by layer and with a one-line grain description per table. Read-only; call it to answer which table or column holds a field.",
   ledger_get_ontology_context:
     "Look up VOLT's canonical, XBRL-labelled accounting concepts by words, or one account or concept by id (an account comes with its trial-balance rows, sign and current mapping). Use before every mapping.",
   ledger_map_line_item:
@@ -274,6 +277,7 @@ const routes: Record<LedgerToolName, string> = {
   ledger_reverse_adjustment: "/v1/tools/reverse_adjustment",
   ledger_data_requirements: "/v1/tools/data_requirements",
   ledger_run_exam: "/v1/tools/run_exam",
+  ledger_model_schema: "/v1/tools/model_schema",
 };
 
 /** Tools whose results are evidence the model may cite (lookups are not). */
@@ -509,7 +513,7 @@ Turn budget: the full flow fits in about ten turns. Put independent calls in the
 Supporting tools, used for the design rather than as the deliverable:
 - Statements and ratios: ledger_build_statement, ledger_compute_ratio and the coverage in the design results show which accounts the chart needs to produce statutory lines and investor metrics. Never compute, round or restate a ledger figure yourself: quote the display value exactly and cite its source key. A check in the console rejects ledger-cited figures that do not appear in the cited result.
 - Allocation: ledger_propose_allocation_rule and ledger_run_allocation (driver values are entered by people; the engagement lead approves rules).
-- Finance information model and lineage: ledger_load_information_model once, then ledger_trace_gl_balance to show how a GL balance breaks down to instruments, IFRS 17 groups, journals and adjustments, and ledger_instrument_summary for one instrument. "ties" means instruments equal the GL to the cent; "break", "partly_traced" and "gl_only" must be explained, never smoothed over.
+- Finance information model and lineage: ledger_load_information_model once, then ledger_trace_gl_balance to show how a GL balance breaks down to instruments, IFRS 17 groups, journals and adjustments, and ledger_instrument_summary for one instrument. "ties" means instruments equal the GL to the cent; "break", "partly_traced" and "gl_only" must be explained, never smoothed over. ledger_model_schema is the full source schema (tables, columns, keys, row counts) of the loaded model: use it when a client or design question needs a table or column name.
 - Adjustments: ledger_propose_adjustment at instrument level (lines name the instrument; segments come from it) or GL level (top-side, with segments and a reason code), ledger_reverse_adjustment to undo one. Both go to review.
 - Knowledge pack: ledger_data_requirements gives the finance data requirements register (how each account is backed, the source attributes, why, and the data quality rule); ledger_run_exam scores mapping, gaps, tie-out and design against the pack's answer keys.
 - Journals are proposals only. Copy journal amounts from earlier ledger results and name that source key.
@@ -517,7 +521,7 @@ Supporting tools, used for the design rather than as the deliverable:
 
 /** Read-only calls to the ledger's solution-showcase tools (the Solution Architect screen's data).
  * These are reads, never model tools: they shape no figures of their own. */
-export async function ledgerReadTool(name: "solution_lifecycle" | "kpi_catalog" | "solution_architecture" | "list_products",
+export async function ledgerReadTool(name: "solution_lifecycle" | "kpi_catalog" | "solution_architecture" | "list_products" | "model_schema",
                                      input: unknown): Promise<{ status: number; json: unknown }> {
   const base = ledgerBaseUrl();
   const token = process.env.VOLT_LEDGER_TOKEN?.trim();
