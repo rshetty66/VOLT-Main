@@ -110,9 +110,11 @@ def test_lifecycle_view_carries_the_acct_rule_scenario_catalog(model):
     assert ("1010", -1) in sides  # the clearing credit side of initial recognition
     assert all(l["basis"] == "EVENT_AMOUNT" for l in orig["lines"])
     assert all("amount" not in l for l in orig["lines"])  # rules carry shape, never amounts
-    # The model seeds no rate-reset rule: the catalog gap is visible, not papered over.
-    assert "RATE_RESET" not in groups
-    assert "MODIFICATION" not in groups
+    # Rate resets and modifications now fire in the loaded model, each with its
+    # own rule path: the scenario catalog and the fired events agree.
+    assert {"RATE_RESET", "MODIFICATION"} <= set(groups)
+    fired = {e["event_type"] for e in d["events"]}
+    assert {"RATE_RESET", "MODIFICATION"} <= fired
 
 
 def test_product_list_feeds_the_console_picker(model):
