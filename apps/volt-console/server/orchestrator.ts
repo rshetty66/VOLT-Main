@@ -27,7 +27,7 @@ import { assessDepth, CHAT_FORMAT, leadDeliverableGuide, MIN_WORDS, VIEWS_GUIDE,
 import { CLIENT_OUTPUT, editorialBlocker, processLeak, wantsLongReport } from "../shared/clientOutput.js";
 import { missingViews, needsViews, trialBalanceGap } from "../shared/views.js";
 import { deliverablePatternGuide } from "./deliverablePatterns.js";
-import { SourceRegistry, WEB_RESEARCH_GUIDE, registerWebBlock, sourceForTool, webCitationKeys } from "./research.js";
+import { MISTRAL_WEB_GUIDE, SourceRegistry, WEB_RESEARCH_GUIDE, registerMistralCitations, registerWebBlock, sourceForTool, webCitationKeys } from "./research.js";
 import { evidenceGates } from "../shared/research.js";
 import { GOAL_GUIDE, PLAN_TOOL, goalToolDefs, planGoal } from "./goals.js";
 import { KNOWLEDGE_TOOL, asksForKnowledge, knowledgeNote, knowledgeToolDef, runKnowledgeTool } from "./knowledge.js";
@@ -75,10 +75,11 @@ export const MODEL = modelFor("opus");
 const ORCHESTRATOR_EFFORT = (process.env.VOLT_ORCHESTRATOR_EFFORT ?? "medium") as Effort;
 const SPECIALIST_EFFORT = (process.env.VOLT_SPECIALIST_EFFORT ?? "medium") as Effort;
 /**
- * Claude's own web_search and web_fetch, opt-in (VOLT_WEB_RESEARCH=on): sources then come from real pages.
- * Cost: each search is billed (USD 10 per 1,000) on top of tokens; a fetch costs only the tokens of the page it reads.
+ * Live web research, on by default: on Claude the API's own web_search and web_fetch run server-side (each
+ * search is billed, USD 10 per 1,000, on top of tokens); on Mistral-hosted models the platform's built-in
+ * web_search does (VOLT_WEB_RESEARCH=off turns it off for both).
  */
-const WEB_RESEARCH = (process.env.VOLT_WEB_RESEARCH ?? "off") === "on";
+const WEB_RESEARCH = (process.env.VOLT_WEB_RESEARCH ?? "on") === "on";
 /** Searches one run may make across all its agents before the agents are told to stop searching. A soft cap: a model turn already under way can overshoot it by a few. */
 export const MAX_WEB_SEARCHES = Number(process.env.VOLT_WEB_MAX_SEARCHES) > 0 ? Number(process.env.VOLT_WEB_MAX_SEARCHES) : 20;
 const WEB_TOOLS = [
@@ -350,13 +351,21 @@ async function runOtherProvider(opts: LoopOptions): Promise<string> {
   const first = messages[0]?.content;
   const brief = typeof first === "string" ? first : (first ?? []).map((b) => (b.type === "text" ? b.text : "")).join("\n");
   const tools = [...toolDefs(opts.tools), ...(opts.registry.knowledgeProject ? [knowledgeToolDef()] : [])];
+  const mistral = providerOf(opts.model) === "mistral";
+  // Live search on the Mistral path: the platform's built-in web_search, off once the run's cap is spent.
+  const webSearch = WEB_RESEARCH && mistral && opts.registry.webSearches < MAX_WEB_SEARCHES;
   emit({ type: "status", lane, text: `Running on ${opts.model}` });
   try {
     const loop = {
       model: opts.model,
-      system: opts.system,
+      system: `${opts.system}${webSearch ? `\n\n${MISTRAL_WEB_GUIDE}` : ""}`,
       input: brief,
       tools,
+      webSearch,
+      onWebCitations: (urls: string[]) => {
+        opts.registry.webSearches += 1;
+        for (const record of registerMistralCitations(urls, opts.registry)) emit({ type: "source", record });
+      },
       maxTurns: MAX_TURNS,
       signal,
       onText: (t: string) => emit({ type: "text_delta", lane, text: t }),
