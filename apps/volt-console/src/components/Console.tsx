@@ -1,5 +1,6 @@
 import { toast } from "../ui";
 import { useEffect, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import type { CatalogResponse, RunKind, RunRequest } from "../../shared/events";
 import { evidenceGates } from "../../shared/research";
 import { RUN_STATUS_LABEL, runStatus, summariseWork, type Run } from "../runState";
@@ -51,6 +52,27 @@ const greeting = (h = new Date().getHours()) => (h < 12 ? "Good morning" : h < 1
 
 export function Console({ catalog, runs, target, setTarget, live, onStart, onStop, onOpenAgent, recent = [], onOpenRecent, setup, onNavigate, userName }: Props) {
   const [prompt, setPrompt] = useState("");
+  // The chat column's width, drag-set on the right-edge grip and remembered across visits.
+  const [chatWidth, setChatWidth] = useState<number | null>(() => {
+    const v = Number(localStorage.getItem("volt.chatWidth"));
+    return Number.isFinite(v) && v >= 720 ? v : null;
+  });
+  const dragWidth = (e: ReactPointerEvent) => {
+    const el = (e.currentTarget as HTMLElement).parentElement;
+    if (!el) return;
+    const left = el.getBoundingClientRect().left;
+    const clamp = (x: number) => Math.min(Math.max(x, 720), window.innerWidth - 80);
+    const move = (ev: PointerEvent) => setChatWidth(clamp(ev.clientX - left));
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      const w = Math.round(clamp(ev.clientX - left));
+      setChatWidth(w);
+      localStorage.setItem("volt.chatWidth", String(w));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
   const [files, setFiles] = useState<{ name: string; text: string; chars: number; truncated: boolean; id?: string }[]>([]);
   const [reading, setReading] = useState(0);
   const [fileError, setFileError] = useState("");
@@ -195,7 +217,14 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
 
   const versions = chatVersions(runs);
   return (
-    <div className={`console${runs.length === 0 ? " is-home" : ""}`}>
+    <div className={`console${runs.length === 0 ? " is-home" : ""}`}
+         style={{ position: "relative", ...(chatWidth ? { width: chatWidth, maxWidth: "none" } : {}) }}>
+      <div role="separator" aria-orientation="vertical" aria-label="Drag to widen the chat"
+           title="Drag to widen the chat - double-click to reset"
+           onPointerDown={dragWidth}
+           onDoubleClick={() => { setChatWidth(null); localStorage.removeItem("volt.chatWidth"); }}
+           style={{ position: "absolute", top: 0, bottom: 0, right: -14, width: 14, cursor: "col-resize",
+                    touchAction: "none", zIndex: 6 }} />
       {runs.length === 0 && (
         <>
           <h1 className="home-greeting">{greeting()}{userName ? `, ${userName}` : ""}</h1>

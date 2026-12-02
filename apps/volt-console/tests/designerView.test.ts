@@ -89,9 +89,10 @@ describe("designerView", () => {
     expect(kpis.every((k) => Number.isInteger(k.value) && k.value >= 0)).toBe(true);
   });
 
-  it("system specs cover the nine kinds, each with suggestions", () => {
+  it("system specs cover the nine kinds, each with a full applications dropdown", () => {
     expect(SYSTEM_KIND_SPECS).toHaveLength(9);
-    for (const spec of SYSTEM_KIND_SPECS) expect(spec.suggestions.length).toBeGreaterThan(0);
+    for (const spec of SYSTEM_KIND_SPECS) expect(spec.suggestions.length).toBeGreaterThanOrEqual(4);
+    for (const spec of SYSTEM_KIND_SPECS) for (const s of spec.suggestions) expect(s).toBe(s.trim());
     expect(SYSTEM_KIND_SPECS.find((s) => s.kind === "erp_subs")?.suggestions).toContain("Coupa");
   });
 
