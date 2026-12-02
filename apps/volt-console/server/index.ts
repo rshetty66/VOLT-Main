@@ -43,6 +43,7 @@ import { benchmarks } from "./analytics.js";
 import { fxRate, startFx } from "./fx.js";
 import { ModelLedger, routingEnabled } from "./router.js";
 import { availableProviders, ENGINES } from "./providers.js";
+import { benchmarksRouter } from "./benchmarks.js";
 import { MODEL, errorMessage, getSession, intakeFor, runLive, type Emit, type RunInput } from "./orchestrator.js";
 import { runDemo } from "./demo.js";
 import { commandPrompt, commandStatus, loadRudraCommands, matchCommand } from "./commands.js";
@@ -395,6 +396,8 @@ app.delete("/api/chats/:id", (req, res) => {
 });
 
 app.use("/api/studio", studioRouter());
+// Market benchmarks for the Solution Architect screen (live web search when a Mistral key is set).
+app.use("/api/benchmarks", benchmarksRouter());
 
 // ── VOLT Ledger review (people only) ─────────────────────────────────────────
 // Decisions and driver values are made by people here, never by the model. In username mode the signed-in name is

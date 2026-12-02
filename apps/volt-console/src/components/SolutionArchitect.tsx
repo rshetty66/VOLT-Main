@@ -4,6 +4,8 @@ import { applySuspense, buildStages, money, normalizeLifecycle, orderEvents, rul
          type Kpi, type Lifecycle, type ProductInfo, type SolutionPayloadV2 } from "../solutionView";
 import { ContractBars, Donut, PipeArrow, PostingTable, RuleCards, RuleLines, RulePreview, StageCards, TraceBar, ZoneGrid, C } from "./SolutionVisuals";
 import { SolutionAssistant, type AssistantCtx } from "./SolutionAssistant";
+import { SolutionDesigner } from "./SolutionDesigner";
+import { BenchmarksSection } from "./BenchmarksSection";
 
 /** Stage indexes each lifecycle path touches, over the fixed six-stage order of buildStages. */
 const PATH_STAGES: Record<"happy" | "exception" | "failure", number[]> = {
@@ -16,7 +18,7 @@ const PATH_STAGES: Record<"happy" | "exception" | "failure", number[]> = {
  * business event -> accounting rules -> GL posting, read the tie as a bar, and keep the VOLT assistant in
  * a docked sidebar (no navigation away). Every figure is the loaded model's; nothing here estimates. */
 export function SolutionArchitect() {
-  const [tab, setTab] = useState<"pipeline" | "architecture" | "kpis" | "lineage" | "schema">("pipeline");
+  const [tab, setTab] = useState<"pipeline" | "architecture" | "designer" | "kpis" | "lineage" | "schema">("pipeline");
   const [data, setData] = useState<SolutionPayloadV2 | null>(null);
   const [error, setError] = useState("");
   const [catalog, setCatalog] = useState<ProductInfo[]>([]);
@@ -217,6 +219,7 @@ export function SolutionArchitect() {
         <div className="run-tabs" role="tablist">
           <button role="tab" aria-selected={tab === "pipeline"} onClick={() => setTab("pipeline")}>Pipeline</button>
           <button role="tab" aria-selected={tab === "architecture"} onClick={() => setTab("architecture")}>Architecture</button>
+          <button role="tab" aria-selected={tab === "designer"} onClick={() => setTab("designer")}>Designer</button>
           <button role="tab" aria-selected={tab === "kpis"} onClick={() => setTab("kpis")}>KPI catalog</button>
           <button role="tab" aria-selected={tab === "lineage"} onClick={() => setTab("lineage")}>Data &amp; lineage</button>
           <button role="tab" aria-selected={tab === "schema"} onClick={() => setTab("schema")}>Schema</button>
@@ -359,7 +362,16 @@ export function SolutionArchitect() {
                 </div>
               </div>
             )}
+
+            {life && (
+              <BenchmarksSection product={focus} productLabel={life.product.name ?? life.product.code ?? focus}
+                                 family={life.product.family ?? ""} onAsk={ask} />
+            )}
           </div>
+        )}
+
+        {tab === "designer" && (
+          <SolutionDesigner catalog={catalog} defaultProduct={focus} family={life?.product.family ?? ""} onAsk={ask} />
         )}
 
         {tab === "architecture" && (
