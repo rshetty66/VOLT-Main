@@ -65,7 +65,6 @@ import { bootstrapUsers, hasAccounts } from "./accounts.js";
 import { studioRouter } from "./studio.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
 import { analyticsReport, type BookSeries } from "./quantAnalytics.js";
-import { fxRate } from "./fx.js";
 import { scopeSchema } from "../shared/scope.js";
 import { MAX_PRIOR_ANSWER_CHARS, MAX_PRIOR_TURNS } from "../shared/followUp.js";
 
@@ -169,7 +168,7 @@ app.get("/api/skills", (req, res) => {
 });
 
 /** Direct access to the deterministic analytics tools (same code the agents call). */
-const DIRECT_TOOLS = new Set<ToolName>(["estimate_consulting_spend", "apqc_benchmark", "score_maturity", "appraise_investment", "build_value_case", "find_agents", "find_skills"]);
+const DIRECT_TOOLS = new Set<ToolName>(["estimate_consulting_spend", "apqc_benchmark", "score_maturity", "appraise_investment", "build_value_case", "find_agents", "find_skills", "financial_analytics"]);
 app.post("/api/tools/:name", async (req, res) => {
   const name = req.params.name as ToolName;
   if (!DIRECT_TOOLS.has(name)) return void res.status(404).json({ error: "unknown tool" });
@@ -693,13 +692,32 @@ app.post("/api/run", async (req, res) => {
   if (parsed.data.templateId && !template) return void res.status(400).json({ error: "unknown template" });
   const body: RunInput = { ...parsed.data, template: template ? { id: template.id, name: template.name, guide: template.guide } : undefined };
 
-  // `/volt:run-<workflow>` (or `/run-<workflow>`) launches that workflow, as the plugin command does in Claude Code.
-  // An unknown workflow id falls through to the Rudra command table, which answers it as an unknown command.
-  const slashRun = /^\/(?:volt:)?run-([a-z0-9-]+)\b\s*([\s\S]*)$/.exec(body.prompt.trim());
-  const slashWorkflow = slashRun && !body.workflowId ? catalog.workflowById.get(slashRun[1]) : undefined;
+  // `/volt:run-<workflow>`, `/volt run-<workflow>` or `/run-<workflow>` launches that workflow, as the
+  // plugin command does in Claude Code. Any other `/volt [x]` input gets a one-shot answer listing what
+  // /volt can do, instead of falling through to Rudra's "not a Rudra command" dead end.
+  const voltSlash = /^\/volt\b:?\s*([\s\S]*)$/i.exec(body.prompt.trim());
+  const bareRun = voltSlash ? /^run-([a-z0-9-]+)\b\s*([\s\S]*)$/.exec(voltSlash[1].trim()) : /^\/run-([a-z0-9-]+)\b\s*([\s\S]*)$/.exec(body.prompt.trim());
+  const slashWorkflow = bareRun && !body.workflowId ? catalog.workflowById.get(bareRun[1]) : undefined;
+  const voltHelp = voltSlash && !slashWorkflow
+    ? [
+        "The user typed " + (voltSlash[1].trim() ? `"${body.prompt.trim()}"` : '"/volt"') + " in the chat.",
+        "",
+        "/volt is VOLT's plugin command prefix, not a Rudra command. Answer in one short paragraph: workflows run as /volt:run-<workflow> as a full multi-phase run (phases in order, specialists in parallel, every deliverable tied to an outcome KPI), and they can also be launched from the Workflows tab or the /volt commands button on the home screen. Then list:",
+        "",
+        ...catalog.workflows.map((w) => `- /volt:run-${w.id}: ${w.name}`),
+        "",
+        "Entry commands: /volt:ask (ask anything), /volt:rudra (orchestrator with its own /commands), /volt:find-skill, /volt:services, /volt:design-finance-architecture, /volt:harness.",
+        voltSlash[1].trim() ? `\nThe part typed after /volt was: "${voltSlash[1].trim()}". Suggest the closest workflow or entry command for it.` : "",
+        "Do not run anything.",
+      ]
+        .filter(Boolean)
+        .join("\n")
+    : undefined;
   const runBody: RunInput = slashWorkflow
-    ? { ...body, workflowId: slashWorkflow.id, prompt: slashRun![2].trim() || `Run the ${slashWorkflow.name} workflow.` }
-    : body;
+    ? { ...body, workflowId: slashWorkflow.id, prompt: bareRun![2].trim() || `Run the ${slashWorkflow.name} workflow.` }
+    : voltHelp
+      ? { ...body, prompt: voltHelp }
+      : body;
 
   const session = getSession(runBody.sessionId);
   if (session.busy) return void res.status(409).json({ error: "A run is already in progress for this conversation. Wait for it to finish or stop it first.", code: "session_busy" });
