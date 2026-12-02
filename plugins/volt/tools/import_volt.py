@@ -60,10 +60,12 @@ HAND_WRITTEN_SKILLS = {"volt-skill-finder", "volt-services", "design-finance-arc
                        "finance-report-builder", "finance-transformation-examples", "financial-analytics"}
 # Workflow commands maintained by hand in this repository; the import never deletes them and keeps their
 # workflows.json entries when the VOLT source does not define them (the agentic program lifecycle —
-# master + 8 stages — and its domain accelerators; every deliverable is tied to an outcome KPI).
+# master + 8 stages — and its domain accelerators, every deliverable tied to an outcome KPI, plus the
+# Finance Function Assessment the services catalogue still points at).
 PRESERVED_COMMANDS = {
     "program-lifecycle", "lifecycle-mobilize", "lifecycle-assess", "lifecycle-select", "lifecycle-design",
     "lifecycle-build", "lifecycle-data-cutover", "lifecycle-adopt", "lifecycle-value", "intelligent-payables",
+    "finance-assessment",
 }
 MAX_AGENT_KEYWORDS = 6
 TEXT_SUFFIXES = {".md", ".txt", ".json", ".csv", ".py", ".sh", ".xml", ".tsx", ".tex", ".yaml", ".yml"}

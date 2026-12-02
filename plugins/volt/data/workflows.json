@@ -389,6 +389,53 @@
   ]
  },
  {
+  "id": "finance-assessment",
+  "name": "Finance Function Assessment",
+  "description": "Full current-state assessment with APQC benchmarks, gap analysis, and recommendations.",
+  "agents": [
+   "apqc-researcher",
+   "si-finance-process-lead",
+   "internal-audit-agent",
+   "accounting-policy-engine",
+   "esg-reporting-agent",
+   "financial-modeling-agent",
+   "creative-designer",
+   "fact-check-agent"
+  ],
+  "phases": [
+   {
+    "name": "Current State",
+    "agents": [
+     "apqc-researcher",
+     "si-finance-process-lead",
+     "internal-audit-agent"
+    ]
+   },
+   {
+    "name": "Gap Analysis",
+    "agents": [
+     "apqc-researcher",
+     "accounting-policy-engine",
+     "esg-reporting-agent"
+    ]
+   },
+   {
+    "name": "Recommendations",
+    "agents": [
+     "financial-modeling-agent",
+     "si-finance-process-lead"
+    ]
+   },
+   {
+    "name": "Executive Report",
+    "agents": [
+     "creative-designer",
+     "fact-check-agent"
+    ]
+   }
+  ]
+ },
+ {
   "id": "epm-specialty-planning",
   "name": "Workforce & Capital Planning",
   "description": "Specialized EPM — workforce headcount planning and capital expenditure management.",
