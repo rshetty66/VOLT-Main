@@ -707,3 +707,23 @@ def model_schema(store: Store) -> dict:
     return {"dataset": {"name": ds["name"], "as_of": ds["as_of"]} if ds else None,
             "tables": tables}
 
+
+def dataset_preview(store: Store, table: str, limit: int = 20) -> dict:
+    """Drill into one dataset of the loaded model: its schema facts and a sample of real rows."""
+    con = _require(store)
+    ds = dataset(store)
+    known = {r[0] for r in con.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")}
+    if table not in known:
+        raise FimError("unknown_table", f"{table} is not a table of the loaded model")
+    limit = max(1, min(int(limit), 100))
+    cols = [{"name": c[1], "type": c[2] or "TEXT", "pk": bool(c[5])}
+            for c in con.execute(f'PRAGMA table_info("{table}")')]
+    n = con.execute(f'SELECT COUNT(*) FROM "{table}"').fetchone()[0]
+    sample = [dict(zip([c["name"] for c in cols], row))
+              for row in con.execute(f'SELECT * FROM "{table}" LIMIT {limit}')]
+    return {"table": table, "layer": _layer(table), "grain": _GRAIN.get(table, ""),
+            "rows": n, "columns": cols,
+            "dataset": {"name": ds["name"], "as_of": ds["as_of"]} if ds else None,
+            "sample": sample}
+

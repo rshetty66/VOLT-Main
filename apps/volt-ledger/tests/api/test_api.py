@@ -212,6 +212,16 @@ def test_information_model_routes_trace_adjust_and_feed_the_gate(client, monkeyp
     assert sum(i["kind"] == "adjustment" for i in items) == 2
 
 
+def test_dataset_preview_drills_over_http(client):
+    assert client.post("/v1/tools/dataset_preview", headers=H, json={"table": "nope"}).json()["status"] == "refused"
+    client.post("/v1/tools/load_information_model", headers=H, json={})
+    r = client.post("/v1/tools/dataset_preview", headers=H, json={"table": "fct_gl_balance", "limit": 5}).json()
+    assert r["status"] == "ok" and r["data"]["table"] == "fct_gl_balance"
+    assert r["data"]["rows"] > 0 and 1 <= len(r["data"]["sample"]) <= 5
+    assert any(c["name"] == "n_balance" for c in r["data"]["columns"])
+    assert "rows" in r["display"] and "sample" in r["display"]
+
+
 def test_pack_routes_register_and_exam(client):
     r = client.post("/v1/tools/data_requirements", headers=H, json={}).json()
     assert r["status"] == "ok" and r["data"]["posting_accounts"] == 55 and r["data"]["pack"]["id"] == "fs-bank"
