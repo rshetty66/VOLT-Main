@@ -34,7 +34,7 @@ describe("designerView", () => {
   });
 
   it("techView carries the user-named systems into the source layer and the right engines per family", () => {
-    const tech = techView(EXAMPLE_CONFIG.systems, "MORTGAGE");
+    const tech = techView(EXAMPLE_CONFIG.systems, ["MORTGAGE"]);
     expect(tech.layers.length).toBeGreaterThanOrEqual(5);
     const nodes = tech.layers.flatMap((l) => l.nodes);
     // the user's core banking name lands in the source layer, the ERP on the thin GL
@@ -53,7 +53,7 @@ describe("designerView", () => {
     expect(flows).toContain("a");
     expect(flows).toContain("r");
     // insurance family swaps the actuarial engine in and drops ECL
-    const pnc = techView(EXAMPLE_CONFIG.systems, "PNC").layers.flatMap((l) => l.nodes).map((n) => n.title).join(" ");
+    const pnc = techView(EXAMPLE_CONFIG.systems, ["PNC"]).layers.flatMap((l) => l.nodes).map((n) => n.title).join(" ");
     expect(pnc).toMatch(/IFRS 17/);
     expect(pnc).not.toMatch(/ECL/);
   });
@@ -78,7 +78,7 @@ describe("designerView", () => {
 
   it("designerKpis derive from the built views, never estimates", () => {
     const business = businessView(EXAMPLE_CONFIG.systems);
-    const tech = techView(EXAMPLE_CONFIG.systems, "MORTGAGE");
+    const tech = techView(EXAMPLE_CONFIG.systems, ["MORTGAGE"]);
     const data = dataView("MORTGAGE", loanTables);
     const kpis = designerKpis(business, tech, data);
     expect(kpis).toHaveLength(6);

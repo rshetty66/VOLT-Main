@@ -36,18 +36,24 @@ export function transcriptDeliverable(turns: Turn[]): Deliverable {
 /** The sidebar. `ctx` changes when the screen's focus changes; `askNow` seeds a question and sends it. */
 export function SolutionAssistant({ ctx, askNow, onClose }: { ctx: AssistantCtx; askNow: string | null; onClose: () => void }) {
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [showAll, setShowAll] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const boxRef = useRef<HTMLDivElement>(null);
   const sentRef = useRef<string | null>(null);
 
+  // Only the last few turns go back to the model: the screen's attachment carries the grounding,
+  // so a long tail of earlier chat adds tokens, not accuracy.
+  const VISIBLE = 6;
+  const HISTORY_CAP = 8;
+
   const send = async (msg: string) => {
     const q = msg.trim();
     if (!q || busy) return;
     setBusy(true);
     setError("");
-    const history = turns.map((t) => ({ role: t.role, text: t.text }));
+    const history = turns.slice(-HISTORY_CAP).map((t) => ({ role: t.role, text: t.text }));
     setTurns((ts) => [...ts, { role: "user", text: q }]);
     setText("");
     try {
@@ -84,15 +90,22 @@ export function SolutionAssistant({ ctx, askNow, onClose }: { ctx: AssistantCtx;
         <div className="fv-h">
           <span>VOLT assistant</span>
           {turns.length > 0 && (
-            <DownloadMenu label="Download" formats={["md", "docx", "html"]}
+            <DownloadMenu label="Download" formats={["md", "docx", "html", "slides"]}
                           build={() => transcriptDeliverable(turns)} />
           )}
-          <button className="fv-refresh" disabled={busy || turns.length === 0} title="Clear this conversation"
-                  onClick={() => setTurns([])}>Clear</button>
+          <button className="fv-refresh" disabled={busy || turns.length === 0} title="Start a new chat: clears this conversation"
+                  onClick={() => { setTurns([]); setShowAll(false); }}>New chat</button>
           <button className="fv-refresh" onClick={onClose} title="Collapse the sidebar">Hide</button>
         </div>
         {turns.length === 0 && <p className="usage">Ask about what is on screen - the tie, a contract's journals, an architecture zone, a policy. Numbers come from the loaded ledger model, not from me.</p>}
-        {turns.map((t, i) => t.role === "user"
+        {!showAll && turns.length > VISIBLE && (
+          <button className="fv-refresh" style={{ display: "block", margin: "4px auto" }}
+                  onClick={() => setShowAll(true)}
+                  title="Show the earlier turns of this conversation">
+            {turns.length - VISIBLE} earlier message{turns.length - VISIBLE === 1 ? "" : "s"} hidden - show
+          </button>
+        )}
+        {(showAll ? turns : turns.slice(-VISIBLE)).map((t, i) => t.role === "user"
           ? <div key={i} className="fv-m fv-u">{t.text}</div>
           : <div key={i} className="fv-m">{t.text.split("\n").map((line, j) => line.startsWith("- ")
               ? <li key={j}>{line.slice(2)}</li> : <p key={j} style={{ margin: 0 }}>{line}</p>)}

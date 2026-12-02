@@ -4,8 +4,10 @@ import { applySuspense, buildStages, money, normalizeLifecycle, orderEvents, rul
          type Kpi, type Lifecycle, type ProductInfo, type SolutionPayloadV2 } from "../solutionView";
 import { ContractBars, Donut, PipeArrow, PostingTable, RuleCards, RuleLines, RulePreview, StageCards, TraceBar, ZoneGrid, C } from "./SolutionVisuals";
 import { SolutionAssistant, type AssistantCtx } from "./SolutionAssistant";
-import { SolutionDesigner } from "./SolutionDesigner";
+import { SolutionDesigner, type DesignerProduct } from "./SolutionDesigner";
 import { BenchmarksSection } from "./BenchmarksSection";
+import { type Deliverable } from "../exports";
+import { DownloadMenu } from "./DownloadMenu";
 
 /** Stage indexes each lifecycle path touches, over the fixed six-stage order of buildStages. */
 const PATH_STAGES: Record<"happy" | "exception" | "failure", number[]> = {
@@ -104,6 +106,39 @@ export function SolutionArchitect() {
   const customerMix = useMemo(() => (life?.customer_segments ?? []).map((m) => ({ label: m.name, value: m.carrying_minor })), [life]);
   const askMix = (dim: string, label: string) =>
     ask(`Break down the ${life?.product.code ?? "selected product"} book by ${dim}${label && label !== "other" ? ` - what drives the ${label} share, and which contracts sit in it?` : "."}`);
+
+  // The picked products drive the designer and the benchmarks: segment, display name and contract family.
+  const designerProducts: DesignerProduct[] = useMemo(() => selected.map((seg) => {
+    const raw = data?.lifecycles?.[seg];
+    return { segment: seg, label: raw?.product?.name ?? raw?.product?.code ?? seg, family: raw?.product?.family ?? "" };
+  }), [selected, data]);
+
+  // The architecture story as a VOLT slide deck: book, lifecycle, target architecture, KPIs, mix -
+  // every figure read from the loaded model, nothing estimated.
+  const architectureDeck = (): Deliverable => {
+    const name = life?.product.name ?? life?.product.code ?? "VOLT books";
+    const tie = life?.gl_trace;
+    const parts: string[] = [
+      `## The book at a glance`,
+      `${(life?.contract_count ?? 0).toLocaleString("en-US")} ${name} contracts on the ${life?.ledger ?? "FSDM"} ledger. Gross postings ${shortMoney(life?.product_totals?.debits_minor ?? 0, ccy)}; the GL tie is **${tie?.status ?? "n/a"}**${tie ? ` (GL ${money(tie.gl_minor ?? 0)}, instruments ${money(tie.from_instruments_minor ?? 0)})` : ""}; journals ${life?.product_totals?.balanced ? "balance" : "do not balance"}.`,
+      `## The product lifecycle`,
+      stages.map((s, i) => `${i + 1}. **${s.title}** (${s.sub}): ${s.empty ? "no events fired in the loaded model" : `${s.count.toLocaleString("en-US")} events`}`).join("\n"),
+      `## Target architecture`,
+      (data?.architecture?.zones ?? []).map((z) => `### ${z.title}\n` +
+        z.nodes.map((n) => `- **${n.title}** - ${n.note}${n.datasets.length ? ` (datasets: ${n.datasets.join(", ")})` : ""}`).join("\n") +
+        `\n\nControl: ${z.control}`).join("\n\n"),
+      `## KPIs this design must carry`,
+      (data?.kpis ?? []).slice(0, 8).map((k) => `- **${k.name}** (${k.kpi_id}, ${k.category}): ${k.definition}`).join("\n"),
+    ];
+    if (channelMix.length) parts.push(`## Channel mix\n${channelMix.map((m) => `- ${m.label}: ${shortMoney(m.value, ccy)}`).join("\n")}`);
+    if (customerMix.length) parts.push(`## Customer segments\n${customerMix.map((m) => `- ${m.label}: ${shortMoney(m.value, ccy)}`).join("\n")}`);
+    parts.push(`---\n\nSource: the loaded VOLT information model. Every figure is the model's own; no estimates. Generated ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}.`);
+    return {
+      title: `VOLT solution architecture - ${name}`,
+      subtitle: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
+      markdown: parts.join("\n\n"),
+    };
+  };
   const categories = useMemo(() => [...new Set((data?.kpis ?? []).map((k) => k.category))], [data]);
   const ccy = "USD";
 
@@ -194,6 +229,7 @@ export function SolutionArchitect() {
             if (!segs.includes(focus)) setFocus(segs[0] ?? "");
             setStage(0);
           }} />
+          {life && <DownloadMenu label="Slides" formats={["slides"]} build={architectureDeck} />}
           <button className={`btn sm${chatOpen ? " primary" : ""}`} onClick={() => setChatOpen(!chatOpen)}>{chatOpen ? "Assistant open" : "VOLT assistant"}</button>
         </div>
 
@@ -364,14 +400,13 @@ export function SolutionArchitect() {
             )}
 
             {life && (
-              <BenchmarksSection product={focus} productLabel={life.product.name ?? life.product.code ?? focus}
-                                 family={life.product.family ?? ""} onAsk={ask} />
+              <BenchmarksSection products={designerProducts} onAsk={ask} />
             )}
           </div>
         )}
 
         {tab === "designer" && (
-          <SolutionDesigner catalog={catalog} defaultProduct={focus} family={life?.product.family ?? ""} onAsk={ask} />
+          <SolutionDesigner products={designerProducts} onAsk={ask} />
         )}
 
         {tab === "architecture" && (

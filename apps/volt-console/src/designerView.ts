@@ -91,9 +91,10 @@ export interface TechView { layers: TechLayer[]; wiring: [string, string, string
 
 /** The layered target architecture, in the Future-of-Finance grammar: sources, provisioning,
  * operational engines, analytical engines, reporting, consumers - with the user's own system names
- * in the source layer. Every component carries its flow membership so the accounting and risk
- * flow modes work like the reference page's. */
-export function techView(systems: SystemSlot[], family: string): TechView {
+ * in the source layer. Families is the set of picked products' contract families: the engines a
+ * book needs appear when any picked family demands them. Every component carries its flow
+ * membership so the accounting and risk flow modes work like the reference page's. */
+export function techView(systems: SystemSlot[], families: string[]): TechView {
   const has = (kind: SystemKind) => named(systems, kind);
   const core = has("core");
   const erp = has("erp");
@@ -105,9 +106,9 @@ export function techView(systems: SystemSlot[], family: string): TechView {
   const insurance = has("insurance");
   const reporting = has("reporting");
   const unlabeled = (label: string) => `${label} (name it)`;
-  const lending = family === "MORTGAGE" || family === "LOAN" || family === "CARD";
-  const ins = family === "PNC" || family === "REINS_ASSUMED";
-  const trading = family === "DERIVATIVE" || family === "REPO_SBL" || family === "INVESTMENT";
+  const lending = families.some((f) => f === "MORTGAGE" || f === "LOAN" || f === "CARD");
+  const ins = families.some((f) => f === "PNC" || f === "REINS_ASSUMED");
+  const trading = families.some((f) => f === "DERIVATIVE" || f === "REPO_SBL" || f === "INVESTMENT");
   const sources: TechNode[] = [
     ...(core.length || !cards.length ? [{ id: "src_core", title: core[0] ?? unlabeled("Core banking"), role: "Contracts, lifecycle events and balances for the product book.", flows: "ar" as const, system: core[0] }] : []),
     ...cards.map((n) => ({ id: `src_cards_${n}`, title: n, role: "Card transactions, fees and receivables.", flows: "ar" as const, system: n })),

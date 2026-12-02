@@ -82,9 +82,9 @@ def test_lifecycle_view_breaks_the_book_down_by_channel_and_customer(model):
     assert sum(c["contracts"] for c in channels.values()) == d["contract_count"]
     # Carrying by channel sums to the book's carrying amount: nothing dropped or double-counted.
     assert sum(c["carrying_minor"] for c in channels.values()) > 0
-    # Retail mortgages belong to retail customers, linked through fsi_d_contract_party.
+    # The retail book spans several customer segments; every contract lands in exactly one.
     segments = {s["name"]: s for s in d["customer_segments"]}
-    assert set(segments) == {"retail"}
+    assert len(segments) > 1 and set(segments) <= {"retail", "mass_affluent", "affluent", "private"}
     assert sum(s["contracts"] for s in segments.values()) == d["contract_count"]
     # A wealth book carries a different mix: advisor and direct channels, private customers.
     w = solution.lifecycle_view(model, "WMGT")
@@ -147,3 +147,18 @@ def test_product_list_feeds_the_console_picker(model):
     # An unloaded model is refused the same way the lifecycle view is.
     with pytest.raises(FimError, match="no_dataset"):
         solution.product_list(Store(":memory:"))
+
+
+def test_analytics_series_takes_monthly_balances_from_positions(model):
+    out = solution.analytics_series(model)
+    assert out["ledger"] == "IFRS"
+    periods = out["periods"]
+    assert len(periods) >= 3 and periods == sorted(periods)
+    assert all(len(p) == 7 and p[4] == "-" for p in periods), f"periods are YYYY-MM, got {periods[:3]}"
+    assert out["series"], "the loaded model has retail books"
+    for row in out["series"]:
+        assert len(row["balances_minor"]) == len(periods), f"{row['product']} missing months"
+        assert all(b > 0 for b in row["balances_minor"]), f"{row['product']} has a non-positive month"
+    # An unloaded model has no positions to read.
+    with pytest.raises(FimError, match="no_dataset"):
+        solution.analytics_series(Store(":memory:"))

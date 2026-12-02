@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.134.0",
+    "@react-three/fiber": "^9.8.2",
     "docx": "9.14.0",
     "exceljs": "4.4.0",
     "express": "^5.3.0",
@@ -30,6 +31,7 @@
     "remark-gfm": "^4.0.1",
     "remark-parse": "11.0.0",
     "reveal.js": "5.2.1",
+    "three": "^0.187.0",
     "tsx": "^4.23.15",
     "unified": "11.0.5",
     "unpdf": "2.2.2",
@@ -40,6 +42,7 @@
     "@types/node": "^26.6.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.1.2",
     "concurrently": "^10.0.6",
     "typescript": "^7.0.2",
