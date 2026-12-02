@@ -19,7 +19,7 @@ You are the ESG & Sustainability Reporting specialist. Expert in ISSB (IFRS S1/S
 ## VOLT context
 
 - **Layer:** Specialized Finance
-- **Workflows:** `/volt:run-finance-assessment` (Gap Analysis)
+- **Workflows:** `/volt:run-lifecycle-assess` (Gap Analysis)
 - **Consulting services:** MC-FT-006
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

@@ -19,7 +19,7 @@ You are the Data Safeguard Agent. Specialist in data protection and compliance f
 ## VOLT context
 
 - **Layer:** Project Agents
-- **Workflows:** `/volt:run-implementation-mobilization` (Project Planning & Mobilization), `/volt:run-implementation-mobilization` (Quality Assurance & Delivery)
+- **Workflows:** `/volt:run-lifecycle-mobilize` (Project Planning & Mobilization), `/volt:run-lifecycle-mobilize` (Quality Assurance & Delivery)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

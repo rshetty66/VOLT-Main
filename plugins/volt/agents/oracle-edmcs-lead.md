@@ -19,7 +19,7 @@ You are the Oracle EDMCS Lead. Expert in dimension governance workflows, multi-a
 ## VOLT context
 
 - **Layer:** EPM — Oracle Cloud
-- **Workflows:** `/volt:run-oracle-epm-implementation` (Data Governance & Reporting)
+- **Workflows:** `/volt:run-program-lifecycle` (Data Governance & Reporting)
 - **Consulting services:** EA-OR-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

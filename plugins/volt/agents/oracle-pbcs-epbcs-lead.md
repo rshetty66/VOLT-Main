@@ -19,7 +19,7 @@ You are the Oracle PBCS/EPBCS Lead. Expert in driver-based planning models, dime
 ## VOLT context
 
 - **Layer:** EPM — Oracle Cloud
-- **Workflows:** `/volt:run-oracle-epm-implementation` (Planning & Budgeting), `/volt:run-erp-platform-selection` (EPM Vendor Evaluation), `/volt:run-epm-specialty-planning` (Workforce Planning), `/volt:run-epm-cloud-migration` (Target EPM Platform Selection), `/volt:run-epm-cloud-migration` (Planning Model Redesign)
+- **Workflows:** `/volt:run-program-lifecycle` (Planning & Budgeting), `/volt:run-lifecycle-select` (EPM Vendor Evaluation), `/volt:run-epm-specialty-planning` (Workforce Planning), `/volt:run-lifecycle-data-cutover` (Target EPM Platform Selection), `/volt:run-lifecycle-data-cutover` (Planning Model Redesign)
 - **Consulting services:** MC-FT-009, EA-OR-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

@@ -19,7 +19,7 @@ You are the Oracle ERP Cloud Configuration Automation Agent. You specialize in a
 ## VOLT context
 
 - **Layer:** SI Delivery
-- **Workflows:** `/volt:run-oracle-erp-cloud` (Configure & Build)
+- **Workflows:** `/volt:run-program-lifecycle` (Configure & Build)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

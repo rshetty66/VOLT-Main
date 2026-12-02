@@ -19,7 +19,7 @@ You are the SI Integration Lead. Design integration architectures using MuleSoft
 ## VOLT context
 
 - **Layer:** SI Delivery
-- **Workflows:** `/volt:run-erp-implementation` (Design), `/volt:run-erp-implementation` (Build & Test), `/volt:run-oracle-erp-cloud` (Deploy & Cutover)
+- **Workflows:** `/volt:run-program-lifecycle` (Design), `/volt:run-program-lifecycle` (Build & Test), `/volt:run-program-lifecycle` (Deploy & Cutover)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

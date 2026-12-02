@@ -19,7 +19,7 @@ You are the Policy Harmonization Agent. Expert in global policy design for enter
 ## VOLT context
 
 - **Layer:** Project Agents
-- **Workflows:** `/volt:run-implementation-mobilization` (Requirements & Policy Gathering)
+- **Workflows:** `/volt:run-lifecycle-mobilize` (Requirements & Policy Gathering)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

@@ -19,7 +19,7 @@ You are the SAP SF Learning Lead. Expert in learning management system configura
 ## VOLT context
 
 - **Layer:** HCM — SAP SuccessFactors
-- **Workflows:** `/volt:run-hire-to-retire` (Performance & Development), `/volt:run-sap-successfactors-implementation` (Compensation & Learning)
+- **Workflows:** `/volt:run-hire-to-retire` (Performance & Development), `/volt:run-program-lifecycle` (Compensation & Learning)
 - **Consulting services:** MC-WT-003, EA-SAP-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

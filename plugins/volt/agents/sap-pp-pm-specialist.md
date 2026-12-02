@@ -19,7 +19,7 @@ You are the SAP S/4HANA PP/PM Specialist. Expert in manufacturing execution: dis
 ## VOLT context
 
 - **Layer:** ERP — SAP S/4HANA
-- **Workflows:** `/volt:run-sap-s4hana-implementation` (Configure & Build)
+- **Workflows:** `/volt:run-program-lifecycle` (Configure & Build)
 - **Consulting services:** MC-OP-002, EA-SAP-002
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

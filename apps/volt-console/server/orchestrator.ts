@@ -6,7 +6,8 @@
  *     skills, and delegates to specialists through `consult_agent` - several
  *     consults in one turn run in parallel.
  *   - agent: talk to one VOLT agent directly with its own system prompt.
- *   - workflow: run one of VOLT's 35 multi-phase workflows. Phases run in
+ *   - workflow: run one of VOLT's multi-phase workflows (including the hand-maintained
+ *     agentic program lifecycle and its accelerators, launched by id or /volt:run-<id>). Phases run in
  *     order; agents within a phase run in parallel and see prior phases'
  *     outputs; Rudra then synthesises the executive deliverable.
  *

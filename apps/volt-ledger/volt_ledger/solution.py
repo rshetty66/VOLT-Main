@@ -304,3 +304,36 @@ _ARCH = {
 
 def solution_architecture() -> dict:
     return _ARCH
+
+
+# ---- analytics series -----------------------------------------------------------------------------------------------
+
+def analytics_series(store, ledger: str = "IFRS") -> dict:
+    """Monthly carrying balance per product book, the raw material for the console's
+    financial analytics (returns, volatility, drawdown, concentration, momentum).
+
+    Month-end positions summed by product segment over every period the model holds,
+    straight from fct_position: no figure is estimated or annualised here. Amounts are
+    minor units; the console computes the metrics."""
+    con = fim._require(store)
+    rows = con.execute(
+        "SELECT substr(p.fic_mis_date, 1, 7) AS period, pr.v_segment_code AS product, p.n_carrying_amt "
+        "FROM fct_position p JOIN fsi_d_contract c ON c.n_contract_sk = p.n_contract_sk "
+        "JOIN dim_product pr ON pr.n_product_sk = c.n_product_sk "
+        "WHERE p.v_ledger = ? AND pr.v_segment_code != 'NONE'", (ledger,))
+    periods: list[str] = []
+    by: dict[str, dict[str, int]] = {}
+    for period, product, amount in rows:
+        if period not in by:
+            by[period] = {}
+            periods.append(period)
+        by[period][product] = by[period].get(product, 0) + cents(amount)
+    periods.sort()
+    products = sorted({product for month in by.values() for product in month})
+    series = [{"product": product, "balances_minor": [by[p].get(product, 0) for p in periods]}
+              for product in products]
+    # The books' originating currency: the position currency the model was built in.
+    ccy = con.execute(
+        "SELECT v_ccy_code FROM fct_position WHERE v_ledger = ? AND v_ccy_code IS NOT NULL AND v_ccy_code != '' "
+        "GROUP BY v_ccy_code ORDER BY COUNT(*) DESC LIMIT 1", (ledger,)).fetchone()
+    return {"ledger": ledger, "currency": ccy[0] if ccy else "USD", "periods": periods, "series": series}

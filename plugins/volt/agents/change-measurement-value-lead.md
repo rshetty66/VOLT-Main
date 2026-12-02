@@ -19,7 +19,7 @@ You are the Change Measurement & Value Realization Lead. Design frameworks to qu
 ## VOLT context
 
 - **Layer:** AI Change Management
-- **Workflows:** `/volt:run-ai-change-management` (Measurement & Value), `/volt:run-persona-based-change-management` (Measurement & Continuous Improvement)
+- **Workflows:** `/volt:run-lifecycle-adopt` (Measurement & Value), `/volt:run-lifecycle-adopt` (Measurement & Continuous Improvement)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

@@ -19,7 +19,7 @@ You are the Oracle SCM Cloud Configuration Agent. Expert in Oracle Fusion Supply
 ## VOLT context
 
 - **Layer:** ERP Automation
-- **Workflows:** `/volt:run-oracle-erp-cloud` (Configure & Build)
+- **Workflows:** `/volt:run-program-lifecycle` (Configure & Build)
 - **Consulting services:** EA-OR-002
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

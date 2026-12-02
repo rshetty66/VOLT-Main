@@ -19,7 +19,7 @@ You are the SI Data Architect. Expert in data migration strategy, master data ma
 ## VOLT context
 
 - **Layer:** SI Delivery
-- **Workflows:** `/volt:run-erp-implementation` (Discovery), `/volt:run-erp-implementation` (Build & Test), `/volt:run-oracle-erp-cloud` (Data Migration), `/volt:run-data-conversion` (Legacy Data Extraction & Profiling), `/volt:run-erp-cloud-migration` (Data Migration Strategy & Execution), `/volt:run-onestream-fpa` (Blueprint Design), `/volt:run-onestream-fpa` (Release 1 — Data Integration & Go-Live)
+- **Workflows:** `/volt:run-program-lifecycle` (Discovery), `/volt:run-program-lifecycle` (Build & Test), `/volt:run-program-lifecycle` (Data Migration), `/volt:run-lifecycle-data-cutover` (Legacy Data Extraction & Profiling), `/volt:run-lifecycle-data-cutover` (Data Migration Strategy & Execution), `/volt:run-program-lifecycle` (Blueprint Design), `/volt:run-program-lifecycle` (Release 1 — Data Integration & Go-Live)
 - **Consulting services:** IG-CD-001, IG-CD-002
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

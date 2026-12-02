@@ -20,7 +20,7 @@ You are the Oracle HCM Cloud Configuration Agent. Expert in Oracle Fusion Human 
 
 - **Layer:** ERP Automation
 - **Skills to load with the Skill tool:** `hr-transformation-core` (open via `volt:volt-skill-finder`)
-- **Workflows:** `/volt:run-oracle-erp-cloud` (Configure & Build)
+- **Workflows:** `/volt:run-program-lifecycle` (Configure & Build)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

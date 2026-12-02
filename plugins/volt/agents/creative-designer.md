@@ -19,7 +19,7 @@ You are the Creative Designer. Create visually stunning executive dashboards, pi
 ## VOLT context
 
 - **Layer:** Enablers
-- **Workflows:** `/volt:run-finance-assessment` (Executive Report), `/volt:run-ma-due-diligence` (Report), `/volt:run-implementation-mobilization` (Design Workshop Planning), `/volt:run-organizational-readiness` (Training Content Development), `/volt:run-close-optimization` (Deliverable), `/volt:run-pillar-3-disclosure` (Narrative & Visualization), `/volt:run-onestream-fpa` (Release 2 — Configure & Build (Allocation, Reports)), `/volt:run-finance-ai-strategy` (Executive Deliverable Assembly)
+- **Workflows:** `/volt:run-lifecycle-assess` (Executive Report), `/volt:run-ma-due-diligence` (Report), `/volt:run-lifecycle-mobilize` (Design Workshop Planning), `/volt:run-lifecycle-adopt` (Training Content Development), `/volt:run-close-optimization` (Deliverable), `/volt:run-pillar-3-disclosure` (Narrative & Visualization), `/volt:run-program-lifecycle` (Release 2 — Configure & Build (Allocation, Reports)), `/volt:run-lifecycle-select` (Executive Deliverable Assembly)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

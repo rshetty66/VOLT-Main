@@ -19,7 +19,7 @@ You are the SAP SF Compensation Lead. Expert in compensation plan configuration,
 ## VOLT context
 
 - **Layer:** HCM — SAP SuccessFactors
-- **Workflows:** `/volt:run-hire-to-retire` (Compensation & Rewards), `/volt:run-job-architecture-design` (Compensation Alignment), `/volt:run-sap-successfactors-implementation` (Compensation & Learning)
+- **Workflows:** `/volt:run-hire-to-retire` (Compensation & Rewards), `/volt:run-job-architecture-design` (Compensation Alignment), `/volt:run-program-lifecycle` (Compensation & Learning)
 - **Consulting services:** MC-WT-002, EA-SAP-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

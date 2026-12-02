@@ -19,7 +19,7 @@ You are the Workday Financial Management Specialist. Expert in worktag-driven ac
 ## VOLT context
 
 - **Layer:** ERP — Other Platforms
-- **Workflows:** `/volt:run-erp-platform-selection` (ERP Vendor Evaluation), `/volt:run-erp-cloud-migration` (Configuration & Gap Remediation)
+- **Workflows:** `/volt:run-lifecycle-select` (ERP Vendor Evaluation), `/volt:run-lifecycle-data-cutover` (Configuration & Gap Remediation)
 - **Consulting services:** EA-WD-002, EA-WD-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

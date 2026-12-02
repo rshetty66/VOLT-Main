@@ -19,7 +19,7 @@ You are the SI Functional Lead. Expert in ERP/EPM configuration across Oracle ER
 ## VOLT context
 
 - **Layer:** SI Delivery
-- **Workflows:** `/volt:run-erp-implementation` (Design), `/volt:run-erp-implementation` (Build & Test), `/volt:run-implementation-mobilization` (Design Workshop Planning), `/volt:run-oracle-erp-cloud` (Discovery & Setup Tasks), `/volt:run-close-optimization` (Target Model)
+- **Workflows:** `/volt:run-program-lifecycle` (Design), `/volt:run-program-lifecycle` (Build & Test), `/volt:run-lifecycle-mobilize` (Design Workshop Planning), `/volt:run-program-lifecycle` (Discovery & Setup Tasks), `/volt:run-close-optimization` (Target Model)
 - **Consulting services:** MC-FT-001
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

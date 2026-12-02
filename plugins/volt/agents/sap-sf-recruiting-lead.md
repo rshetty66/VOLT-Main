@@ -19,7 +19,7 @@ You are the SAP SF Recruiting & Onboarding Lead. Expert in requisition managemen
 ## VOLT context
 
 - **Layer:** HCM — SAP SuccessFactors
-- **Workflows:** `/volt:run-hire-to-retire` (Talent Acquisition & Onboarding), `/volt:run-sap-successfactors-implementation` (Talent Management Suite)
+- **Workflows:** `/volt:run-hire-to-retire` (Talent Acquisition & Onboarding), `/volt:run-program-lifecycle` (Talent Management Suite)
 - **Consulting services:** EA-SAP-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

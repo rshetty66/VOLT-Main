@@ -886,3 +886,8 @@ button.chip { font: inherit; font-size: var(--fs-3); }
 .studio-chips { display:flex; flex-wrap:wrap; gap:4px; }
 .studio-evidence { margin:4px 0 0; padding-left:16px; max-height:24vh; overflow:auto; }
 @media (max-width:760px) { .studio-work { grid-template-columns:1fr; } .studio-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+/* /volt commands button on the home screen: opens downward from the examples row */
+.volt-cmds { position: relative; }
+.volt-cmds .ideas-pop { bottom: auto; top: calc(100% + 6px); right: 0; }
+.volt-cmd-item code { font-size: var(--fs-3); color: var(--primary); }
+.volt-cmd-desc { display: block; margin-top: 2px; font-size: var(--fs-2); color: var(--muted); }

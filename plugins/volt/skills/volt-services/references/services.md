@@ -6,7 +6,7 @@
 End-to-end finance transformation: target operating model, process redesign, shared services, and finance technology roadmap.
 
 - Agents: `si-finance-process-lead`, `si-functional-lead`, `transformation-diagnostician`, `financial-modeling-agent`
-- Workflows: `/volt:run-finance-assessment`, `/volt:run-erp-implementation`
+- Workflows: `/volt:run-lifecycle-assess`, `/volt:run-program-lifecycle`
 - Skills: `budgeting-forecasting` (open via `volt:volt-skill-finder`), `volt:period-close`
 
 ## MC-FT-002 Close Optimization & Record-to-Report
@@ -24,7 +24,7 @@ Accelerate period-end close, automate reconciliations, and streamline record-to-
 Comprehensive maturity assessment of finance function across people, process, technology, and data dimensions.
 
 - Agents: `transformation-diagnostician`, `si-finance-process-lead`, `si-data-analytics-lead`
-- Workflows: `/volt:run-finance-assessment`
+- Workflows: `/volt:run-lifecycle-assess`
 - Skills: `volt:fit-gap-matrix`
 
 ## MC-FT-004 Revenue Recognition & ASC 606
@@ -78,7 +78,7 @@ Modernize internal audit with continuous monitoring, data analytics, and risk-ba
 Enterprise Performance Management including budgeting, forecasting, consolidation, and management reporting.
 
 - Agents: `oracle-pbcs-epbcs-lead`, `oracle-fccs-lead`, `oracle-arcs-lead`, `onestream-specialist`, `anaplan-specialist`
-- Workflows: `/volt:run-oracle-epm-implementation`, `/volt:run-epm-specialty-planning`, `/volt:run-epm-cloud-migration`
+- Workflows: `/volt:run-program-lifecycle`, `/volt:run-epm-specialty-planning`, `/volt:run-lifecycle-data-cutover`
 - Skills: `budgeting-forecasting` (open via `volt:volt-skill-finder`)
 
 ## MC-FT-010 Payroll-to-GL Integration
@@ -168,7 +168,7 @@ Strategic workforce planning using analytics, predictive modeling, and skills ga
 Persona-based change management leveraging digital adoption platforms, AI analytics, and business readiness frameworks.
 
 - Agents: `persona-based-change-lead`, `business-readiness-lead`, `agentic-change-orchestrator`, `digital-adoption-platform-architect`
-- Workflows: `/volt:run-persona-based-change-management`, `/volt:run-organizational-readiness`, `/volt:run-ai-change-management`
+- Workflows: `/volt:run-lifecycle-adopt`, `/volt:run-lifecycle-adopt`
 - Skills: none
 
 ## MC-CB-001 Customer Experience Transformation
@@ -195,7 +195,7 @@ Strategic business model redesign leveraging digital capabilities, new revenue s
 Design, implementation, and configuration of Oracle Cloud ERP including GL, AP, AR, FA, Projects, and Procurement.
 
 - Agents: `oracle-erp-configurator`, `oracle-gl-specialist`, `oracle-ap-ar-specialist`, `oracle-fa-specialist`, `oracle-projects-specialist`, `oracle-procurement-specialist`
-- Workflows: `/volt:run-oracle-erp-cloud`, `/volt:run-erp-implementation`
+- Workflows: `/volt:run-program-lifecycle`, `/volt:run-program-lifecycle`
 - Skills: `volt:general-ledger`, `accounts-payable` (open via `volt:volt-skill-finder`), `accounts-receivable` (open via `volt:volt-skill-finder`), `fixed-assets` (open via `volt:volt-skill-finder`)
 
 ## EA-OR-002 Oracle SCM & Supply Chain
@@ -204,7 +204,7 @@ Design, implementation, and configuration of Oracle Cloud ERP including GL, AP, 
 Oracle Cloud SCM implementation including procurement, inventory, order management, and manufacturing.
 
 - Agents: `oracle-scm-configurator`, `oracle-procurement-specialist`
-- Workflows: `/volt:run-oracle-erp-cloud`
+- Workflows: `/volt:run-program-lifecycle`
 - Skills: `procurement` (open via `volt:volt-skill-finder`), `inventory` (open via `volt:volt-skill-finder`), `logistics` (open via `volt:volt-skill-finder`)
 
 ## EA-OR-003 Oracle EPM Cloud
@@ -213,7 +213,7 @@ Oracle Cloud SCM implementation including procurement, inventory, order manageme
 Enterprise Performance Management: PBCS/EPBCS, FCCS, ARCS, EDMCS, Narrative Reporting, and Profitability.
 
 - Agents: `oracle-pbcs-epbcs-lead`, `oracle-fccs-lead`, `oracle-arcs-lead`, `oracle-edmcs-lead`, `oracle-narrative-reporting-lead`, `oracle-pcm-lead`
-- Workflows: `/volt:run-oracle-epm-implementation`, `/volt:run-epm-cloud-migration`
+- Workflows: `/volt:run-program-lifecycle`, `/volt:run-lifecycle-data-cutover`
 - Skills: `budgeting-forecasting` (open via `volt:volt-skill-finder`)
 
 ## EA-OR-004 Oracle HCM Cloud
@@ -222,7 +222,7 @@ Enterprise Performance Management: PBCS/EPBCS, FCCS, ARCS, EDMCS, Narrative Repo
 Oracle Cloud HCM implementation: Core HR, Talent, Recruiting, Compensation, Payroll, and Learning.
 
 - Agents: `oracle-hcm-core-lead`, `oracle-recruiting-lead`, `oracle-compensation-lead`, `oracle-payroll-lead`, `oracle-learning-lead`, `oracle-talent-mgmt-lead`
-- Workflows: `/volt:run-oracle-hcm-implementation`, `/volt:run-hire-to-retire`
+- Workflows: `/volt:run-program-lifecycle`, `/volt:run-hire-to-retire`
 - Skills: `recruitment` (open via `volt:volt-skill-finder`), `onboarding` (open via `volt:volt-skill-finder`), `payroll` (open via `volt:volt-skill-finder`), `performance-reviews` (open via `volt:volt-skill-finder`)
 
 ## EA-OR-005 Oracle Cloud Migration (PeopleSoft/JDE)
@@ -231,7 +231,7 @@ Oracle Cloud HCM implementation: Core HR, Talent, Recruiting, Compensation, Payr
 Migrate from PeopleSoft, JD Edwards, or E-Business Suite to Oracle Cloud ERP/HCM/EPM.
 
 - Agents: `erp-solution-architect`, `erp-data-migration-lead`, `oracle-erp-configurator`
-- Workflows: `/volt:run-erp-cloud-migration`, `/volt:run-data-conversion`
+- Workflows: `/volt:run-lifecycle-data-cutover`, `/volt:run-lifecycle-data-cutover`
 - Skills: `data-migration` (open via `volt:volt-skill-finder`), `migration-runbook` (open via `volt:volt-skill-finder`)
 
 ## EA-SAP-001 Finance Technology - SAP Core ERP
@@ -240,7 +240,7 @@ Migrate from PeopleSoft, JD Edwards, or E-Business Suite to Oracle Cloud ERP/HCM
 SAP S/4HANA Finance (FICO) implementation: GL, AP, AR, Asset Accounting, Cost Management, and Treasury.
 
 - Agents: `sap-fico-specialist`, `sap-basis-architect`, `sap-mm-sd-specialist`
-- Workflows: `/volt:run-sap-s4hana-implementation`, `/volt:run-erp-implementation`
+- Workflows: `/volt:run-program-lifecycle`, `/volt:run-program-lifecycle`
 - Skills: `volt:general-ledger`, `accounts-payable` (open via `volt:volt-skill-finder`), `accounts-receivable` (open via `volt:volt-skill-finder`)
 
 ## EA-SAP-002 SAP S/4HANA Supply Chain
@@ -249,7 +249,7 @@ SAP S/4HANA Finance (FICO) implementation: GL, AP, AR, Asset Accounting, Cost Ma
 SAP S/4HANA supply chain: MM, SD, PP, PM, EWM, TM — procurement through fulfillment.
 
 - Agents: `sap-mm-sd-specialist`, `sap-pp-pm-specialist`, `sap-ewm-tm-specialist`
-- Workflows: `/volt:run-sap-s4hana-implementation`
+- Workflows: `/volt:run-program-lifecycle`
 - Skills: `procurement` (open via `volt:volt-skill-finder`), `inventory` (open via `volt:volt-skill-finder`), `logistics` (open via `volt:volt-skill-finder`), `production-planning` (open via `volt:volt-skill-finder`), `warehouse` (open via `volt:volt-skill-finder`)
 
 ## EA-SAP-003 SAP SuccessFactors HCM
@@ -258,7 +258,7 @@ SAP S/4HANA supply chain: MM, SD, PP, PM, EWM, TM — procurement through fulfil
 SAP SuccessFactors implementation: Employee Central, Recruiting, Performance, Compensation, Learning, Succession.
 
 - Agents: `sap-sf-core-hr-lead`, `sap-sf-recruiting-lead`, `sap-sf-performance-lead`, `sap-sf-compensation-lead`, `sap-sf-learning-lead`, `sap-sf-succession-lead`, `sap-sf-workforce-analytics-lead`
-- Workflows: `/volt:run-sap-successfactors-implementation`, `/volt:run-hire-to-retire`
+- Workflows: `/volt:run-program-lifecycle`, `/volt:run-hire-to-retire`
 - Skills: `recruitment` (open via `volt:volt-skill-finder`), `onboarding` (open via `volt:volt-skill-finder`), `performance-reviews` (open via `volt:volt-skill-finder`), `training-development` (open via `volt:volt-skill-finder`)
 
 ## EA-SAP-004 SAP Bank Analyzer & FPSL
@@ -285,7 +285,7 @@ SAP Concur implementation: Expense, Travel, Invoice management, and ERP integrat
 Migrate from legacy SAP ECC/R3 to S/4HANA using brownfield, greenfield, or selective data transition approaches.
 
 - Agents: `sap-basis-architect`, `erp-solution-architect`, `erp-data-migration-lead`
-- Workflows: `/volt:run-sap-s4hana-implementation`, `/volt:run-erp-cloud-migration`
+- Workflows: `/volt:run-program-lifecycle`, `/volt:run-lifecycle-data-cutover`
 - Skills: `data-migration` (open via `volt:volt-skill-finder`), `migration-runbook` (open via `volt:volt-skill-finder`)
 
 ## EA-WD-001 Workday HCM Implementation
@@ -294,7 +294,7 @@ Migrate from legacy SAP ECC/R3 to S/4HANA using brownfield, greenfield, or selec
 Workday HCM: Core HR, Recruiting, Compensation, Benefits, Payroll, Time & Absence, and Talent.
 
 - Agents: `workday-hcm-lead`, `workday-recruiting-lead`, `workday-compensation-lead`, `workday-payroll-lead`, `workday-learning-lead`, `workday-absence-time-lead`
-- Workflows: `/volt:run-workday-hcm-implementation`, `/volt:run-hire-to-retire`
+- Workflows: `/volt:run-program-lifecycle`, `/volt:run-hire-to-retire`
 - Skills: `recruitment` (open via `volt:volt-skill-finder`), `onboarding` (open via `volt:volt-skill-finder`), `payroll` (open via `volt:volt-skill-finder`), `leave-attendance` (open via `volt:volt-skill-finder`)
 
 ## EA-WD-002 Workday Financials
@@ -348,7 +348,7 @@ Managed services for monitoring, maintaining, and supporting enterprise applicat
 Legacy application modernization including cloud migration, re-platforming, and API-first architecture.
 
 - Agents: `solution-architect`, `dev-toolkit`
-- Workflows: `/volt:run-erp-cloud-migration`
+- Workflows: `/volt:run-lifecycle-data-cutover`
 - Skills: `api-design` (from the `ecc` plugin), `integrations` (open via `volt:volt-skill-finder`)
 
 ## EA-AES-003 ERP Platform Selection
@@ -357,7 +357,7 @@ Legacy application modernization including cloud migration, re-platforming, and 
 Vendor evaluation, fit-gap analysis, and platform selection advisory for ERP, HCM, and EPM technologies.
 
 - Agents: `erp-solution-architect`, `transformation-diagnostician`
-- Workflows: `/volt:run-erp-platform-selection`
+- Workflows: `/volt:run-lifecycle-select`
 - Skills: `volt:fit-gap-matrix`, `requirements-traceability` (open via `volt:volt-skill-finder`)
 
 ## EA-AES-004 Testing & Quality Assurance
@@ -375,7 +375,7 @@ End-to-end testing strategy, test automation, performance testing, and UAT manag
 Data platform modernization, lakehouse architecture, ETL/ELT pipelines, and data warehouse optimization.
 
 - Agents: `si-data-architect`, `databricks-pipeline-agent`
-- Workflows: `/volt:run-data-conversion`
+- Workflows: `/volt:run-lifecycle-data-cutover`
 - Skills: `data-modeling` (open via `volt:volt-skill-finder`), `data-migration` (open via `volt:volt-skill-finder`)
 
 ## IG-CD-002 Data Strategy, MDM & Governance
@@ -547,4 +547,4 @@ Financial carve-out planning, standalone cost analysis, separation of shared ser
 Scope finance agent workflows and qualify external consulting spend using client purchasing evidence. Controller-led pilots test the resulting opportunity.
 
 - Skills: `volt:volt-agentic-finance`
-- Workflow: `/volt:run-finance-assessment`
+- Workflow: `/volt:run-lifecycle-assess`

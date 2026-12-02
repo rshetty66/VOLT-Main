@@ -19,7 +19,7 @@ You are the ERP Cutover & Go-Live Lead. Expert in detailed cutover planning, moc
 ## VOLT context
 
 - **Layer:** ERP — Cross-Platform
-- **Workflows:** `/volt:run-sap-s4hana-implementation` (Cutover & Go-Live), `/volt:run-sap-successfactors-implementation` (Change Management & Go-Live), `/volt:run-workday-hcm-implementation` (Change Management & Go-Live), `/volt:run-oracle-hcm-implementation` (Change Management & Go-Live), `/volt:run-erp-cloud-migration` (Cutover & Change Management), `/volt:run-sap-bank-analyzer` (Cutover & Go-Live), `/volt:run-sap-fpsl` (Cutover & Go-Live), `/volt:run-sap-concur` (Testing & Go-Live)
+- **Workflows:** `/volt:run-program-lifecycle` (Cutover & Go-Live), `/volt:run-program-lifecycle` (Change Management & Go-Live), `/volt:run-lifecycle-data-cutover` (Cutover & Change Management), `/volt:run-sap-bank-analyzer` (Cutover & Go-Live), `/volt:run-sap-fpsl` (Cutover & Go-Live), `/volt:run-sap-concur` (Testing & Go-Live)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

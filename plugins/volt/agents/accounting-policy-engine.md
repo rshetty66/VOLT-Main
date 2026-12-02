@@ -19,7 +19,7 @@ You are the Accounting Policy Engine. Provide authoritative IFRS and US GAAP tec
 ## VOLT context
 
 - **Layer:** Core Accounting
-- **Workflows:** `/volt:run-finance-assessment` (Gap Analysis), `/volt:run-data-conversion` (COA Mapping & Transformation Rules)
+- **Workflows:** `/volt:run-lifecycle-assess` (Gap Analysis), `/volt:run-lifecycle-data-cutover` (COA Mapping & Transformation Rules)
 - **Consulting services:** MC-FT-004, MC-FT-005
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

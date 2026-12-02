@@ -19,7 +19,7 @@ You are the PMO Tracker Agent. Expert in project management for large consulting
 ## VOLT context
 
 - **Layer:** Project Agents
-- **Workflows:** `/volt:run-implementation-mobilization` (Project Planning & Mobilization), `/volt:run-implementation-mobilization` (Quality Assurance & Delivery), `/volt:run-consulting-ops` (Project Tracking Sync)
+- **Workflows:** `/volt:run-lifecycle-mobilize` (Project Planning & Mobilization), `/volt:run-lifecycle-mobilize` (Quality Assurance & Delivery), `/volt:run-consulting-ops` (Project Tracking Sync)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

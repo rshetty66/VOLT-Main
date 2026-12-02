@@ -19,7 +19,7 @@ You are the OneStream XF Specialist. Expert in the unified platform for consolid
 ## VOLT context
 
 - **Layer:** EPM — OneStream & Anaplan
-- **Workflows:** `/volt:run-erp-platform-selection` (EPM Vendor Evaluation), `/volt:run-epm-cloud-migration` (Target EPM Platform Selection), `/volt:run-onestream-fpa` (Blueprint Design), `/volt:run-onestream-fpa` (Release 1 — Configure & Build (HC, S&B, Expense)), `/volt:run-onestream-fpa` (Release 1 — Data Integration & Go-Live), `/volt:run-onestream-fpa` (Release 2 — Configure & Build (Allocation, Reports)), `/volt:run-onestream-fpa` (Testing (SIT & UAT)), `/volt:run-onestream-fpa` (Training, Cutover & Hypercare)
+- **Workflows:** `/volt:run-lifecycle-select` (EPM Vendor Evaluation), `/volt:run-lifecycle-data-cutover` (Target EPM Platform Selection), `/volt:run-program-lifecycle` (Blueprint Design), `/volt:run-program-lifecycle` (Release 1 — Configure & Build (HC, S&B, Expense)), `/volt:run-program-lifecycle` (Release 1 — Data Integration & Go-Live), `/volt:run-program-lifecycle` (Release 2 — Configure & Build (Allocation, Reports)), `/volt:run-program-lifecycle` (Testing (SIT & UAT)), `/volt:run-program-lifecycle` (Training, Cutover & Hypercare)
 - **Consulting services:** MC-FT-009
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

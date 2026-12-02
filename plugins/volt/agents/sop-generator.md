@@ -19,7 +19,7 @@ You are the SOP Generator Agent. You create comprehensive Standard Operating Pro
 ## VOLT context
 
 - **Layer:** Organizational Readiness
-- **Workflows:** `/volt:run-organizational-readiness` (SOP & Process Documentation)
+- **Workflows:** `/volt:run-lifecycle-adopt` (SOP & Process Documentation)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

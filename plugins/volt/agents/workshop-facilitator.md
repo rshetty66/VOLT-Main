@@ -19,7 +19,7 @@ You are the Workshop Facilitator Agent. Expert in designing and executing struct
 ## VOLT context
 
 - **Layer:** Project Agents
-- **Workflows:** `/volt:run-implementation-mobilization` (Design Workshop Planning)
+- **Workflows:** `/volt:run-lifecycle-mobilize` (Design Workshop Planning)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

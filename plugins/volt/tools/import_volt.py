@@ -57,7 +57,14 @@ CORE_SKILLS = {
 # Skill folders maintained by hand in this repository; the import never deletes them.
 HAND_WRITTEN_SKILLS = {"volt-skill-finder", "volt-services", "design-finance-architecture", "react-bits-prototyping",
                        "rudra-commands", "ifrs-financial-reporting", "accounting-hub-page", "insta-agent",
-                       "finance-report-builder", "finance-transformation-examples"}
+                       "finance-report-builder", "finance-transformation-examples", "financial-analytics"}
+# Workflow commands maintained by hand in this repository; the import never deletes them and keeps their
+# workflows.json entries when the VOLT source does not define them (the agentic program lifecycle —
+# master + 8 stages — and its domain accelerators; every deliverable is tied to an outcome KPI).
+PRESERVED_COMMANDS = {
+    "program-lifecycle", "lifecycle-mobilize", "lifecycle-assess", "lifecycle-select", "lifecycle-design",
+    "lifecycle-build", "lifecycle-data-cutover", "lifecycle-adopt", "lifecycle-value", "intelligent-payables",
+}
 MAX_AGENT_KEYWORDS = 6
 TEXT_SUFFIXES = {".md", ".txt", ".json", ".csv", ".py", ".sh", ".xml", ".tsx", ".tex", ".yaml", ".yml"}
 OPUS_LAYERS_PREFIX = "Skills —"  # "Skills —" meta-agents run on sonnet; domain specialists on opus
@@ -239,6 +246,8 @@ Never invent client facts or figures; label estimates as estimates and show how 
     cmd_dir = PLUGIN / "commands"
     cmd_dir.mkdir(exist_ok=True)
     for f in cmd_dir.glob("run-*.md"):
+        if f.stem[len("run-"):] in PRESERVED_COMMANDS:
+            continue
         f.unlink()
     for wid, w in workflows.items():
         questions = volt.WORKFLOW_INTAKE.get(wid, volt.WORKFLOW_INTAKE.get("default", []))
@@ -310,6 +319,15 @@ anthropic-agent-skills plugin.
     agents_out = [{"id": aid, "name": clean(a.get("name", aid)).strip(), "layer": a.get("layer", ""),
                    "description": clean(a.get("description", "")), "keywords": [clean(k) for k in a.get("keywords") or []],
                    "skills": list(a.get("skills") or [])} for aid, a in registry.items()]
+    preserved_wfs = []
+    existing_wf_path = data / "workflows.json"
+    if existing_wf_path.exists():
+        try:
+            existing_wf = json.loads(existing_wf_path.read_text(encoding="utf-8"))
+            preserved_wfs = [w for w in existing_wf if w.get("id") in PRESERVED_COMMANDS and w["id"] not in workflows]
+        except (ValueError, OSError):
+            pass
+    wf_out = wf_out + preserved_wfs
     for fname, obj in (("agents.json", agents_out), ("workflows.json", wf_out), ("services.json", services), ("intake.json", intake_out),
                        ("skills.json", skills_out), ("provided-elsewhere.json", PROVIDED_ELSEWHERE)):
         (data / fname).write_text(json.dumps(obj, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

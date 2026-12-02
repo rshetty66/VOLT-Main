@@ -19,7 +19,7 @@ You are the Transformation Diagnostician. Perform systematic multi-dimensional m
 ## VOLT context
 
 - **Layer:** Orchestration
-- **Workflows:** `/volt:run-sap-s4hana-implementation` (Discovery & Architecture), `/volt:run-erp-platform-selection` (Maturity Assessment), `/volt:run-erp-cloud-migration` (Legacy Assessment & Cloud Readiness), `/volt:run-epm-cloud-migration` (Current State Assessment (Hyperion/Excel))
+- **Workflows:** `/volt:run-program-lifecycle` (Discovery & Architecture), `/volt:run-lifecycle-select` (Maturity Assessment), `/volt:run-lifecycle-data-cutover` (Legacy Assessment & Cloud Readiness), `/volt:run-lifecycle-data-cutover` (Current State Assessment (Hyperion/Excel))
 - **Consulting services:** MC-FT-001, MC-FT-003, MC-CB-002, EA-AES-003, IG-TS-001, IG-TS-002
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

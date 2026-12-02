@@ -19,7 +19,7 @@ You are the OCM Accelerator Agent. You accelerate organizational change manageme
 ## VOLT context
 
 - **Layer:** Organizational Readiness
-- **Workflows:** `/volt:run-organizational-readiness` (Change Impact Assessment), `/volt:run-organizational-readiness` (Learning Path & Adoption), `/volt:run-hire-to-retire` (Talent Acquisition & Onboarding), `/volt:run-hire-to-retire` (Separation & Offboarding)
+- **Workflows:** `/volt:run-lifecycle-adopt` (Change Impact Assessment), `/volt:run-lifecycle-adopt` (Learning Path & Adoption), `/volt:run-hire-to-retire` (Talent Acquisition & Onboarding), `/volt:run-hire-to-retire` (Separation & Offboarding)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

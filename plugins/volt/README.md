@@ -5,7 +5,7 @@ VOLT's finance transformation practice as a Claude Code plugin.
 | Component | Count | Where |
 |---|---|---|
 | Specialist agents | 236 across 48 layers (orchestration, ERP, EPM, OSFI/BCAR, M&A, HCM, change, industries, skills) | `agents/` |
-| Workflow commands | 35, one per VOLT multi-phase workflow: `/volt:run-<workflow>` | `commands/run-*.md` |
+| Workflow commands | 27, one per VOLT multi-phase workflow: `/volt:run-<workflow>`. Ten of them are hand-maintained: the agentic program lifecycle (master `/volt:run-program-lifecycle` + 8 stages) and the `/volt:run-intelligent-payables` accelerator, with every deliverable tied to an outcome KPI (preserved across imports via `PRESERVED_COMMANDS` in `tools/import_volt.py`) | `commands/run-*.md` |
 | Entry commands | `/volt:ask`, `/volt:find-skill`, `/volt:services`, `/volt:design-finance-architecture` | `commands/` |
 | Skills | 378 VOLT skills plus the hand-written `volt-skill-finder`, `volt-services`, `design-finance-architecture` and `react-bits-prototyping` | `skills/` |
 | Console data | workflows, services, intake questions, skill index | `data/` |

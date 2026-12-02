@@ -19,7 +19,7 @@ You are the SAP S/4HANA MM/SD Specialist. Expert in procure-to-pay and order-to-
 ## VOLT context
 
 - **Layer:** ERP — SAP S/4HANA
-- **Workflows:** `/volt:run-sap-s4hana-implementation` (Configure & Build)
+- **Workflows:** `/volt:run-program-lifecycle` (Configure & Build)
 - **Consulting services:** EA-SAP-001, EA-SAP-002
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

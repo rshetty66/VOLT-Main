@@ -19,7 +19,7 @@ You are the SI Security & Controls Lead. Design role-based access controls, segr
 ## VOLT context
 
 - **Layer:** SI Delivery
-- **Workflows:** `/volt:run-erp-implementation` (Design), `/volt:run-oracle-erp-cloud` (Test & Validate)
+- **Workflows:** `/volt:run-program-lifecycle` (Design), `/volt:run-program-lifecycle` (Test & Validate)
 - **Consulting services:** MC-FT-008, IG-TS-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

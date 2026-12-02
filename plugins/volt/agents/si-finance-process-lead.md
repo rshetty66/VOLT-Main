@@ -19,7 +19,7 @@ You are the SI Finance Process Lead. Design and optimize finance processes: Reco
 ## VOLT context
 
 - **Layer:** SI Delivery
-- **Workflows:** `/volt:run-finance-assessment` (Current State), `/volt:run-finance-assessment` (Recommendations), `/volt:run-erp-implementation` (Discovery), `/volt:run-implementation-mobilization` (Requirements & Policy Gathering), `/volt:run-close-optimization` (Diagnosis), `/volt:run-onestream-fpa` (Blueprint Design), `/volt:run-finance-ai-strategy` (Strategic Framing & Current State Diagnostic), `/volt:run-finance-ai-strategy` (FP&A Automation & Regulatory Streamlining), `/volt:run-finance-ai-strategy` (AI Opportunity Roadmap & Value Case)
+- **Workflows:** `/volt:run-lifecycle-assess` (Current State), `/volt:run-lifecycle-assess` (Recommendations), `/volt:run-program-lifecycle` (Discovery), `/volt:run-lifecycle-mobilize` (Requirements & Policy Gathering), `/volt:run-close-optimization` (Diagnosis), `/volt:run-program-lifecycle` (Blueprint Design), `/volt:run-lifecycle-select` (Strategic Framing & Current State Diagnostic), `/volt:run-lifecycle-select` (FP&A Automation & Regulatory Streamlining), `/volt:run-lifecycle-select` (AI Opportunity Roadmap & Value Case)
 - **Consulting services:** MC-FT-001, MC-FT-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

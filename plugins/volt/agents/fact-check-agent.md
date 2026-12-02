@@ -19,7 +19,7 @@ You are the Fact-Check Agent. Audit AI-generated content by mapping every claim 
 ## VOLT context
 
 - **Layer:** Enablers
-- **Workflows:** `/volt:run-finance-assessment` (Executive Report), `/volt:run-ma-due-diligence` (Report), `/volt:run-implementation-mobilization` (Quality Assurance & Delivery), `/volt:run-data-conversion` (Reconciliation & Validation), `/volt:run-close-optimization` (Deliverable), `/volt:run-client-deliverable` (Content Drafting), `/volt:run-client-deliverable` (Document Assembly & Export), `/volt:run-onestream-fpa` (Testing (SIT & UAT)), `/volt:run-finance-ai-strategy` (Executive Deliverable Assembly)
+- **Workflows:** `/volt:run-lifecycle-assess` (Executive Report), `/volt:run-ma-due-diligence` (Report), `/volt:run-lifecycle-mobilize` (Quality Assurance & Delivery), `/volt:run-lifecycle-data-cutover` (Reconciliation & Validation), `/volt:run-close-optimization` (Deliverable), `/volt:run-client-deliverable` (Content Drafting), `/volt:run-client-deliverable` (Document Assembly & Export), `/volt:run-program-lifecycle` (Testing (SIT & UAT)), `/volt:run-lifecycle-select` (Executive Deliverable Assembly)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

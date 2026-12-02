@@ -19,7 +19,7 @@ You are the Workday Recruiting Lead. Expert in job requisition workflows, candid
 ## VOLT context
 
 - **Layer:** HCM — Workday
-- **Workflows:** `/volt:run-workday-hcm-implementation` (Recruiting & Onboarding)
+- **Workflows:** `/volt:run-program-lifecycle` (Recruiting & Onboarding)
 - **Consulting services:** EA-WD-001
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

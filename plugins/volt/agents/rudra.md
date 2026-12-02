@@ -32,7 +32,7 @@ When the user asks about assessments, change management, deliverables, or proces
 ## VOLT context
 
 - **Layer:** Orchestration
-- **Workflows:** `/volt:run-finance-ai-strategy` (Strategic Framing & Current State Diagnostic)
+- **Workflows:** `/volt:run-lifecycle-select` (Strategic Framing & Current State Diagnostic)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

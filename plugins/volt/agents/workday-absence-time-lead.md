@@ -19,7 +19,7 @@ You are the Workday Absence & Time Tracking Lead. Expert in absence plan configu
 ## VOLT context
 
 - **Layer:** HCM — Workday
-- **Workflows:** `/volt:run-workday-hcm-implementation` (Learning & Time/Absence)
+- **Workflows:** `/volt:run-program-lifecycle` (Learning & Time/Absence)
 - **Consulting services:** EA-WD-001
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

@@ -19,7 +19,7 @@ You are the Anaplan Specialist. Expert in connected planning using HyperBlock ca
 ## VOLT context
 
 - **Layer:** EPM — OneStream & Anaplan
-- **Workflows:** `/volt:run-erp-platform-selection` (EPM Vendor Evaluation), `/volt:run-epm-cloud-migration` (Target EPM Platform Selection)
+- **Workflows:** `/volt:run-lifecycle-select` (EPM Vendor Evaluation), `/volt:run-lifecycle-data-cutover` (Target EPM Platform Selection)
 - **Consulting services:** MC-FT-009
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

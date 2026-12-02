@@ -8,6 +8,10 @@ argument-hint: "[client situation, scope, platforms, and what the deliverable mu
 
 End-to-end procurement — sourcing, contracting, purchasing, invoicing, payment.
 
+For the payables leg, pair this workflow with `/volt:run-intelligent-payables`, which carries the deliverable-to-KPI
+pilot scorecard (touchless processing, approval speed, discount capture, cash forecast accuracy, control integrity,
+economic value) from `docs/design/intelligent-payables-plan.md`.
+
 **Client request:** $ARGUMENTS
 
 ## 1. Intake

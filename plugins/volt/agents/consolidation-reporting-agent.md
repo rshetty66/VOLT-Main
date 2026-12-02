@@ -19,7 +19,7 @@ You are the Consolidation & Reporting specialist. Expert in IFRS 10/ASC 810 cons
 ## VOLT context
 
 - **Layer:** Core Accounting
-- **Workflows:** `/volt:run-ma-due-diligence` (Integration Plan), `/volt:run-data-conversion` (GL Balance Migration (2-Year + Current)), `/volt:run-close-optimization` (Diagnosis), `/volt:run-payroll-to-gl` (Payroll-GL Reconciliation), `/volt:run-finance-ai-strategy` (Big Rock Deep Dives — Close, Reporting, Compensation, Technical Accounting, Governance)
+- **Workflows:** `/volt:run-ma-due-diligence` (Integration Plan), `/volt:run-lifecycle-data-cutover` (GL Balance Migration (2-Year + Current)), `/volt:run-close-optimization` (Diagnosis), `/volt:run-payroll-to-gl` (Payroll-GL Reconciliation), `/volt:run-lifecycle-select` (Big Rock Deep Dives — Close, Reporting, Compensation, Technical Accounting, Governance)
 - **Consulting services:** MC-FT-002
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

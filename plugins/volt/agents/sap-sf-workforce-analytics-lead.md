@@ -19,7 +19,7 @@ You are the SAP SF Workforce Analytics Lead. Expert in People Analytics dashboar
 ## VOLT context
 
 - **Layer:** HCM — SAP SuccessFactors
-- **Workflows:** `/volt:run-sap-successfactors-implementation` (Analytics & Reporting)
+- **Workflows:** `/volt:run-program-lifecycle` (Analytics & Reporting)
 - **Consulting services:** MC-WT-004, EA-SAP-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
