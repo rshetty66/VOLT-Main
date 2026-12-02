@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { codeLike, COOLDOWN_MS, isHealthy, LIGHT_BRIEF_CHARS, providerOf, recordFailure, resetBroken, markBroken, setClock, specialistModel } from "../server/providers";
+import { codeLike, COOLDOWN_MS, isHealthy, leadModel, LIGHT_BRIEF_CHARS, providerOf, recordFailure, resetBroken, markBroken, setClock, specialistModel } from "../server/providers";
 import { specialistOpusReason } from "../server/router";
 import { estimateCost } from "../server/router";
 
@@ -37,10 +37,12 @@ describe("specialistModel", () => {
     expect(specialistModel("auto", brief, SONNET).model).toBe(SONNET);
     expect(specialistModel("gpt", brief, SONNET).model).toBe(SONNET);
   });
-  it("keeps Opus work on Claude whatever the engine", () => {
+  it("keeps Opus work on Claude under auto, and lets an explicit engine take it", () => {
     process.env.OPENAI_API_KEY = "k";
     process.env.XAI_API_KEY = "k";
-    for (const e of ["auto", "gpt", "grok"] as const) expect(specialistModel(e, brief, OPUS).model).toBe(OPUS);
+    expect(specialistModel("auto", brief, OPUS).model).toBe(OPUS);
+    expect(specialistModel("gpt", brief, OPUS).model).toBe("gpt-6.2-sol");
+    expect(specialistModel("grok", brief, OPUS).model).toBe("grok-4.3");
   });
   it("sends a chosen engine's work to that provider", () => {
     process.env.OPENAI_API_KEY = "k";
@@ -77,10 +79,15 @@ describe("specialistModel", () => {
 
 describe("the Mistral engine: the Opus-or-DeepSeek decision", () => {
   const brief = "Assess the close process maturity and propose a roadmap.";
-  it("keeps high-stakes finance work on Claude whatever the engine", () => {
+  it("keeps high-stakes work on Claude under auto, and lets the explicit Mistral engine take it", () => {
     process.env.MISTRAL_API_KEY = "k";
-    expect(specialistModel("mistral", brief, OPUS).model).toBe(OPUS);
-    expect(specialistModel("mistral", "design the chart of accounts", SONNET, true).model).toBe(SONNET);
+    expect(specialistModel("auto", brief, OPUS).model).toBe(OPUS);
+    expect(specialistModel("auto", brief, OPUS).why).toMatch(/Opus/);
+    // The mistral arm decision still applies: this brief is light, so the budget arm runs it.
+    expect(specialistModel("mistral", brief, OPUS).model).toBe("zai-glm-5-3-flash");
+    const heavy = "Assess the target operating model. ".repeat(120);
+    expect(specialistModel("mistral", heavy, OPUS).model).toBe("mistral-large-4-0");
+    expect(specialistModel("mistral", "design the chart of accounts", SONNET, true).model).toBe("zai-glm-5-3-flash");
   });
   it("stays on Claude with no key", () => {
     expect(specialistModel("mistral", brief, SONNET).model).toBe(SONNET);
@@ -115,6 +122,30 @@ describe("the Mistral engine: the Opus-or-DeepSeek decision", () => {
   });
 });
 
+describe("leadModel", () => {
+  it("keeps the tier-routed Claude model for Claude, auto and no engine", () => {
+    expect(leadModel(undefined, SONNET).model).toBe(SONNET);
+    expect(leadModel("claude", OPUS).model).toBe(OPUS);
+    expect(leadModel("auto", SONNET).model).toBe(SONNET);
+  });
+  it("sends the lead to the explicit engine's strong model when its key exists", () => {
+    process.env.OPENAI_API_KEY = "k";
+    process.env.MISTRAL_API_KEY = "k";
+    expect(leadModel("gpt", SONNET).model).toBe("gpt-6.2-sol");
+    expect(leadModel("mistral", SONNET).model).toBe("mistral-large-4-0");
+  });
+  it("falls back to Claude when the engine has no key", () => {
+    expect(leadModel("gpt", SONNET).model).toBe(SONNET);
+    expect(leadModel("grok", SONNET).model).toBe(SONNET);
+  });
+  it("falls back to Claude when the engine's model was refused", () => {
+    process.env.OPENAI_API_KEY = "k";
+    markBroken("gpt-6.2-sol");
+    expect(leadModel("gpt", SONNET).model).toBe(SONNET);
+    resetBroken();
+  });
+});
+
 describe("codeLike and prices", () => {
   it("spots coding briefs", () => {
     expect(codeLike("fix the SQL query and the python ETL")).toBe(true);
@@ -136,11 +167,11 @@ describe("codeLike and prices", () => {
 });
 
 describe("per-turn guardrail", () => {
-  it("keeps Opus work on Claude only when the turn says so", () => {
+  it("auto keeps Opus work on Claude; an explicit engine takes it", () => {
     process.env.OPENAI_API_KEY = "k";
-    expect(specialistModel("gpt", "a plain brief", OPUS, false).model).toBe("gpt-6.2-sol");
-    expect(specialistModel("gpt", "a plain brief", OPUS, true).model).toBe(OPUS);
-    expect(specialistModel("gpt", "a plain brief", SONNET, true).model).toBe(SONNET);
+    expect(specialistModel("auto", "a plain brief", OPUS, true).model).toBe(OPUS);
+    expect(specialistModel("gpt", "a plain brief", OPUS, true).model).toBe("gpt-6.2-sol");
+    expect(specialistModel("gpt", "a plain brief", SONNET, true).model).toBe("gpt-6.2-sol");
   });
   it("decides from this turn's wording, scope and switch, not the session", () => {
     expect(specialistOpusReason({ prompt: "what is a payback period?" })).toBeNull();
