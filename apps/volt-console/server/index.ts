@@ -65,7 +65,6 @@ import { bootstrapUsers, hasAccounts } from "./accounts.js";
 import { studioRouter } from "./studio.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
 import { analyticsReport, type BookSeries } from "./quantAnalytics.js";
-import { fxRate } from "./fx.js";
 import { scopeSchema } from "../shared/scope.js";
 import { MAX_PRIOR_ANSWER_CHARS, MAX_PRIOR_TURNS } from "../shared/followUp.js";
 
@@ -169,7 +168,7 @@ app.get("/api/skills", (req, res) => {
 });
 
 /** Direct access to the deterministic analytics tools (same code the agents call). */
-const DIRECT_TOOLS = new Set<ToolName>(["estimate_consulting_spend", "apqc_benchmark", "score_maturity", "appraise_investment", "build_value_case", "find_agents", "find_skills"]);
+const DIRECT_TOOLS = new Set<ToolName>(["estimate_consulting_spend", "apqc_benchmark", "score_maturity", "appraise_investment", "build_value_case", "find_agents", "find_skills", "financial_analytics"]);
 app.post("/api/tools/:name", async (req, res) => {
   const name = req.params.name as ToolName;
   if (!DIRECT_TOOLS.has(name)) return void res.status(404).json({ error: "unknown tool" });
