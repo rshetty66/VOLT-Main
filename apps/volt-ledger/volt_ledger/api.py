@@ -244,6 +244,11 @@ class SchemaBody(BaseModel):
     pass
 
 
+class DatasetPreviewBody(BaseModel):
+    table: str
+    limit: int = 20
+
+
 class AnalyticsSeriesBody(BaseModel):
     ledger: str = "IFRS"
 
@@ -799,6 +804,16 @@ def create_app(db_path: str | None = None) -> FastAPI:
             return fim_refused(e)
         return ok(None, d, {"tables": str(len(d["tables"])),
                             "rows": str(sum(t["rows"] for t in d["tables"]))})
+
+    @app.post("/v1/tools/dataset_preview", dependencies=[Depends(auth)])
+    def dataset_preview(body: DatasetPreviewBody) -> dict:
+        try:
+            with locked() as s:
+                d = fim.dataset_preview(s, body.table.strip(), body.limit)
+        except FimError as e:
+            return fim_refused(e)
+        return ok(None, d, {"table": d["table"], "rows": str(d["rows"]),
+                            "sample": str(len(d["sample"]))})
 
     @app.post("/v1/tools/analytics_series", dependencies=[Depends(auth)])
     def analytics_series(body: AnalyticsSeriesBody) -> dict:

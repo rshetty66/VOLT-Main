@@ -193,6 +193,23 @@ def test_model_schema_inventories_every_table_with_columns_and_counts(model):
         fim.model_schema(Store(":memory:"))
 
 
+def test_dataset_preview_drills_into_one_table(model):
+    d = fim.dataset_preview(model, "fct_gl_balance")
+    assert d["table"] == "fct_gl_balance" and d["layer"] == "fact" and d["rows"] > 0
+    names = {c["name"] for c in d["columns"]}
+    assert {"n_gl_account_sk", "n_balance"} <= names
+    assert 1 <= len(d["sample"]) <= 20
+    assert set(d["sample"][0]) == names
+    assert d["dataset"] and d["dataset"]["as_of"]
+    # limit is honoured and clamped
+    small = fim.dataset_preview(model, "fct_gl_balance", limit=2)
+    assert len(small["sample"]) == 2
+    with pytest.raises(FimError, match="unknown_table"):
+        fim.dataset_preview(model, "not_a_table")
+    with pytest.raises(FimError, match="no_dataset"):
+        fim.dataset_preview(Store(":memory:"), "fct_gl_balance")
+
+
 def test_replace_rebuilds_when_the_generator_changes(model, monkeypatch):
     """The deployed-recovery path: a ledger whose registered build predates a generator change refuses
     a plain load (dataset_exists) and keeps serving the old model; replace rebuilds it. The generator's

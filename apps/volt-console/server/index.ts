@@ -504,6 +504,18 @@ app.get("/api/ledger/schema", async (_req, res) => {
   res.json({ enabled: true, ...(r.json as { data?: unknown }).data as object });
 });
 
+// Drill into one dataset of the loaded model: schema facts plus a sample of real rows.
+app.get("/api/ledger/dataset", async (req, res) => {
+  const table = String(req.query.table ?? "").trim();
+  if (!table) return void res.status(400).json({ enabled: true, error: "name the table to preview" });
+  if (!/^[\w]+$/.test(table)) return void res.status(400).json({ enabled: true, error: "invalid table name" });
+  if (!ledgerEnabled()) return void res.json({ enabled: false });
+  const limit = Number(req.query.limit ?? 20);
+  const r = await ledgerReadTool("dataset_preview", { table, limit: Number.isFinite(limit) ? limit : 20 });
+  if (r.status !== 200) return void res.status(r.status).json({ enabled: true, error: (r.json as { error?: string }).error ?? "the dataset failed to load" });
+  res.json({ enabled: true, ...(r.json as { data?: unknown }).data as object });
+});
+
 // The Financial Analytics screen: monthly carrying balances per product book from the demo
 // data set, with the deterministic performance, risk, mix and correlation metrics over them.
 // `?currency=CAD` restates the amounts at the live Bank of Canada rate; USD (the default)
