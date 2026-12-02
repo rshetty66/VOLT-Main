@@ -834,6 +834,7 @@ ENT_COUNTRY: dict[str, str] = {}   # entity code -> country, filled in build() f
 CONTRACTS: list[dict] = []
 CONTRACT_SEQ = [0]
 EVENT_SK = [0]
+MOD_SK = [9_000_000]
 EVENTS: list[tuple] = []          # (sk, contract_sk, type, eff, book, ccy, amount, ref)
 
 
@@ -1106,8 +1107,9 @@ def _bank_lifecycle(rows: Rows) -> None:
                 _event(c, "WRITE_OFF", date(FY, 8, 28), date(FY, 8, 28), c["allowance"], f"WO:{c['id']}")
                 c["principal"] -= c["allowance"]
                 c["allowance"] = Decimal("0")
+                MOD_SK[0] += 1
                 rows.add("fsi_d_contract_modification", COLUMNS["fsi_d_contract_modification"],
-                         [c["sk"], c["sk"], date(FY, 8, 28), "RESTRUCTURE", "N", None])
+                         [MOD_SK[0], c["sk"], date(FY, 8, 28), "RESTRUCTURE", "N", None])
             # Floating-rate reset at the origination anniversary: the contract
             # re-prices, the stub-period interest (15th to month end) is
             # re-measured, and future accruals run at the new rate.
@@ -1130,8 +1132,9 @@ def _bank_lifecycle(rows: Rows) -> None:
                 fee = (Decimal("150") + Decimal(c["sk"] % 9) * Decimal("50")).quantize(
                     C2, rounding=ROUND_HALF_UP)
                 _event(c, "MODIFICATION", date(FY, 3, 15), date(FY, 3, 28), fee, f"MOD:{c['id']}")
+                MOD_SK[0] += 1
                 rows.add("fsi_d_contract_modification", COLUMNS["fsi_d_contract_modification"],
-                         [c["sk"], c["sk"], date(FY, 3, 15), "MODIFICATION", "N", None])
+                         [MOD_SK[0], c["sk"], date(FY, 3, 15), "MODIFICATION", "N", None])
             # Principal repayment / withdrawal at schedule or maturity.
             if c["status"] == "ACTIVE" and fam in ("MORTGAGE", "LOAN"):
                 months_left = max(1, 300 - ((FY - c["orig"].year) * 12 + pd.month - c["orig"].month))
@@ -2305,6 +2308,7 @@ def build() -> Rows:
     EVENTS.clear()
     CONTRACT_SEQ[0] = 0
     EVENT_SK[0] = 0
+    MOD_SK[0] = 9_000_000
     rows = Rows()
     fx = fx_rates()
     build_reference(rows, fx)
