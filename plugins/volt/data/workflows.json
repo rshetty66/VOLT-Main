@@ -1,105 +1,5 @@
 [
  {
-  "id": "finance-assessment",
-  "name": "Finance Function Assessment",
-  "description": "Full current-state assessment with APQC benchmarks, gap analysis, and recommendations.",
-  "agents": [
-   "apqc-researcher",
-   "si-finance-process-lead",
-   "internal-audit-agent",
-   "accounting-policy-engine",
-   "esg-reporting-agent",
-   "financial-modeling-agent",
-   "creative-designer",
-   "fact-check-agent"
-  ],
-  "phases": [
-   {
-    "name": "Current State",
-    "agents": [
-     "apqc-researcher",
-     "si-finance-process-lead",
-     "internal-audit-agent"
-    ]
-   },
-   {
-    "name": "Gap Analysis",
-    "agents": [
-     "apqc-researcher",
-     "accounting-policy-engine",
-     "esg-reporting-agent"
-    ]
-   },
-   {
-    "name": "Recommendations",
-    "agents": [
-     "financial-modeling-agent",
-     "si-finance-process-lead"
-    ]
-   },
-   {
-    "name": "Executive Report",
-    "agents": [
-     "creative-designer",
-     "fact-check-agent"
-    ]
-   }
-  ]
- },
- {
-  "id": "erp-implementation",
-  "name": "ERP Implementation",
-  "description": "Full ERP implementation support across all SI workstreams.",
-  "agents": [
-   "rudra",
-   "coa-designer",
-   "si-finance-process-lead",
-   "si-functional-lead",
-   "si-data-architect",
-   "si-integration-lead",
-   "si-security-controls-lead",
-   "si-change-management-lead",
-   "si-data-analytics-lead",
-   "apqc-researcher"
-  ],
-  "phases": [
-   {
-    "name": "Discovery",
-    "agents": [
-     "apqc-researcher",
-     "si-finance-process-lead",
-     "si-data-architect"
-    ]
-   },
-   {
-    "name": "Design",
-    "agents": [
-     "coa-designer",
-     "si-functional-lead",
-     "si-integration-lead",
-     "si-security-controls-lead"
-    ]
-   },
-   {
-    "name": "Build & Test",
-    "agents": [
-     "si-functional-lead",
-     "si-data-architect",
-     "si-integration-lead",
-     "si-data-analytics-lead"
-    ]
-   },
-   {
-    "name": "Deploy",
-    "agents": [
-     "si-change-management-lead",
-     "internal-audit-agent",
-     "apqc-researcher"
-    ]
-   }
-  ]
- },
- {
   "id": "ma-due-diligence",
   "name": "M&A Due Diligence",
   "description": "Buy-side/sell-side due diligence with QoE, valuation, and integration planning.",
@@ -143,203 +43,6 @@
     "agents": [
      "creative-designer",
      "fact-check-agent"
-    ]
-   }
-  ]
- },
- {
-  "id": "implementation-mobilization",
-  "name": "Implementation Mobilization",
-  "description": "Project mobilization: charter, governance, policy review, workshop planning.",
-  "agents": [
-   "pmo-tracker",
-   "project-knowledge-base",
-   "policy-harmonization",
-   "workshop-facilitator",
-   "si-finance-process-lead",
-   "si-functional-lead",
-   "data-safeguard",
-   "apqc-researcher",
-   "creative-designer",
-   "fact-check-agent"
-  ],
-  "phases": [
-   {
-    "name": "Project Planning & Mobilization",
-    "agents": [
-     "pmo-tracker",
-     "project-knowledge-base",
-     "data-safeguard"
-    ]
-   },
-   {
-    "name": "Requirements & Policy Gathering",
-    "agents": [
-     "policy-harmonization",
-     "project-knowledge-base",
-     "si-finance-process-lead",
-     "apqc-researcher"
-    ]
-   },
-   {
-    "name": "Design Workshop Planning",
-    "agents": [
-     "workshop-facilitator",
-     "si-functional-lead",
-     "creative-designer"
-    ]
-   },
-   {
-    "name": "Quality Assurance & Delivery",
-    "agents": [
-     "fact-check-agent",
-     "data-safeguard",
-     "pmo-tracker"
-    ]
-   }
-  ]
- },
- {
-  "id": "oracle-erp-cloud",
-  "name": "Oracle ERP Cloud Implementation",
-  "description": "End-to-end Oracle Fusion ERP Cloud implementation with AI-assisted configuration.",
-  "agents": [
-   "oracle-erp-configurator",
-   "oracle-scm-configurator",
-   "oracle-hcm-configurator",
-   "erp-data-loader",
-   "erp-test-automation",
-   "si-functional-lead",
-   "si-integration-lead",
-   "si-security-controls-lead",
-   "si-data-architect",
-   "oracle-config-agent",
-   "si-change-management-lead"
-  ],
-  "phases": [
-   {
-    "name": "Discovery & Setup Tasks",
-    "agents": [
-     "oracle-erp-configurator",
-     "si-functional-lead",
-     "apqc-researcher"
-    ]
-   },
-   {
-    "name": "Configure & Build",
-    "agents": [
-     "oracle-erp-configurator",
-     "oracle-scm-configurator",
-     "oracle-hcm-configurator",
-     "oracle-config-agent"
-    ]
-   },
-   {
-    "name": "Data Migration",
-    "agents": [
-     "erp-data-loader",
-     "si-data-architect"
-    ]
-   },
-   {
-    "name": "Test & Validate",
-    "agents": [
-     "erp-test-automation",
-     "si-security-controls-lead"
-    ]
-   },
-   {
-    "name": "Deploy & Cutover",
-    "agents": [
-     "si-integration-lead",
-     "si-change-management-lead"
-    ]
-   }
-  ]
- },
- {
-  "id": "data-conversion",
-  "name": "Data Conversion & Migration",
-  "description": "Legacy GL balances, current-year transactions, COA mapping, reconciliation.",
-  "agents": [
-   "erp-data-loader",
-   "coa-designer",
-   "si-data-architect",
-   "consolidation-reporting-agent",
-   "accounting-policy-engine",
-   "erp-test-automation",
-   "fact-check-agent"
-  ],
-  "phases": [
-   {
-    "name": "Legacy Data Extraction & Profiling",
-    "agents": [
-     "si-data-architect",
-     "erp-data-loader"
-    ]
-   },
-   {
-    "name": "COA Mapping & Transformation Rules",
-    "agents": [
-     "coa-designer",
-     "accounting-policy-engine"
-    ]
-   },
-   {
-    "name": "GL Balance Migration (2-Year + Current)",
-    "agents": [
-     "erp-data-loader",
-     "consolidation-reporting-agent"
-    ]
-   },
-   {
-    "name": "Reconciliation & Validation",
-    "agents": [
-     "erp-test-automation",
-     "fact-check-agent"
-    ]
-   }
-  ]
- },
- {
-  "id": "organizational-readiness",
-  "name": "Organizational Readiness & Training",
-  "description": "Change management, SOPs, training manuals, learning paths, adoption tracking.",
-  "agents": [
-   "ocm-accelerator",
-   "sop-generator",
-   "training-content-builder",
-   "learning-path-designer",
-   "si-change-management-lead",
-   "creative-designer"
-  ],
-  "phases": [
-   {
-    "name": "Change Impact Assessment",
-    "agents": [
-     "ocm-accelerator",
-     "si-change-management-lead"
-    ]
-   },
-   {
-    "name": "SOP & Process Documentation",
-    "agents": [
-     "sop-generator",
-     "process-flow"
-    ]
-   },
-   {
-    "name": "Training Content Development",
-    "agents": [
-     "training-content-builder",
-     "creative-designer"
-    ]
-   },
-   {
-    "name": "Learning Path & Adoption",
-    "agents": [
-     "learning-path-designer",
-     "ocm-accelerator"
     ]
    }
   ]
@@ -643,96 +346,6 @@
   ]
  },
  {
-  "id": "sap-s4hana-implementation",
-  "name": "SAP S/4HANA Implementation",
-  "description": "Full SAP S/4HANA implementation across FI/CO, MM, SD, Basis, PP/PM, EWM/TM.",
-  "agents": [
-   "sap-fico-specialist",
-   "sap-mm-sd-specialist",
-   "sap-basis-architect",
-   "sap-pp-pm-specialist",
-   "sap-ewm-tm-specialist",
-   "erp-test-lead",
-   "erp-data-migration-lead",
-   "erp-cutover-go-live-lead",
-   "erp-solution-architect"
-  ],
-  "phases": [
-   {
-    "name": "Discovery & Architecture",
-    "agents": [
-     "erp-solution-architect",
-     "sap-basis-architect",
-     "transformation-diagnostician"
-    ]
-   },
-   {
-    "name": "Configure & Build",
-    "agents": [
-     "sap-fico-specialist",
-     "sap-mm-sd-specialist",
-     "sap-pp-pm-specialist",
-     "sap-ewm-tm-specialist"
-    ]
-   },
-   {
-    "name": "Data Migration & Test",
-    "agents": [
-     "erp-data-migration-lead",
-     "erp-test-lead"
-    ]
-   },
-   {
-    "name": "Cutover & Go-Live",
-    "agents": [
-     "erp-cutover-go-live-lead",
-     "sap-basis-architect"
-    ]
-   }
-  ]
- },
- {
-  "id": "oracle-epm-implementation",
-  "name": "Oracle EPM Cloud Implementation",
-  "description": "Full Oracle EPM suite — PBCS, FCCS, ARCS, EDMCS, Narrative Reporting, PCM.",
-  "agents": [
-   "oracle-pbcs-epbcs-lead",
-   "oracle-fccs-lead",
-   "oracle-arcs-lead",
-   "oracle-edmcs-lead",
-   "oracle-narrative-reporting-lead",
-   "oracle-pcm-lead"
-  ],
-  "phases": [
-   {
-    "name": "Planning & Budgeting",
-    "agents": [
-     "oracle-pbcs-epbcs-lead"
-    ]
-   },
-   {
-    "name": "Consolidation & Close",
-    "agents": [
-     "oracle-fccs-lead",
-     "oracle-arcs-lead"
-    ]
-   },
-   {
-    "name": "Data Governance & Reporting",
-    "agents": [
-     "oracle-edmcs-lead",
-     "oracle-narrative-reporting-lead"
-    ]
-   },
-   {
-    "name": "Profitability & Cost Mgmt",
-    "agents": [
-     "oracle-pcm-lead"
-    ]
-   }
-  ]
- },
- {
   "id": "ma-finance-transformation",
   "name": "M&A Finance Transformation",
   "description": "Complete M&A finance lifecycle — due diligence, Day 1, Day 2, carve-out, TSA.",
@@ -771,96 +384,6 @@
     "name": "Carve-Out (if applicable)",
     "agents": [
      "ma-carve-out-finance-lead"
-    ]
-   }
-  ]
- },
- {
-  "id": "ai-change-management",
-  "name": "AI-Driven Change Management",
-  "description": "Agentic AI change management — impact assessment, resistance analytics, DAP, learning, measurement.",
-  "agents": [
-   "agentic-change-orchestrator",
-   "change-impact-assessment-lead",
-   "ai-resistance-analytics-lead",
-   "digital-adoption-platform-architect",
-   "ai-learning-experience-architect",
-   "change-measurement-value-lead"
-  ],
-  "phases": [
-   {
-    "name": "Impact Assessment & Design",
-    "agents": [
-     "agentic-change-orchestrator",
-     "change-impact-assessment-lead"
-    ]
-   },
-   {
-    "name": "Resistance Management",
-    "agents": [
-     "ai-resistance-analytics-lead"
-    ]
-   },
-   {
-    "name": "Digital Adoption & Learning",
-    "agents": [
-     "digital-adoption-platform-architect",
-     "ai-learning-experience-architect"
-    ]
-   },
-   {
-    "name": "Measurement & Value",
-    "agents": [
-     "change-measurement-value-lead"
-    ]
-   }
-  ]
- },
- {
-  "id": "erp-platform-selection",
-  "name": "ERP/EPM Platform Selection",
-  "description": "Vendor evaluation — Oracle vs. SAP vs. Workday vs. D365 vs. NetSuite.",
-  "agents": [
-   "solution-architect",
-   "transformation-diagnostician",
-   "oracle-gl-specialist",
-   "sap-fico-specialist",
-   "workday-financials-specialist",
-   "dynamics365-specialist",
-   "netsuite-specialist",
-   "oracle-pbcs-epbcs-lead",
-   "onestream-specialist",
-   "anaplan-specialist"
-  ],
-  "phases": [
-   {
-    "name": "Maturity Assessment",
-    "agents": [
-     "transformation-diagnostician"
-    ]
-   },
-   {
-    "name": "Requirements & Architecture",
-    "agents": [
-     "solution-architect"
-    ]
-   },
-   {
-    "name": "ERP Vendor Evaluation",
-    "agents": [
-     "oracle-gl-specialist",
-     "sap-fico-specialist",
-     "workday-financials-specialist",
-     "dynamics365-specialist",
-     "netsuite-specialist"
-    ]
-   },
-   {
-    "name": "EPM Vendor Evaluation",
-    "agents": [
-     "oracle-pbcs-epbcs-lead",
-     "onestream-specialist",
-     "anaplan-specialist"
     ]
    }
   ]
@@ -1037,189 +560,6 @@
   ]
  },
  {
-  "id": "sap-successfactors-implementation",
-  "name": "SAP SuccessFactors Implementation",
-  "description": "Full SAP SuccessFactors suite — EC, Recruiting, Performance, Compensation, Learning, Succession.",
-  "agents": [
-   "sap-sf-core-hr-lead",
-   "sap-sf-recruiting-lead",
-   "sap-sf-performance-lead",
-   "sap-sf-compensation-lead",
-   "sap-sf-learning-lead",
-   "sap-sf-succession-lead",
-   "sap-sf-workforce-analytics-lead",
-   "sap-basis-architect",
-   "erp-test-lead",
-   "erp-data-migration-lead",
-   "si-change-management-lead"
-  ],
-  "phases": [
-   {
-    "name": "Discovery & Employee Central",
-    "agents": [
-     "sap-sf-core-hr-lead",
-     "sap-basis-architect"
-    ]
-   },
-   {
-    "name": "Talent Management Suite",
-    "agents": [
-     "sap-sf-recruiting-lead",
-     "sap-sf-performance-lead",
-     "sap-sf-succession-lead"
-    ]
-   },
-   {
-    "name": "Compensation & Learning",
-    "agents": [
-     "sap-sf-compensation-lead",
-     "sap-sf-learning-lead"
-    ]
-   },
-   {
-    "name": "Analytics & Reporting",
-    "agents": [
-     "sap-sf-workforce-analytics-lead"
-    ]
-   },
-   {
-    "name": "Data Migration & Testing",
-    "agents": [
-     "erp-data-migration-lead",
-     "erp-test-lead"
-    ]
-   },
-   {
-    "name": "Change Management & Go-Live",
-    "agents": [
-     "si-change-management-lead",
-     "erp-cutover-go-live-lead"
-    ]
-   }
-  ]
- },
- {
-  "id": "workday-hcm-implementation",
-  "name": "Workday HCM Implementation",
-  "description": "Full Workday HCM — Core HR, Recruiting, Compensation, Payroll, Learning, Time & Absence.",
-  "agents": [
-   "workday-hcm-lead",
-   "workday-recruiting-lead",
-   "workday-compensation-lead",
-   "workday-payroll-lead",
-   "workday-learning-lead",
-   "workday-absence-time-lead",
-   "erp-test-lead",
-   "erp-data-migration-lead",
-   "si-change-management-lead"
-  ],
-  "phases": [
-   {
-    "name": "Discovery & Core HCM",
-    "agents": [
-     "workday-hcm-lead"
-    ]
-   },
-   {
-    "name": "Recruiting & Onboarding",
-    "agents": [
-     "workday-recruiting-lead"
-    ]
-   },
-   {
-    "name": "Compensation & Payroll",
-    "agents": [
-     "workday-compensation-lead",
-     "workday-payroll-lead"
-    ]
-   },
-   {
-    "name": "Learning & Time/Absence",
-    "agents": [
-     "workday-learning-lead",
-     "workday-absence-time-lead"
-    ]
-   },
-   {
-    "name": "Data Migration & Testing",
-    "agents": [
-     "erp-data-migration-lead",
-     "erp-test-lead"
-    ]
-   },
-   {
-    "name": "Change Management & Go-Live",
-    "agents": [
-     "si-change-management-lead",
-     "erp-cutover-go-live-lead"
-    ]
-   }
-  ]
- },
- {
-  "id": "oracle-hcm-implementation",
-  "name": "Oracle HCM Cloud Implementation",
-  "description": "Full Oracle HCM Cloud — Core HR, Recruiting, Talent, Compensation, Payroll, Learning.",
-  "agents": [
-   "oracle-hcm-core-lead",
-   "oracle-recruiting-lead",
-   "oracle-talent-mgmt-lead",
-   "oracle-compensation-lead",
-   "oracle-payroll-lead",
-   "oracle-learning-lead",
-   "erp-test-lead",
-   "erp-data-migration-lead",
-   "si-change-management-lead"
-  ],
-  "phases": [
-   {
-    "name": "Discovery & Core HR",
-    "agents": [
-     "oracle-hcm-core-lead"
-    ]
-   },
-   {
-    "name": "Recruiting & Onboarding",
-    "agents": [
-     "oracle-recruiting-lead"
-    ]
-   },
-   {
-    "name": "Talent & Performance",
-    "agents": [
-     "oracle-talent-mgmt-lead"
-    ]
-   },
-   {
-    "name": "Compensation & Payroll",
-    "agents": [
-     "oracle-compensation-lead",
-     "oracle-payroll-lead"
-    ]
-   },
-   {
-    "name": "Learning & Development",
-    "agents": [
-     "oracle-learning-lead"
-    ]
-   },
-   {
-    "name": "Data Migration & Testing",
-    "agents": [
-     "erp-data-migration-lead",
-     "erp-test-lead"
-    ]
-   },
-   {
-    "name": "Change Management & Go-Live",
-    "agents": [
-     "si-change-management-lead",
-     "erp-cutover-go-live-lead"
-    ]
-   }
-  ]
- },
- {
   "id": "source-to-pay",
   "name": "Source-to-Pay Transformation",
   "description": "End-to-end procurement — sourcing, contracting, purchasing, invoicing, payment.",
@@ -1257,239 +597,6 @@
     "agents": [
      "sap-fico-specialist",
      "erp-test-lead"
-    ]
-   }
-  ]
- },
- {
-  "id": "erp-cloud-migration",
-  "name": "ERP Cloud Migration (On-Prem to Cloud)",
-  "description": "Migrate from on-premises ERP (PeopleSoft, JDE, E-Business Suite, legacy SAP) to cloud ERP.",
-  "agents": [
-   "solution-architect",
-   "transformation-diagnostician",
-   "oracle-erp-configurator",
-   "sap-fico-specialist",
-   "workday-financials-specialist",
-   "erp-data-migration-lead",
-   "si-data-architect",
-   "erp-test-lead",
-   "si-change-management-lead"
-  ],
-  "phases": [
-   {
-    "name": "Legacy Assessment & Cloud Readiness",
-    "agents": [
-     "transformation-diagnostician",
-     "solution-architect"
-    ]
-   },
-   {
-    "name": "Target Architecture & Platform Selection",
-    "agents": [
-     "solution-architect",
-     "oracle-erp-configurator",
-     "sap-fico-specialist"
-    ]
-   },
-   {
-    "name": "Data Migration Strategy & Execution",
-    "agents": [
-     "erp-data-migration-lead",
-     "si-data-architect"
-    ]
-   },
-   {
-    "name": "Configuration & Gap Remediation",
-    "agents": [
-     "oracle-erp-configurator",
-     "sap-fico-specialist",
-     "workday-financials-specialist"
-    ]
-   },
-   {
-    "name": "Testing & Parallel Runs",
-    "agents": [
-     "erp-test-lead"
-    ]
-   },
-   {
-    "name": "Cutover & Change Management",
-    "agents": [
-     "si-change-management-lead",
-     "erp-cutover-go-live-lead"
-    ]
-   }
-  ]
- },
- {
-  "id": "epm-cloud-migration",
-  "name": "EPM Cloud Migration (Hyperion/Excel to Cloud EPM)",
-  "description": "Migrate from Hyperion Planning/HFM or Excel-based budgeting to Oracle EPM, OneStream, or Anaplan.",
-  "agents": [
-   "oracle-pbcs-epbcs-lead",
-   "oracle-fccs-lead",
-   "onestream-specialist",
-   "anaplan-specialist",
-   "transformation-diagnostician",
-   "financial-modeling-agent",
-   "erp-data-migration-lead",
-   "si-change-management-lead"
-  ],
-  "phases": [
-   {
-    "name": "Current State Assessment (Hyperion/Excel)",
-    "agents": [
-     "transformation-diagnostician",
-     "financial-modeling-agent"
-    ]
-   },
-   {
-    "name": "Target EPM Platform Selection",
-    "agents": [
-     "oracle-pbcs-epbcs-lead",
-     "onestream-specialist",
-     "anaplan-specialist"
-    ]
-   },
-   {
-    "name": "Planning Model Redesign",
-    "agents": [
-     "oracle-pbcs-epbcs-lead",
-     "financial-modeling-agent"
-    ]
-   },
-   {
-    "name": "Data Migration & Integration",
-    "agents": [
-     "erp-data-migration-lead"
-    ]
-   },
-   {
-    "name": "Consolidation & Reporting Setup",
-    "agents": [
-     "oracle-fccs-lead"
-    ]
-   },
-   {
-    "name": "Training & Adoption",
-    "agents": [
-     "si-change-management-lead"
-    ]
-   }
-  ]
- },
- {
-  "id": "onestream-fpa",
-  "name": "OneStream FP&A Transformation",
-  "description": "OneStream planning, budgeting and forecasting (PB&F) implementation — blueprint, build (R1: HC/Expense, R2: Allocation/Reports), test, train, go-live.",
-  "agents": [
-   "onestream-specialist",
-   "si-finance-process-lead",
-   "financial-modeling-agent",
-   "coa-designer",
-   "si-data-architect",
-   "erp-data-migration-lead",
-   "erp-test-lead",
-   "si-change-management-lead",
-   "creative-designer",
-   "fact-check-agent"
-  ],
-  "phases": [
-   {
-    "name": "Blueprint Design",
-    "agents": [
-     "onestream-specialist",
-     "si-finance-process-lead",
-     "coa-designer",
-     "si-data-architect"
-    ]
-   },
-   {
-    "name": "Release 1 — Configure & Build (HC, S&B, Expense)",
-    "agents": [
-     "onestream-specialist",
-     "financial-modeling-agent",
-     "coa-designer"
-    ]
-   },
-   {
-    "name": "Release 1 — Data Integration & Go-Live",
-    "agents": [
-     "si-data-architect",
-     "erp-data-migration-lead",
-     "onestream-specialist"
-    ]
-   },
-   {
-    "name": "Release 2 — Configure & Build (Allocation, Reports)",
-    "agents": [
-     "onestream-specialist",
-     "financial-modeling-agent",
-     "creative-designer"
-    ]
-   },
-   {
-    "name": "Testing (SIT & UAT)",
-    "agents": [
-     "erp-test-lead",
-     "fact-check-agent",
-     "onestream-specialist"
-    ]
-   },
-   {
-    "name": "Training, Cutover & Hypercare",
-    "agents": [
-     "si-change-management-lead",
-     "onestream-specialist"
-    ]
-   }
-  ]
- },
- {
-  "id": "persona-based-change-management",
-  "name": "Technology-Enabled Change Management",
-  "description": "Persona-based change management with digital adoption, business readiness, and modern learning.",
-  "agents": [
-   "persona-based-change-lead",
-   "business-readiness-lead",
-   "agentic-change-orchestrator",
-   "change-impact-assessment-lead",
-   "digital-adoption-platform-architect",
-   "ai-learning-experience-architect",
-   "change-measurement-value-lead"
-  ],
-  "phases": [
-   {
-    "name": "Persona Discovery & Journey Mapping",
-    "agents": [
-     "persona-based-change-lead",
-     "change-impact-assessment-lead"
-    ]
-   },
-   {
-    "name": "Role-Specific Communication & Training",
-    "agents": [
-     "persona-based-change-lead",
-     "ai-learning-experience-architect"
-    ]
-   },
-   {
-    "name": "Digital Adoption Platform Setup",
-    "agents": [
-     "digital-adoption-platform-architect"
-    ]
-   },
-   {
-    "name": "Business Readiness Assessment",
-    "agents": [
-     "business-readiness-lead"
-    ]
-   },
-   {
-    "name": "Measurement & Continuous Improvement",
-    "agents": [
-     "change-measurement-value-lead"
     ]
    }
   ]
@@ -1648,66 +755,1024 @@
   ]
  },
  {
-  "id": "finance-ai-strategy",
-  "name": "Finance AI Strategy & Roadmap",
-  "description": "Comprehensive Finance 2.0 AI Strategy — current state diagnostic, Big Rock opportunity mapping, peer benchmarking, AI roadmap, and CFO-ready deliverable for enterprise controllership transformation.",
+  "id": "program-lifecycle",
+  "name": "Agentic Program Lifecycle (Master)",
+  "description": "Next-generation agentic program lifecycle for brownfield and greenfield delivery: mobilize, assess, select, design, build, migrate, adopt, realize value. Every stage deliverable is tied to project outcome KPIs.",
   "agents": [
-   "rudra",
-   "apqc-researcher",
+   "pmo-tracker",
+   "project-knowledge-base",
+   "data-safeguard",
+   "policy-harmonization",
    "si-finance-process-lead",
-   "coa-designer",
-   "consolidation-reporting-agent",
-   "accounting-hub-architect",
-   "financial-modeling-agent",
+   "apqc-researcher",
+   "workshop-facilitator",
+   "si-functional-lead",
+   "creative-designer",
+   "fact-check-agent",
    "internal-audit-agent",
+   "transformation-diagnostician",
+   "si-data-architect",
+   "solution-architect",
+   "accounting-policy-engine",
+   "esg-reporting-agent",
+   "financial-modeling-agent",
+   "oracle-gl-specialist",
+   "sap-fico-specialist",
+   "workday-financials-specialist",
+   "dynamics365-specialist",
+   "netsuite-specialist",
+   "oracle-pbcs-epbcs-lead",
+   "onestream-specialist",
+   "anaplan-specialist",
    "si-data-analytics-lead",
+   "coa-designer",
+   "si-integration-lead",
+   "si-security-controls-lead",
+   "erp-solution-architect",
+   "oracle-erp-configurator",
+   "oracle-scm-configurator",
+   "oracle-hcm-configurator",
+   "oracle-config-agent",
+   "sap-mm-sd-specialist",
+   "workday-hcm-lead",
+   "sap-sf-core-hr-lead",
+   "erp-test-lead",
+   "erp-test-automation",
+   "requirements-traceability",
+   "erp-cutover-go-live-lead",
+   "erp-data-loader",
+   "erp-data-migration-lead",
+   "consolidation-reporting-agent",
+   "sap-basis-architect",
+   "change-impact-assessment-lead",
+   "persona-based-change-lead",
+   "agentic-change-orchestrator",
+   "sop-generator",
+   "process-flow",
+   "si-change-management-lead",
+   "training-content-builder",
+   "learning-path-designer",
+   "ai-learning-experience-architect",
+   "digital-adoption-platform-architect",
+   "business-readiness-lead",
+   "ai-resistance-analytics-lead",
+   "ocm-accelerator",
+   "change-measurement-value-lead",
+   "benefits"
+  ],
+  "phases": [
+   {
+    "name": "Stage 0 - Mobilize & Govern",
+    "agents": [
+     "pmo-tracker",
+     "project-knowledge-base",
+     "data-safeguard",
+     "policy-harmonization",
+     "si-finance-process-lead",
+     "apqc-researcher",
+     "workshop-facilitator",
+     "si-functional-lead",
+     "creative-designer",
+     "fact-check-agent"
+    ]
+   },
+   {
+    "name": "Stage 1 - Assess",
+    "agents": [
+     "apqc-researcher",
+     "si-finance-process-lead",
+     "internal-audit-agent",
+     "transformation-diagnostician",
+     "si-data-architect",
+     "solution-architect",
+     "accounting-policy-engine",
+     "esg-reporting-agent",
+     "financial-modeling-agent"
+    ]
+   },
+   {
+    "name": "Stage 2 - Select & Strategize",
+    "agents": [
+     "transformation-diagnostician",
+     "solution-architect",
+     "oracle-gl-specialist",
+     "sap-fico-specialist",
+     "workday-financials-specialist",
+     "dynamics365-specialist",
+     "netsuite-specialist",
+     "oracle-pbcs-epbcs-lead",
+     "onestream-specialist",
+     "anaplan-specialist",
+     "si-data-analytics-lead",
+     "si-finance-process-lead",
+     "financial-modeling-agent",
+     "apqc-researcher",
+     "fact-check-agent"
+    ]
+   },
+   {
+    "name": "Stage 3 - Design",
+    "agents": [
+     "si-finance-process-lead",
+     "si-functional-lead",
+     "apqc-researcher",
+     "coa-designer",
+     "si-data-architect",
+     "accounting-policy-engine",
+     "si-integration-lead",
+     "si-security-controls-lead",
+     "erp-solution-architect"
+    ]
+   },
+   {
+    "name": "Stage 4 - Build & Test",
+    "agents": [
+     "oracle-erp-configurator",
+     "oracle-scm-configurator",
+     "oracle-hcm-configurator",
+     "oracle-config-agent",
+     "sap-fico-specialist",
+     "sap-mm-sd-specialist",
+     "workday-hcm-lead",
+     "sap-sf-core-hr-lead",
+     "onestream-specialist",
+     "erp-test-lead",
+     "erp-test-automation",
+     "requirements-traceability",
+     "si-functional-lead",
+     "erp-cutover-go-live-lead"
+    ]
+   },
+   {
+    "name": "Stage 5 - Data & Cutover",
+    "agents": [
+     "si-data-architect",
+     "erp-data-loader",
+     "coa-designer",
+     "accounting-policy-engine",
+     "erp-data-migration-lead",
+     "consolidation-reporting-agent",
+     "erp-test-automation",
+     "fact-check-agent",
+     "erp-cutover-go-live-lead",
+     "si-integration-lead",
+     "sap-basis-architect"
+    ]
+   },
+   {
+    "name": "Stage 6 - Deploy & Adopt",
+    "agents": [
+     "change-impact-assessment-lead",
+     "persona-based-change-lead",
+     "agentic-change-orchestrator",
+     "sop-generator",
+     "process-flow",
+     "si-change-management-lead",
+     "training-content-builder",
+     "learning-path-designer",
+     "ai-learning-experience-architect",
+     "digital-adoption-platform-architect",
+     "creative-designer",
+     "business-readiness-lead",
+     "ai-resistance-analytics-lead",
+     "ocm-accelerator",
+     "change-measurement-value-lead"
+    ]
+   },
+   {
+    "name": "Stage 7 - Value Realization",
+    "agents": [
+     "benefits",
+     "pmo-tracker",
+     "financial-modeling-agent",
+     "change-measurement-value-lead",
+     "apqc-researcher",
+     "fact-check-agent",
+     "creative-designer"
+    ]
+   }
+  ],
+  "stage": "master",
+  "modes": [
+   "brownfield",
+   "greenfield"
+  ],
+  "deliverables": [
+   {
+    "name": "Integrated program plan and consolidated outcome-KPI scorecard",
+    "kpis": [
+     "Benefits-at-plan %",
+     "Decision cycle time"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lifecycle-mobilize",
+  "name": "Program Lifecycle Stage 0 - Mobilize & Govern",
+  "description": "Charter, governance, policy baseline, workshop plan, and the benefits register carrying the KPI baseline for the whole lifecycle.",
+  "agents": [
+   "pmo-tracker",
+   "project-knowledge-base",
+   "data-safeguard",
+   "policy-harmonization",
+   "si-finance-process-lead",
+   "apqc-researcher",
+   "workshop-facilitator",
+   "si-functional-lead",
    "creative-designer",
    "fact-check-agent"
   ],
   "phases": [
    {
-    "name": "Strategic Framing & Current State Diagnostic",
+    "name": "Program Planning & Mobilization",
     "agents": [
-     "rudra",
-     "apqc-researcher",
-     "si-finance-process-lead"
+     "pmo-tracker",
+     "project-knowledge-base",
+     "data-safeguard"
     ]
    },
    {
-    "name": "Big Rock Deep Dives — Close, Reporting, Compensation, Technical Accounting, Governance",
+    "name": "Requirements & Policy Gathering",
     "agents": [
-     "consolidation-reporting-agent",
-     "coa-designer",
-     "accounting-hub-architect",
-     "internal-audit-agent"
-    ]
-   },
-   {
-    "name": "FP&A Automation & Regulatory Streamlining",
-    "agents": [
+     "policy-harmonization",
+     "project-knowledge-base",
      "si-finance-process-lead",
-     "si-data-analytics-lead"
+     "apqc-researcher"
     ]
    },
    {
-    "name": "Peer Benchmarking",
+    "name": "Design Workshop Planning",
+    "agents": [
+     "workshop-facilitator",
+     "si-functional-lead",
+     "creative-designer"
+    ]
+   },
+   {
+    "name": "Quality Assurance & Delivery",
+    "agents": [
+     "fact-check-agent",
+     "data-safeguard",
+     "pmo-tracker"
+    ]
+   }
+  ],
+  "stage": "0",
+  "modes": [
+   "brownfield",
+   "greenfield"
+  ],
+  "deliverables": [
+   {
+    "name": "Program charter and governance model",
+    "kpis": [
+     "Decision cycle time",
+     "Benefits-at-plan %"
+    ]
+   },
+   {
+    "name": "Requirements and policy baseline",
+    "kpis": [
+     "Policy coverage %"
+    ]
+   },
+   {
+    "name": "Workshop plan and mobilization calendar",
+    "kpis": [
+     "Mobilization lead time"
+    ]
+   },
+   {
+    "name": "Benefits register with KPI baseline",
+    "kpis": [
+     "Benefits-at-plan %"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lifecycle-assess",
+  "name": "Program Lifecycle Stage 1 - Assess",
+  "description": "Current-state diagnostic, APQC benchmarks, brownfield landscape inventory (greenfield: target-state boundary), gap analysis and quantified value pool.",
+  "agents": [
+   "apqc-researcher",
+   "si-finance-process-lead",
+   "internal-audit-agent",
+   "transformation-diagnostician",
+   "si-data-architect",
+   "solution-architect",
+   "accounting-policy-engine",
+   "esg-reporting-agent",
+   "financial-modeling-agent"
+  ],
+  "phases": [
+   {
+    "name": "Current State Diagnostic",
     "agents": [
      "apqc-researcher",
-     "financial-modeling-agent"
+     "si-finance-process-lead",
+     "internal-audit-agent",
+     "transformation-diagnostician"
     ]
    },
    {
-    "name": "AI Opportunity Roadmap & Value Case",
+    "name": "Landscape & Technical Inventory",
+    "agents": [
+     "si-data-architect",
+     "solution-architect"
+    ]
+   },
+   {
+    "name": "Gap Analysis & Benchmarks",
+    "agents": [
+     "apqc-researcher",
+     "accounting-policy-engine",
+     "esg-reporting-agent"
+    ]
+   },
+   {
+    "name": "Recommendations & Value Pool",
     "agents": [
      "financial-modeling-agent",
      "si-finance-process-lead"
     ]
+   }
+  ],
+  "stage": "1",
+  "modes": [
+   "brownfield",
+   "greenfield"
+  ],
+  "deliverables": [
+   {
+    "name": "Current-state finance and process diagnostic",
+    "kpis": [
+     "Cost per transaction"
+    ]
    },
    {
-    "name": "Executive Deliverable Assembly",
+    "name": "APQC benchmark scorecard",
+    "kpis": [
+     "Benchmark quartile position"
+    ]
+   },
+   {
+    "name": "Landscape and technical inventory (brownfield)",
+    "kpis": [
+     "Legacy footprint reduction %"
+    ]
+   },
+   {
+    "name": "Gap analysis and value pool",
+    "kpis": [
+     "Benefits at stake"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lifecycle-select",
+  "name": "Program Lifecycle Stage 2 - Select & Strategize",
+  "description": "ERP and EPM vendor evaluation, AI opportunity roadmap, and the selection business case with TCO delta and payback.",
+  "agents": [
+   "transformation-diagnostician",
+   "solution-architect",
+   "oracle-gl-specialist",
+   "sap-fico-specialist",
+   "workday-financials-specialist",
+   "dynamics365-specialist",
+   "netsuite-specialist",
+   "oracle-pbcs-epbcs-lead",
+   "onestream-specialist",
+   "anaplan-specialist",
+   "si-data-analytics-lead",
+   "si-finance-process-lead",
+   "financial-modeling-agent",
+   "apqc-researcher",
+   "fact-check-agent"
+  ],
+  "phases": [
+   {
+    "name": "Maturity & Requirements",
     "agents": [
-     "creative-designer",
+     "transformation-diagnostician",
+     "solution-architect"
+    ]
+   },
+   {
+    "name": "ERP Vendor Evaluation",
+    "agents": [
+     "oracle-gl-specialist",
+     "sap-fico-specialist",
+     "workday-financials-specialist",
+     "dynamics365-specialist",
+     "netsuite-specialist"
+    ]
+   },
+   {
+    "name": "EPM Vendor Evaluation",
+    "agents": [
+     "oracle-pbcs-epbcs-lead",
+     "onestream-specialist",
+     "anaplan-specialist"
+    ]
+   },
+   {
+    "name": "AI Opportunity Roadmap",
+    "agents": [
+     "si-data-analytics-lead",
+     "si-finance-process-lead",
+     "financial-modeling-agent",
+     "apqc-researcher"
+    ]
+   },
+   {
+    "name": "Selection Business Case",
+    "agents": [
+     "financial-modeling-agent",
      "fact-check-agent"
+    ]
+   }
+  ],
+  "stage": "2",
+  "modes": [
+   "brownfield",
+   "greenfield"
+  ],
+  "deliverables": [
+   {
+    "name": "Platform selection scorecard (ERP and/or EPM)",
+    "kpis": [
+     "TCO delta"
+    ]
+   },
+   {
+    "name": "Fit-gap coverage assessment",
+    "kpis": [
+     "Fit-gap coverage %"
+    ]
+   },
+   {
+    "name": "AI use-case portfolio and roadmap",
+    "kpis": [
+     "Automation rate target"
+    ]
+   },
+   {
+    "name": "Selection business case",
+    "kpis": [
+     "TCO delta",
+     "Payback period"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lifecycle-design",
+  "name": "Program Lifecycle Stage 3 - Design",
+  "description": "To-be processes and operating model, CoA and data model, integration and security architecture, platform-specific configuration blueprint.",
+  "agents": [
+   "si-finance-process-lead",
+   "si-functional-lead",
+   "apqc-researcher",
+   "coa-designer",
+   "si-data-architect",
+   "accounting-policy-engine",
+   "si-integration-lead",
+   "si-security-controls-lead",
+   "erp-solution-architect"
+  ],
+  "phases": [
+   {
+    "name": "Target Process & Operating Model",
+    "agents": [
+     "si-finance-process-lead",
+     "si-functional-lead",
+     "apqc-researcher"
+    ]
+   },
+   {
+    "name": "Data & CoA Architecture",
+    "agents": [
+     "coa-designer",
+     "si-data-architect",
+     "accounting-policy-engine"
+    ]
+   },
+   {
+    "name": "Integration & Security Architecture",
+    "agents": [
+     "si-integration-lead",
+     "si-security-controls-lead"
+    ]
+   },
+   {
+    "name": "Platform Solution Design",
+    "agents": [
+     "erp-solution-architect",
+     "coa-designer",
+     "si-integration-lead"
+    ]
+   }
+  ],
+  "stage": "3",
+  "modes": [
+   "brownfield",
+   "greenfield"
+  ],
+  "deliverables": [
+   {
+    "name": "To-be process flows and operating model",
+    "kpis": [
+     "Touch-time reduction",
+     "Manual JE %"
+    ]
+   },
+   {
+    "name": "CoA and data model design",
+    "kpis": [
+     "Close cycle time target",
+     "Recon automation %"
+    ]
+   },
+   {
+    "name": "Integration and security architecture",
+    "kpis": [
+     "Automation rate",
+     "Control coverage"
+    ]
+   },
+   {
+    "name": "Platform-specific configuration blueprint",
+    "kpis": [
+     "Config-vs-customization ratio"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lifecycle-build",
+  "name": "Program Lifecycle Stage 4 - Build & Test",
+  "description": "Configuration and build on the intake platform, test strategy and cycles, requirements traceability, readiness gate.",
+  "agents": [
+   "oracle-erp-configurator",
+   "oracle-scm-configurator",
+   "oracle-hcm-configurator",
+   "oracle-config-agent",
+   "sap-fico-specialist",
+   "sap-mm-sd-specialist",
+   "workday-hcm-lead",
+   "sap-sf-core-hr-lead",
+   "onestream-specialist",
+   "erp-test-lead",
+   "erp-test-automation",
+   "requirements-traceability",
+   "si-functional-lead",
+   "erp-cutover-go-live-lead"
+  ],
+  "phases": [
+   {
+    "name": "Configure & Build",
+    "agents": [
+     "oracle-erp-configurator",
+     "oracle-scm-configurator",
+     "oracle-hcm-configurator",
+     "oracle-config-agent",
+     "sap-fico-specialist",
+     "sap-mm-sd-specialist",
+     "workday-hcm-lead",
+     "sap-sf-core-hr-lead",
+     "onestream-specialist"
+    ]
+   },
+   {
+    "name": "Test Strategy & Cycles",
+    "agents": [
+     "erp-test-lead",
+     "erp-test-automation"
+    ]
+   },
+   {
+    "name": "Traceability & Defects",
+    "agents": [
+     "requirements-traceability",
+     "erp-test-lead"
+    ]
+   },
+   {
+    "name": "Readiness Gate",
+    "agents": [
+     "erp-test-lead",
+     "si-functional-lead",
+     "erp-cutover-go-live-lead"
+    ]
+   }
+  ],
+  "stage": "4",
+  "modes": [
+   "brownfield",
+   "greenfield"
+  ],
+  "deliverables": [
+   {
+    "name": "Configured and built system increments",
+    "kpis": [
+     "Config-vs-customization ratio"
+    ]
+   },
+   {
+    "name": "Test strategy and cycle results",
+    "kpis": [
+     "First-pass test rate"
+    ]
+   },
+   {
+    "name": "Requirements traceability matrix",
+    "kpis": [
+     "Requirement coverage %"
+    ]
+   },
+   {
+    "name": "Defect log and remediation plan",
+    "kpis": [
+     "Defect leakage"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lifecycle-data-cutover",
+  "name": "Program Lifecycle Stage 5 - Data & Cutover",
+  "description": "Data migration and cutover: brownfield conversion with parallel runs and rollback, or greenfield initial load and opening balances.",
+  "agents": [
+   "si-data-architect",
+   "erp-data-loader",
+   "coa-designer",
+   "accounting-policy-engine",
+   "erp-data-migration-lead",
+   "consolidation-reporting-agent",
+   "erp-test-automation",
+   "fact-check-agent",
+   "erp-cutover-go-live-lead",
+   "si-integration-lead",
+   "sap-basis-architect"
+  ],
+  "phases": [
+   {
+    "name": "Extraction & Profiling",
+    "agents": [
+     "si-data-architect",
+     "erp-data-loader"
+    ]
+   },
+   {
+    "name": "Mapping & Transformation Rules",
+    "agents": [
+     "coa-designer",
+     "accounting-policy-engine"
+    ]
+   },
+   {
+    "name": "Migration, Reconciliation & Validation",
+    "agents": [
+     "erp-data-migration-lead",
+     "erp-data-loader",
+     "consolidation-reporting-agent",
+     "erp-test-automation",
+     "fact-check-agent"
+    ]
+   },
+   {
+    "name": "Cutover & Go-Live",
+    "agents": [
+     "erp-cutover-go-live-lead",
+     "si-integration-lead",
+     "sap-basis-architect"
+    ]
+   }
+  ],
+  "stage": "5",
+  "modes": [
+   "brownfield",
+   "greenfield"
+  ],
+  "deliverables": [
+   {
+    "name": "Migration runbook and source-to-target mappings",
+    "kpis": [
+     "Data quality %"
+    ]
+   },
+   {
+    "name": "Migrated data and reconciliation certificates",
+    "kpis": [
+     "Recon tie-out rate"
+    ]
+   },
+   {
+    "name": "Cutover and go-live plan with rollback",
+    "kpis": [
+     "Cutover duration"
+    ]
+   },
+   {
+    "name": "Parallel run results (brownfield)",
+    "kpis": [
+     "Parallel variance %"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lifecycle-adopt",
+  "name": "Program Lifecycle Stage 6 - Deploy & Adopt",
+  "description": "Change impact and personas, SOPs, training and digital adoption, business readiness, adoption measurement and hypercare.",
+  "agents": [
+   "change-impact-assessment-lead",
+   "persona-based-change-lead",
+   "agentic-change-orchestrator",
+   "sop-generator",
+   "process-flow",
+   "si-change-management-lead",
+   "training-content-builder",
+   "learning-path-designer",
+   "ai-learning-experience-architect",
+   "digital-adoption-platform-architect",
+   "creative-designer",
+   "business-readiness-lead",
+   "ai-resistance-analytics-lead",
+   "ocm-accelerator",
+   "change-measurement-value-lead"
+  ],
+  "phases": [
+   {
+    "name": "Change Impact & Persona Discovery",
+    "agents": [
+     "change-impact-assessment-lead",
+     "persona-based-change-lead",
+     "agentic-change-orchestrator"
+    ]
+   },
+   {
+    "name": "SOPs & Process Documentation",
+    "agents": [
+     "sop-generator",
+     "process-flow",
+     "si-change-management-lead"
+    ]
+   },
+   {
+    "name": "Training & Digital Adoption",
+    "agents": [
+     "training-content-builder",
+     "learning-path-designer",
+     "ai-learning-experience-architect",
+     "digital-adoption-platform-architect",
+     "creative-designer"
+    ]
+   },
+   {
+    "name": "Business Readiness & Resistance Analytics",
+    "agents": [
+     "business-readiness-lead",
+     "ai-resistance-analytics-lead",
+     "ocm-accelerator"
+    ]
+   },
+   {
+    "name": "Adoption Measurement",
+    "agents": [
+     "change-measurement-value-lead"
+    ]
+   }
+  ],
+  "stage": "6",
+  "modes": [
+   "brownfield",
+   "greenfield"
+  ],
+  "deliverables": [
+   {
+    "name": "Change impact and persona map",
+    "kpis": [
+     "Resistance risk index"
+    ]
+   },
+   {
+    "name": "SOPs and process documentation",
+    "kpis": [
+     "SOP coverage %"
+    ]
+   },
+   {
+    "name": "Training assets and learning paths",
+    "kpis": [
+     "Time-to-proficiency"
+    ]
+   },
+   {
+    "name": "Digital adoption and readiness dashboard",
+    "kpis": [
+     "Adoption rate"
+    ]
+   },
+   {
+    "name": "Hypercare and adoption measurement plan",
+    "kpis": [
+     "Ticket decay rate"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "lifecycle-value",
+  "name": "Program Lifecycle Stage 7 - Value Realization",
+  "description": "Benefits realization report, KPI trend dashboard, value case refresh (ROI, NPV, payback) and executive value review; re-runs each reporting period.",
+  "agents": [
+   "benefits",
+   "pmo-tracker",
+   "financial-modeling-agent",
+   "change-measurement-value-lead",
+   "apqc-researcher",
+   "fact-check-agent",
+   "creative-designer"
+  ],
+  "phases": [
+   {
+    "name": "KPI Baseline & Measurement Design",
+    "agents": [
+     "benefits",
+     "pmo-tracker",
+     "financial-modeling-agent"
+    ]
+   },
+   {
+    "name": "Realization Reporting",
+    "agents": [
+     "change-measurement-value-lead",
+     "financial-modeling-agent",
+     "apqc-researcher"
+    ]
+   },
+   {
+    "name": "Executive Value Review",
+    "agents": [
+     "fact-check-agent",
+     "creative-designer"
+    ]
+   }
+  ],
+  "stage": "7",
+  "modes": [
+   "brownfield",
+   "greenfield"
+  ],
+  "deliverables": [
+   {
+    "name": "Benefits realization report",
+    "kpis": [
+     "Benefits realized vs plan"
+    ]
+   },
+   {
+    "name": "KPI trend dashboard",
+    "kpis": [
+     "Close cycle time",
+     "Cost-of-finance %",
+     "Manual JE %"
+    ]
+   },
+   {
+    "name": "Value case refresh",
+    "kpis": [
+     "ROI",
+     "Payback period"
+    ]
+   },
+   {
+    "name": "Continuous improvement backlog",
+    "kpis": [
+     "Automation rate trend"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "intelligent-payables",
+  "name": "Intelligent Payables",
+  "description": "AP automation accelerator: invoice capture and match, exception resolution, posting, discount-vs-funding cash optimization, payment and reconciliation, pilot scorecard. Method source: docs/design/intelligent-payables-plan.md.",
+  "agents": [
+   "accounts-payable",
+   "data-automation",
+   "contracts-renewals",
+   "master-data-management",
+   "vendor-management",
+   "security-roles",
+   "general-ledger",
+   "internal-audit-agent",
+   "erp-data-loader",
+   "treasury-management-agent",
+   "financial-modeling-agent",
+   "gl-capital-reconciliation",
+   "period-close",
+   "fact-check-agent",
+   "si-data-analytics-lead",
+   "creative-designer"
+  ],
+  "phases": [
+   {
+    "name": "Receive & Capture",
+    "agents": [
+     "accounts-payable",
+     "data-automation"
+    ]
+   },
+   {
+    "name": "Validate & Match",
+    "agents": [
+     "accounts-payable",
+     "contracts-renewals",
+     "master-data-management"
+    ]
+   },
+   {
+    "name": "Resolve & Authorize",
+    "agents": [
+     "accounts-payable",
+     "vendor-management",
+     "security-roles"
+    ]
+   },
+   {
+    "name": "Post & Control",
+    "agents": [
+     "general-ledger",
+     "internal-audit-agent",
+     "erp-data-loader"
+    ]
+   },
+   {
+    "name": "Schedule & Optimize Cash",
+    "agents": [
+     "treasury-management-agent",
+     "financial-modeling-agent"
+    ]
+   },
+   {
+    "name": "Pay & Reconcile",
+    "agents": [
+     "treasury-management-agent",
+     "gl-capital-reconciliation",
+     "period-close"
+    ]
+   },
+   {
+    "name": "Prove & Pilot",
+    "agents": [
+     "fact-check-agent",
+     "si-data-analytics-lead",
+     "creative-designer"
+    ]
+   }
+  ],
+  "stage": "accelerator",
+  "modes": [
+   "brownfield",
+   "greenfield"
+  ],
+  "deliverables": [
+   {
+    "name": "Workbench workflow definition, tolerances and control matrix",
+    "kpis": [
+     "Control integrity"
+    ]
+   },
+   {
+    "name": "Invoice capture and match evidence pack",
+    "kpis": [
+     "Touchless processing",
+     "Approval speed"
+    ]
+   },
+   {
+    "name": "Cash scenario model (13-week outflows, discount vs funding cost)",
+    "kpis": [
+     "Discount capture",
+     "Cash forecast accuracy"
+    ]
+   },
+   {
+    "name": "Payment run and reconciliation certificates",
+    "kpis": [
+     "Control integrity",
+     "Supplier service"
+    ]
+   },
+   {
+    "name": "Pilot scorecard and shadow-pilot recommendation",
+    "kpis": [
+     "Economic value"
     ]
    }
   ]
