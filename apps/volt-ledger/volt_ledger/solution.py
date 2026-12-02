@@ -50,6 +50,19 @@ def _acct_rules(con, ledger: str, segment: str) -> list[dict]:
     return sorted(out.values(), key=lambda g: g["event_type"])
 
 
+def _by_dimension(positions: list[dict], key: str) -> list[dict]:
+    """Contracts and carrying amount grouped by a position dimension (channel, customer segment).
+    Positions without the dimension (an unmigrated model) group under 'unknown' - reported, never dropped."""
+    out: dict[str, dict] = {}
+    for p in positions:
+        name = p.get(key) or "unknown"
+        d = out.setdefault(name, {"contracts": 0, "carrying_minor": 0})
+        d["contracts"] += 1
+        d["carrying_minor"] += fim._position_amount(p, "CARRYING")
+    return [{"name": name, **v} for name, v in
+            sorted(out.items(), key=lambda kv: (-kv[1]["carrying_minor"], kv[0]))]
+
+
 def lifecycle_view(store, product: str, ledger: str = "IFRS", contract: str | None = None) -> dict:
     """One product's story: treatment, map rules, events, journals, top contracts and the GL tie."""
     con = fim._require(store)
@@ -98,6 +111,17 @@ def lifecycle_view(store, product: str, ledger: str = "IFRS", contract: str | No
     if carrying:
         trace = fim.trace_gl_balance(store, carrying["account"], {"product": prow["v_segment_code"]}, ledger)
 
+    # The accounting policies behind the product's rules (fsdm_d_policy), for the treatment popup.
+    acct = _acct_rules(con, ledger, segment)
+    policy_ids = sorted({r["policy"] for g in acct for r in g["rules"] if r.get("policy")})
+    policies: list[dict] = []
+    if policy_ids:
+        pmarks = ",".join("?" * len(policy_ids))
+        policies = [dict(zip(("policy_id", "title", "source_org", "source_ref", "jurisdiction",
+                              "version", "status", "owner"), row)) for row in con.execute(
+            f"SELECT v_policy_id, v_title, v_source_org, v_source_ref, v_jurisdiction, v_version, "
+            f"v_status, v_owner FROM fsdm_d_policy WHERE v_policy_id IN ({pmarks})", policy_ids)]
+
     return {
         "product": {"code": prow["v_product_code"], "name": prow["v_product_name"], "segment": segment,
                     "business_class": prow["v_business_class"], "family": prow["v_contract_family"],
@@ -105,8 +129,11 @@ def lifecycle_view(store, product: str, ledger: str = "IFRS", contract: str | No
         "ledger": ledger,
         "contract_count": len(positions),
         "map_rules": [{"balance_type": r["v_balance_type"], "account": r["account"], "sign": r["n_sign"]} for r in rules],
-        "acct_rules": _acct_rules(con, ledger, segment),
+        "acct_rules": acct,
+        "policies": policies,
         "events": events,
+        "channels": _by_dimension(positions, "channel"),
+        "customer_segments": _by_dimension(positions, "customer_segment"),
         "top_contracts": [{"contract_id": p["v_contract_id"], "entity": p["entity"], "business_line": p["business_line"],
                            "credit_stage": fim._stage(p), "carrying_minor": fim._position_amount(p, "CARRYING")}
                           for p in top],

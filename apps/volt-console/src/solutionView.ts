@@ -17,10 +17,18 @@ export interface GlTrace {
 }
 export interface ContractRow { contract_id: string; entity: string; business_line: string; credit_stage: string; carrying_minor: number }
 export interface JournalAccount { account: string; name: string; debit_minor: number; credit_minor: number; journals: number }
+/** One slice of a book's mix: contracts and carrying amount grouped by channel or customer segment. */
+export interface MixRow { name: string; contracts: number; carrying_minor: number }
+/** An accounting policy behind a product's rules, from fsdm_d_policy - shown in the treatment popup. */
+export interface PolicyRef {
+  policy_id: string; title: string; source_org: string; source_ref: string;
+  jurisdiction: string; version: string; status: string; owner: string;
+}
 export interface Lifecycle {
   product: { code: string; name?: string; segment: string; business_class?: string; family?: string; treatment?: string | null };
   ledger: string; contract_count: number; map_rules: MapRule[]; acct_rules?: RuleGroup[]; events: SolutionEvent[];
   top_contracts: ContractRow[]; journal_accounts: JournalAccount[]; gl_trace: GlTrace | null;
+  channels?: MixRow[]; customer_segments?: MixRow[]; policies?: PolicyRef[];
   contract?: { instrument_id: string; journals?: { event_type: string; account: string; net_minor: number; date: string }[] } | null;
   product_totals?: { debits_minor: number; credits_minor: number; balanced: boolean };
 }
@@ -157,6 +165,9 @@ export function normalizeLifecycle(raw: Lifecycle | null | undefined): Lifecycle
       rules: g.rules.map((r) => ({ ...r, lines: r.lines.map((l) => ({ ...l, seq: num(l.seq), sign: num(l.sign) })) })),
     })),
     top_contracts: (raw.top_contracts ?? []).map((c) => ({ ...c, carrying_minor: num(c.carrying_minor) })),
+    channels: (raw.channels ?? []).map((m) => ({ ...m, contracts: num(m.contracts), carrying_minor: num(m.carrying_minor) })),
+    customer_segments: (raw.customer_segments ?? []).map((m) => ({ ...m, contracts: num(m.contracts), carrying_minor: num(m.carrying_minor) })),
+    policies: raw.policies ?? [],
     journal_accounts: (raw.journal_accounts ?? []).map((a) => ({ ...a, debit_minor: num(a.debit_minor), credit_minor: num(a.credit_minor), journals: num(a.journals) })),
     gl_trace: t ? {
       ...t,

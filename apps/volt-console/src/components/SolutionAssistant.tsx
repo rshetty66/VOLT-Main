@@ -1,15 +1,37 @@
 /** The VOLT assistant as a docked sidebar for the Solution Architect screen. It reuses the console's
  * finance scenario chat (`/api/finance-model/chat`) and grounds every turn with an attachment holding
  * exactly what is on screen - products, stages, the GL trace, the KPI catalog - so the assistant answers
- * about the loaded model instead of making figures up. Preset questions are one small row; the text box
- * is the primary path. */
+ * about the loaded model instead of making figures up. No preset prompts: questions come from the ask
+ * buttons' chooser or the user's own words, and the conversation downloads like a console chat. */
 import { useEffect, useRef, useState } from "react";
 import { REFERENCE_MODEL } from "../../shared/financeReference";
 import type { ChatChart, ChatTable } from "../../shared/financeChat";
+import { type Deliverable } from "../exports";
+import { DownloadMenu } from "./DownloadMenu";
 import { HBars } from "./SolutionVisuals";
 
-export interface AssistantCtx { text: string; starters: string[] }
+export interface AssistantCtx { text: string }
 interface Turn { role: "user" | "assistant"; text: string; demo?: boolean; table?: ChatTable; chart?: ChatChart }
+
+/** The conversation as a deliverable: each user question becomes a heading, each answer its body,
+ * tables render as markdown tables - the same export path a console chat run takes. */
+export function transcriptDeliverable(turns: Turn[]): Deliverable {
+  const first = turns.find((t) => t.role === "user")?.text ?? "VOLT assistant conversation";
+  const md = turns.map((t) => {
+    if (t.role === "user") return `## ${t.text}`;
+    const table = t.table
+      ? "\n\n" + [`| ${t.table.columns.join(" | ")} |`, `| ${t.table.columns.map(() => "---").join(" | ")} |`,
+                   ...t.table.rows.map((row) => `| ${row.join(" | ")} |`)].join("\n")
+      : "";
+    const chart = t.chart ? `\n\n*${t.chart.title}: ${t.chart.items.map((it) => `${it.label} ${it.value.toLocaleString("en-US")}`).join(", ")}*` : "";
+    return `${t.text}${table}${chart}`;
+  }).join("\n\n");
+  return {
+    title: `VOLT assistant - ${first.length > 60 ? first.slice(0, 57) + "..." : first}`,
+    subtitle: new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }),
+    markdown: md,
+  };
+}
 
 /** The sidebar. `ctx` changes when the screen's focus changes; `askNow` seeds a question and sends it. */
 export function SolutionAssistant({ ctx, askNow, onClose }: { ctx: AssistantCtx; askNow: string | null; onClose: () => void }) {
@@ -61,11 +83,15 @@ export function SolutionAssistant({ ctx, askNow, onClose }: { ctx: AssistantCtx;
       <div className="fv-msgs" ref={boxRef}>
         <div className="fv-h">
           <span>VOLT assistant</span>
+          {turns.length > 0 && (
+            <DownloadMenu label="Download" formats={["md", "docx", "html"]}
+                          build={() => transcriptDeliverable(turns)} />
+          )}
           <button className="fv-refresh" disabled={busy || turns.length === 0} title="Clear this conversation"
                   onClick={() => setTurns([])}>Clear</button>
           <button className="fv-refresh" onClick={onClose} title="Collapse the sidebar">Hide</button>
         </div>
-        {turns.length === 0 && <p className="usage">Ask about what is on screen - the tie, a contract's journals, an architecture zone. Numbers come from the loaded ledger model, not from me.</p>}
+        {turns.length === 0 && <p className="usage">Ask about what is on screen - the tie, a contract's journals, an architecture zone, a policy. Numbers come from the loaded ledger model, not from me.</p>}
         {turns.map((t, i) => t.role === "user"
           ? <div key={i} className="fv-m fv-u">{t.text}</div>
           : <div key={i} className="fv-m">{t.text.split("\n").map((line, j) => line.startsWith("- ")
@@ -88,9 +114,6 @@ export function SolutionAssistant({ ctx, askNow, onClose }: { ctx: AssistantCtx;
             </div>)}
         {busy && <div className="usage">Thinking...</div>}
         {error && <div className="fv-rej">{error}</div>}
-        {turns.length === 0 && !busy && ctx.starters.length > 0 && (
-          <div className="fv-sugg">{ctx.starters.slice(0, 4).map((q) => <button key={q} className="fv-lk" disabled={busy} onClick={() => void send(q)}>{q}</button>)}</div>
-        )}
       </div>
       <div className="fv-box">
         <textarea className="input" rows={3} maxLength={4000} disabled={busy} value={text}
