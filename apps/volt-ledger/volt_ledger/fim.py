@@ -113,7 +113,7 @@ _SYNTHETIC_CACHE: tuple[object, str, str] | None = None
 
 
 def dataset(store: Store) -> dict | None:
-    r = store.conn.execute("SELECT * FROM fim_dataset ORDER BY dataset_id LIMIT 1").fetchone()
+    r = store.conn.execute("SELECT * FROM fim_dataset ORDER BY dataset_id DESC LIMIT 1").fetchone()
     if r is None:
         return None
     if not _fim(store).execute("SELECT 1 FROM sqlite_master WHERE name = 'fct_gl_balance'").fetchone():
@@ -155,22 +155,34 @@ def _load_sql(store: Store, rows: object) -> None:
     fsdm.engine.run(con)  # derives facts, journals and balances; fails loudly on gate breach
 
 
-def load_information_model(store: Store, name: str = "synthetic", actor: str = "model") -> dict:
+def load_information_model(store: Store, name: str = "synthetic", actor: str = "model", replace: bool = False) -> dict:
     """Load the FSDM-shaped dataset into the ledger's information model. v1 loads the generated synthetic
-    G-SIB dataset (seed 42); loading the same data twice does nothing, and a second, different dataset is refused."""
+    G-SIB dataset (seed 42); loading the same data twice does nothing. A dataset from a different generator
+    build is refused unless replace is set: a generator change leaves the registered build behind, and the
+    only way forward is an explicit rebuild. Replace drops the FIM database, reloads from the current
+    generator and appends a new registry row with a new evidence record naming both hashes - the
+    append-only tables keep the full history, and dataset() reads the latest registration."""
     if name != "synthetic":
         raise FimError("unknown_dataset", "v1 loads the bundled synthetic dataset only ('synthetic')")
     _, data_sql, sha = _synthetic()
     have = dataset(store)
     if have:
-        if have["sha256"] != sha:
-            raise FimError("dataset_exists", f"{have['dataset_id']} is already loaded; one dataset per ledger in v1")
-        return {**have, "created": False, **_summary(store)}
+        if have["sha256"] == sha:
+            return {**have, "created": False, **_summary(store)}
+        if not replace:
+            raise FimError("dataset_exists", f"{have['dataset_id']} is registered with a different generator build; "
+                                             f"load again with replace to rebuild the information model from the current generator")
+        con = _fim(store)
+        for t in [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]:
+            con.execute(f'DROP TABLE "{t}"')
+        con.commit()
     _load_sql(store, _synthetic()[0])
     as_of = _fim(store).execute("SELECT MAX(fic_mis_date) FROM fct_gl_balance").fetchone()[0]
     with store.transaction() as cur:
         dsid = _next(cur, "fim_dataset", "FIM")
-        ev = write_evidence(cur, "load_information_model", {"name": name}, {"dataset_id": dsid, "sha256": sha},
+        ev = write_evidence(cur, "load_information_model",
+                            {"name": name, **({"replace": True, "replaces": have["dataset_id"]} if have and replace else {})},
+                            {"dataset_id": dsid, "sha256": sha},
                             [{"file": "fsdm generated (seed 42)", "sha256": sha}], actor)
         cur.execute("INSERT INTO fim_dataset VALUES (?,?,?,?,?,?)", (dsid, name, sha, as_of, actor, ev.evidence_id))
     return {**dataset(store), "created": True, **_summary(store)}
