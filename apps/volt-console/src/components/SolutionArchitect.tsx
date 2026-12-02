@@ -27,6 +27,10 @@ export function SolutionArchitect() {
   const [kpiCat, setKpiCat] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
   const [askNow, setAskNow] = useState<string | null>(null);
+  // Ask buttons do not fire immediately: they open a chooser with three ways to ask (the drilldown
+  // question plus two follow-through angles) and a free-text box, then send the chosen one.
+  const [ask3, setAsk3] = useState<{ topic: string; ideas: string[] } | null>(null);
+  const [policyOpen, setPolicyOpen] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [voiceOn, setVoiceOn] = useState(false);
   const [suspense, setSuspense] = useState(false);
@@ -92,10 +96,24 @@ export function SolutionArchitect() {
     if (rest.length) rows.push({ label: "other", value: rest.reduce((s, a) => s + a.debit_minor + a.credit_minor, 0) });
     return rows;
   }, [life]);
+  // Who the book serves and through which channel it was sold: carrying amount by distribution
+  // channel and customer segment, straight from the positions (fsi_d_contract.v_channel, fsi_d_party).
+  const channelMix = useMemo(() => (life?.channels ?? []).map((m) => ({ label: m.name, value: m.carrying_minor })), [life]);
+  const customerMix = useMemo(() => (life?.customer_segments ?? []).map((m) => ({ label: m.name, value: m.carrying_minor })), [life]);
+  const askMix = (dim: string, label: string) =>
+    ask(`Break down the ${life?.product.code ?? "selected product"} book by ${dim}${label && label !== "other" ? ` - what drives the ${label} share, and which contracts sit in it?` : "."}`);
   const categories = useMemo(() => [...new Set((data?.kpis ?? []).map((k) => k.category))], [data]);
   const ccy = "USD";
 
-  const ask = (q: string) => { setAskNow(q); setChatOpen(true); };
+  const ask = (q: string) => setAsk3({
+    topic: q,
+    ideas: [
+      q,
+      "Show me the numbers behind that: which accounts and contracts drive it?",
+      "What should I check or challenge here before sign-off?",
+    ],
+  });
+  const pickIdea = (q: string) => { setAsk3(null); setAskNow(q); setChatOpen(true); };
   // Node and KPI asks carry a {product} template from the ledger; it fills with the focused product,
   // so clicking Profitability while a card book is focused asks about cards, never about mortgages.
   const askFocused = (q: string) => ask(q.replaceAll("{product}", life?.product.code ?? life?.product.segment ?? "the selected product"));
@@ -122,7 +140,7 @@ export function SolutionArchitect() {
 
   // What the sidebar is grounded in: the focused screen's own numbers, compact.
   const ctx: AssistantCtx = useMemo(() => {
-    if (!life) return { text: "The Solution Architect screen is open but no product lifecycle has loaded yet.", starters: [] };
+    if (!life) return { text: "The Solution Architect screen is open but no product lifecycle has loaded yet." };
     const st = stages.map((s, i) => `${i + 1}. ${s.title}: ${s.events.map((e) => `${e.event_type} x${e.count}`).join(", ")}`).join("\n");
     const kpis = (data?.kpis ?? []).map((k) => `- ${k.name} (${k.unit}): ${k.formula}`).join("\n");
     const stageRuleText = stageRules.map((g) => g.rules.map((r) =>
@@ -134,14 +152,11 @@ export function SolutionArchitect() {
         `Map rules: ${life.map_rules.map((r) => `${r.balance_type}->${r.account} ${r.sign > 0 ? "DR" : "CR"}`).join("; ")}.\n` +
         `Accounting rules for the active stage (fsdm_d_acct_rule):\n${stageRuleText}\n` +
         `Stages:\n${st}\n` +
+        (life.channels?.length ? `Channels (carrying_minor): ${life.channels.map((m) => `${m.name}=${m.carrying_minor} (${m.contracts} contracts)`).join(", ")}.\n` : "") +
+        (life.customer_segments?.length ? `Customer segments (carrying_minor): ${life.customer_segments.map((m) => `${m.name}=${m.carrying_minor} (${m.contracts} contracts)`).join(", ")}.\n` : "") +
+        (life.policies?.length ? `Policies: ${life.policies.map((p) => `${p.policy_id} (${p.title}, ${p.status})`).join("; ")}.\n` : "") +
         (life.contract ? `Selected contract ${life.contract.instrument_id}: ${(life.contract.journals ?? []).length} journals.\n` : "") +
         `KPI catalog (formulas, not computed figures):\n${kpis}`,
-      starters: [
-        trace ? `Explain the ${trace.status} tie on account ${trace.account} and what the untraced amount means for the close.` : "What would a tie-out need?",
-        active ? `Why does the ${active.title.toLowerCase()} stage post the way it does - walk the rules.` : "Walk the lifecycle stages.",
-        `Which of these KPIs would a CFO watch on close night for ${life.product.code}, and why?`,
-        "How would this same pipeline look for an insurer's premium lifecycle?",
-      ],
     };
   }, [life, stages, trace, data, stageRules]);
 
@@ -209,6 +224,53 @@ export function SolutionArchitect() {
 
         {tab === "pipeline" && life && (
           <div className="stack" style={{ gap: 10 }}>
+            {/* The book at a glance: product-level figures first, so the shape of the book is on
+                screen before any walkthrough. Every card reads the loaded model; nothing estimates. */}
+            <div className="section-cards wide">
+              <Card title="Event mix" sub="fct_event - click a slice to open that stage">
+                <Donut rows={eventMix} center={{ top: events.reduce((a, e) => a + e.count, 0).toLocaleString("en-US"), sub: "events" }}
+                       picked={active && !active.empty ? active.events[0]?.event_type : undefined}
+                       onPick={(t) => { const i = stages.findIndex((s) => s.types.includes(t)); if (i >= 0) { setStage(i); setSuspense(false); } }} />
+              </Card>
+              <Card title="Posting mix" sub="fct_journal by GL account - click a slice to ask the assistant">
+                <Donut rows={postingMix}
+                       center={{ top: shortMoney((life?.product_totals?.debits_minor ?? 0), ccy), sub: "gross postings" }}
+                       onPick={(acct) => ask(acct === "other"
+                         ? `Which other GL accounts does ${life?.product.code ?? "the product"} post to besides the main ones, and what flows through them?`
+                         : `What flows through GL account ${acct} (${accountNames.get(acct) ?? "account"}) for ${life?.product.code ?? "the product"}, and which map rule sends it there?`)} />
+              </Card>
+              <Card title="Channel mix" sub="carrying by fsi_d_contract.v_channel - click a slice to dig in">
+                {channelMix.length
+                  ? <Donut rows={channelMix}
+                           center={{ top: shortMoney(channelMix.reduce((a, m) => a + m.value, 0), ccy), sub: "carrying" }}
+                           onPick={(label) => askMix("distribution channel", label)} />
+                  : <div className="micro muted" style={{ fontSize: 10 }}>The loaded model carries no channel data for this product.</div>}
+              </Card>
+              <Card title="Customer mix" sub="carrying by fsi_d_party.v_segment - click a slice to dig in">
+                {customerMix.length
+                  ? <Donut rows={customerMix}
+                           center={{ top: shortMoney(customerMix.reduce((a, m) => a + m.value, 0), ccy), sub: "carrying" }}
+                           onPick={(label) => askMix("customer segment", label)} />
+                  : <div className="micro muted" style={{ fontSize: 10 }}>The loaded model links no customers to this product.</div>}
+              </Card>
+              <Card title="Largest contracts" sub="click to select for the drilldown">
+                <ContractBars rows={life.top_contracts.slice(0, 6)} ccy={ccy} selected={contract}
+                              onSelect={(id) => setContract(id === contract ? "" : id)} />
+                {contract && life.contract && (
+                  <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>
+                    {life.contract.instrument_id}: {(life.contract.journals ?? []).length} journals on the {life.ledger} ledger.
+                    <button className="link-btn" style={{ marginLeft: 6 }} onClick={() => ask(`Walk contract ${life.contract?.instrument_id}: every journal it fired and what changed the allowance.`)}>ask the assistant</button>
+                  </div>
+                )}
+              </Card>
+              <Card title="GL tie" sub={`ledger_trace_gl_balance - account ${trace?.account ?? "?"}`}>
+                <TraceBar trace={trace} ccy={ccy} />
+                <div style={{ marginTop: 8 }}>
+                  <button className="btn ghost sm" onClick={() => ask(trace ? `Explain the ${trace.status} tie on account ${trace.account}: GL ${money(trace.gl_minor ?? 0)}, instruments ${money(trace.from_instruments_minor ?? 0)}, untraced ${money(trace.untraced_minor ?? 0)}.` : "What would a tie-out need?")}>Ask about the tie</button>
+                </div>
+              </Card>
+            </div>
+
             <div className="row" style={{ gap: 6, alignItems: "center", flexWrap: "wrap" }}>
               <span className="micro muted">path:</span>
               {([["happy", "The book performs - origination, servicing and accrual post by rule; floating rates reset at the anniversary."],
@@ -262,6 +324,7 @@ export function SolutionArchitect() {
                         <RuleLines groups={stageRules} />
                         <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>
                           CoA coupling: {life.map_rules.length} map rules via dim_gl_map_rule. Treatment {life.product.treatment ?? "not set"} - the rule, not the clerk, decides the account.
+                          <button className="link-btn" style={{ marginLeft: 6 }} onClick={() => setPolicyOpen(true)}>policy &amp; treatment</button>
                         </div>
                       </> : <>
                         <RuleCards rules={life.map_rules} />
@@ -296,48 +359,38 @@ export function SolutionArchitect() {
                 </div>
               </div>
             )}
-
-            <div className="section-cards wide">
-              <Card title="Event mix" sub="fct_event - click a slice to open that stage">
-                <Donut rows={eventMix} center={{ top: events.reduce((a, e) => a + e.count, 0).toLocaleString("en-US"), sub: "events" }}
-                       picked={active && !active.empty ? active.events[0]?.event_type : undefined}
-                       onPick={(t) => { const i = stages.findIndex((s) => s.types.includes(t)); if (i >= 0) { setStage(i); setSuspense(false); } }} />
-              </Card>
-              <Card title="Posting mix" sub="fct_journal by GL account - click a slice to ask the assistant">
-                <Donut rows={postingMix}
-                       center={{ top: shortMoney((life?.product_totals?.debits_minor ?? 0), ccy), sub: "gross postings" }}
-                       onPick={(acct) => ask(acct === "other"
-                         ? `Which other GL accounts does ${life?.product.code ?? "the product"} post to besides the main ones, and what flows through them?`
-                         : `What flows through GL account ${acct} (${accountNames.get(acct) ?? "account"}) for ${life?.product.code ?? "the product"}, and which map rule sends it there?`)} />
-              </Card>
-              <Card title="Largest contracts" sub="click to select for the drilldown">
-                <ContractBars rows={life.top_contracts.slice(0, 6)} ccy={ccy} selected={contract}
-                              onSelect={(id) => setContract(id === contract ? "" : id)} />
-                {contract && life.contract && (
-                  <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>
-                    {life.contract.instrument_id}: {(life.contract.journals ?? []).length} journals on the {life.ledger} ledger.
-                    <button className="link-btn" style={{ marginLeft: 6 }} onClick={() => ask(`Walk contract ${life.contract?.instrument_id}: every journal it fired and what changed the allowance.`)}>ask the assistant</button>
-                  </div>
-                )}
-              </Card>
-              <Card title="GL tie" sub={`ledger_trace_gl_balance - account ${trace?.account ?? "?"}`}>
-                <TraceBar trace={trace} ccy={ccy} />
-                <div style={{ marginTop: 8 }}>
-                  <button className="btn ghost sm" onClick={() => ask(trace ? `Explain the ${trace.status} tie on account ${trace.account}: GL ${money(trace.gl_minor ?? 0)}, instruments ${money(trace.from_instruments_minor ?? 0)}, untraced ${money(trace.untraced_minor ?? 0)}.` : "What would a tie-out need?")}>Ask about the tie</button>
-                </div>
-              </Card>
-            </div>
           </div>
         )}
 
         {tab === "architecture" && (
-          <div className="section"><div className="section-body">
-            <b>Target architecture</b> <span className="micro muted">click any node to hand it to the assistant</span>
-            <div style={{ marginTop: 10 }}><ZoneGrid arch={data.architecture} onNode={(_t, q) => askFocused(q)} /></div>
-            <div className="micro muted mono" style={{ marginTop: 10 }}>
-              {(data.architecture.wiring ?? []).map(([a, b, label], i) => <div key={i}>{a} &#8594; {b}: {label}</div>)}
+          <div className="stack" style={{ gap: 10 }}>
+            <div className="section-cards wide">
+              <Card title="Events the architecture processes" sub={`fct_event - ${life?.product.code ?? "focused product"}`}>
+                <Donut rows={eventMix} center={{ top: events.reduce((a, e) => a + e.count, 0).toLocaleString("en-US"), sub: "events" }} />
+              </Card>
+              <Card title="Channels it must serve" sub="carrying by fsi_d_contract.v_channel">
+                {channelMix.length
+                  ? <Donut rows={channelMix}
+                           center={{ top: `${channelMix.length}`, sub: channelMix.length === 1 ? "channel" : "channels" }}
+                           onPick={(label) => askMix("distribution channel", label)} />
+                  : <div className="micro muted" style={{ fontSize: 10 }}>No channel data in the loaded model.</div>}
+              </Card>
+              <Card title="Customers it must serve" sub="carrying by fsi_d_party.v_segment">
+                {customerMix.length
+                  ? <Donut rows={customerMix}
+                           center={{ top: `${(life?.customer_segments ?? []).reduce((a, m) => a + m.contracts, 0).toLocaleString("en-US")}`, sub: "contracts" }}
+                           onPick={(label) => askMix("customer segment", label)} />
+                  : <div className="micro muted" style={{ fontSize: 10 }}>No customer links in the loaded model.</div>}
+              </Card>
             </div>
-          </div></div>
+            <div className="section"><div className="section-body">
+              <b>Target architecture</b> <span className="micro muted">click any node to hand it to the assistant</span>
+              <div style={{ marginTop: 10 }}><ZoneGrid arch={data.architecture} onNode={(_t, q) => askFocused(q)} /></div>
+              <div className="micro muted mono" style={{ marginTop: 10 }}>
+                {(data.architecture.wiring ?? []).map(([a, b, label], i) => <div key={i}>{a} &#8594; {b}: {label}</div>)}
+              </div>
+            </div></div>
+          </div>
         )}
 
         {tab === "kpis" && (
@@ -358,6 +411,9 @@ export function SolutionArchitect() {
       </div>
 
       {chatOpen && <SolutionAssistant ctx={ctx} askNow={askNow} onClose={() => { setChatOpen(false); setAskNow(null); }} />}
+
+      {ask3 && <AskChooser chooser={ask3} onPick={pickIdea} onClose={() => setAsk3(null)} />}
+      {policyOpen && life && <PolicyPopup life={life} ccy={ccy} onAsk={pickIdea} onClose={() => setPolicyOpen(false)} />}
     </div>
   );
 }
@@ -670,4 +726,124 @@ function ProductPicker({ catalog, selected, onChange }: { catalog: ProductInfo[]
       )}
     </div>
   );
+}
+
+/** The chooser an ask button opens: three ways to ask about the thing that was clicked, plus a
+ * free-text box. Nothing is sent until something here is picked - the assistant never gets a
+ * question the user did not choose. */
+function AskChooser({ chooser, onPick, onClose }: { chooser: { topic: string; ideas: string[] }; onPick: (q: string) => void; onClose: () => void }) {
+  const [own, setOwn] = useState("");
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [onClose]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Choose how to ask the assistant"
+         onClick={onClose}
+         style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,0.45)", display: "grid", placeItems: "center", padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()}
+           style={{ width: "min(560px, 94vw)", background: "var(--surface, #0a0a0a)", border: "1px solid var(--line-strong, #333)", borderRadius: 12, padding: 14, boxShadow: "0 16px 48px rgba(0,0,0,0.6)" }}>
+        <div className="micro muted" style={{ fontSize: 10, marginBottom: 6 }}>ASK THE VOLT ASSISTANT - PICK A PROMPT OR WRITE YOUR OWN</div>
+        <div style={{ fontSize: 12.5, marginBottom: 10, color: "var(--muted, #999)", maxHeight: 60, overflow: "auto" }}>{chooser.topic}</div>
+        <div className="stack" style={{ gap: 6 }}>
+          {chooser.ideas.map((q, i) => (
+            <button key={i} className="btn sm" style={{ textAlign: "left", justifyContent: "flex-start", whiteSpace: "normal" }}
+                    onClick={() => onPick(q)}>{q}</button>
+          ))}
+        </div>
+        <div className="row" style={{ gap: 6, marginTop: 10, alignItems: "stretch" }}>
+          <input className="input" style={{ flex: 1 }} maxLength={4000} value={own} autoFocus
+                 placeholder="or ask it your own way..." aria-label="Your own question"
+                 onChange={(e) => setOwn(e.target.value)}
+                 onKeyDown={(e) => { if (e.key === "Enter" && own.trim().length > 2) onPick(own.trim()); }} />
+          <button className="btn sm primary" disabled={own.trim().length < 3} onClick={() => onPick(own.trim())}>Ask</button>
+        </div>
+        <div style={{ textAlign: "right", marginTop: 8 }}>
+          <button className="btn ghost sm" onClick={onClose}>Cancel</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The accounting treatment popup: the product's treatment, its map rules, and the policies behind
+ * its rules (fsdm_d_policy), every field read from the loaded model. Click a policy to hand it to
+ * the assistant. */
+function PolicyPopup({ life, ccy, onAsk, onClose }: {
+  life: Lifecycle; ccy: string; onAsk: (q: string) => void; onClose: () => void;
+}) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [onClose]);
+  const product = life.product.code;
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Accounting policy and treatment for ${product}`}
+         onClick={onClose}
+         style={{ position: "fixed", inset: 0, zIndex: 60, background: "rgba(0,0,0,0.45)", display: "grid", placeItems: "center", padding: 16 }}>
+      <div onClick={(e) => e.stopPropagation()}
+           style={{ width: "min(680px, 94vw)", maxHeight: "86vh", overflow: "auto", background: "var(--surface, #0a0a0a)", border: "1px solid var(--line-strong, #333)", borderRadius: 12, padding: 14, boxShadow: "0 16px 48px rgba(0,0,0,0.6)" }}>
+        <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+          <b style={{ fontSize: 13 }}>Accounting policy &amp; treatment - <span className="mono">{product}</span></b>
+          <button className="btn ghost sm" onClick={onClose}>Close</button>
+        </div>
+        <div className="micro muted" style={{ marginTop: 2, fontSize: 10.5 }}>
+          {life.product.name ?? life.product.segment} - {life.product.family ?? "?"} - {life.ledger} ledger - every line below is read from the loaded model.
+        </div>
+
+        <div className="micro muted" style={{ margin: "12px 0 4px", fontSize: 9.5, textTransform: "uppercase", letterSpacing: 0.6 }}>Treatment</div>
+        <div style={{ fontSize: 12.5 }}>
+          <span className="mono" style={{ color: C.cyan }}>{life.product.treatment ?? "not set"}</span>
+          {" "}- how the product is measured and carried; the map rules below decide the accounts its events hit.
+        </div>
+
+        <div className="micro muted" style={{ margin: "12px 0 4px", fontSize: 9.5, textTransform: "uppercase", letterSpacing: 0.6 }}>Map rules ({life.ledger} primary)</div>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10.5 }}>
+          <thead><tr>
+            {["BALANCE", "ACCOUNT", "SIDE"].map((h) => <th key={h} className="micro muted" style={{ textAlign: "left", padding: "3px 6px", borderBottom: "1px solid var(--line-strong, #333)" }}>{h}</th>)}
+          </tr></thead>
+          <tbody>
+            {life.map_rules.map((r) => (
+              <tr key={r.balance_type}>
+                <td className="mono" style={{ padding: "2.5px 6px", borderBottom: "1px solid var(--line)" }}>{r.balance_type}</td>
+                <td className="mono" style={{ padding: "2.5px 6px", borderBottom: "1px solid var(--line)" }}>{r.account}<span className="muted" style={{ fontSize: 9.5 }}> {accountName(life, r.account)}</span></td>
+                <td className="mono" style={{ padding: "2.5px 6px", borderBottom: "1px solid var(--line)", color: r.sign > 0 ? C.cyan : C.gold }}>{r.sign > 0 ? "DR" : "CR"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <div className="micro muted" style={{ margin: "12px 0 4px", fontSize: 9.5, textTransform: "uppercase", letterSpacing: 0.6 }}>Policies behind the rules</div>
+        {life.policies?.length ? (
+          <div className="stack" style={{ gap: 6 }}>
+            {life.policies.map((p) => (
+              <div key={p.policy_id} style={{ border: "1px solid var(--line)", borderRadius: 8, padding: "6px 8px" }}>
+                <div className="row" style={{ justifyContent: "space-between", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
+                  <b className="mono" style={{ fontSize: 11 }}>{p.policy_id}</b>
+                  <span className="chip" style={{ fontSize: 9.5 }}>{p.status}</span>
+                </div>
+                <div style={{ fontSize: 11.5, marginTop: 2 }}>{p.title}</div>
+                <div className="micro muted" style={{ marginTop: 2, fontSize: 10 }}>
+                  {p.source_org} - {p.source_ref} - {p.jurisdiction} - {p.version} - owner {p.owner}
+                </div>
+                <button className="btn ghost sm" style={{ marginTop: 4 }}
+                        onClick={() => onAsk(`Summarize policy ${p.policy_id} (${p.title}) and where it drives the postings for ${product}.`)}>ask about this policy</button>
+              </div>
+            ))}
+          </div>
+        ) : <div className="micro muted" style={{ fontSize: 10.5 }}>No policy records are linked to this product&apos;s rules in the loaded model.</div>}
+
+        <div className="micro muted" style={{ marginTop: 12, fontSize: 10 }}>
+          Values in {ccy} minor units elsewhere on this screen; this popup carries references only - no amounts are computed here.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The loaded model's own account name for a map-rule account, or the code when unnamed. */
+function accountName(life: Lifecycle, account: string): string {
+  return life.journal_accounts.find((a) => a.account === account)?.name ?? "";
 }

@@ -273,9 +273,14 @@ def _positions(con, ledger: str) -> list[dict]:
     cache = _cache(con)
     if ("positions", ledger) not in cache:
         cache[("positions", ledger)] = [dict(r) for r in con.execute(
-            "SELECT c.v_contract_id, c.v_contract_family, pr.v_product_code, p.*, e.v_segment_code AS entity, "
+            "SELECT c.v_contract_id, c.v_contract_family, c.v_channel AS channel, pr.v_product_code, "
+            "pt.v_segment AS customer_segment, pt.v_party_type AS customer_type, p.*, "
+            "e.v_segment_code AS entity, "
             "bl.v_segment_code AS business_line, pr.v_segment_code AS product "
             "FROM fct_position p JOIN fsi_d_contract c ON c.n_contract_sk = p.n_contract_sk "
+            "LEFT JOIN (SELECT n_contract_sk, MIN(n_party_sk) AS n_party_sk FROM fsi_d_contract_party "
+            "           GROUP BY n_contract_sk) cp ON cp.n_contract_sk = c.n_contract_sk "
+            "LEFT JOIN fsi_d_party pt ON pt.n_party_sk = cp.n_party_sk "
             "JOIN dim_org_unit e ON e.n_org_sk = c.n_org_sk "
             "JOIN dim_org_unit bl ON bl.n_org_sk = COALESCE(c.n_mgmt_org_sk, -1) "
             "JOIN dim_product pr ON pr.n_product_sk = c.n_product_sk "

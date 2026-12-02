@@ -283,7 +283,7 @@ class Rows:
         out = []
         order = ["dim_code", "dim_currency", "dim_country", "dim_product", "dim_org_unit", "dim_gl_account",
                  "dim_gl_map_rule", "fsdm_d_policy", "fsdm_d_valuation_area", "fsdm_d_acct_rule",
-                 "fsi_d_party", "fsi_d_contract", "fsi_d_loan_contract", "fsi_d_casa_contract",
+                 "fsi_d_party", "fsi_d_contract", "fsi_d_contract_party", "fsi_d_loan_contract", "fsi_d_casa_contract",
                  "fsi_d_term_deposit", "fsi_d_card_contract", "fsi_d_instrument", "fsi_d_investment_holding",
                  "fsi_d_derivative", "fsi_d_derivative_leg", "fsi_d_repo_sbl", "fsi_d_borrowing",
                  "fsi_d_collateral", "fsi_d_contract_collateral", "fsi_d_contract_link",
@@ -347,6 +347,7 @@ COLUMNS: dict[str, list[str]] = {
                          "v_delta_code", "v_policy_id", "v_policy_trace", "v_status", "d_eff_start"],
     "fsi_d_party": ["n_party_sk", "v_party_id", "v_source_system", "v_party_type", "v_legal_name", "v_lei",
                     "v_country_code", "v_segment", "f_related_party", "d_eff_start"],
+    "fsi_d_contract_party": ["n_contract_sk", "n_party_sk", "v_role", "n_share_pct", "d_eff_start", "d_eff_end"],
     "fsi_d_contract": ["n_contract_sk", "v_contract_id", "v_source_system", "v_business_class",
                        "v_contract_family", "n_product_sk", "n_org_sk", "n_mgmt_org_sk", "v_ccy_code",
                        "d_origination", "d_start", "d_maturity", "v_status", "v_book", "v_asset_liab_flag",
@@ -880,6 +881,57 @@ def _bl_for(product: str, entity: str) -> str:
     return "TREASURY"
 
 
+# Distribution channel per contract family: pools cycled deterministically by contract sequence,
+# so the seeded book carries a realistic Branch / Digital / Broker / Advisor mix.
+CHANNELS = {
+    "MORTGAGE": ("BRANCH", "BROKER", "BRANCH", "DIGITAL", "BROKER"),
+    "LOAN": ("RELATIONSHIP_MANAGER", "DIRECT", "BRANCH", "RELATIONSHIP_MANAGER"),
+    "CASA": ("DIGITAL", "BRANCH", "MOBILE", "DIGITAL", "BRANCH", "DIGITAL", "MOBILE"),
+    "TERM_DEPOSIT": ("BRANCH", "DIGITAL", "CALL_CENTRE", "BRANCH"),
+    "CARD": ("DIGITAL", "BRANCH", "DIGITAL", "BROKER", "DIGITAL"),
+    "INVESTMENT": ("ADVISOR", "DIRECT"),
+    "DERIVATIVE": ("ELECTRONIC_MARKETS", "VOICE_BROKER"),
+    "REPO_SBL": ("ELECTRONIC_MARKETS",),
+    "BORROWING": ("DIRECT",),
+    "PNC": ("AGENT", "BANCASSURANCE", "DIGITAL", "AGENT"),
+    "REINS_ASSUMED": ("BROKER",),
+}
+
+
+def _channel_for(product: str, n: int) -> str:
+    if product == "CASA_NOSTRO":
+        return "INTERNAL"
+    if product in ("TRADE_SEC", "REPO_GOV"):
+        return ("ELECTRONIC_MARKETS", "VOICE_BROKER")[n % 2]
+    fam = PRODUCT_BY_CODE[product][2]
+    pool = CHANNELS.get(fam, ("DIGITAL",))
+    return pool[n % len(pool)]
+
+
+def _customer_for(c: dict) -> tuple[str, str, str]:
+    """(party_type, party_segment, contract_party role) for a contract's customer side."""
+    fam, prod = c["family"], c["product"]
+    if prod == "CASA_NOSTRO":
+        return ("BANK", "bank", "CORRESPONDENT")
+    if fam in ("MORTGAGE", "CASA", "TERM_DEPOSIT", "CARD") or prod == "LOAN_RETAIL":
+        role = "BORROWER" if fam == "MORTGAGE" or prod == "LOAN_RETAIL" else "CUSTOMER"
+        return ("INDIVIDUAL", "retail", role)
+    if prod == "LOAN_CORP":
+        return ("CORPORATE", "corporate", "BORROWER")
+    if fam == "INVESTMENT":
+        return ("INDIVIDUAL", "private", "CLIENT")
+    if fam in ("DERIVATIVE", "REPO_SBL"):
+        return ("FUND" if c["sk"] % 2 else "BANK", "institutional", "CLIENT")
+    if fam == "BORROWING":
+        return ("BANK", "bank", "LENDER")
+    if fam == "PNC":
+        retail = prod in ("PNC_HOME", "PNC_MOTOR")
+        return ("INDIVIDUAL" if retail else "CORPORATE", "retail" if retail else "corporate", "POLICYHOLDER")
+    if fam == "REINS_ASSUMED":
+        return ("INSURER", "reinsurance", "REINSURER")
+    return ("CORPORATE", "corporate", "CLIENT")
+
+
 def _allowance_target(product: str, stage: str, principal: Decimal) -> Decimal:
     return (principal * ECL_RATE[stage]).quantize(C2, rounding=ROUND_HALF_UP)
 
@@ -898,7 +950,8 @@ def build_bank_contracts(rows: Rows) -> None:
         bl = _bl_for(product, entity_code)
         c = {"sk": seq, "id": f"{int(entity_code):02d}-{seq:06d}", "product": product, "family": P[product],
              "entity": entity_code, "ent_sk": ent_sk, "bl": bl, "ccy": ccy, "orig": orig, "maturity": maturity,
-             "status": status, "al": al, "principal": Decimal("0"), "allowance": Decimal("0"),
+             "status": status, "al": al, "channel": _channel_for(product, seq),
+             "principal": Decimal("0"), "allowance": Decimal("0"),
              "accrued": Decimal("0"), "fv": Decimal("0"), "dpd": 0, "stage": "1", "d1": Decimal("0"),
              "nih": "0", "rate": Decimal("0.04")}
         CONTRACTS.append(c)
@@ -920,6 +973,7 @@ def build_bank_contracts(rows: Rows) -> None:
         party_i += 1
         pid = f"CU{i:06d}"
         p_sk = _party(rows, pid, "INDIVIDUAL", f"Retail customer {i}", ENT_COUNTRY[ent], "retail")
+        c["party_sk"] = p_sk
         rows.add("fsi_d_loan_contract", COLUMNS["fsi_d_loan_contract"],
                  [c["sk"], "MORTGAGE", principal, 300, "FIXED" if i % 3 else "FLOATING", rate, "ANNUITY",
                   "MONTHLY", Decimal("0.75") + Decimal(str((i % 15) / 100.0)), "Y", Decimal("0")])
@@ -2323,17 +2377,27 @@ def build() -> Rows:
     build_bank_contracts(rows)
     _bank_lifecycle(rows)
     _insurance(rows)
-    # Contract spine rows for every agreement created above.
+    # Contract spine rows for every agreement created above, each with its customer party.
     for c in CONTRACTS:
         book = "INSURANCE" if c["family"] in ("PNC", "REINS_ASSUMED") else (
             "TRADING" if c["family"] == "DERIVATIVE" or c["product"] in ("TRADE_SEC", "REPO_GOV")
             else "BANKING")
+        channel = c.get("channel") or _channel_for(c["product"], c["sk"])
+        ptype, seg, role = _customer_for(c)
+        if c.get("party_sk") is None and c["family"] == "REINS_ASSUMED" and "REINS-01" in PARTY_SK:
+            c["party_sk"] = PARTY_SK["REINS-01"]
+        if c.get("party_sk") is None:
+            c["party_sk"] = _party(rows, f"{c['id']}-P", ptype,
+                                   f"{ptype.title()} {role.lower()} {c['id']}",
+                                   ENT_COUNTRY[c["entity"]], seg)
         rows.add("fsi_d_contract", COLUMNS["fsi_d_contract"],
                  [c["sk"], c["id"], "FSDM_GEN",
                   "INSURANCE" if c["family"] in ("PNC", "REINS_ASSUMED") else "BANKING",
                   c["family"], PROD_SK[c["product"]], c["ent_sk"], BL_SK[c["bl"]], c["ccy"],
                   c["orig"], c["orig"], c["maturity"], c["status"], book, c["al"],
-                  "MARKETS" if book == "TRADING" else "DIGITAL"])
+                  channel])
+        rows.add("fsi_d_contract_party", COLUMNS["fsi_d_contract_party"],
+                 [c["sk"], c["party_sk"], role, None, date(FY, 1, 1), date(9999, 12, 31)])
     # Business events accumulated during lifecycle build.
     for ev in EVENTS:
         rows.add("fct_event", COLUMNS["fct_event"], list(ev))

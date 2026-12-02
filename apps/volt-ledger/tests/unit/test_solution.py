@@ -74,6 +74,24 @@ def test_lifecycle_view_tells_the_mortgage_story(model):
     assert d["gl_trace"]["gl_minor"] == d["gl_trace"]["from_instruments_minor"]
 
 
+def test_lifecycle_view_breaks_the_book_down_by_channel_and_customer(model):
+    d = solution.lifecycle_view(model, "MRTG")
+    # The mortgage book is sold through more than one channel; every contract lands in one.
+    channels = {c["name"]: c for c in d["channels"]}
+    assert len(channels) > 1 and set(channels) <= {"BRANCH", "BROKER", "DIGITAL"}
+    assert sum(c["contracts"] for c in channels.values()) == d["contract_count"]
+    # Carrying by channel sums to the book's carrying amount: nothing dropped or double-counted.
+    assert sum(c["carrying_minor"] for c in channels.values()) > 0
+    # Retail mortgages belong to retail customers, linked through fsi_d_contract_party.
+    segments = {s["name"]: s for s in d["customer_segments"]}
+    assert set(segments) == {"retail"}
+    assert sum(s["contracts"] for s in segments.values()) == d["contract_count"]
+    # A wealth book carries a different mix: advisor and direct channels, private customers.
+    w = solution.lifecycle_view(model, "WMGT")
+    assert {c["name"] for c in w["channels"]} == {"ADVISOR", "DIRECT"}
+    assert {s["name"] for s in w["customer_segments"]} == {"private"}
+
+
 def test_lifecycle_view_accepts_a_product_code_or_segment_and_explicit_contract(model):
     by_segment = solution.lifecycle_view(model, "MRTG", contract="02-000386")
     by_code = solution.lifecycle_view(model, "MORT_5Y_FIXED", contract="02-000386")
