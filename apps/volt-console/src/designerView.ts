@@ -85,7 +85,11 @@ const named = (systems: SystemSlot[], kind: SystemKind) =>
 
 // ---- tech view -----------------------------------------------------------------------------------------------------
 
-export interface TechNode { id: string; title: string; role: string; flows: "a" | "r" | "ar"; system?: string }
+export interface TechNode { id: string; title: string; role: string; flows: "a" | "r" | "ar"; system?: string;
+  /** Event types from the model's EVENT_TYPE set that flow through this node. */
+  events?: string[];
+  /** Real dataset names from the FSDM schema this node reads or writes. */
+  tables?: string[] }
 export interface TechLayer { id: string; title: string; control: string; nodes: TechNode[] }
 export interface TechView { layers: TechLayer[]; wiring: [string, string, string][] }
 
@@ -110,9 +114,9 @@ export function techView(systems: SystemSlot[], families: string[]): TechView {
   const ins = families.some((f) => f === "PNC" || f === "REINS_ASSUMED");
   const trading = families.some((f) => f === "DERIVATIVE" || f === "REPO_SBL" || f === "INVESTMENT");
   const sources: TechNode[] = [
-    ...(core.length || !cards.length ? [{ id: "src_core", title: core[0] ?? unlabeled("Core banking"), role: "Contracts, lifecycle events and balances for the product book.", flows: "ar" as const, system: core[0] }] : []),
-    ...cards.map((n) => ({ id: `src_cards_${n}`, title: n, role: "Card transactions, fees and receivables.", flows: "ar" as const, system: n })),
-    ...treasury.map((n) => ({ id: `src_tsy_${n}`, title: n, role: "Trades, valuations and positions for the trading books.", flows: "r" as const, system: n })),
+    ...(core.length || !cards.length ? [{ id: "src_core", title: core[0] ?? unlabeled("Core banking"), role: "Contracts, lifecycle events and balances for the product book.", flows: "ar" as const, system: core[0], events: ["ORIGINATION", "REPAYMENT", "INTEREST_ACCRUAL", "INTEREST_PAID"], tables: ["fsi_d_contract", "fct_position", "fct_event"] }] : []),
+    ...cards.map((n) => ({ id: `src_cards_${n}`, title: n, role: "Card transactions, fees and receivables.", flows: "ar" as const, system: n, events: ["FEE_CHARGE", "INTEREST_ACCRUAL", "CHARGEBACK"], tables: ["fsi_d_card_contract", "fct_position"] })),
+    ...treasury.map((n) => ({ id: `src_tsy_${n}`, title: n, role: "Trades, valuations and positions for the trading books.", flows: "r" as const, system: n, events: ["MTM", "FX_REVAL"], tables: ["fsi_d_instrument", "fct_market_price"] })),
     ...subs.map((n) => {
       const l = n.toLowerCase();
       const role = l.includes("asset")
@@ -124,36 +128,36 @@ export function techView(systems: SystemSlot[], families: string[]): TechView {
             : "Supplier invoices, payments and ageing into the same provisioning area.";
       return { id: `src_sub_${n}`, title: n, role, flows: "a" as const, system: n };
     }),
-    ...insurance.map((n) => ({ id: `src_ins_${n}`, title: n, role: "Policies, premiums and claims for the insurance books.", flows: "ar" as const, system: n })),
-    { id: "src_ref", title: "Reference & market data", role: "Products, counterparties, calendars, curves and prices.", flows: "ar" },
+    ...insurance.map((n) => ({ id: `src_ins_${n}`, title: n, role: "Policies, premiums and claims for the insurance books.", flows: "ar" as const, system: n, events: ["PREMIUM_DUE", "CLAIM_PAID"], tables: ["fsi_d_ins_policy", "fct_ins_premium"] })),
+    { id: "src_ref", title: "Reference & market data", role: "Products, counterparties, calendars, curves and prices.", flows: "ar", tables: ["dim_product", "dim_org_unit"] },
   ];
   const layers: TechLayer[] = [
     { id: "L_src", title: "Source systems", control: "load status + exceptions", nodes: sources },
     { id: "L_pv", title: "Provisioning area", control: "data quality + source reconciliation", nodes: [
-      { id: "pv_land", title: "Land & standardize (FSDM schema)", role: "One landing point; the schema is the contract between sources and accounting.", flows: "ar" },
-      { id: "pv_dim", title: "Enterprise dimensions", role: "Entity, product, channel, customer - applied the same way to every record.", flows: "ar" },
-      { id: "pv_ver", title: "Verification & reconciliation", role: "Completeness checks and source-to-provisioning control totals.", flows: "ar" },
+      { id: "pv_land", title: "Land & standardize (FSDM schema)", role: "One landing point; the schema is the contract between sources and accounting.", flows: "ar", events: ["ORIGINATION", "INTEREST_ACCRUAL", "ECL_UPDATE"], tables: ["fct_event", "fct_position"] },
+      { id: "pv_dim", title: "Enterprise dimensions", role: "Entity, product, channel, customer - applied the same way to every record.", flows: "ar", tables: ["dim_product", "dim_org_unit", "dim_gl_account"] },
+      { id: "pv_ver", title: "Verification & reconciliation", role: "Completeness checks and source-to-provisioning control totals.", flows: "ar", tables: ["fct_event", "fct_position"] },
     ] },
     { id: "L_eng", title: "Operational engines", control: "balancing gate + validations", nodes: [
-      { id: "op_rules", title: "Accounting rules hub", role: "Every business event becomes journal lines once, by rule - the treatment decides the accounts.", flows: "a" },
-      { id: "op_detbal", title: "Detailed balances (thick CoA)", role: "Full sub-ledger detail below the ledger: product, customer, channel, contract.", flows: "a" },
-      { id: "op_gl", title: "Thin GL", role: "Statutory chart of accounts only; detail lives in the hub, not the ledger.", flows: "a", system: erp[0] },
-      ...(lending ? [{ id: "op_ecl", title: "ECL engine (IFRS 9)", role: "Staging and allowance land as journals, model-governed.", flows: "ar" as const }] : []),
-      ...(ins ? [{ id: "op_ifrs17", title: "IFRS 17 engine", role: "LRC/LIC measurement by group, PAA or GMM as designated.", flows: "ar" as const }] : []),
-      ...(trading ? [{ id: "op_fv", title: "Valuation & hedge engine", role: "Fair values, hedge effectiveness and MTM by rule.", flows: "ar" as const }] : []),
-      { id: "op_ftp", title: "FTP & cost allocation", role: "Funds transfer pricing and overhead through the memo book.", flows: "r" },
+      { id: "op_rules", title: "Accounting rules hub", role: "Every business event becomes journal lines once, by rule - the treatment decides the accounts.", flows: "a", tables: ["fsdm_d_acct_rule", "fct_journal"] },
+      { id: "op_detbal", title: "Detailed balances (thick CoA)", role: "Full sub-ledger detail below the ledger: product, customer, channel, contract.", flows: "a", tables: ["fct_journal", "fct_gl_balance"] },
+      { id: "op_gl", title: "Thin GL", role: "Statutory chart of accounts only; detail lives in the hub, not the ledger.", flows: "a", system: erp[0], tables: ["fct_gl_balance", "dim_gl_map_rule"] },
+      ...(lending ? [{ id: "op_ecl", title: "ECL engine (IFRS 9)", role: "Staging and allowance land as journals, model-governed.", flows: "ar" as const, events: ["ECL_UPDATE"], tables: ["fct_expected_loss"] }] : []),
+      ...(ins ? [{ id: "op_ifrs17", title: "IFRS 17 engine", role: "LRC/LIC measurement by group, PAA or GMM as designated.", flows: "ar" as const, events: ["IFRS17_MEASURE"], tables: ["fct_ifrs17_measurement"] }] : []),
+      ...(trading ? [{ id: "op_fv", title: "Valuation & hedge engine", role: "Fair values, hedge effectiveness and MTM by rule.", flows: "ar" as const, events: ["MTM", "FX_REVAL"], tables: ["fct_market_price"] }] : []),
+      { id: "op_ftp", title: "FTP & cost allocation", role: "Funds transfer pricing and overhead through the memo book.", flows: "r", events: ["FTP_ALLOC"] },
     ] },
     { id: "L_an", title: "Analytical engines", control: "reconciled inputs only", nodes: [
-      { id: "an_stress", title: "Stress & scenarios", role: "Rate and credit shocks re-run on the same reconciled balances.", flows: "r" },
-      { id: "an_cap", title: "Regulatory capital (Basel)", role: "RWA density and capital ratios from the same positions.", flows: "r" },
-      { id: "an_rapm", title: "RAPM & profitability", role: "Risk-adjusted performance by product, channel and customer.", flows: "r" },
+      { id: "an_stress", title: "Stress & scenarios", role: "Rate and credit shocks re-run on the same reconciled balances.", flows: "r", tables: ["fct_position", "fct_expected_loss"] },
+      { id: "an_cap", title: "Regulatory capital (Basel)", role: "RWA density and capital ratios from the same positions.", flows: "r", tables: ["fct_position", "fct_gl_balance"] },
+      { id: "an_rapm", title: "RAPM & profitability", role: "Risk-adjusted performance by product, channel and customer.", flows: "r", tables: ["fct_position"] },
     ] },
     { id: "L_rp", title: "Analysis & reporting", control: "human approval on postings", nodes: [
-      { id: "rp_close", title: "Close & disclosure", role: "Close from a ledger already reconciled to its detail.", flows: "a", system: epm[0] },
-      { id: "rp_stat", title: "Statutory reporting", role: "Financial statements and notes.", flows: "a", system: reporting[0] ?? epm[0] },
-      { id: "rp_reg", title: "Regulatory & XBRL", role: "Returns and filings from the same enriched results.", flows: "r", system: reporting[0] },
-      { id: "rp_plan", title: "Planning & forecasting", role: "Driver-based plans on the same balances.", flows: "ar", system: epm[0] },
-      { id: "rp_dash", title: "Dashboards & analytics", role: "Executive and self-service analysis.", flows: "ar" },
+      { id: "rp_close", title: "Close & disclosure", role: "Close from a ledger already reconciled to its detail.", flows: "a", system: epm[0], tables: ["fct_gl_balance"] },
+      { id: "rp_stat", title: "Statutory reporting", role: "Financial statements and notes.", flows: "a", system: reporting[0] ?? epm[0], tables: ["fct_gl_balance", "fsdm_d_disclosure"] },
+      { id: "rp_reg", title: "Regulatory & XBRL", role: "Returns and filings from the same enriched results.", flows: "r", system: reporting[0], tables: ["fct_gl_balance"] },
+      { id: "rp_plan", title: "Planning & forecasting", role: "Driver-based plans on the same balances.", flows: "ar", system: epm[0], tables: ["fct_gl_balance"] },
+      { id: "rp_dash", title: "Dashboards & analytics", role: "Executive and self-service analysis.", flows: "ar", tables: ["fct_gl_balance", "fct_position"] },
     ] },
     { id: "L_cn", title: "Consumers", control: "governed distribution", nodes: [
       { id: "cn_cfo", title: "CFO & board", role: "Performance, capital and the close.", flows: "ar" },
@@ -164,6 +168,7 @@ export function techView(systems: SystemSlot[], families: string[]): TechView {
   ];
   const wiring: [string, string, string][] = [
     ["src_core", "pv_land", "events + balances"],
+    ["pv_land", "pv_ver", "source-to-prov controls"],
     ["pv_land", "op_rules", "standardized events"],
     ["pv_dim", "op_rules", "reference data"],
     ["op_rules", "op_detbal", "detailed journals"],
@@ -176,6 +181,77 @@ export function techView(systems: SystemSlot[], families: string[]): TechView {
     ["rp_plan", "rp_dash", "plan vs actual"],
   ];
   return { layers, wiring };
+}
+
+/** The lineage of one dataset or event type: every node that touches it, in layer order, plus the
+ * wiring edges that actually carry it between nodes. Powers click-to-trace in the tech view. */
+export function lineageFor(tech: TechView, token: string): { nodes: string[]; edges: [string, string][] } {
+  const layerOf = new Map<string, number>();
+  tech.layers.forEach((l, i) => { for (const n of l.nodes) layerOf.set(n.id, i); });
+  const nodes = tech.layers
+    .flatMap((l) => l.nodes)
+    .filter((n) => n.tables?.includes(token) || n.events?.includes(token))
+    .map((n) => n.id)
+    .sort((a, b) => (layerOf.get(a) ?? 0) - (layerOf.get(b) ?? 0));
+  const onPath = new Set(nodes);
+  const edges = tech.wiring
+    .filter(([a, b]) => onPath.has(a) && onPath.has(b))
+    .map(([a, b]) => [a, b] as [string, string]);
+  return { nodes, edges };
+}
+
+/** Prompt ideas for a clicked node, tailored to the layer it sits in: what a reviewer would ask at
+ * that point of the architecture. Each idea is a grounded question the assistant can answer from the
+ * loaded model, the reference architecture catalog or the named systems - no invented figures. */
+export function promptIdeas(node: TechNode, layer: TechLayer): string[] {
+  const t = node.title;
+  const sys = node.system ? ` (${node.system})` : "";
+  const ev = node.events?.length ? ` Its ${node.events.slice(0, 3).join(", ")} events flow through it.` : "";
+  const tbl = node.tables?.length ? ` It touches ${node.tables.slice(0, 3).join(", ")}.` : "";
+  switch (layer.id) {
+    case "L_src":
+      return [
+        `Which lifecycle events does ${t}${sys} emit for the picked products, and did any fail the load checks or land as exceptions?${ev}`,
+        `Which ${t} tables land in the provisioning area, and is any source table still a scope gap in the target model?${tbl}`,
+        `What source-to-provisioning control totals should reconcile ${t}, and who owns the exception queue when they break?`,
+      ];
+    case "L_pv":
+      return [
+        `Walk ${t}: what arrives from the sources, what is standardized, and which dimensions are applied to every record?${ev}${tbl}`,
+        `Which data-quality and reconciliation checks sit on ${t}, and what happens to a record that fails them?`,
+        `How does ${t} guarantee the schema is the contract - what breaks first when a source changes a field?`,
+      ];
+    case "L_eng":
+      return [
+        `Show how ${t} turns events into postings: the rule, the accounts, and one worked journal from the loaded model.${ev}${tbl}`,
+        `Which accounting rules and policies govern ${t}, and who approves a change to them?`,
+        `What validations and balancing gates protect ${t}, and what did the last close reject or park?`,
+      ];
+    case "L_an":
+      return [
+        `What does ${t} read from the reconciled balances, and which figures does it publish downstream?${tbl}`,
+        `Run ${t} for the picked products: its inputs, its method, and where its outputs land in the target model.`,
+        `Which model governance and controls sit on ${t}, and how are its outputs reconciled back to the GL?`,
+      ];
+    case "L_rp":
+      return [
+        `What does ${t} produce at close, from which datasets, and who signs it off?${sys}${tbl}`,
+        `Trace one figure from ${t} back to the instrument-level events that produced it.`,
+        `Which disclosures or filings does ${t} feed, and what evidence pack does the auditor get?`,
+      ];
+    case "L_cn":
+      return [
+        `What does ${t} receive from the architecture, at what grain, and on what cadence?`,
+        `Which reports and KPIs serve ${t}, and which datasets back each figure they see?`,
+        `How does ${t} drill from a reported number to the contract-level events behind it?`,
+      ];
+    default:
+      return [
+        `In the target architecture, what does ${t}${sys} do, and which controls sit on it?${ev}${tbl}`,
+        `Which datasets does ${t} read and write, and how do its outputs reconcile to the rest of the flow?${tbl}`,
+        `Walk one record end to end through ${t}: where it enters, what transforms, and where it lands.`,
+      ];
+  }
 }
 
 // ---- data view -----------------------------------------------------------------------------------------------------
