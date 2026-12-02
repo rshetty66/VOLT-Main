@@ -5,19 +5,203 @@
  * the trade-off, source line. The data view reads the loaded model's real schema; nothing here
  * invents tables or figures. Every node, step and dataset row is clickable and hands a grounded
  * question to the assistant. */
-import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { errText } from "../netGuard";
-import { businessView, dataView, DEFAULT_SLOTS, designerKpis, EXAMPLE_CONFIG, namedSystems,
-         techView, SYSTEM_KIND_SPECS, type SchemaTableLite, type SystemSlot } from "../designerView";
+import { businessView, dataView, DEFAULT_SLOTS, designerKpis, EXAMPLE_CONFIG, lineageFor, namedSystems, promptIdeas,
+         techView, SYSTEM_KIND_SPECS, type SchemaTableLite, type SystemSlot, type TechLayer, type TechNode, type TechView } from "../designerView";
 import { refCatalogsFor, type RefSystem } from "../erpSchema";
 import { C } from "./SolutionVisuals";
 
-/** The 3D tech view: three.js through @react-three/fiber, lazily loaded so the 3D bundle only
- * downloads when the view is opened. */
-const Designer3D = lazy(() => import("./Designer3D"));
-
 const FLOW_LABEL = { all: "Full architecture", a: "Accounting flow", r: "Risk flow" } as const;
 const FLOW_COLOR = { a: "#B07A00", r: "#9C2F45" } as const;
+/** One accent per layer: the architecture reads in colour, not grey. */
+const LAYER_ACCENT: Record<string, string> = {
+  L_src: "#2AB3A6", L_pv: "#EB8C00", L_eng: "#D98E2B", L_an: "#C4526B", L_rp: "#5B8DD9", L_cn: "#9B7FD4",
+};
+const EDGE_COLOR = { a: "#D98E2B", r: "#C4526B", ar: "#2AB3A6" } as const;
+
+/** The flat tech view: colour-layered columns, each node showing the events and datasets that flow
+ * through it, the wiring drawn as animated arrows between the actual cards, and every block handing
+ * prompt ideas for its layer when clicked. */
+function TechFlow({ tech, flow, onAsk }: { tech: TechView; flow: "all" | "a" | "r"; onAsk: (q: string) => void }) {
+  const innerRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef(new Map<string, HTMLElement>());
+  const [edges, setEdges] = useState<{ d: string; color: string; dim: boolean; hot: boolean; lx: number; ly: number; label: string }[]>([]);
+  const [ideas, setIdeas] = useState<{ node: TechNode; layer: TechLayer } | null>(null);
+  /** The dataset or event type being traced: set by clicking a chip on any card. */
+  const [lineage, setLineage] = useState<string | null>(null);
+  const byId = useMemo(() => new Map(tech.layers.flatMap((l) => l.nodes.map((n) => [n.id, { n, l }]))), [tech]);
+  const visible = (flows: string) => flow === "all" || flows.includes(flow);
+  const lin = useMemo(() => (lineage ? lineageFor(tech, lineage) : null), [tech, lineage]);
+
+  useLayoutEffect(() => {
+    const draw = () => {
+      const inner = innerRef.current;
+      if (!inner) return;
+      const ir = inner.getBoundingClientRect();
+      const pt = (id: string, side: "l" | "r") => {
+        const el = cardRefs.current.get(id);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { x: r.left - ir.left + (side === "r" ? r.width : 0), y: r.top - ir.top + r.height / 2 };
+      };
+      const out: typeof edges = [];
+      for (const [a, b, label] of tech.wiring) {
+        const A = byId.get(a), B = byId.get(b);
+        if (!A || !B) continue;
+        const p1 = pt(a, "r"), p2 = pt(b, "l");
+        if (!p1 || !p2) continue;
+        const dx = Math.max(28, (p2.x - p1.x) / 2);
+        const kind = A.n.flows === B.n.flows ? A.n.flows : "ar";
+        const hot = lin?.edges.some(([x, y]) => x === a && y === b) ?? false;
+        out.push({
+          d: `M ${p1.x} ${p1.y} C ${p1.x + dx} ${p1.y}, ${p2.x - dx} ${p2.y}, ${p2.x} ${p2.y}`,
+          color: EDGE_COLOR[kind],
+          dim: lin ? !hot : !(visible(A.n.flows) && visible(B.n.flows)),
+          hot, lx: (p1.x + p2.x) / 2, ly: (p1.y + p2.y) / 2 - 3, label,
+        });
+      }
+      setEdges(out);
+    };
+    draw();
+    window.addEventListener("resize", draw);
+    const t = setTimeout(draw, 80); // after web fonts settle
+    return () => { window.removeEventListener("resize", draw); clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tech, flow, lin]);
+
+  const ideaAccent = ideas ? LAYER_ACCENT[ideas.layer.id] ?? "#EB8C00" : "#EB8C00";
+  return (
+    <div>
+      <style>{`@keyframes techflow { to { stroke-dashoffset: -22; } }`}</style>
+      <div style={{ overflowX: "auto", paddingBottom: 4 }}>
+        <div ref={innerRef} style={{ position: "relative", display: "flex", alignItems: "stretch", minWidth: "max-content" }}>
+          <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1 }}>
+            {edges.map((e, i) => (
+              <g key={i} opacity={e.dim ? 0.08 : 0.9}>
+                <path d={e.d} fill="none" stroke={e.hot ? "#6FCFC4" : e.color} strokeWidth={e.hot ? 2.6 : 1.6}
+                      className={e.dim ? undefined : "tech-flow"} style={e.dim ? undefined : { strokeDasharray: "6 5", animation: "techflow 1.4s linear infinite" }} />
+                <text x={e.lx} y={e.ly} textAnchor="middle" fontSize={8.5} fill={e.hot ? "#6FCFC4" : "#B9AFA2"}
+                      stroke="#14100C" strokeWidth={3} paintOrder="stroke" style={{ fontFamily: "var(--mono, monospace)" }}>{e.label}</text>
+              </g>
+            ))}
+          </svg>
+          {tech.layers.map((layer, i) => {
+            const accent = LAYER_ACCENT[layer.id] ?? "#EB8C00";
+            const anyVisible = layer.nodes.some((n) => visible(n.flows));
+            return (
+              <Fragment key={layer.id}>
+                {i > 0 && <span aria-hidden="true" style={{ display: "grid", placeItems: "center", padding: "0 2px", minWidth: 18, color: C.dim }}><span style={{ fontSize: 11 }}>&#8594;</span></span>}
+                <div style={{ flex: "1 1 0", minWidth: 178, opacity: anyVisible ? 1 : 0.3 }}>
+                  <div role="button" tabIndex={0} title={`Prompt ideas for the whole ${layer.title} layer`}
+                       onClick={() => setIdeas({ node: { id: `${layer.id}_layer`, title: layer.title, role: layer.control, flows: "ar" }, layer })}
+                       style={{ cursor: "pointer", borderBottom: `2px solid ${accent}`, padding: "0 2px 4px", marginBottom: 6 }}>
+                    <span className="micro" style={{ color: accent, fontSize: 9.5, textTransform: "uppercase", letterSpacing: 0.8 }}>{layer.title}</span>
+                  </div>
+                  {layer.nodes.map((n) => {
+                    const vis = visible(n.flows);
+                    const onPath = lin ? lin.nodes.includes(n.id) : null;
+                    const outs = tech.wiring.filter(([a]) => a === n.id);
+                    const chip = (token: string, kind: "ev" | "tbl") => {
+                      const active = lineage === token;
+                      const col = kind === "ev" ? "#E8B45A" : "#6FCFC4";
+                      return (
+                        <span key={token} role="button" tabIndex={-1} className="mono"
+                              title={`Trace the lineage of ${token} through the architecture`}
+                              onClick={(e) => { e.stopPropagation(); setLineage(active ? null : token); }}
+                              style={{ fontSize: 8.5, cursor: "pointer", color: active ? "#14100C" : col,
+                                       background: active ? col : `${col}14`, borderRadius: 4, padding: "1px 4px",
+                                       boxShadow: active ? `0 0 0 1px ${col}` : undefined }}>{token}</span>
+                      );
+                    };
+                    return (
+                      <button key={n.id} title={`${n.role} - click for prompt ideas`}
+                              ref={(el) => { if (el) cardRefs.current.set(n.id, el); else cardRefs.current.delete(n.id); }}
+                              onClick={() => setIdeas({ node: n, layer })}
+                              style={{ display: "block", width: "100%", textAlign: "left", cursor: "pointer", position: "relative", zIndex: 2,
+                                       border: `1px solid ${onPath ? "#6FCFC4" : vis ? `${accent}55` : "var(--line)"}`,
+                                       borderLeft: `3px solid ${onPath ? "#6FCFC4" : vis ? accent : "var(--line)"}`,
+                                       boxShadow: onPath ? "0 0 8px #2AB3A633" : undefined,
+                                       background: vis ? `linear-gradient(180deg, ${accent}14, transparent 75%)` : "transparent",
+                                       borderRadius: 8, padding: "6px 8px", marginBottom: 6,
+                                       opacity: onPath === null ? (vis ? 1 : 0.35) : onPath ? 1 : 0.15 }}>
+                        <b style={{ fontSize: 10.5, color: "#F5EFE6" }}>{n.title}</b>
+                        <div className="muted" style={{ fontSize: 9.5, marginTop: 2 }}>{n.role}</div>
+                        {n.system && <div className="micro" style={{ fontSize: 9, color: accent, marginTop: 3, fontWeight: 600 }}>{n.system}</div>}
+                        {(n.events?.length || n.tables?.length) ? (
+                          <div style={{ marginTop: 4, display: "grid", gap: 2 }}>
+                            {n.events?.length ? (
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
+                                {n.events.slice(0, 3).map((e) => chip(e, "ev"))}
+                                {n.events.length > 3 && <span className="mono muted" style={{ fontSize: 8.5 }}>+{n.events.length - 3}</span>}
+                              </div>
+                            ) : null}
+                            {n.tables?.length ? (
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
+                                {n.tables.slice(0, 3).map((t) => chip(t, "tbl"))}
+                                {n.tables && n.tables.length > 3 && <span className="mono muted" style={{ fontSize: 8.5 }}>+{n.tables.length - 3}</span>}
+                              </div>
+                            ) : null}
+                          </div>
+                        ) : null}
+                        {outs.length ? (
+                          <div className="micro muted mono" style={{ fontSize: 8.5, marginTop: 4, borderTop: "1px dashed var(--line)", paddingTop: 3 }}>
+                            {outs.map(([a, b, label]) => (
+                              <div key={`${a}-${b}`}><span style={{ color: accent }}>&#8594;</span> {byId.get(b)?.n.title ?? b}: {label}</div>
+                            ))}
+                          </div>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                  <div className="micro muted" style={{ fontSize: 8.5, color: `${accent}B3` }}>{layer.control}</div>
+                </div>
+              </Fragment>
+            );
+          })}
+        </div>
+      </div>
+      <div className="micro muted" style={{ fontSize: 9, marginTop: 2 }}>
+        arrows: <span style={{ color: EDGE_COLOR.a }}>accounting</span> &middot; <span style={{ color: EDGE_COLOR.r }}>risk</span> &middot; <span style={{ color: EDGE_COLOR.ar }}>both</span>
+        &nbsp;- chips under each block name the event types (amber) and datasets (cyan) that flow through it. Click a chip to trace its
+        lineage end to end; click a block or layer heading for prompt ideas.
+      </div>
+      {lin && lineage && (
+        <div className="mono" style={{ border: "1px solid #2AB3A655", borderRadius: 8, padding: "5px 8px", marginTop: 6, background: "#101C1A", fontSize: 9.5 }}>
+          <span style={{ color: "#6FCFC4", letterSpacing: 0.8 }}>LINEAGE</span>{" "}
+          <span style={{ color: "#6FCFC4" }}>{lineage}</span>
+          <span className="muted">{" : "}</span>
+          {lin.nodes.map((id, i) => (
+            <Fragment key={id}>
+              {i > 0 && <span className="muted">{" -> "}</span>}
+              <span style={{ color: "#F5EFE6" }}>{byId.get(id)?.n.title ?? id}</span>
+            </Fragment>
+          ))}
+          {lin.edges.length === 0 && <span className="muted"> (single touchpoint - no wiring edge carries it yet)</span>}
+          <button className="chip click" style={{ marginLeft: 8, fontSize: 9 }} onClick={() => setLineage(null)}>clear</button>
+        </div>
+      )}
+      {ideas && (
+        <div style={{ border: `1px solid ${ideaAccent}66`, borderRadius: 10, padding: "8px 10px", marginTop: 8, background: "#171310" }}>
+          <div className="row" style={{ gap: 8, alignItems: "center", marginBottom: 6 }}>
+            <span className="micro" style={{ color: ideaAccent, fontSize: 9, letterSpacing: 1, textTransform: "uppercase" }}>
+              prompt ideas &middot; {ideas.node.title} &middot; {ideas.layer.title}
+            </span>
+            <button className="btn ghost sm" aria-label="Close prompt ideas" onClick={() => setIdeas(null)}>x</button>
+          </div>
+          <div className="row" style={{ gap: 6, flexWrap: "wrap", alignItems: "stretch" }}>
+            {promptIdeas(ideas.node, ideas.layer).map((q, i) => (
+              <button key={i} className="chip click" onClick={() => onAsk(q)}
+                      style={{ textAlign: "left", whiteSpace: "normal", maxWidth: 340, fontSize: 10, lineHeight: 1.35 }}>
+                {q}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export interface DesignerProduct { segment: string; label: string; family: string }
 
@@ -26,7 +210,6 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
   const [systems, setSystems] = useState<SystemSlot[]>(DEFAULT_SLOTS);
   const [view, setView] = useState<"business" | "tech" | "data">("business");
   const [flow, setFlow] = useState<"all" | "a" | "r">("all");
-  const [dim3, setDim3] = useState(false);
   const [schema, setSchema] = useState<SchemaTableLite[]>([]);
   const [error, setError] = useState("");
   const [built, setBuilt] = useState(false);
@@ -195,57 +378,8 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
                     {FLOW_LABEL[f]}
                   </button>
                 ))}
-                <button className={`chip click${dim3 ? " on" : ""}`} aria-pressed={dim3} onClick={() => setDim3((d) => !d)}
-                        title="The same layers and wiring as an interactive 3D scene - drag to orbit, scroll to zoom">
-                  3D view
-                </button>
               </div>
-              {dim3 ? (
-                <Suspense fallback={<div className="empty-state">loading the 3D scene - first open downloads the renderer...</div>}>
-                  <Designer3D layers={tech.layers} wiring={tech.wiring} flow={flow} onAsk={onAsk} />
-                </Suspense>
-              ) : (
-              <>
-              <div style={{ display: "flex", gap: 0, overflowX: "auto", alignItems: "stretch", paddingBottom: 4 }}>
-                {tech.layers.map((layer, i) => {
-                  const nodeVisible = (flows: string) => flow === "all" || flows.includes(flow);
-                  const anyVisible = layer.nodes.some((n) => nodeVisible(n.flows));
-                  return (
-                    <Fragment key={layer.id}>
-                      {i > 0 && (
-                        <span aria-hidden="true" style={{ display: "grid", placeItems: "center", padding: "0 3px", minWidth: 26, color: C.dim }}>
-                          <span style={{ fontSize: 12 }}>&#8594;</span>
-                        </span>
-                      )}
-                      <div style={{ flex: "1 1 0", minWidth: 168, opacity: anyVisible ? 1 : 0.25 }}>
-                        <div className="micro muted" style={{ margin: "0 2px 4px", fontSize: 9, textTransform: "uppercase", letterSpacing: 0.6 }}>
-                          {layer.title}</div>
-                        {layer.nodes.map((n) => {
-                          const vis = nodeVisible(n.flows);
-                          const tint = flow === "a" ? FLOW_COLOR.a : flow === "r" ? FLOW_COLOR.r : undefined;
-                          return (
-                            <button key={n.id} title={`${n.role} - click to ask the assistant`}
-                                    onClick={() => onAsk(`In the target architecture, what does "${n.title}" do${n.system ? ` (${n.system})` : ""}, which datasets does it read and write, and which controls sit on it?`)}
-                                    style={{ display: "block", width: "100%", textAlign: "left", cursor: "pointer",
-                                             border: `1px solid ${vis && tint ? tint : "var(--line)"}`, borderRadius: 8,
-                                             padding: "4px 7px", marginBottom: 4, opacity: vis ? 1 : 0.25 }}>
-                              <b style={{ fontSize: 10.5, color: vis && tint ? tint : "inherit" }}>{n.title}</b>
-                              <div className="muted" style={{ fontSize: 9.5, marginTop: 2 }}>{n.role}</div>
-                              {n.system && <div className="micro" style={{ fontSize: 9, color: C.cyan, marginTop: 2 }}>{n.system}</div>}
-                            </button>
-                          );
-                        })}
-                        <div className="micro muted" style={{ fontSize: 8.5 }}>{layer.control}</div>
-                      </div>
-                    </Fragment>
-                  );
-                })}
-              </div>
-              </>
-              )}
-              <div className="micro muted mono" style={{ marginTop: 8, fontSize: 9.5 }}>
-                {tech.wiring.map(([a, b, label], i) => <div key={i}>{a} &#8594; {b}: {label}</div>)}
-              </div>
+              <TechFlow tech={tech} flow={flow} onAsk={onAsk} />
               <div style={{ borderLeft: "4px solid #D04A02", background: "#1E1712", padding: "8px 10px", marginTop: 8, fontSize: 11 }}>
                 <b>So what.</b> Apply the accounting rules once, at source-event level, and keep a thin GL: detail lives in
                 the hub, not the ledger, so risk and finance read the same reconciled balances. <b>Trade-off:</b> it needs an

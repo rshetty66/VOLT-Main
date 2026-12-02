@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { businessView, dataView, DEFAULT_SLOTS, designerKpis, EXAMPLE_CONFIG, namedSystems,
+import { businessView, dataView, DEFAULT_SLOTS, designerKpis, EXAMPLE_CONFIG, lineageFor, namedSystems, promptIdeas,
          techView, SYSTEM_KIND_SPECS, type SchemaTableLite } from "../src/designerView";
 
 const loanTables: SchemaTableLite[] = [
@@ -93,5 +93,52 @@ describe("designerView", () => {
     expect(SYSTEM_KIND_SPECS).toHaveLength(9);
     for (const spec of SYSTEM_KIND_SPECS) expect(spec.suggestions.length).toBeGreaterThan(0);
     expect(SYSTEM_KIND_SPECS.find((s) => s.kind === "erp_subs")?.suggestions).toContain("Coupa");
+  });
+
+  it("lineageFor traces a dataset or event through the layers in order, along real wiring", () => {
+    const tech = techView(EXAMPLE_CONFIG.systems, ["MORTGAGE"]);
+    // fct_event: source core lands it, provisioning verifies it - in layer order
+    const ev = lineageFor(tech, "fct_event");
+    expect(ev.nodes).toEqual(["src_core", "pv_land", "pv_ver"]);
+    expect(ev.edges).toContainEqual(["src_core", "pv_land"]);
+    expect(ev.edges).toContainEqual(["pv_land", "pv_ver"]);
+    // fct_gl_balance fans out from the detailed balances to GL, analytics and reporting
+    const gl = lineageFor(tech, "fct_gl_balance");
+    expect(gl.nodes[0]).toBe("op_detbal");
+    expect(gl.nodes).toContain("op_gl");
+    expect(gl.nodes).toContain("rp_close");
+    expect(gl.edges).toContainEqual(["op_detbal", "op_gl"]);
+    expect(gl.edges).toContainEqual(["op_gl", "rp_close"]);
+    // a token nothing touches yields an empty, non-throwing lineage
+    expect(lineageFor(tech, "no_such_table")).toEqual({ nodes: [], edges: [] });
+  });
+
+  it("promptIdeas tailors three grounded questions to the node's layer, events and datasets", () => {
+    const tech = techView(EXAMPLE_CONFIG.systems, ["MORTGAGE"]);
+    const find = (id: string) => {
+      for (const layer of tech.layers) {
+        const node = layer.nodes.find((n) => n.id === id);
+        if (node) return { node, layer };
+      }
+      throw new Error(`no node ${id}`);
+    };
+    for (const layer of tech.layers) {
+      // every layer answers for the layer as a whole too
+      const layerIdeas = promptIdeas({ id: `${layer.id}_layer`, title: layer.title, role: layer.control, flows: "ar" }, layer);
+      expect(layerIdeas.length).toBe(3);
+      expect(layerIdeas.every((q) => q.includes(layer.title))).toBe(true);
+    }
+    // a source node names its system and its event types
+    const src = find("src_core");
+    const srcIdeas = promptIdeas(src.node, src.layer);
+    expect(srcIdeas).toHaveLength(3);
+    expect(srcIdeas.join(" ")).toContain(src.node.system ?? "");
+    expect(srcIdeas.join(" ")).toMatch(/ORIGINATION/);
+    // an engine node names its datasets
+    const gl = find("op_gl");
+    const glIdeas = promptIdeas(gl.node, gl.layer);
+    expect(glIdeas.join(" ")).toMatch(/fct_gl_balance/);
+    // an unknown layer still answers rather than erroring
+    expect(promptIdeas(src.node, { ...src.layer, id: "L_none" }).length).toBe(3);
   });
 });
