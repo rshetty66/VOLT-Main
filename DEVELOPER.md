@@ -163,8 +163,9 @@ attachment; its tables and charts are sanitized in `server/financeChat.ts`.
   generator, updates the registry row in place and writes an evidence record naming both hashes.
   Without `replace` the load is refused with `dataset_exists`. Do not change the seed
   lightly - figure-level tests assert exact values.
-- **Unicode check**: `node scripts/ci/check-unicode-safety.js` must exit 0 for every changed file -
-  no emoji or unsafe characters in committed text.
+- **Unicode check**: `node scripts/ci/check-unicode-safety.js` must exit 0 for every changed file.
+  Emoji are allowed (since 2026-11-30); dangerous invisible characters such as zero-width and bidi
+  controls still fail.
 - Markdown changes go through `npx markdownlint-cli <files>`.
 - The `MGMTHOOK` hook contracts are engine-internal; org-level events attach to them. Do not delete
   them from the generator.
