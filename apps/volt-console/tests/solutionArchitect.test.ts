@@ -63,6 +63,27 @@ describe("solution view shaping", () => {
     expect(cap).toContain("rule path");
   });
 
+  it("marks a stage out-of-library when the book's lifecycle cannot fire it, and says so plainly", () => {
+    // A card book revolves at a fixed rate: its library has no RATE_RESET or MODIFICATION event.
+    const cardLibrary = ["ORIGINATION", "FEE_CHARGE", "INTEREST_ACCRUAL", "INTEREST_PAID", "REPAYMENT", "ECL_UPDATE", "WRITE_OFF", "CHARGEBACK"];
+    const stages = buildStages([], cardLibrary);
+    const reset = stages.find((s) => s.title.startsWith("Rate reset"))!;
+    expect(reset.empty).toBe(true);
+    expect(reset.inLibrary).toBe(false);
+    const cap = stageCaption(reset, "CARD_RETAIL");
+    expect(cap).toContain("not part of this book's lifecycle");
+    expect(cap).toContain("by design");
+    expect(cap).not.toContain("has not fired");
+    // A mortgage library does hold resets: the same empty stage stays "not fired yet".
+    const mort = buildStages([], [...cardLibrary, "RATE_RESET", "MODIFICATION"]);
+    const mreset = mort.find((s) => s.title.startsWith("Rate reset"))!;
+    expect(mreset.inLibrary).toBe(true);
+    expect(stageCaption(mreset, "MRTG_5Y_VAR")).toContain("has not fired");
+    // Unknown library (older payload): never claim by-design without evidence.
+    const unknown = buildStages([]);
+    expect(unknown.find((s) => s.title.startsWith("Rate reset"))!.inLibrary).toBe(true);
+  });
+
   it("aggregates a contract's stage journals into DR/CR legs and checks the balance", () => {
     const journals = [
       { event_type: "ORIGINATION", account: "1030", net_minor: 45000000, date: "2026-01-28" },

@@ -76,6 +76,12 @@ def test_lifecycle_view_tells_the_mortgage_story(model):
 
 def test_lifecycle_view_breaks_the_book_down_by_channel_and_customer(model):
     d = solution.lifecycle_view(model, "MRTG")
+    # The payload carries the book's own lifecycle library: event types the book can fire at all.
+    # Every fired event type must be in the library, and a card book must exclude rate resets.
+    assert d["event_library"], "the book's lifecycle library is not empty"
+    assert set(e["event_type"] for e in d["events"]) <= set(d["event_library"])
+    card = solution.lifecycle_view(model, "CARD_RETAIL")
+    assert "ORIGINATION" in card["event_library"] and "RATE_RESET" not in card["event_library"]
     # The mortgage book is sold through more than one channel; every contract lands in one.
     channels = {c["name"]: c for c in d["channels"]}
     assert len(channels) > 1 and set(channels) <= {"BRANCH", "BROKER", "DIGITAL"}
