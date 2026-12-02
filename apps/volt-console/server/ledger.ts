@@ -161,6 +161,7 @@ export const ledgerSchemas = {
   }),
   ledger_load_information_model: z.object({
     name: z.literal("synthetic").default("synthetic").describe("v1 loads the bundled synthetic bank and insurer only."),
+    replace: z.boolean().optional().describe("Set when the ledger reports dataset_exists (a different generator build is registered) or dataset_missing after a model change: rebuilds the information model from the current generator. Leave unset otherwise - a plain load never replaces."),
   }),
   ledger_trace_gl_balance: z.object({
     account: z.string().describe("A posting account of the information model's chart, e.g. 1030."),
@@ -209,7 +210,7 @@ const descriptions: Record<LedgerToolName, string> = {
   ledger_seed_trial_balance:
     "Seed a demo trial balance from the loaded information model (one row per GL account and entity at the latest period, debit and credit split by balance sign) without a file upload. Call this when diagnose_coa reports that no trial balance is ingested, then diagnose the returned doc_id. Idempotent: the same model state returns the same document.",
   ledger_load_information_model:
-    "Load the finance information model (FSDF-shaped contracts, positions, events, journals and GL balances; v1: the synthetic bank and insurer) and tie every instrument-backed GL balance to its instruments. Do this once before tracing or adjusting.",
+    "Load the finance information model (FSDF-shaped contracts, positions, events, journals and GL balances; v1: the synthetic bank and insurer) and tie every instrument-backed GL balance to its instruments. Do this once before tracing or adjusting. If the load is refused with dataset_exists or the other tools report dataset_missing, the registered model was built by an older generator: load again with replace true to rebuild it.",
   ledger_trace_gl_balance:
     "Trace one GL balance down to the instruments (or IFRS 17 groups), journals and adjustments behind it. Returns GL, from instruments, instrument-level and GL-level adjustments, adjusted GL, untraced, a status (ties, break, partly_traced, gl_only) and the largest instruments. Quote display values exactly.",
   ledger_instrument_summary: "One instrument: its segments, latest position, the GL accounts it feeds, its journals and adjustments.",

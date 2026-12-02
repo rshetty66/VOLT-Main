@@ -191,3 +191,21 @@ def test_model_schema_inventories_every_table_with_columns_and_counts(model):
     assert d["dataset"] and d["dataset"]["as_of"]
     with pytest.raises(FimError, match="no_dataset"):
         fim.model_schema(Store(":memory:"))
+
+
+def test_replace_rebuilds_when_the_generator_changes(model, monkeypatch):
+    """The deployed-recovery path: a ledger whose registered build predates a generator change refuses
+    a plain load (dataset_exists) and keeps serving the old model; replace rebuilds it. The generator's
+    build is cached, so the change is simulated by re-hashing the cache."""
+    real = fim._SYNTHETIC_CACHE
+    monkeypatch.setattr(fim, "_SYNTHETIC_CACHE", (real[0], real[1], "stale-build"))
+    with pytest.raises(FimError, match="dataset_exists"):
+        fim.load_information_model(model)
+    monkeypatch.setattr(fim, "_SYNTHETIC_CACHE", (real[0], real[1], "rebuilt-sha"))
+    reloaded = fim.load_information_model(model, replace=True)
+    assert reloaded["created"] and reloaded["contracts"] == 4301
+    assert fim.dataset(model)["sha256"] == "rebuilt-sha"
+    assert model.count("fim_dataset") == 2, "the old registration stays; the new build appends"
+    assert fim.dataset(model)["dataset_id"] == reloaded["dataset_id"], "the latest registration wins"
+    # The rebuilt model actually serves reads again.
+    assert fim.model_schema(model)["dataset"]["as_of"]

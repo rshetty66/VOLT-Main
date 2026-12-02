@@ -158,8 +158,10 @@ attachment; its tables and charts are sanitized in `server/financeChat.ts`.
 
 - **Integer-string amounts** (see wire protocol above) - the number one way to corrupt a figure.
 - **FIM dataset sha**: `fim.dataset()` refuses to regenerate when the generator's sha256 differs from
-  the registered `fim_dataset` row. After changing `make_synthetic.py`, the deployed model needs a
-  fresh `load_information_model` run; expect `dataset_missing` until then. Do not change the seed
+  the registered `fim_dataset` row. After changing `make_synthetic.py`, reload the deployed model with
+  `load_information_model` and `replace: true` - it rebuilds the FIM database from the current
+  generator, updates the registry row in place and writes an evidence record naming both hashes.
+  Without `replace` the load is refused with `dataset_exists`. Do not change the seed
   lightly - figure-level tests assert exact values.
 - **Unicode check**: `node scripts/ci/check-unicode-safety.js` must exit 0 for every changed file -
   no emoji or unsafe characters in committed text.

@@ -192,6 +192,7 @@ class DesignIdBody(BaseModel):
 
 class FimLoadBody(BaseModel):
     name: str = "synthetic"
+    replace: bool = False
 
 
 class TraceBody(BaseModel):
@@ -642,7 +643,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
     def fim_load(body: FimLoadBody) -> dict:
         try:
             with locked() as s:
-                d = fim.load_information_model(s, body.name, "model")
+                d = fim.load_information_model(s, body.name, "model", body.replace)
                 rec = fim.reconcile(s)
         except FimError as e:
             return fim_refused(e)
