@@ -352,7 +352,7 @@ export function SolutionArchitect() {
           </div>
         )}
 
-        {tab === "lineage" && <LineageTab arch={data.architecture} />}
+        {tab === "lineage" && <LineageTab onAsk={ask} />}
 
         {tab === "schema" && <SchemaTab onAsk={ask} />}
       </div>
@@ -494,26 +494,149 @@ function SchemaTab({ onAsk }: { onAsk: (q: string) => void }) {
   );
 }
 
-/** Datasets grouped by zone with the wiring between them: the lineage view, from the architecture payload. */
-function LineageTab({ arch }: { arch: SolutionPayloadV2["architecture"] }) {
+/** One table's edges grouped by counterpart table, so a table with two FKs to the same target
+ * shows as one hop carrying both columns. */
+function mergeEdges(edges: { table: string; columns: string[] }[]) {
+  const merged = new Map<string, string[]>();
+  for (const e of edges) merged.set(e.table, [...new Set([...(merged.get(e.table) ?? []), ...e.columns])]);
+  return [...merged].map(([table, columns]) => ({ table, columns }));
+}
+
+/** The rebuilt lineage view: the loaded model's foreign-key graph as a layered map. Columns run
+ * dimension -> master -> fact -> governance -> connector, tables sit in their layer carrying row
+ * counts, and every edge is a real FK from model_schema - nothing invented. Selecting a table
+ * isolates its direct hops (upstream stays cyan, downstream gold, everything else dims); the
+ * search box focuses one table's story. Detail below mirrors the Schema tab's wording. */
+function LineageTab({ onAsk }: { onAsk: (q: string) => void }) {
+  const [data, setData] = useState<SchemaPayload | null>(null);
+  const [error, setError] = useState("");
+  const [sel, setSel] = useState("");
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    void fetch("/api/ledger/schema").then(async (r) => {
+      const body = (await r.json().catch(() => ({}))) as SchemaPayload;
+      if (!r.ok || body.error) throw new Error(body.error ?? `Could not load the schema (${r.status})`);
+      setData(body);
+    }).catch((e) => setError(errText(e)));
+  }, []);
+  const tables = data?.tables ?? [];
+  const byName = useMemo(() => new Map(tables.map((t) => [t.name, t])), [tables]);
+  // Reverse index: which tables read each table, FK columns merged per counterpart.
+  const readers = useMemo(() => {
+    const m = new Map<string, { table: string; columns: string[] }[]>();
+    for (const t of tables) for (const e of mergeEdges(t.references)) {
+      const list = m.get(e.table) ?? [];
+      list.push({ table: t.name, columns: e.columns });
+      m.set(e.table, list);
+    }
+    return m;
+  }, [tables]);
+  const columns = useMemo(() => {
+    const order = ["dimension", "master", "fact", "governance", "connector", "other"];
+    return order.map((layer) => ({ layer, tables: tables.filter((t) => t.layer === layer) })).filter((c) => c.tables.length);
+  }, [tables]);
+  // FK edges crossing each rendered layer boundary, for the connector badges.
+  const crossing = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const t of tables) for (const r of t.references) {
+      const from = byName.get(r.table)?.layer;
+      if (from) m.set(`${from}>${t.layer}`, (m.get(`${from}>${t.layer}`) ?? 0) + 1);
+    }
+    return m;
+  }, [tables, byName]);
+  const selT = sel ? byName.get(sel) ?? null : null;
+  const upstream = selT ? mergeEdges(selT.references) : [];
+  const downstream = sel ? mergeEdges(readers.get(sel) ?? []) : [];
+  const lit = useMemo(() => new Set([sel, ...upstream.map((e) => e.table), ...downstream.map((e) => e.table)]), [sel, upstream, downstream]);
+  const q = query.trim().toLowerCase();
+  const matches = (t: SchemaTable) => !q || t.name.toLowerCase().includes(q);
+  if (error) return <div className="section"><div className="section-body"><div className="micro" style={{ color: C.amber }}>{error}</div></div></div>;
   return (
     <div className="stack" style={{ gap: 8 }}>
-      {arch.zones.map((z) => (
-        <div className="section" key={z.id}>
-          <div className="section-body">
-            <b style={{ fontSize: 12 }}>{z.title}</b> <span className="micro muted">control: {z.control}</span>
-            <div className="chips" style={{ marginTop: 6 }}>
-              {[...new Set(z.nodes.flatMap((n) => n.datasets))].map((d) => <span key={d} className="chip mono" style={{ fontSize: 10 }}>{d}</span>)}
+      <div className="row" style={{ gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        <input className="input" style={{ maxWidth: 240 }} placeholder="focus a table..." value={query}
+               onChange={(e) => setQuery(e.target.value)}
+               onKeyDown={(e) => { if (e.key === "Enter") { const hit = tables.find(matches); if (hit) setSel(hit.name); } }}
+               aria-label="Focus a table in the lineage map" />
+        {q && <button className="btn ghost sm" onClick={() => setQuery("")}>clear search</button>}
+        {sel && <button className="btn ghost sm" onClick={() => { setSel(""); setQuery(""); }}>show the whole model</button>}
+        {data?.dataset && <span className="micro muted">
+          {data.dataset.name} - data as of <span className="mono">{data.dataset.as_of}</span> - {tables.length} tables, every edge a declared foreign key</span>}
+      </div>
+      {selT && <div className="micro" style={{ fontSize: 10.5 }}>
+        <span style={{ color: C.cyan }}>reads from {upstream.length}</span> &middot; <span style={{ color: C.gold }}>read by {downstream.length}</span>
+        {" "}- dimmed tables sit outside this table&apos;s direct hops</div>}
+      <div style={{ display: "flex", gap: 0, overflowX: "auto", alignItems: "stretch", paddingBottom: 4 }}>
+        {columns.map((col, i) => {
+          const prev = i > 0 ? columns[i - 1].layer : null;
+          const badge = prev ? crossing.get(`${prev}>${col.layer}`) ?? 0 : 0;
+          const litBoundary = prev != null && selT != null && columns[i - 1].tables.some((t) => lit.has(t.name)) && col.tables.some((t) => lit.has(t.name));
+          return (
+            <Fragment key={col.layer}>
+              {i > 0 && (
+                <span aria-hidden="true" style={{ display: "grid", placeItems: "center", padding: "0 2px", minWidth: 36, color: litBoundary ? C.cyan : C.dim }}>
+                  <span style={{ fontSize: 13 }}>{"\u2192"}</span>
+                  <span className="mono" style={{ fontSize: 8.5 }}>{badge ? `${badge} fk` : ""}</span>
+                </span>
+              )}
+              <div style={{ flex: "1 1 0", minWidth: 168 }}>
+                <div className="micro muted" style={{ margin: "0 2px 4px", fontSize: 9.5, textTransform: "uppercase", letterSpacing: 0.6 }}>
+                  {LAYER_TITLES[col.layer] ?? col.layer}</div>
+                {col.tables.map((t) => {
+                  const dimmed = (sel != null && selT != null && !lit.has(t.name)) || (q != null && !matches(t));
+                  const role = t.name === sel ? "selected" : lit.has(t.name) ? (upstream.some((e) => e.table === t.name) ? "upstream" : "downstream") : null;
+                  return (
+                    <button key={t.name} onClick={() => setSel(t.name)} aria-pressed={t.name === sel}
+                            title={`${t.name} - ${t.rows.toLocaleString("en-US")} rows${t.grain ? ` - ${t.grain}` : ""}`}
+                            style={{ display: "flex", width: "100%", justifyContent: "space-between", gap: 6, alignItems: "baseline",
+                                     background: t.name === sel ? "rgba(0,229,255,0.08)" : "rgba(255,255,255,0.02)",
+                                     border: `1px solid ${t.name === sel ? C.cyan : role === "upstream" ? C.violet : role === "downstream" ? C.gold : "var(--line)"}`,
+                                     color: t.name === sel ? C.cyan : "inherit", cursor: "pointer", textAlign: "left",
+                                     padding: "3px 6px", borderRadius: 6, marginBottom: 3,
+                                     opacity: dimmed ? 0.22 : t.rows === 0 ? 0.5 : 1 }}>
+                      <span className="mono" style={{ fontSize: 9.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</span>
+                      <span className="mono" style={{ fontSize: 8.5, color: "var(--muted, #888)" }}>{t.rows.toLocaleString("en-US")}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </Fragment>
+          );
+        })}
+      </div>
+      {selT && (
+        <div className="section"><div className="section-body">
+          <div className="row" style={{ gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
+            <b className="mono" style={{ fontSize: 12.5 }}>{selT.name}</b>
+            <span className="micro muted">{LAYER_TITLES[selT.layer] ?? selT.layer} - {selT.rows.toLocaleString("en-US")} rows</span>
+            {selT.columns.filter((c) => c.pk).length > 0 && <span className="micro mono" style={{ fontSize: 10 }}>key: {selT.columns.filter((c) => c.pk).map((c) => c.name).join(", ")}</span>}
+            <button className="btn ghost sm" style={{ marginLeft: "auto" }}
+                    onClick={() => onAsk(`Explain the ${selT.name} table in the loaded model: its grain, its key columns, and how it links to ${selT.references.length ? selT.references.map((r) => r.table).join(", ") : "the other tables"}.`)}>
+              ask the assistant</button>
+          </div>
+          {selT.grain && <div className="micro muted" style={{ margin: "4px 0 6px", fontSize: 10.5 }}>{selT.grain}</div>}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div>
+              <div className="micro muted" style={{ fontSize: 9.5, textTransform: "uppercase", letterSpacing: 0.6 }}>Reads from</div>
+              {upstream.length ? upstream.map((e) => (
+                <button key={e.table} className="btn ghost sm" style={{ display: "block", padding: "2px 4px", font: "inherit", fontSize: 10, color: C.cyan, border: "none", cursor: "pointer" }}
+                        onClick={() => setSel(e.table)}>
+                  <span className="mono">&#8594; {e.table}</span> <span className="muted">({e.columns.join(", ")})</span>
+                </button>
+              )) : <div className="micro muted" style={{ padding: "2px 0" }}>nothing - a source or reference table</div>}
+            </div>
+            <div>
+              <div className="micro muted" style={{ fontSize: 9.5, textTransform: "uppercase", letterSpacing: 0.6 }}>Read by</div>
+              {downstream.length ? downstream.map((e) => (
+                <button key={e.table} className="btn ghost sm" style={{ display: "block", padding: "2px 4px", font: "inherit", fontSize: 10, color: C.gold, border: "none", cursor: "pointer" }}
+                        onClick={() => setSel(e.table)}>
+                  <span className="mono">{e.table} &#8594;</span> <span className="muted">({e.columns.join(", ")})</span>
+                </button>
+              )) : <div className="micro muted" style={{ padding: "2px 0" }}>nothing reads it yet</div>}
             </div>
           </div>
-        </div>
-      ))}
-      <div className="section"><div className="section-body">
-        <b style={{ fontSize: 12 }}>Wiring</b> <span className="micro muted">how the datasets hand off - the reconciliation points</span>
-        <div className="micro mono" style={{ marginTop: 6 }}>
-          {(arch.wiring ?? []).map(([a, b, label], i) => <div key={i} style={{ padding: "2px 0", borderBottom: "1px solid var(--line)" }}>{a} &#8594; {b} <span className="muted">{label}</span></div>)}
-        </div>
-      </div></div>
+        </div></div>
+      )}
     </div>
   );
 }
