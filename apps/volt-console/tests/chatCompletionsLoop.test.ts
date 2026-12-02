@@ -128,4 +128,41 @@ describe("runChatCompletionsLoop", () => {
       runChatCompletionsLoop({ ...base, model: "gpt-6.2-sol", fetchImpl: (async () => frames(answerTurn("x"))) as unknown as typeof fetch, onText: () => {}, onUsage: () => {}, execute: async () => ({ content: "" }) }),
     ).rejects.toThrow(/not a Mistral-hosted model/);
   });
+
+  it("adds the platform web_search tool when asked and reports the citation URLs it returns", async () => {
+    const bodies: any[] = [];
+    const searchTurn = [
+      // Citations ride on the streamed chunks wherever the platform puts them.
+      { citations: ["https://www.ifrs.org/issued-standards/ifrs-9/"], choices: [{ delta: { content: "IFRS 9 " }, finish_reason: null }] },
+      { choices: [{ delta: { citations: ["https://www.ifrs.org/issued-standards/ifrs-9/", "https://www.bis.org/basel_framework/"] }, finish_reason: null }] },
+      { choices: [{ delta: { content: "sets out the staging model." }, finish_reason: "stop" }], usage: { prompt_tokens: 90, completion_tokens: 12 } },
+    ];
+    const fetchImpl = (async (_url: any, init: any) => {
+      bodies.push(JSON.parse(init.body));
+      return frames(searchTurn);
+    }) as unknown as typeof fetch;
+    const cited: string[][] = [];
+    const text = await runChatCompletionsLoop({
+      ...base,
+      webSearch: true,
+      fetchImpl,
+      onText: () => {},
+      onWebCitations: (urls) => cited.push(urls),
+      onUsage: () => {},
+      execute: async () => ({ content: "" }),
+    });
+    expect(text).toContain("IFRS 9");
+    expect(bodies[0].tools).toEqual(expect.arrayContaining([expect.objectContaining({ type: "web_search" })]));
+    expect(cited).toEqual([["https://www.ifrs.org/issued-standards/ifrs-9/", "https://www.bis.org/basel_framework/"]]);
+  });
+
+  it("leaves web search out of the request when it is not asked for", async () => {
+    const bodies: any[] = [];
+    const fetchImpl = (async (_url: any, init: any) => {
+      bodies.push(JSON.parse(init.body));
+      return frames(answerTurn("plain answer"));
+    }) as unknown as typeof fetch;
+    await runChatCompletionsLoop({ ...base, fetchImpl, onText: () => {}, onUsage: () => {}, execute: async () => ({ content: "" }) });
+    expect(bodies[0].tools?.some((t: any) => t.type === "web_search")).toBeFalsy();
+  });
 });

@@ -106,3 +106,18 @@ describe("web research in the live loop (mocked Messages API)", () => {
     }
   });
 });
+
+describe("Mistral web_search citations", () => {
+  it("records the platform's citation URLs as web-page sources, deduped, and rejects non-URLs", async () => {
+    const { SourceRegistry, registerMistralCitations } = await import("../server/research");
+    const registry = new SourceRegistry("test run");
+    const first = registerMistralCitations(["https://www.osfi-bsif.gc.ca/guidance/bcr/index-eng.htm", "not a url", "https://www.osfi-bsif.gc.ca/guidance/bcr/index-eng.htm"], registry);
+    expect(first).toHaveLength(1);
+    expect(first[0].key).toBe("S02");
+    expect(first[0].type).toBe("web page");
+    expect(first[0].authority).toBe(8); // a regulator's domain
+    expect(registry.sources).toHaveLength(2); // S01 client input + the page
+    expect(registerMistralCitations(["https://www.osfi-bsif.gc.ca/guidance/bcr/index-eng.htm"], registry)).toHaveLength(0);
+    expect(registerMistralCitations("garbage", registry)).toHaveLength(0);
+  });
+});

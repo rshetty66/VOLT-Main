@@ -16,6 +16,10 @@ export interface ChatLoopOptions {
   /** The brief (one user message). */
   input: string;
   tools: FnTool[];
+  /** Adds the platform's built-in web_search server tool to every turn (live web research). */
+  webSearch?: boolean;
+  /** Called with the citation URLs each turn's web_search reports, deduped across the turn. */
+  onWebCitations?: (urls: string[]) => void;
   /** Runs one tool call; its content goes back to the model. */
   execute(call: { id: string; name: string; input: unknown }): Promise<{ content: string; isError?: boolean }>;
   onText(delta: string): void;
@@ -73,6 +77,9 @@ async function runLoop(o: ChatLoopOptions): Promise<string> {
   const doFetch = o.fetchImpl ?? fetch;
   const maxTurns = o.maxTurns ?? 40;
   const tools = o.tools.map(toChatTool);
+  // The platform's server-side web_search runs entirely on Mistral's side: it needs no function round-trip,
+  // and the pages it read come back as citation URLs on the streamed chunks.
+  const serverTools = o.webSearch ? [{ type: "web_search" }] : [];
   const messages: Msg[] = [
     { role: "system", content: o.system },
     { role: "user", content: o.input },
@@ -87,7 +94,7 @@ async function runLoop(o: ChatLoopOptions): Promise<string> {
       body: JSON.stringify({
         model: o.model,
         messages,
-        ...(tools.length ? { tools, tool_choice: wrapUp ? "none" : "auto" } : {}),
+        ...(tools.length || serverTools.length ? { tools: [...tools, ...serverTools], tool_choice: wrapUp ? "none" : "auto" } : {}),
         stream: true,
         stream_options: { include_usage: true },
         max_tokens: 32000,
@@ -109,9 +116,14 @@ async function runLoop(o: ChatLoopOptions): Promise<string> {
     let text = "";
     const calls = new Map<number, { id: string; name: string; arguments: string }>();
     let usage: Record<string, any> | undefined;
+    // Web-search citation URLs, wherever the platform puts them on a chunk; reported once per turn.
+    const cited = new Set<string>();
     for await (const ev of sseFrames(res.body)) {
       const choice = ev?.choices?.[0];
       const delta = choice?.delta;
+      for (const batch of [ev?.citations, choice?.message?.citations, delta?.citations]) {
+        if (Array.isArray(batch)) for (const u of batch) if (typeof u === "string" && u) cited.add(u);
+      }
       if (typeof delta?.content === "string" && delta.content) {
         text += delta.content;
         o.onText(delta.content);
@@ -126,6 +138,7 @@ async function runLoop(o: ChatLoopOptions): Promise<string> {
       }
       if (ev?.usage) usage = ev.usage;
     }
+    if (cited.size) o.onWebCitations?.([...cited]);
     if (usage) o.onUsage(parseUsage(usage));
     if (text) finalText = text;
 
