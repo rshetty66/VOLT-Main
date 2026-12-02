@@ -888,7 +888,7 @@ CHANNELS = {
     "LOAN": ("RELATIONSHIP_MANAGER", "DIRECT", "BRANCH", "RELATIONSHIP_MANAGER"),
     "CASA": ("DIGITAL", "BRANCH", "MOBILE", "DIGITAL", "BRANCH", "DIGITAL", "MOBILE"),
     "TERM_DEPOSIT": ("BRANCH", "DIGITAL", "CALL_CENTRE", "BRANCH"),
-    "CARD": ("DIGITAL", "BRANCH", "DIGITAL", "BROKER", "DIGITAL"),
+    "CARD": ("DIGITAL", "BRANCH", "BROKER", "DIGITAL", "PARTNER", "DIGITAL"),
     "INVESTMENT": ("ADVISOR", "DIRECT"),
     "DERIVATIVE": ("ELECTRONIC_MARKETS", "VOICE_BROKER"),
     "REPO_SBL": ("ELECTRONIC_MARKETS",),
@@ -915,7 +915,8 @@ def _customer_for(c: dict) -> tuple[str, str, str]:
         return ("BANK", "bank", "CORRESPONDENT")
     if fam in ("MORTGAGE", "CASA", "TERM_DEPOSIT", "CARD") or prod == "LOAN_RETAIL":
         role = "BORROWER" if fam == "MORTGAGE" or prod == "LOAN_RETAIL" else "CUSTOMER"
-        return ("INDIVIDUAL", "retail", role)
+        seg = ("retail", "mass_affluent", "affluent", "retail")[c["sk"] % 4]
+        return ("INDIVIDUAL", seg, role)
     if prod == "LOAN_CORP":
         return ("CORPORATE", "corporate", "BORROWER")
     if fam == "INVESTMENT":
@@ -972,7 +973,8 @@ def build_bank_contracts(rows: Rows) -> None:
         c["principal"], c["rate"], c["stage"], c["dpd"] = principal, rate, stage, dpd
         party_i += 1
         pid = f"CU{i:06d}"
-        p_sk = _party(rows, pid, "INDIVIDUAL", f"Retail customer {i}", ENT_COUNTRY[ent], "retail")
+        mseg = ("retail", "mass_affluent", "affluent", "private", "retail")[i % 5]
+        p_sk = _party(rows, pid, "INDIVIDUAL", f"{mseg.replace('_', ' ').title()} customer {i}", ENT_COUNTRY[ent], mseg)
         c["party_sk"] = p_sk
         rows.add("fsi_d_loan_contract", COLUMNS["fsi_d_loan_contract"],
                  [c["sk"], "MORTGAGE", principal, 300, "FIXED" if i % 3 else "FLOATING", rate, "ANNUITY",
@@ -1034,9 +1036,11 @@ def build_bank_contracts(rows: Rows) -> None:
         ent = ["001", "002", "003"][i % 3]
         ccy = {"001": "CAD", "002": "USD", "003": "GBP"}[ent]
         prod = "CARD_RETAIL" if i % 4 else "CARD_CORP"
+        # Every fifth card is issued in FY itself, so the pipeline's origination stage carries events.
+        orig = date(FY, 1 + i % 6, 5 + i % 20) if i % 5 == 0 else date(2020 + i % 6, 1 + i % 12, 5 + i % 20)
         limit = Decimal(2500 + (i * 811) % 25000) if prod == "CARD_RETAIL" else Decimal(10000 + (i * 977) % 90000)
         stage, dpd, _ = _stage_for(i + 5)
-        c = new_contract(prod, ent, ccy, date(2020 + i % 6, 1 + i % 12, 5 + i % 20), None, "ACTIVE", "A")
+        c = new_contract(prod, ent, ccy, orig, None, "ACTIVE", "A")
         c["principal"] = limit * (Decimal("0.35") if stage != "3" else Decimal("0.8"))
         c["rate"] = Decimal("0.199") if prod == "CARD_RETAIL" else Decimal("0.159")
         c["stage"], c["dpd"] = stage, dpd
@@ -1514,7 +1518,7 @@ LIFECYCLE: list[tuple] = [
     ("TERM_DEPOSIT", 50, "RENEWAL", "Auto-renewal", "Matured deposit rolled into a new term",
      "Auto-renew flag", "New contract recognition", None, "N"),
     ("CARD", 10, "ORIGINATION", "Card issued", "Credit limit drawn at issue",
-     "Card activation", "Receivable at drawn amount", None, "N"),
+     "Card activation", "Receivable at drawn amount", None, "Y"),
     ("CARD", 20, "FEE_CHARGE", "Fees charged", "Annual and service fees billed",
      "Billing cycle", "Fee income recognition", None, "Y"),
     ("CARD", 30, "INTEREST_ACCRUAL", "Interest accrual", "Revolving interest accrued",

@@ -22,7 +22,7 @@
   --tint-02: var(--void); --tint-04: var(--void); --tint-05: var(--void); --tint-06: var(--void); --tint-08: var(--void);
   /* One type scale and one spacing scale for every page. */
   /* Compact by 1.5px; labels, metadata and prose never drop below 12px. */
-  --fs-1: 12px; --fs-2: 12px; --fs-3: 12px; --fs-4: 12px; --fs-5: 12.5px; --fs-6: 14.5px; --fs-7: 16.5px; --fs-8: 20.5px;
+  --fs-1: 10.5px; --fs-2: 10.5px; --fs-3: 11px; --fs-4: 11px; --fs-5: 11.5px; --fs-6: 13.5px; --fs-7: 15.5px; --fs-8: 19px;
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-7: 32px; --sp-8: 48px;
   /* Reading width for prose: about 72 characters a line. */
   --measure: 80ch;
