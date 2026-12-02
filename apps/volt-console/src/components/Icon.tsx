@@ -8,6 +8,7 @@ const PATHS: Record<string, string> = {
   services: "M4 8h16v11H4zM9 8V5h6v3M4 13h16",
   templates: "M4 4h16v16H4zM4 9h16M10 9v11",
   analytics: "M5 20V12M12 20V5M19 20v-9",
+  quant: "M3 20h18M6 16l4-5 3 3 5-7M16.5 7.5h1.5V9",
   projects: "M6 3h12v18l-6-4-6 4z",
   history: "M4 13l2-8h12l2 8v6H4zM4 13h5l1 2h4l1-2h5",
   uploads: "M12 4c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3zM4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3",

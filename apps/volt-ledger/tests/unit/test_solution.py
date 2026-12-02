@@ -152,6 +152,7 @@ def test_product_list_feeds_the_console_picker(model):
 def test_analytics_series_takes_monthly_balances_from_positions(model):
     out = solution.analytics_series(model)
     assert out["ledger"] == "IFRS"
+    assert out["currency"], "the series names its originating currency"
     periods = out["periods"]
     assert len(periods) >= 3 and periods == sorted(periods)
     assert all(len(p) == 7 and p[4] == "-" for p in periods), f"periods are YYYY-MM, got {periods[:3]}"

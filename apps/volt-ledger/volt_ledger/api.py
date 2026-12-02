@@ -244,6 +244,10 @@ class SchemaBody(BaseModel):
     pass
 
 
+class AnalyticsSeriesBody(BaseModel):
+    ledger: str = "IFRS"
+
+
 class RegisterBody(BaseModel):
     design_id: str | None = None
 
@@ -795,6 +799,13 @@ def create_app(db_path: str | None = None) -> FastAPI:
             return fim_refused(e)
         return ok(None, d, {"tables": str(len(d["tables"])),
                             "rows": str(sum(t["rows"] for t in d["tables"]))})
+
+    @app.post("/v1/tools/analytics_series", dependencies=[Depends(auth)])
+    def analytics_series(body: AnalyticsSeriesBody) -> dict:
+        with locked() as s:
+            d = solution.analytics_series(s, body.ledger)
+        return ok(None, wire(d), {"periods": str(len(d["periods"])), "products": str(len(d["series"])),
+                                  "currency": d["currency"]})
 
     # ---- people only: never offered to the model ----------------------------------------------------------------
 

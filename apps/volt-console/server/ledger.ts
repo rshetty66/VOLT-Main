@@ -522,7 +522,7 @@ Supporting tools, used for the design rather than as the deliverable:
 
 /** Read-only calls to the ledger's solution-showcase tools (the Solution Architect screen's data).
  * These are reads, never model tools: they shape no figures of their own. */
-export async function ledgerReadTool(name: "solution_lifecycle" | "kpi_catalog" | "solution_architecture" | "list_products" | "model_schema",
+export async function ledgerReadTool(name: "solution_lifecycle" | "kpi_catalog" | "solution_architecture" | "list_products" | "model_schema" | "analytics_series",
                                      input: unknown): Promise<{ status: number; json: unknown }> {
   const base = ledgerBaseUrl();
   const token = process.env.VOLT_LEDGER_TOKEN?.trim();

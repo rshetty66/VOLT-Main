@@ -2651,5 +2651,12 @@
   "description": "Design and size a VOLT agentic finance engagement. Use for CFO consulting offers, banking finance automation, account planning, addressable consulting spend, statement-of-work design, or finance managed services.",
   "category": "Finance Transformation",
   "tier": "core"
+ },
+ {
+  "id": "financial-analytics",
+  "name": "financial-analytics",
+  "description": "Quantitative financial analytics on VOLT's demo data set and client market data - portfolio performance and risk metrics (returns, volatility, Sharpe, max drawdown), book concentration, momentum and moving averages, correlation between books, and portfolio allocation. Use when asked for performance analytics, risk metrics, backtesting methods, portfolio optimisation, technical indicators, a tearsheet, or quant-style analysis of balances by period, e.g. how volatile is the mortgage book, which product book carries the drawdown, concentrate our exposure, optimise weights.",
+  "category": "General",
+  "tier": "on-demand"
  }
 ]

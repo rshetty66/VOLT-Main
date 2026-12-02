@@ -22,6 +22,8 @@ import { cleanTitle, editorialBlocker, processLeak } from "../shared/clientOutpu
 import { citedKeys,type SourceRecord } from "../shared/research.js";
 import { checkHub, hubSchema } from "../shared/accountingHub.js";
 import { hubPage, hubTitle } from "../shared/accountingHubPage.js";
+import { analyticsReport, type BookSeries } from "./quantAnalytics.js";
+import { ledgerEnabled, ledgerReadTool } from "./ledger.js";
 
 export const schemas = {
   estimate_consulting_spend: z.object({
@@ -142,6 +144,7 @@ export const schemas = {
   build_accounting_hub: z.object({
     content: z.record(z.string(), z.unknown()).describe("The page content, with the fields listed in the accounting-hub-page skill."),
   }),
+  financial_analytics: z.object({}),
 } as const;
 
 export type ToolName = keyof typeof schemas;
@@ -182,6 +185,8 @@ const descriptions: Record<ToolName, string> = {
     "Build the five-tab Accounting Hub page (current state, target accounting hub, financial information model, master accounting flow by product lifecycle, migration and parallel run) for a financial services client, as an interactive web page download. Load the accounting-hub-page skill first for the method and the content fields. Returns every check failure to fix, or the page.",
   get_template:
     "Get the formatting guide of an uploaded template: theme colours and fonts, styles, page setup, slide layouts or workbook formats. Use it whenever a deliverable must match a client template.",
+  financial_analytics:
+    "Quant analytics over the demo data set (VOLT Ledger's synthetic retail bank): monthly carrying balances per product book with deterministic performance, risk, mix and correlation metrics - annualised return and volatility, Sharpe, max drawdown, HHI concentration, SMA(3), 3-month momentum, cross-book correlations. Amounts are minor units in the books' originating currency (the report names it); quote them in that currency. Load the financial-analytics skill for the method before interpreting. Twelve monthly points describe FY2026; they are not a forecast.",
 };
 
 function jsonSchema(schema: z.ZodType): Anthropic.Tool.InputSchema {
@@ -217,13 +222,14 @@ export const ORCHESTRATOR_TOOLS: ToolName[] = [
   "get_template",
   "create_file",
   "build_accounting_hub",
+  "financial_analytics",
 ];
 
 /** Rudra on a quick ask (see quickAsk): its own tools without the specialist bench. */
 export const QUICK_TOOLS: ToolName[] = ORCHESTRATOR_TOOLS.filter((t) => t !== "consult_agent" && t !== "find_agents");
 
 /** A specialist talking to the user directly can make files; one consulted by Rudra cannot (Rudra makes the one file). */
-export const SPECIALIST_TOOLS: ToolName[] = ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "finance_examples", "build_report", "score_maturity", "appraise_investment", "build_value_case", "estimate_consulting_spend", "list_templates", "get_template", "create_file", "build_accounting_hub"];
+export const SPECIALIST_TOOLS: ToolName[] = ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "finance_examples", "build_report", "score_maturity", "appraise_investment", "build_value_case", "estimate_consulting_spend", "list_templates", "get_template", "create_file", "build_accounting_hub", "financial_analytics"];
 export const CONSULTED_TOOLS: ToolName[] = SPECIALIST_TOOLS.filter((t) => t !== "create_file" && t !== "build_accounting_hub" && t !== "build_report");
 
 /** `reply`, when set, is what the model reads back instead of the data (a made file is not echoed to it). */
@@ -235,10 +241,32 @@ export async function runConsoleTool(catalog: Catalog, name: Exclude<ToolName, "
     const parsed = schemas.estimate_consulting_spend.safeParse(input);
     return parsed.success ? estimateConsultingSpend(parsed.data.account_json) : { ok: false, error: "Supply account JSON of up to 32,000 characters." };
   }
+  if (name === "financial_analytics") return financialAnalyticsResult();
   return runLocalTool(catalog, name, input, sources);
 }
 
-export function runLocalTool(catalog: Catalog, name: Exclude<ToolName, "consult_agent" | "estimate_consulting_spend">, input: unknown, sources?:SourceRecord[]): LocalResult {
+/** The financial_analytics tool: the demo data set's books through the deterministic quant engine. */
+export async function financialAnalyticsResult(): Promise<LocalResult> {
+  if (!ledgerEnabled()) return { ok: false, error: "VOLT Ledger is not configured, so the demo data set's analytics are unavailable. No figures are invented here." };
+  const r = await ledgerReadTool("analytics_series", {});
+  if (r.status !== 200) return { ok: false, error: (r.json as { error?: string }).error ?? `The analytics series failed to load (${r.status}).` };
+  const data = (r.json as { data?: { ledger?: string; currency?: string; periods?: string[]; series?: { product: string; balances_minor: string[] }[] } }).data;
+  const periods = data?.periods ?? [];
+  const series: BookSeries[] = (data?.series ?? []).map((s) => ({ product: s.product, balances: (s.balances_minor ?? []).map(Number) }));
+  const report = analyticsReport(series, periods);
+  if (!report.books.length) return { ok: false, error: "The loaded model holds no retail positions, so there is no series to analyse." };
+  const top = [...report.books].sort((a, b) => b.latestMinor - a.latestMinor)[0];
+  const pct = (v: number | null) => (v === null ? "n/a" : `${(v * 100).toFixed(1)}%`);
+  const money = (m: number) => {
+    const d = m / 100;
+    const abs = Math.abs(d);
+    return `${d < 0 ? "-" : ""}$${abs >= 1e9 ? `${(abs / 1e9).toFixed(2)}B` : abs >= 1e6 ? `${(abs / 1e6).toFixed(2)}M` : abs >= 1e3 ? `${(abs / 1e3).toFixed(1)}K` : abs.toFixed(0)}`;
+  };
+  const summary = `${report.books.length} books in ${data?.currency ?? "USD"} over ${report.periods.length} months; HHI ${report.hhi.toFixed(2)}; largest ${top.product} (${money(top.latestMinor)}), share ${(top.share * 100).toFixed(0)}%, ann. vol ${pct(top.annualisedVol)}, max drawdown ${pct(top.maxDrawdown)}`;
+  return { ok: true, data: { ...report, currency: data?.currency ?? "USD" }, summary };
+}
+
+export function runLocalTool(catalog: Catalog, name: Exclude<ToolName, "consult_agent" | "estimate_consulting_spend" | "financial_analytics">, input: unknown, sources?:SourceRecord[]): LocalResult {
   switch (name) {
     case "find_agents": {
       const { query, limit } = input as z.infer<typeof schemas.find_agents>;

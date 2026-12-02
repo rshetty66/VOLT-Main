@@ -9,7 +9,9 @@ const catalog = loadCatalog();
 describe("VOLT catalog", () => {
   it("loads the validated capability set", () => {
     expect(catalog.agents.length).toBeGreaterThanOrEqual(200);
-    expect(catalog.workflows.length).toBeGreaterThanOrEqual(30);
+    // The canonical registry (a9b6b5d): the program lifecycle master, its 8 stages and the
+    // intelligent-payables accelerator - 27 workflows after the 18 absorbed run-* commands retired.
+    expect(catalog.workflows.length).toBeGreaterThanOrEqual(27);
     expect(catalog.skills.length).toBeGreaterThanOrEqual(300);
     expect(catalog.agentById.get("rudra")?.systemPrompt).toMatch(/Rudra/);
   });

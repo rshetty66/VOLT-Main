@@ -487,3 +487,7 @@
 ## Repository-owned finance offering
 
 - `volt:volt-agentic-finance` (core). Design and size a VOLT agentic finance engagement. Use for CFO consulting offers, banking finance automation, account planning, addressable consulting spend, statement-of-work design, or finance managed services.
+
+## Repository-owned analytics methods
+
+- `financial-analytics` (on-demand). Quantitative financial analytics (performance, risk, concentration, momentum) over VOLT's demo data set, mapped to the open-source quant toolchain.

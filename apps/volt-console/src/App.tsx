@@ -23,6 +23,7 @@ import { SkillFinder } from "./components/SkillFinder";
 import { ReferenceNav, isReferenceView, referenceDefault, type ReferenceView } from "./components/ReferenceNav";
 import { Services } from "./components/Services";
 import { Analytics } from "./components/Analytics";
+import { FinancialAnalytics } from "./components/FinancialAnalytics";
 import { Health } from "./components/Health";
 import { Templates } from "./components/Templates";
 import { TemplateContext } from "./exports";
@@ -33,7 +34,7 @@ import { setupProgress, setupSteps } from "./setup";
 import { kpiScorecard } from "./charts/results";
 import { errText } from "./netGuard";
 
-export type View = "console" | "workflows" | ReferenceView | "services" | "templates" | "analytics" | "health" | "history" | "usage" | "uploads" | "ledger" | "projects" | "studio" | "architect";
+export type View = "console" | "workflows" | ReferenceView | "services" | "templates" | "analytics" | "quant" | "health" | "history" | "usage" | "uploads" | "ledger" | "projects" | "studio" | "architect";
 type RailView = Exclude<View, ReferenceView> | "reference";
 
 export function App() {
@@ -282,6 +283,7 @@ export function App() {
     ["services", "Services", "Services", catalog.services.length],
     ["templates", "Templates", "Templates", templates.length || ""],
     ["analytics", "Analytics", "Analytics", catalog.benchmarks.length],
+    ["quant", "Quant", "Financial Analytics", ""],
     ["projects", "Memory", "Project memory", memoryCount || ""],
     ["history", "Chats", "Chats", history.length || ""],
     ["uploads", "Knowledge", "Knowledge base", uploadCount || ""],
@@ -467,6 +469,7 @@ export function App() {
         {view === "services" && <Services catalog={catalog} live={live} onOpenAgent={setOpenAgent} onLaunch={start} />}
         {view === "templates" && <Templates templates={templates} refresh={refreshTemplates} activeTemplate={activeTemplate} setActiveTemplate={setActiveTemplate} />}
         {view === "analytics" && <Analytics catalog={catalog} />}
+        {view === "quant" && <FinancialAnalytics />}
         {view === "history" && (
           <History
             projectId={projectId}
