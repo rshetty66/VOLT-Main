@@ -232,3 +232,21 @@ export function shortMoney(minor: number | null | undefined, ccy = "USD"): strin
 export function topInstruments(trace: GlTrace | null, n = 5): TraceInstrument[] {
   return (trace?.instruments ?? []).slice(0, n);
 }
+
+/** The prompts an Ask chooser offers for a clicked topic: the question itself plus grounded
+ * follow-ups that vary with what was clicked. A question naming a dataset gets a drilldown and a
+ * profile of that table; anything else gets the drivers question and a segment cut. Every chooser
+ * ends with the sign-off challenge. */
+export function chooserIdeas(topic: string): string[] {
+  const ideas: string[] = [topic];
+  const table = topic.match(/\b(?:fsi_d_\w+|fsdm_d_\w+|fct_\w+|dim_\w+)\b/)?.[0];
+  if (table) {
+    ideas.push(`Show me what the ${table} dataset holds in the loaded model: its grain, key columns, row count, and three example rows.`);
+    ideas.push(`Profile the ${table} figures: what the amounts sum to, how they split by the table's key dimensions, and anything that looks off.`);
+  } else {
+    ideas.push("Show me the numbers behind that: which accounts and contracts drive it, from the loaded model?");
+    ideas.push("Cut that by customer segment, channel and product: which bucket drives the number, and which contracts sit in it?");
+  }
+  ideas.push("What should I check or challenge here before sign-off - the controls, the reconciliations and the assumptions?");
+  return ideas.slice(0, 4);
+}

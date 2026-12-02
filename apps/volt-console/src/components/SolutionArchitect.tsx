@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { errText } from "../netGuard";
-import { applySuspense, buildStages, money, normalizeLifecycle, orderEvents, rulePreviewRows, shortMoney, stageCaption, stageLegs, stageRuleGroups,
+import { applySuspense, buildStages, chooserIdeas, money, normalizeLifecycle, orderEvents, rulePreviewRows, shortMoney, stageCaption, stageLegs, stageRuleGroups,
          type Kpi, type Lifecycle, type ProductInfo, type SolutionPayloadV2 } from "../solutionView";
 import { ContractBars, Donut, PipeArrow, PostingTable, RuleCards, RuleLines, RulePreview, StageCards, TraceBar, ZoneGrid, C } from "./SolutionVisuals";
 import { SolutionAssistant, type AssistantCtx } from "./SolutionAssistant";
@@ -142,14 +142,7 @@ export function SolutionArchitect() {
   const categories = useMemo(() => [...new Set((data?.kpis ?? []).map((k) => k.category))], [data]);
   const ccy = "USD";
 
-  const ask = (q: string) => setAsk3({
-    topic: q,
-    ideas: [
-      q,
-      "Show me the numbers behind that: which accounts and contracts drive it?",
-      "What should I check or challenge here before sign-off?",
-    ],
-  });
+  const ask = (q: string) => setAsk3({ topic: q, ideas: chooserIdeas(q) });
   const pickIdea = (q: string) => { setAsk3(null); setAskNow(q); setChatOpen(true); };
   // Node and KPI asks carry a {product} template from the ledger; it fills with the focused product,
   // so clicking Profitability while a card book is focused asks about cards, never about mortgages.
