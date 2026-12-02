@@ -64,6 +64,8 @@ import { assertSafeToListen, limitCostly, loginHandler, loginPostHandler, logout
 import { bootstrapUsers, hasAccounts } from "./accounts.js";
 import { studioRouter } from "./studio.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
+import { analyticsReport, type BookSeries } from "./quantAnalytics.js";
+import { fxRate } from "./fx.js";
 import { scopeSchema } from "../shared/scope.js";
 import { MAX_PRIOR_ANSWER_CHARS, MAX_PRIOR_TURNS } from "../shared/followUp.js";
 
@@ -503,6 +505,32 @@ app.get("/api/ledger/schema", async (_req, res) => {
   res.json({ enabled: true, ...(r.json as { data?: unknown }).data as object });
 });
 
+// The Financial Analytics screen: monthly carrying balances per product book from the demo
+// data set, with the deterministic performance, risk, mix and correlation metrics over them.
+// `?currency=CAD` restates the amounts at the live Bank of Canada rate; USD (the default)
+// shows the books' originating currency. Ratios are conversion-invariant, so only the
+// amounts move; the fx metadata travels with the response for the source line.
+app.get("/api/ledger/analytics", async (req, res) => {
+  if (!ledgerEnabled()) return void res.json({ enabled: false });
+  const currency = req.query.currency === "CAD" ? "CAD" : "USD";
+  const r = await ledgerReadTool("analytics_series", {});
+  if (r.status !== 200) return void res.status(r.status).json({ enabled: true, error: (r.json as { error?: string }).error ?? "the analytics series failed to load" });
+  const data = (r.json as { data?: { ledger?: string; currency?: string; periods?: string[]; series?: { product: string; balances_minor: string[] }[] } }).data;
+  const periods = data?.periods ?? [];
+  const series: BookSeries[] = (data?.series ?? []).map((s) => ({ product: s.product, balances: (s.balances_minor ?? []).map(Number) }));
+  const fx = fxRate();
+  const rate = currency === "CAD" ? fx.cadPerUsd : 1;
+  const restated = currency === "CAD" ? series.map((s) => ({ ...s, balances: s.balances.map((v) => Math.round(v * rate)) })) : series;
+  res.json({
+    enabled: true,
+    ledger: data?.ledger ?? "IFRS",
+    currency,
+    originatingCurrency: data?.currency ?? "USD",
+    fx: currency === "CAD" ? { rate: fx.cadPerUsd, date: fx.date, source: fx.source } : undefined,
+    ...analyticsReport(restated, periods),
+  });
+});
+
 app.get("/api/ledger/data-requirements/export", async (req, res) => {
   const parsed = RegisterExport.safeParse(req.query);
   if (!parsed.success) return void res.status(400).json({ error: parsed.error.message });
@@ -665,7 +693,15 @@ app.post("/api/run", async (req, res) => {
   if (parsed.data.templateId && !template) return void res.status(400).json({ error: "unknown template" });
   const body: RunInput = { ...parsed.data, template: template ? { id: template.id, name: template.name, guide: template.guide } : undefined };
 
-  const session = getSession(body.sessionId);
+  // `/volt:run-<workflow>` (or `/run-<workflow>`) launches that workflow, as the plugin command does in Claude Code.
+  // An unknown workflow id falls through to the Rudra command table, which answers it as an unknown command.
+  const slashRun = /^\/(?:volt:)?run-([a-z0-9-]+)\b\s*([\s\S]*)$/.exec(body.prompt.trim());
+  const slashWorkflow = slashRun && !body.workflowId ? catalog.workflowById.get(slashRun[1]) : undefined;
+  const runBody: RunInput = slashWorkflow
+    ? { ...body, workflowId: slashWorkflow.id, prompt: slashRun![2].trim() || `Run the ${slashWorkflow.name} workflow.` }
+    : body;
+
+  const session = getSession(runBody.sessionId);
   if (session.busy) return void res.status(409).json({ error: "A run is already in progress for this conversation. Wait for it to finish or stop it first.", code: "session_busy" });
   session.busy = true;
 
@@ -688,29 +724,29 @@ app.post("/api/run", async (req, res) => {
     if (!res.writableEnded) res.write(`data: ${JSON.stringify(e)}\n\n`);
   };
 
-  const runMode: RunMode = body.demo || mode === "demo" ? "demo" : "live";
-  const kind = body.workflowId ? "workflow" : body.agentId && body.agentId !== "rudra" ? "agent" : "orchestrate";
-  const title = body.workflowId
-    ? catalog.workflowById.get(body.workflowId)?.name ?? body.workflowId
-    : body.agentId
-      ? catalog.agentById.get(body.agentId)?.name ?? body.agentId
+  const runMode: RunMode = runBody.demo || mode === "demo" ? "demo" : "live";
+  const kind = runBody.workflowId ? "workflow" : runBody.agentId && runBody.agentId !== "rudra" ? "agent" : "orchestrate";
+  const title = runBody.workflowId
+    ? catalog.workflowById.get(runBody.workflowId)?.name ?? runBody.workflowId
+    : runBody.agentId
+      ? catalog.agentById.get(runBody.agentId)?.name ?? runBody.agentId
       : "All specialists";
   const runId = crypto.randomUUID();
   const startedAt = Date.now();
   // One line per run start and end in the host's logs, so a slow or cut-off run can be traced (no prompt text is logged).
-  console.log(`[run] start ${runId} ${kind} ${runMode} quick=${kind === "orchestrate" && quickAsk(body.prompt)} direct=${kind === "orchestrate" && directAsk(body.prompt)} budget=${budget / 1000}s commit=${COMMIT}`);
+  console.log(`[run] start ${runId} ${kind} ${runMode} quick=${kind === "orchestrate" && quickAsk(runBody.prompt)} direct=${kind === "orchestrate" && directAsk(runBody.prompt)} budget=${budget / 1000}s commit=${COMMIT}`);
   res.on("close", () => console.log(`[run] end ${runId} after ${Math.round((Date.now() - startedAt) / 1000)}s${controller.signal.aborted ? " (stopped or cut off)" : ""} models: ${models.summary()}`));
   emit({ type: "run_start", runId, sessionId: session.id, mode: runMode, model: runMode === "live" ? MODEL : "simulator", kind, title });
-  if (runMode === "demo" && body.attachments?.length) emit({ type: "status", lane: ORCHESTRATOR_LANE, text: "Attached files are read in live mode only; this demo run ignores them" });
-  if (body.template) emit({ type: "status", lane: ORCHESTRATOR_LANE, text: `Formatting template "${body.template.name}" attached` });
+  if (runMode === "demo" && runBody.attachments?.length) emit({ type: "status", lane: ORCHESTRATOR_LANE, text: "Attached files are read in live mode only; this demo run ignores them" });
+  if (runBody.template) emit({ type: "status", lane: ORCHESTRATOR_LANE, text: `Formatting template "${runBody.template.name}" attached` });
   // Rudra commands ("/compare ...") apply to Rudra runs only, not to a single specialist or a workflow.
   try {
     const commands = kind === "orchestrate" ? loadRudraCommands() : [];
-    const command = kind === "orchestrate" ? matchCommand(body.prompt, commands) : null;
+    const command = kind === "orchestrate" ? matchCommand(runBody.prompt, commands) : null;
     if (command) emit({ type: "status", lane: ORCHESTRATOR_LANE, text: commandStatus(command) });
 
-    if (runMode === "demo") await runDemo(catalog, body, emit, controller.signal);
-    else await runLive(catalog, command ? { ...body, prompt: commandPrompt(body.prompt, command, commands) } : body, session, emit, controller.signal);
+    if (runMode === "demo") await runDemo(catalog, runBody, emit, controller.signal);
+    else await runLive(catalog, command ? { ...runBody, prompt: commandPrompt(runBody.prompt, command, commands) } : runBody, session, emit, controller.signal);
   } catch (err) {
     if (!controller.signal.aborted) emit({ type: "error", lane: ORCHESTRATOR_LANE, message: errorMessage(err) });
   } finally {

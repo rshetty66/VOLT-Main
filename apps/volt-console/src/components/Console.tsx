@@ -23,6 +23,7 @@ import { PromptReview } from "./PromptReview";
 import { GetStarted } from "./GetStarted";
 import { Icon } from "./Icon";
 import { STARTERS } from "../starters";
+import { voltCommandGroups } from "../voltCommands";
 import { PROMPT_IDEAS } from "../promptIdeas";
 import type { SetupStep } from "../setup";
 import { ATTACH_EXTENSIONS, ATTACH_MAX_BYTES, ATTACH_MAX_CHARS_TOTAL, ATTACH_MAX_FILES } from "../../shared/attachments";
@@ -156,6 +157,7 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
 
   // A starter card or a prompt idea fills the message box for editing; nothing is sent until Run.
   const [ideas, setIdeas] = useState(false);
+  const [voltCmds, setVoltCmds] = useState(false);
   const fill = (text: string) => {
     cancelReview();
     setPrompt(text);
@@ -206,6 +208,27 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
                   <span className="phone-only starter-short">{st.phoneTitle}</span>
                 </button>
               ))}
+            </div>
+            <div className="ideas volt-cmds">
+              <button className="btn ghost" aria-haspopup="menu" aria-expanded={voltCmds} onClick={() => setVoltCmds((o) => !o)} title="Every /volt command and what it does">
+                <Icon name="workflows" size={14} /> /volt commands
+              </button>
+              {voltCmds && (
+                <div className="ideas-pop" role="menu" onKeyDown={(e) => e.key === "Escape" && setVoltCmds(false)}>
+                  <div className="micro ideas-group">Click a command to fill the message box. /volt:run-&lt;workflow&gt; launches that workflow.</div>
+                  {voltCommandGroups(catalog.workflows).map((g) => (
+                    <div key={g.group} role="group" aria-label={g.group}>
+                      <div className="micro ideas-group">{g.group}</div>
+                      {g.items.map((c) => (
+                        <button key={c.cmd} role="menuitem" className="ideas-item volt-cmd-item" onClick={() => { fill(c.cmd + " "); setVoltCmds(false); }} title={c.description}>
+                          <code>{c.cmd}</code>
+                          <span className="volt-cmd-desc">{c.description}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             {recent.length > 0 && (
               <section className="recent-list" aria-label="Recent chats">
