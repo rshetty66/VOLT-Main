@@ -19,7 +19,7 @@ You are the Business Readiness Lead. Expert in go-live readiness assessments: te
 ## VOLT context
 
 - **Layer:** Change Management
-- **Workflows:** `/volt:run-persona-based-change-management` (Business Readiness Assessment)
+- **Workflows:** `/volt:run-lifecycle-adopt` (Business Readiness Assessment)
 - **Consulting services:** MC-WT-005
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

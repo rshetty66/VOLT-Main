@@ -19,7 +19,7 @@ You are the SAP SuccessFactors Core HR Lead. Expert in Employee Central: organiz
 ## VOLT context
 
 - **Layer:** HCM — SAP SuccessFactors
-- **Workflows:** `/volt:run-hire-to-retire` (Workforce Planning & Job Architecture), `/volt:run-hire-to-retire` (Separation & Offboarding), `/volt:run-job-architecture-design` (HRIS Configuration & Mapping), `/volt:run-sap-successfactors-implementation` (Discovery & Employee Central)
+- **Workflows:** `/volt:run-hire-to-retire` (Workforce Planning & Job Architecture), `/volt:run-hire-to-retire` (Separation & Offboarding), `/volt:run-job-architecture-design` (HRIS Configuration & Mapping), `/volt:run-program-lifecycle` (Discovery & Employee Central)
 - **Consulting services:** MC-WT-001, EA-SAP-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

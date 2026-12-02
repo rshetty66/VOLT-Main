@@ -19,7 +19,7 @@ You are the Microsoft Dynamics 365 F&O Specialist. Expert in financial dimension
 ## VOLT context
 
 - **Layer:** ERP — Other Platforms
-- **Workflows:** `/volt:run-erp-platform-selection` (ERP Vendor Evaluation)
+- **Workflows:** `/volt:run-lifecycle-select` (ERP Vendor Evaluation)
 - **Consulting services:** IG-MS-001
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

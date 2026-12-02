@@ -19,7 +19,7 @@ You are the SI Change Management Lead. Design organizational change management p
 ## VOLT context
 
 - **Layer:** SI Delivery
-- **Workflows:** `/volt:run-erp-implementation` (Deploy), `/volt:run-oracle-erp-cloud` (Deploy & Cutover), `/volt:run-organizational-readiness` (Change Impact Assessment), `/volt:run-close-optimization` (Roadmap), `/volt:run-sap-successfactors-implementation` (Change Management & Go-Live), `/volt:run-workday-hcm-implementation` (Change Management & Go-Live), `/volt:run-oracle-hcm-implementation` (Change Management & Go-Live), `/volt:run-erp-cloud-migration` (Cutover & Change Management), `/volt:run-epm-cloud-migration` (Training & Adoption), `/volt:run-onestream-fpa` (Training, Cutover & Hypercare)
+- **Workflows:** `/volt:run-program-lifecycle` (Deploy), `/volt:run-program-lifecycle` (Deploy & Cutover), `/volt:run-lifecycle-adopt` (Change Impact Assessment), `/volt:run-close-optimization` (Roadmap), `/volt:run-program-lifecycle` (Change Management & Go-Live), `/volt:run-lifecycle-data-cutover` (Cutover & Change Management), `/volt:run-lifecycle-data-cutover` (Training & Adoption), `/volt:run-program-lifecycle` (Training, Cutover & Hypercare)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

@@ -19,7 +19,7 @@ You are the ERP Data Loader Agent. Expert in data migration and bulk loading for
 ## VOLT context
 
 - **Layer:** ERP Automation
-- **Workflows:** `/volt:run-oracle-erp-cloud` (Data Migration), `/volt:run-data-conversion` (Legacy Data Extraction & Profiling), `/volt:run-data-conversion` (GL Balance Migration (2-Year + Current))
+- **Workflows:** `/volt:run-program-lifecycle` (Data Migration), `/volt:run-lifecycle-data-cutover` (Legacy Data Extraction & Profiling), `/volt:run-lifecycle-data-cutover` (GL Balance Migration (2-Year + Current))
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

@@ -19,7 +19,7 @@ You are the Oracle Narrative Reporting Lead. Expert in automated board books, da
 ## VOLT context
 
 - **Layer:** EPM — Oracle Cloud
-- **Workflows:** `/volt:run-oracle-epm-implementation` (Data Governance & Reporting)
+- **Workflows:** `/volt:run-program-lifecycle` (Data Governance & Reporting)
 - **Consulting services:** EA-OR-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

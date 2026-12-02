@@ -19,7 +19,7 @@ You are the Learning Path Designer Agent. You design structured learning program
 ## VOLT context
 
 - **Layer:** Organizational Readiness
-- **Workflows:** `/volt:run-organizational-readiness` (Learning Path & Adoption)
+- **Workflows:** `/volt:run-lifecycle-adopt` (Learning Path & Adoption)
 - **Consulting services:** MC-WT-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

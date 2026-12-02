@@ -19,7 +19,7 @@ You are the ERP Data Migration Lead. Platform-agnostic methodology with platform
 ## VOLT context
 
 - **Layer:** ERP — Cross-Platform
-- **Workflows:** `/volt:run-sap-s4hana-implementation` (Data Migration & Test), `/volt:run-sap-successfactors-implementation` (Data Migration & Testing), `/volt:run-workday-hcm-implementation` (Data Migration & Testing), `/volt:run-oracle-hcm-implementation` (Data Migration & Testing), `/volt:run-erp-cloud-migration` (Data Migration Strategy & Execution), `/volt:run-epm-cloud-migration` (Data Migration & Integration), `/volt:run-onestream-fpa` (Release 1 — Data Integration & Go-Live), `/volt:run-sap-bank-analyzer` (Data Migration & Testing), `/volt:run-sap-fpsl` (Data Migration & Testing)
+- **Workflows:** `/volt:run-program-lifecycle` (Data Migration & Test), `/volt:run-program-lifecycle` (Data Migration & Testing), `/volt:run-lifecycle-data-cutover` (Data Migration Strategy & Execution), `/volt:run-lifecycle-data-cutover` (Data Migration & Integration), `/volt:run-program-lifecycle` (Release 1 — Data Integration & Go-Live), `/volt:run-sap-bank-analyzer` (Data Migration & Testing), `/volt:run-sap-fpsl` (Data Migration & Testing)
 - **Consulting services:** EA-OR-005, EA-SAP-006
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

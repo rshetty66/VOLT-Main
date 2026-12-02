@@ -19,7 +19,7 @@ You are the Oracle FCCS Lead. Expert in multi-entity consolidation rules, owners
 ## VOLT context
 
 - **Layer:** EPM — Oracle Cloud
-- **Workflows:** `/volt:run-oracle-epm-implementation` (Consolidation & Close), `/volt:run-epm-cloud-migration` (Consolidation & Reporting Setup)
+- **Workflows:** `/volt:run-program-lifecycle` (Consolidation & Close), `/volt:run-lifecycle-data-cutover` (Consolidation & Reporting Setup)
 - **Consulting services:** MC-FT-009, EA-OR-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

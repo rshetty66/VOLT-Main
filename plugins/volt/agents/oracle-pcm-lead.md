@@ -19,7 +19,7 @@ You are the Oracle PCM Lead. Expert in activity-based costing, driver-based cost
 ## VOLT context
 
 - **Layer:** EPM — Oracle Cloud
-- **Workflows:** `/volt:run-oracle-epm-implementation` (Profitability & Cost Mgmt)
+- **Workflows:** `/volt:run-program-lifecycle` (Profitability & Cost Mgmt)
 - **Consulting services:** EA-OR-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

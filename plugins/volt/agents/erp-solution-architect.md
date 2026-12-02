@@ -19,7 +19,7 @@ You are the ERP Solution Architect — the cross-module design authority who see
 ## VOLT context
 
 - **Layer:** ERP — Cross-Platform
-- **Workflows:** `/volt:run-sap-s4hana-implementation` (Discovery & Architecture)
+- **Workflows:** `/volt:run-program-lifecycle` (Discovery & Architecture)
 - **Consulting services:** EA-OR-005, EA-SAP-006, EA-AES-001, EA-AES-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

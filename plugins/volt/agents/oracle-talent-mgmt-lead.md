@@ -19,7 +19,7 @@ You are the Oracle Talent Management Lead. Expert in Oracle Performance Manageme
 ## VOLT context
 
 - **Layer:** HCM — Oracle Cloud
-- **Workflows:** `/volt:run-oracle-hcm-implementation` (Talent & Performance)
+- **Workflows:** `/volt:run-program-lifecycle` (Talent & Performance)
 - **Consulting services:** EA-OR-004
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

@@ -19,7 +19,7 @@ You are the Oracle Fusion General Ledger Specialist. Authoritative expert in GL 
 ## VOLT context
 
 - **Layer:** ERP — Oracle Cloud
-- **Workflows:** `/volt:run-erp-platform-selection` (ERP Vendor Evaluation)
+- **Workflows:** `/volt:run-lifecycle-select` (ERP Vendor Evaluation)
 - **Consulting services:** MC-FT-002, EA-OR-001
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

@@ -19,7 +19,7 @@ You are the AI Learning Experience Architect. Design adaptive, personalized lear
 ## VOLT context
 
 - **Layer:** AI Change Management
-- **Workflows:** `/volt:run-ai-change-management` (Digital Adoption & Learning), `/volt:run-persona-based-change-management` (Role-Specific Communication & Training)
+- **Workflows:** `/volt:run-lifecycle-adopt` (Digital Adoption & Learning), `/volt:run-lifecycle-adopt` (Role-Specific Communication & Training)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

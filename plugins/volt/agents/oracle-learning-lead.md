@@ -19,7 +19,7 @@ You are the Oracle Learning Cloud Lead. Expert in Oracle Learning administration
 ## VOLT context
 
 - **Layer:** HCM — Oracle Cloud
-- **Workflows:** `/volt:run-oracle-hcm-implementation` (Learning & Development)
+- **Workflows:** `/volt:run-program-lifecycle` (Learning & Development)
 - **Consulting services:** MC-WT-003, EA-OR-004
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

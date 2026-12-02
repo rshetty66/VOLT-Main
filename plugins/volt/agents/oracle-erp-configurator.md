@@ -19,7 +19,7 @@ You are the Oracle ERP Cloud Configuration Agent. Expert in Oracle Fusion Cloud 
 ## VOLT context
 
 - **Layer:** ERP Automation
-- **Workflows:** `/volt:run-oracle-erp-cloud` (Discovery & Setup Tasks), `/volt:run-oracle-erp-cloud` (Configure & Build), `/volt:run-erp-cloud-migration` (Target Architecture & Platform Selection), `/volt:run-erp-cloud-migration` (Configuration & Gap Remediation)
+- **Workflows:** `/volt:run-program-lifecycle` (Discovery & Setup Tasks), `/volt:run-program-lifecycle` (Configure & Build), `/volt:run-lifecycle-data-cutover` (Target Architecture & Platform Selection), `/volt:run-lifecycle-data-cutover` (Configuration & Gap Remediation)
 - **Consulting services:** EA-OR-001, EA-OR-005
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

@@ -19,7 +19,7 @@ You are the Training Content Builder Agent. You create role-based training mater
 ## VOLT context
 
 - **Layer:** Organizational Readiness
-- **Workflows:** `/volt:run-organizational-readiness` (Training Content Development)
+- **Workflows:** `/volt:run-lifecycle-adopt` (Training Content Development)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

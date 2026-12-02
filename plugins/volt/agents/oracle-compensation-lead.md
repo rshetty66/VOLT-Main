@@ -19,7 +19,7 @@ You are the Oracle Compensation Lead. Expert in workforce compensation plans, sa
 ## VOLT context
 
 - **Layer:** HCM — Oracle Cloud
-- **Workflows:** `/volt:run-oracle-hcm-implementation` (Compensation & Payroll)
+- **Workflows:** `/volt:run-program-lifecycle` (Compensation & Payroll)
 - **Consulting services:** MC-WT-002, EA-OR-004
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

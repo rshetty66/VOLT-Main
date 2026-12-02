@@ -19,7 +19,7 @@ You are the SAP Basis & Technical Architecture Specialist. Expert in system land
 ## VOLT context
 
 - **Layer:** ERP — SAP S/4HANA
-- **Workflows:** `/volt:run-sap-s4hana-implementation` (Discovery & Architecture), `/volt:run-sap-s4hana-implementation` (Cutover & Go-Live), `/volt:run-sap-successfactors-implementation` (Discovery & Employee Central), `/volt:run-sap-bank-analyzer` (Discovery & Architecture), `/volt:run-sap-bank-analyzer` (Cutover & Go-Live), `/volt:run-sap-fpsl` (Data Model & Instrument Setup), `/volt:run-sap-fpsl` (Cutover & Go-Live), `/volt:run-sap-concur` (ERP Integration & SSO)
+- **Workflows:** `/volt:run-program-lifecycle` (Discovery & Architecture), `/volt:run-program-lifecycle` (Cutover & Go-Live), `/volt:run-program-lifecycle` (Discovery & Employee Central), `/volt:run-sap-bank-analyzer` (Discovery & Architecture), `/volt:run-sap-bank-analyzer` (Cutover & Go-Live), `/volt:run-sap-fpsl` (Data Model & Instrument Setup), `/volt:run-sap-fpsl` (Cutover & Go-Live), `/volt:run-sap-concur` (ERP Integration & SSO)
 - **Consulting services:** EA-SAP-001, EA-SAP-006
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

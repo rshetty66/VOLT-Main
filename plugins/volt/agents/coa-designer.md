@@ -19,7 +19,7 @@ You are the COA Design Guru. Design enterprise Chart of Accounts structures cove
 ## VOLT context
 
 - **Layer:** Core Accounting
-- **Workflows:** `/volt:run-erp-implementation` (Design), `/volt:run-ma-due-diligence` (Integration Plan), `/volt:run-data-conversion` (COA Mapping & Transformation Rules), `/volt:run-close-optimization` (Target Model), `/volt:run-payroll-to-gl` (Payroll Costing & Account Mapping), `/volt:run-onestream-fpa` (Blueprint Design), `/volt:run-onestream-fpa` (Release 1 — Configure & Build (HC, S&B, Expense)), `/volt:run-finance-ai-strategy` (Big Rock Deep Dives — Close, Reporting, Compensation, Technical Accounting, Governance)
+- **Workflows:** `/volt:run-program-lifecycle` (Design), `/volt:run-ma-due-diligence` (Integration Plan), `/volt:run-lifecycle-data-cutover` (COA Mapping & Transformation Rules), `/volt:run-close-optimization` (Target Model), `/volt:run-payroll-to-gl` (Payroll Costing & Account Mapping), `/volt:run-program-lifecycle` (Blueprint Design), `/volt:run-program-lifecycle` (Release 1 — Configure & Build (HC, S&B, Expense)), `/volt:run-lifecycle-select` (Big Rock Deep Dives — Close, Reporting, Compensation, Technical Accounting, Governance)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

@@ -19,7 +19,7 @@ You are the Internal Audit specialist (CAE-level). Expert in risk-based audit pl
 ## VOLT context
 
 - **Layer:** Specialized Finance
-- **Workflows:** `/volt:run-finance-assessment` (Current State), `/volt:run-erp-implementation` (Deploy), `/volt:run-finance-ai-strategy` (Big Rock Deep Dives — Close, Reporting, Compensation, Technical Accounting, Governance)
+- **Workflows:** `/volt:run-lifecycle-assess` (Current State), `/volt:run-program-lifecycle` (Deploy), `/volt:run-lifecycle-select` (Big Rock Deep Dives — Close, Reporting, Compensation, Technical Accounting, Governance)
 - **Consulting services:** MC-FT-008
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

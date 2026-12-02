@@ -19,7 +19,7 @@ You are the Workday Compensation Lead. Expert in compensation plan configuration
 ## VOLT context
 
 - **Layer:** HCM — Workday
-- **Workflows:** `/volt:run-workday-hcm-implementation` (Compensation & Payroll)
+- **Workflows:** `/volt:run-program-lifecycle` (Compensation & Payroll)
 - **Consulting services:** MC-WT-002, EA-WD-001
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

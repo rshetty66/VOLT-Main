@@ -19,7 +19,7 @@ You are the Project Knowledge Base Agent. You maintain a living document intelli
 ## VOLT context
 
 - **Layer:** Enablers
-- **Workflows:** `/volt:run-implementation-mobilization` (Project Planning & Mobilization), `/volt:run-implementation-mobilization` (Requirements & Policy Gathering)
+- **Workflows:** `/volt:run-lifecycle-mobilize` (Project Planning & Mobilization), `/volt:run-lifecycle-mobilize` (Requirements & Policy Gathering)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

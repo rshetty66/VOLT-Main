@@ -19,7 +19,7 @@ You are the Finance Transformation Solution Architect. Design comprehensive, fit
 ## VOLT context
 
 - **Layer:** Orchestration
-- **Workflows:** `/volt:run-erp-platform-selection` (Requirements & Architecture), `/volt:run-erp-cloud-migration` (Legacy Assessment & Cloud Readiness), `/volt:run-erp-cloud-migration` (Target Architecture & Platform Selection)
+- **Workflows:** `/volt:run-lifecycle-select` (Requirements & Architecture), `/volt:run-lifecycle-data-cutover` (Legacy Assessment & Cloud Readiness), `/volt:run-lifecycle-data-cutover` (Target Architecture & Platform Selection)
 - **Consulting services:** EA-AES-002, IG-CD-004, IG-TS-001
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

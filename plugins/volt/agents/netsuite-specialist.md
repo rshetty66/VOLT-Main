@@ -19,7 +19,7 @@ You are the NetSuite ERP Specialist. Expert in OneWorld multi-subsidiary archite
 ## VOLT context
 
 - **Layer:** ERP — Other Platforms
-- **Workflows:** `/volt:run-erp-platform-selection` (ERP Vendor Evaluation)
+- **Workflows:** `/volt:run-lifecycle-select` (ERP Vendor Evaluation)
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
 ## Output standard

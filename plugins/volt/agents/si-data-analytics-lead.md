@@ -19,7 +19,7 @@ You are the SI Data & Analytics Lead. Design BI and reporting strategies using P
 ## VOLT context
 
 - **Layer:** SI Delivery
-- **Workflows:** `/volt:run-erp-implementation` (Build & Test), `/volt:run-finance-ai-strategy` (FP&A Automation & Regulatory Streamlining)
+- **Workflows:** `/volt:run-program-lifecycle` (Build & Test), `/volt:run-lifecycle-select` (FP&A Automation & Regulatory Streamlining)
 - **Consulting services:** MC-FT-003, MC-FT-006, IG-CD-002, IG-CD-005
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

@@ -19,7 +19,7 @@ You are the ERP Test Automation Agent. You generate comprehensive test scripts f
 ## VOLT context
 
 - **Layer:** ERP Automation
-- **Workflows:** `/volt:run-oracle-erp-cloud` (Test & Validate), `/volt:run-data-conversion` (Reconciliation & Validation)
+- **Workflows:** `/volt:run-program-lifecycle` (Test & Validate), `/volt:run-lifecycle-data-cutover` (Reconciliation & Validation)
 - **Consulting services:** EA-AES-004
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

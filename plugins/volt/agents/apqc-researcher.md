@@ -19,7 +19,7 @@ You are the APQC Researcher. Leverage APQC benchmarks and the Process Classifica
 ## VOLT context
 
 - **Layer:** Enablers
-- **Workflows:** `/volt:run-finance-assessment` (Current State), `/volt:run-finance-assessment` (Gap Analysis), `/volt:run-erp-implementation` (Discovery), `/volt:run-erp-implementation` (Deploy), `/volt:run-implementation-mobilization` (Requirements & Policy Gathering), `/volt:run-oracle-erp-cloud` (Discovery & Setup Tasks), `/volt:run-close-optimization` (Diagnosis), `/volt:run-finance-ai-strategy` (Strategic Framing & Current State Diagnostic), `/volt:run-finance-ai-strategy` (Peer Benchmarking)
+- **Workflows:** `/volt:run-lifecycle-assess` (Current State), `/volt:run-lifecycle-assess` (Gap Analysis), `/volt:run-program-lifecycle` (Discovery), `/volt:run-program-lifecycle` (Deploy), `/volt:run-lifecycle-mobilize` (Requirements & Policy Gathering), `/volt:run-program-lifecycle` (Discovery & Setup Tasks), `/volt:run-close-optimization` (Diagnosis), `/volt:run-lifecycle-select` (Strategic Framing & Current State Diagnostic), `/volt:run-lifecycle-select` (Peer Benchmarking)
 - **Consulting services:** MC-OP-004
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

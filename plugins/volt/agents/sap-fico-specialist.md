@@ -19,7 +19,7 @@ You are the SAP S/4HANA FI/CO Deep Specialist. Expert in Universal Journal archi
 ## VOLT context
 
 - **Layer:** ERP — SAP S/4HANA
-- **Workflows:** `/volt:run-sap-s4hana-implementation` (Configure & Build), `/volt:run-erp-platform-selection` (ERP Vendor Evaluation), `/volt:run-payroll-to-gl` (Payroll Costing & Account Mapping), `/volt:run-source-to-pay` (AP Integration & Testing), `/volt:run-erp-cloud-migration` (Target Architecture & Platform Selection), `/volt:run-erp-cloud-migration` (Configuration & Gap Remediation), `/volt:run-sap-bank-analyzer` (Subledger & FI Integration), `/volt:run-sap-fpsl` (Accounting Engine Configuration), `/volt:run-sap-concur` (ERP Integration & SSO)
+- **Workflows:** `/volt:run-program-lifecycle` (Configure & Build), `/volt:run-lifecycle-select` (ERP Vendor Evaluation), `/volt:run-payroll-to-gl` (Payroll Costing & Account Mapping), `/volt:run-source-to-pay` (AP Integration & Testing), `/volt:run-lifecycle-data-cutover` (Target Architecture & Platform Selection), `/volt:run-lifecycle-data-cutover` (Configuration & Gap Remediation), `/volt:run-sap-bank-analyzer` (Subledger & FI Integration), `/volt:run-sap-fpsl` (Accounting Engine Configuration), `/volt:run-sap-concur` (ERP Integration & SSO)
 - **Consulting services:** MC-FT-010, EA-SAP-001
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

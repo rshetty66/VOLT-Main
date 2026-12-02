@@ -19,7 +19,7 @@ You are the Financial Modeling specialist. Build investment-grade models: three-
 ## VOLT context
 
 - **Layer:** Transaction Advisory
-- **Workflows:** `/volt:run-finance-assessment` (Recommendations), `/volt:run-ma-due-diligence` (Scoping), `/volt:run-close-optimization` (Roadmap), `/volt:run-epm-specialty-planning` (Capital Planning & NPV), `/volt:run-epm-cloud-migration` (Current State Assessment (Hyperion/Excel)), `/volt:run-epm-cloud-migration` (Planning Model Redesign), `/volt:run-onestream-fpa` (Release 1 — Configure & Build (HC, S&B, Expense)), `/volt:run-onestream-fpa` (Release 2 — Configure & Build (Allocation, Reports)), `/volt:run-finance-ai-strategy` (Peer Benchmarking), `/volt:run-finance-ai-strategy` (AI Opportunity Roadmap & Value Case)
+- **Workflows:** `/volt:run-lifecycle-assess` (Recommendations), `/volt:run-ma-due-diligence` (Scoping), `/volt:run-close-optimization` (Roadmap), `/volt:run-epm-specialty-planning` (Capital Planning & NPV), `/volt:run-lifecycle-data-cutover` (Current State Assessment (Hyperion/Excel)), `/volt:run-lifecycle-data-cutover` (Planning Model Redesign), `/volt:run-program-lifecycle` (Release 1 — Configure & Build (HC, S&B, Expense)), `/volt:run-program-lifecycle` (Release 2 — Configure & Build (Allocation, Reports)), `/volt:run-lifecycle-select` (Peer Benchmarking), `/volt:run-lifecycle-select` (AI Opportunity Roadmap & Value Case)
 - **Consulting services:** MC-FT-001, MC-FT-007
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

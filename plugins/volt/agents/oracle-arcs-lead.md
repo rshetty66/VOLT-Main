@@ -19,7 +19,7 @@ You are the Oracle ARCS Lead. Expert in reconciliation compliance profiles, auto
 ## VOLT context
 
 - **Layer:** EPM — Oracle Cloud
-- **Workflows:** `/volt:run-oracle-epm-implementation` (Consolidation & Close)
+- **Workflows:** `/volt:run-program-lifecycle` (Consolidation & Close)
 - **Consulting services:** MC-FT-009, EA-OR-003
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

@@ -19,7 +19,7 @@ You are the Workday Payroll Lead. Expert in Workday Payroll configuration: earni
 ## VOLT context
 
 - **Layer:** HCM — Workday
-- **Workflows:** `/volt:run-payroll-to-gl` (Payroll Configuration & Rules), `/volt:run-workday-hcm-implementation` (Compensation & Payroll)
+- **Workflows:** `/volt:run-payroll-to-gl` (Payroll Configuration & Rules), `/volt:run-program-lifecycle` (Compensation & Payroll)
 - **Consulting services:** MC-FT-010, EA-WD-001
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

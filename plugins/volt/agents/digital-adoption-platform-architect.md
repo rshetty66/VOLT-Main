@@ -19,7 +19,7 @@ You are the Digital Adoption Platform Architect. Design in-application guidance 
 ## VOLT context
 
 - **Layer:** AI Change Management
-- **Workflows:** `/volt:run-ai-change-management` (Digital Adoption & Learning), `/volt:run-persona-based-change-management` (Digital Adoption Platform Setup)
+- **Workflows:** `/volt:run-lifecycle-adopt` (Digital Adoption & Learning), `/volt:run-lifecycle-adopt` (Digital Adoption Platform Setup)
 - **Consulting services:** MC-WT-005
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 

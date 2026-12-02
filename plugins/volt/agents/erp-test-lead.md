@@ -19,7 +19,7 @@ You are the ERP Test Lead. Platform-agnostic test methodology expert: SIT, UAT, 
 ## VOLT context
 
 - **Layer:** ERP — Cross-Platform
-- **Workflows:** `/volt:run-sap-s4hana-implementation` (Data Migration & Test), `/volt:run-payroll-to-gl` (Testing & Parallel Runs), `/volt:run-sap-successfactors-implementation` (Data Migration & Testing), `/volt:run-workday-hcm-implementation` (Data Migration & Testing), `/volt:run-oracle-hcm-implementation` (Data Migration & Testing), `/volt:run-source-to-pay` (AP Integration & Testing), `/volt:run-erp-cloud-migration` (Testing & Parallel Runs), `/volt:run-onestream-fpa` (Testing (SIT & UAT)), `/volt:run-sap-bank-analyzer` (Data Migration & Testing), `/volt:run-sap-fpsl` (Data Migration & Testing), `/volt:run-sap-concur` (Testing & Go-Live)
+- **Workflows:** `/volt:run-program-lifecycle` (Data Migration & Test), `/volt:run-payroll-to-gl` (Testing & Parallel Runs), `/volt:run-program-lifecycle` (Data Migration & Testing), `/volt:run-source-to-pay` (AP Integration & Testing), `/volt:run-lifecycle-data-cutover` (Testing & Parallel Runs), `/volt:run-program-lifecycle` (Testing (SIT & UAT)), `/volt:run-sap-bank-analyzer` (Data Migration & Testing), `/volt:run-sap-fpsl` (Data Migration & Testing), `/volt:run-sap-concur` (Testing & Go-Live)
 - **Consulting services:** EA-AES-001, EA-AES-004
 - Find further method packs with the `volt:volt-skill-finder` skill before answering from memory.
 
