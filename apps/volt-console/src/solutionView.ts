@@ -29,6 +29,7 @@ export interface Lifecycle {
   ledger: string; contract_count: number; map_rules: MapRule[]; acct_rules?: RuleGroup[]; events: SolutionEvent[];
   top_contracts: ContractRow[]; journal_accounts: JournalAccount[]; gl_trace: GlTrace | null;
   channels?: MixRow[]; customer_segments?: MixRow[]; policies?: PolicyRef[];
+  event_library?: string[];
   contract?: { instrument_id: string; journals?: { event_type: string; account: string; net_minor: number; date: string }[] } | null;
   product_totals?: { debits_minor: number; credits_minor: number; balanced: boolean };
 }
@@ -62,14 +63,22 @@ export const STAGE_DEFS: { title: string; sub: string; types: string[] }[] = [
   { title: "Write-off & recovery", sub: "The loss realized, then tracked", types: ["WRITE_OFF", "RECOVERY"] },
 ];
 
-export interface StageCard { title: string; sub: string; types: string[]; count: number; events: SolutionEvent[]; empty: boolean }
+export interface StageCard { title: string; sub: string; types: string[]; count: number; events: SolutionEvent[]; empty: boolean;
+  /** False only when the product's own lifecycle library holds none of the stage's event types: the
+   * book cannot fire this scenario at all, which is a different statement from "not fired yet". */
+  inLibrary: boolean }
 
-/** Group a lifecycle's ordered events into the stage cards; every stage is returned, empty or not. */
-export function buildStages(events: SolutionEvent[]): StageCard[] {
+/** Group a lifecycle's ordered events into the stage cards; every stage is returned, empty or not.
+ * `libraryTypes` is the product's lifecycle library (fsi_d_lifecycle_event) - when it is known, a
+ * stage with none of its types is marked out-of-library rather than merely empty. An unknown library
+ * (older payload) keeps every stage in-library so no caption claims "by design" without evidence. */
+export function buildStages(events: SolutionEvent[], libraryTypes: string[] = []): StageCard[] {
+  const lib = new Set(libraryTypes);
   return STAGE_DEFS
     .map((d) => {
       const es = events.filter((e) => d.types.includes(e.event_type));
-      return { ...d, events: es, count: es.reduce((a, e) => a + e.count, 0), empty: es.length === 0 };
+      return { ...d, events: es, count: es.reduce((a, e) => a + e.count, 0), empty: es.length === 0,
+               inLibrary: libraryTypes.length === 0 || d.types.some((t) => lib.has(t)) };
     });
 }
 
@@ -129,7 +138,11 @@ const STORY: Record<string, (n: string, product: string) => string> = {
  * stage says plainly that the scenario has not fired, and that the rule path still stands. */
 export function stageCaption(stage: StageCard, product: string): string {
   if (stage.empty) {
-    return `${product}: no ${stage.types[0]?.toLowerCase().replaceAll("_", " ") ?? "lifecycle"} events in the loaded model - the scenario has not fired yet, and the rule path below still defines what would post.`;
+    const what = stage.types[0]?.toLowerCase().replaceAll("_", " ") ?? "lifecycle";
+    if (!stage.inLibrary) {
+      return `${product}: ${what} events are not part of this book's lifecycle - the loaded model holds none for it by design. The rule path below shows the posting a book with this event would run.`;
+    }
+    return `${product}: no ${what} events in the loaded model - the scenario has not fired yet, and the rule path below still defines what would post.`;
   }
   const n = `${stage.count.toLocaleString("en-US")} ${stage.types[0]?.toLowerCase().replaceAll("_", " ") ?? ""} events since ${stage.events[0]?.first ?? "load"}`;
   return (STORY[stage.title] ?? ((x) => `Stage: ${x}`))(n, product);

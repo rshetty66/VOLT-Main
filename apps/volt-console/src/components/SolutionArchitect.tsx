@@ -73,7 +73,7 @@ export function SolutionArchitect() {
 
   const life: Lifecycle | null = normalizeLifecycle(data?.lifecycles?.[focus] ?? null);
   const events = useMemo(() => orderEvents(life?.events ?? []), [life]);
-  const stages = useMemo(() => buildStages(events), [events]);
+  const stages = useMemo(() => buildStages(events, life?.event_library ?? []), [events, life]);
   const stageIdx = Math.min(stage, stages.length - 1);
   const active = stages.length ? stages[stageIdx] : null;
   const trace = life?.gl_trace ?? null;
@@ -349,7 +349,9 @@ export function SolutionArchitect() {
                       ))}
                       {active.empty ? (
                         <div className="micro" style={{ marginTop: 6, fontSize: 10, color: C.amber }}>
-                          Not fired in the loaded model: 0 {active.types[0]?.toLowerCase().replaceAll("_", " ")} events. The rule path in the middle shows what would post.
+                          {active.inLibrary
+                            ? <>Not fired in the loaded model: 0 {active.types[0]?.toLowerCase().replaceAll("_", " ")} events. The rule path in the middle shows what would post.</>
+                            : <>Not part of this book&apos;s lifecycle: 0 {active.types[0]?.toLowerCase().replaceAll("_", " ")} events by design - this book re-prices or re-measures through other stages. The rule path in the middle shows what such a posting looks like.</>}
                         </div>
                       ) : (
                         <div className="micro muted" style={{ marginTop: 6, fontSize: 10 }}>

@@ -84,6 +84,12 @@ def lifecycle_view(store, product: str, ledger: str = "IFRS", contract: str | No
         f"FROM fct_event ev JOIN fsi_d_contract c ON c.n_contract_sk = ev.n_contract_sk "
         f"WHERE c.n_product_sk IN ({marks}) GROUP BY ev.v_event_type ORDER BY 2 DESC", sks)]
 
+    # The product's own lifecycle library: the event types this book can fire at all. The console
+    # uses it to separate "not fired yet" from "not part of this book's lifecycle".
+    library = [r[0] for r in con.execute(
+        "SELECT DISTINCT l.v_event_type FROM fsi_d_lifecycle_event l "
+        "WHERE l.v_status = 'ACTIVE' AND l.v_product_code = ? ORDER BY 1", (prow["v_contract_family"],))]
+
     positions = [p for p in fim._positions(con, ledger) if p["product"] == segment]
     top = sorted(positions, key=lambda p: fim._position_amount(p, "CARRYING"), reverse=True)[:5]
 
@@ -132,6 +138,7 @@ def lifecycle_view(store, product: str, ledger: str = "IFRS", contract: str | No
         "acct_rules": acct,
         "policies": policies,
         "events": events,
+        "event_library": library,
         "channels": _by_dimension(positions, "channel"),
         "customer_segments": _by_dimension(positions, "customer_segment"),
         "top_contracts": [{"contract_id": p["v_contract_id"], "entity": p["entity"], "business_line": p["business_line"],
