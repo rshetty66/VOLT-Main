@@ -165,4 +165,44 @@ describe("runChatCompletionsLoop", () => {
     await runChatCompletionsLoop({ ...base, fetchImpl, onText: () => {}, onUsage: () => {}, execute: async () => ({ content: "" }) });
     expect(bodies[0].tools?.some((t: any) => t.type === "web_search")).toBeFalsy();
   });
+
+  it("retries without web_search when the model rejects it with a 400", async () => {
+    const bodies: any[] = [];
+    let calls = 0;
+    const fetchImpl = (async (_url: any, init: any) => {
+      bodies.push(JSON.parse(init.body));
+      calls += 1;
+      if (calls === 1) {
+        return new Response(JSON.stringify({ message: "WebSearchTool connector is not supported for this model" }), { status: 400 });
+      }
+      return frames(answerTurn("answer without web"));
+    }) as unknown as typeof fetch;
+    const text = await runChatCompletionsLoop({
+      ...base,
+      webSearch: true,
+      fetchImpl,
+      onText: () => {},
+      onUsage: () => {},
+      execute: async () => ({ content: "" }),
+    });
+    expect(text).toBe("answer without web");
+    expect(calls).toBe(2);
+    expect(bodies[0].tools).toEqual(expect.arrayContaining([expect.objectContaining({ type: "web_search" })]));
+    expect(bodies[1].tools?.some((t: any) => t.type === "web_search")).toBeFalsy();
+  });
+
+  it("still fails on a 400 that is not a web_search rejection", async () => {
+    const fetchImpl = (async () => new Response(JSON.stringify({ message: "model not found" }), { status: 400 })) as unknown as typeof fetch;
+    const err: any = await runChatCompletionsLoop({
+      ...base,
+      webSearch: true,
+      fetchImpl,
+      onText: () => {},
+      onUsage: () => {},
+      execute: async () => ({ content: "" }),
+    }).catch((e) => e);
+    expect(err).toBeInstanceOf(ProviderError);
+    expect(err.status).toBe(400);
+    expect(err.message).toContain("model not found");
+  });
 });

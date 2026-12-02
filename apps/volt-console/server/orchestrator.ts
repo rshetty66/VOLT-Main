@@ -42,7 +42,8 @@ import { PCF_GUIDE } from "./pcf.js";
 import { EXAMPLES_GUIDE } from "./financeExamples.js";
 import { PartialStreamError, ProviderError, runResponsesLoop } from "./responsesLoop.js";
 import { runChatCompletionsLoop } from "./chatCompletionsLoop.js";
-import { recordFailure, providerOf, specialistModel, type Engine } from "./providers.js";
+import { recordFailure, leadModel, providerOf, specialistModel, type Engine } from "./providers.js";
+import { toChatMessages, toResponsesItems } from "./providerMessages.js";
 import { estimateCost, higher, highStakes, modelFor, scopeOpusReason, specialistOpusReason, routingEnabled, ruleRoute, tierForStep, tierName, triage, type Route, type Tier } from "./router.js";
 
 export type Emit = (e: VoltEvent) => void;
@@ -342,15 +343,23 @@ async function runAgentLoop(opts: LoopOptions): Promise<string> {
 }
 
 /**
- * A specialist on GPT, Grok or a Mistral-hosted model. Their brief is a single message, so the loop needs no
- * Claude session. If the provider refuses before any text appears (bad key, retired model id), the step reruns
- * on Claude and the model is skipped for the rest of the process, so a wrong id never fails a run.
+ * An agent on GPT, Grok or a Mistral-hosted model. A specialist's brief is a single message; a lead or
+ * synthesis run carries its whole Anthropic-format conversation, converted to the provider's shape
+ * (providerMessages.ts). If the provider refuses before any text appears (bad key, retired model id),
+ * the step reruns on Claude and the model is skipped for the rest of the process, so a wrong id never
+ * fails a run.
  */
 async function runOtherProvider(opts: LoopOptions): Promise<string> {
   const { catalog, lane, emit, signal, messages } = opts;
   const first = messages[0]?.content;
   const brief = typeof first === "string" ? first : (first ?? []).map((b) => (b.type === "text" ? b.text : "")).join("\n");
-  const tools = [...toolDefs(opts.tools), ...(opts.registry.knowledgeProject ? [knowledgeToolDef()] : [])];
+  const tools = [
+    ...toolDefs(opts.tools),
+    ...(opts.registry.knowledgeProject ? [knowledgeToolDef()] : []),
+    // Lead parity: the ledger and goal tools the Claude loop offers when the service is configured.
+    ...(opts.ledger && ledgerEnabled() ? [...goalToolDefs(), ...ledgerToolDefs()] : []),
+  ];
+  const multiTurn = messages.length > 1 || (messages.length === 1 && typeof first !== "string" && (first as Anthropic.Beta.BetaContentBlock[]).some((b) => b.type !== "text"));
   const mistral = providerOf(opts.model) === "mistral";
   // Live search on the Mistral path: the platform's built-in web_search, off once the run's cap is spent.
   const webSearch = WEB_RESEARCH && mistral && opts.registry.webSearches < MAX_WEB_SEARCHES;
@@ -360,6 +369,11 @@ async function runOtherProvider(opts: LoopOptions): Promise<string> {
       model: opts.model,
       system: `${opts.system}${webSearch ? `\n\n${MISTRAL_WEB_GUIDE}` : ""}`,
       input: brief,
+      ...(multiTurn
+        ? mistral
+          ? { history: toChatMessages(messages as Anthropic.Beta.BetaMessageParam[]) }
+          : { items: toResponsesItems(messages as Anthropic.Beta.BetaMessageParam[]) }
+        : {}),
       tools,
       webSearch,
       onWebCitations: (urls: string[]) => {
@@ -528,7 +542,8 @@ async function runSpecialist(
       messages: [{ role: "user", content: brief }],
       tools: CONSULTED_TOOLS,
       // A brief in high-stakes finance work runs on Opus even when the lead's run was routed lower.
-      // The engine selector can move the other briefs to GPT, Grok or a Mistral-hosted model (never the lead, never Opus work).
+      // The engine selector can move the other briefs to GPT, Grok or a Mistral-hosted model; an explicit
+      // engine moves high-stakes work too, while Claude and auto keep it on Opus.
       // The guard is this turn's (the brief's wording, or the turn's scope or Opus switch), never the session lead's tier.
       model: pickModel(registry, brief, modelFor(guard ? "opus" : tier), guard, emit, lane),
       effort: SPECIALIST_EFFORT,
@@ -630,7 +645,7 @@ export async function runLive(catalog: Catalog, raw: RunInput, session: Session,
       system: specialistSystem(catalog, agent,req.prompt),
       messages: session.messages,
       tools: SPECIALIST_TOOLS,
-      model: modelFor(req.opus || highStakes(req.prompt) ? "opus" : tierForStep("direct_agent")),
+      model: leadModel(registry.engine, modelFor(req.opus || highStakes(req.prompt) ? "opus" : tierForStep("direct_agent"))).model,
       effort: SPECIALIST_EFFORT,
       emit,
       signal,
@@ -655,7 +670,9 @@ export async function runLive(catalog: Catalog, raw: RunInput, session: Session,
     system: orchestratorSystem(catalog,req.prompt),
     messages: session.messages,
     tools: quick || direct ? QUICK_TOOLS : ORCHESTRATOR_TOOLS,
-    model: modelFor(leadTier),
+    // An explicit engine moves the lead off Claude too (with Claude as the fallback inside the loop);
+    // Claude and auto keep the tier-routed Claude model.
+    model: leadModel(registry.engine, modelFor(leadTier)).model,
     effort: ORCHESTRATOR_EFFORT,
     emit,
     signal,
@@ -860,7 +877,7 @@ Deliver the requested artifact, organized around the recipient's needs rather th
     system: orchestratorSystem(catalog,req.prompt),
     messages: session.messages,
     tools: ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "finance_examples", "score_maturity", "appraise_investment", "build_value_case", "list_templates", "get_template"],
-    model: modelFor(session.leadTier),
+    model: leadModel(registry.engine, modelFor(session.leadTier)).model,
     effort: ORCHESTRATOR_EFFORT,
     emit,
     signal,
