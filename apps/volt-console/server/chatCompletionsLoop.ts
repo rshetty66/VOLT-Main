@@ -15,6 +15,8 @@ export interface ChatLoopOptions {
   system: string;
   /** The brief (one user message). */
   input: string;
+  /** A pre-built conversation (multi-turn leads): used instead of the single user message from `input`. */
+  history?: Msg[];
   tools: FnTool[];
   /** Adds the platform's built-in web_search server tool to every turn (live web research). */
   webSearch?: boolean;
@@ -79,10 +81,10 @@ async function runLoop(o: ChatLoopOptions): Promise<string> {
   const tools = o.tools.map(toChatTool);
   // The platform's server-side web_search runs entirely on Mistral's side: it needs no function round-trip,
   // and the pages it read come back as citation URLs on the streamed chunks.
-  const serverTools = o.webSearch ? [{ type: "web_search" }] : [];
+  let serverTools: Array<Record<string, string>> = o.webSearch ? [{ type: "web_search" }] : [];
   const messages: Msg[] = [
     { role: "system", content: o.system },
-    { role: "user", content: o.input },
+    ...(o.history?.length ? o.history : [{ role: "user", content: o.input }]),
   ];
   let finalText = "";
 
@@ -109,6 +111,14 @@ async function runLoop(o: ChatLoopOptions): Promise<string> {
         msg = j.message ?? j.error?.message ?? j.error ?? msg;
       } catch {
         /* keep the raw text */
+      }
+      // Some Mistral-hosted models reject the built-in web_search server tool (400 "WebSearchTool
+      // connector is not supported"): retry the turn once without it. The model keeps its function
+      // tools; it just cannot reach the live web on that arm.
+      if (res.status === 400 && serverTools.length && /web.?search|connector/i.test(msg)) {
+        serverTools = [];
+        turn--;
+        continue;
       }
       throw new ProviderError(res.status, `Mistral API ${res.status}: ${msg}`);
     }

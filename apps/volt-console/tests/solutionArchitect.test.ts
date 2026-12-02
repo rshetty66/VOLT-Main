@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ledgerReadTool } from "../server/ledger";
-import { applySuspense, barWids, buildStages, LIFECYCLE_ORDER, money, normalizeLifecycle, orderEvents, rulePreviewRows, shortMoney, stageCaption, stageLegs, stageRuleGroups, SUSPENSE, topInstruments } from "../src/solutionView";
+import { applySuspense, barWids, buildStages, chooserIdeas, LIFECYCLE_ORDER, money, normalizeLifecycle, orderEvents, rulePreviewRows, shortMoney, stageCaption, stageLegs, stageRuleGroups, SUSPENSE, topInstruments } from "../src/solutionView";
 
 const ok = (data: unknown, evidence_id: string | null = "E000042") =>
   new Response(JSON.stringify({ status: "ok", evidence_id, data, display: {}, warnings: [] }), { status: 200 });
@@ -179,6 +179,23 @@ describe("solution view shaping", () => {
     expect(rows.find((r) => r.account === "1030")!.sign).toBe(-1); // the credit side of the derecognition
     expect(rows.find((r) => r.account === "1030")!.rule_ids).toEqual(["R-REPAY-MORT_5Y_FIXED"]);
     expect(rulePreviewRows([])).toEqual([]);
+  });
+
+  it("chooserIdeas tailors the ask prompts to what was clicked", () => {
+    // a dataset question gets a drilldown and a profile of that exact table
+    const ds = chooserIdeas("Why is fct_gl_balance the reconciliation anchor for {product}?".replaceAll("{product}", "MRTG"));
+    expect(ds[0]).toContain("fct_gl_balance");
+    expect(ds.some((q) => q.includes("Show me what the fct_gl_balance dataset holds"))).toBe(true);
+    expect(ds.some((q) => q.includes("Profile the fct_gl_balance figures"))).toBe(true);
+    expect(ds.some((q) => q.includes("sign-off"))).toBe(true);
+    expect(ds.length).toBeLessThanOrEqual(4);
+    // a non-dataset question gets the drivers and segment-cut follow-ups instead
+    const node = chooserIdeas("Why is the FSDM schema the canonical home for the finance information model?");
+    expect(node.some((q) => q.includes("which accounts and contracts drive it"))).toBe(true);
+    expect(node.some((q) => q.includes("Cut that by customer segment"))).toBe(true);
+    // the clicked question itself is always first and never duplicated
+    expect(node[0]).toBe("Why is the FSDM schema the canonical home for the finance information model?");
+    expect(new Set(node).size).toBe(node.length);
   });
 });
 

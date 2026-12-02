@@ -30,6 +30,8 @@ export interface ResponsesLoopOptions {
   system: string;
   /** The brief (one user message). */
   input: string;
+  /** A pre-built conversation (multi-turn leads): used instead of the single user message from `input`. */
+  items?: Item[];
   tools: FnTool[];
   /** Runs one tool call; its content goes back to the model. */
   execute(call: { id: string; name: string; input: unknown }): Promise<{ content: string; isError?: boolean }>;
@@ -117,7 +119,7 @@ async function runLoop(o: ResponsesLoopOptions): Promise<string> {
   const doFetch = o.fetchImpl ?? fetch;
   const maxTurns = o.maxTurns ?? 40;
   const tools = o.tools.map(toFunctionTool);
-  const input: Item[] = [{ role: "user", content: o.input }];
+  const input: Item[] = o.items?.length ? [...o.items] : [{ role: "user", content: o.input }];
   let finalText = "";
 
   for (let turn = 0; turn <= maxTurns; turn++) {

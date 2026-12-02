@@ -1,10 +1,13 @@
 /**
  * Providers beyond Claude. GPT (OpenAI) and Grok (xAI) both speak the Responses API, so one adapter
  * (responsesLoop.ts) serves them. Mistral (La Plateforme, which also hosts Zai GLM and DeepSeek models)
- * speaks the OpenAI-compatible chat-completions API, so chatCompletionsLoop.ts serves it. They run
- * SPECIALIST workstreams only: the lead keeps the Claude conversation (its session, prompt cache, web
- * citations and partner review are Claude features), and high-stakes finance briefs stay on Opus until a
- * live A/B test shows otherwise.
+ * speaks the OpenAI-compatible chat-completions API, so chatCompletionsLoop.ts serves it.
+ *
+ * The engine selector decides how far from Claude a run goes. By default (Claude) everything runs on Claude.
+ * "Auto" keeps the Claude lead and the high-stakes Opus guard, and sends each specialist brief to the cheapest
+ * healthy provider that fits it. An explicit engine (GPT, Grok, Mistral) moves the lead, the synthesis and the
+ * specialists to that provider too, with Claude as the fallback for every step: the lead's session, web citations
+ * and partner review degrade gracefully rather than failing.
  *
  *   OPENAI_API_KEY  enables GPT     VOLT_MODEL_GPT       (default gpt-6.2-sol)
  *   XAI_API_KEY     enables Grok    VOLT_MODEL_GROK      (default grok-4.3)
@@ -104,6 +107,13 @@ const usable = (m: string) => {
   return p !== "anthropic" && !!keyFor(p) && isHealthy(m);
 };
 
+/** The lead's model when the run carries an explicit engine: that provider's general model, or Claude when the engine is Claude/auto or the provider has no usable key. The lead's tier routing (Sonnet/Opus) applies to Claude only; other providers run their one strong model. */
+export function leadModel(engine: Engine | undefined, claude: string): { model: string; why: string } {
+  if (!engine || engine === "claude" || engine === "auto") return { model: claude, why: "Claude" };
+  const lead = engine === "gpt" ? model.gpt() : engine === "grok" ? model.grok() : model.mistral();
+  return usable(lead) ? { model: lead, why: `${engine === "gpt" ? "GPT" : engine === "grok" ? "Grok" : "Mistral Large"} (the engine selector)` } : { model: claude, why: "Claude (the chosen engine has no usable key)" };
+}
+
 /** Briefs shorter than this are light work: the budget arm takes them without an outcome risk worth paying for. */
 export const LIGHT_BRIEF_CHARS = 1200;
 
@@ -120,7 +130,10 @@ export function specialistModel(engine: Engine | undefined, brief: string, claud
   if (!engine || engine === "claude") return stay;
   // `guard` is the per-turn high-stakes decision (this turn's wording, scope or Opus switch), made by the caller.
   // Without it, fall back to the model's name. The chat's lead tier never decides this.
-  if (guard ?? /opus/i.test(claude)) return { model: claude, why: "Claude (Opus is kept for high-stakes finance work)" };
+  // The guard pins high-stakes work to Claude Opus under the default and auto engines; an explicit engine
+  // choice (GPT, Grok, Mistral) is the user asking for that provider, so it overrides the guard.
+  const explicit = engine === "gpt" || engine === "grok" || engine === "mistral";
+  if ((guard ?? /opus/i.test(claude)) && !explicit) return { model: claude, why: "Claude (Opus is kept for high-stakes finance work)" };
   const code = codeLike(brief);
   const gpt = model.gpt();
   const grok = code ? model.grokCode() : model.grok();
