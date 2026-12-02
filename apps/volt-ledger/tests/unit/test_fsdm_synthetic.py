@@ -47,6 +47,15 @@ def test_foreign_keys_hold(db):
     assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
+def test_contract_modifications_are_well_keyed(db):
+    rows = db.execute("SELECT n_modification_sk, n_contract_sk, v_modification_type FROM fsi_d_contract_modification").fetchall()
+    assert rows, "the book fires restructures and modifications"
+    sks = [r[0] for r in rows]
+    assert len(set(sks)) == len(sks), "one surrogate key per modification row, never the contract key"
+    assert set(r[2] for r in rows) <= {"RESTRUCTURE", "FORBEARANCE", "RATE_CHANGE", "TENOR_EXTENSION", "MODIFICATION"}
+    assert {"RESTRUCTURE", "MODIFICATION"} <= set(r[2] for r in rows), "both producers fire in the book"
+
+
 @pytest.mark.parametrize("check_id, sql", checks(SCHEMA.read_text()))
 def test_post_load_check_returns_no_rows(db, check_id, sql):
     assert db.execute(sql).fetchall() == [], f"check {check_id} found breaks"
