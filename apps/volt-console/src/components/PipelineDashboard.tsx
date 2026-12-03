@@ -60,19 +60,18 @@ function ChevronStepper({ stages, active, onPick, lit }: {
   );
 }
 
-/** One KPI card: the figure in the model's own numbers, the dataset it reads from, and a click that
- * hands the figure to the assistant. */
+/** One KPI card: a spare executive figure - small icon+label, big number, one coloured status line.
+ * The dataset it reads from lives in the hover tooltip, not on the card. */
 function KpiFigure({ icon, label, value, sub, dataset, onAsk, color }: {
   icon: string; label: string; value: string; sub?: string; dataset: string; onAsk: () => void; color?: string;
 }) {
   return (
-    <button onClick={onAsk} title={`Ask the assistant about ${label}`}
-            style={{ border: "1px solid var(--line)", borderRadius: 10, padding: "8px 12px", textAlign: "left", cursor: "pointer",
-                     font: "inherit", background: "rgba(255,255,255,0.02)", color: "inherit", minWidth: 0 }}>
-      <div className="micro muted" style={{ fontSize: 10 }}>{icon} {label}</div>
-      <div style={{ fontSize: 19, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: color ?? "inherit", lineHeight: 1.3 }}>{value}</div>
-      {sub && <div className="micro" style={{ fontSize: 9.5, color: C.green }}>{sub}</div>}
-      <div className="micro muted mono" style={{ fontSize: 8.5 }}>{dataset}</div>
+    <button onClick={onAsk} title={`${label} - reads ${dataset}. Click to ask the assistant.`}
+            style={{ border: "1px solid var(--line)", borderRadius: 12, padding: "10px 14px", textAlign: "left", cursor: "pointer",
+                     font: "inherit", background: "rgba(255,255,255,0.03)", color: "inherit", minWidth: 0 }}>
+      <div className="micro muted" style={{ fontSize: 10.5 }}>{icon} {label}</div>
+      <div style={{ fontSize: 21, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: color ?? "inherit", lineHeight: 1.35 }}>{value}</div>
+      {sub && <div className="micro" style={{ fontSize: 10, color: sub.startsWith("journals do not") ? C.red : C.green }}>{sub}</div>}
     </button>
   );
 }
@@ -116,9 +115,8 @@ function product_(life: Lifecycle): string { return life.product.code; }
 /** The swimlane board: one lane per architecture zone, node cards stacked inside, the wiring drawn
  * as animated bezier arrows between the actual cards (hover to read what each carries). Nodes the
  * selected stage travels through glow; every card click opens its business context. */
-function SwimBoard({ arch, activeNodes, product, onNodeAsk, selected, onSelect }: {
-  arch: Architecture; activeNodes: Set<string>; product: string;
-  onNodeAsk: (q: string) => void; selected: string; onSelect: (id: string) => void;
+function SwimBoard({ arch, activeNodes, selected, onSelect }: {
+  arch: Architecture; activeNodes: Set<string>; selected: string; onSelect: (id: string) => void;
 }) {
   const innerRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef(new Map<string, HTMLElement>());
@@ -160,7 +158,8 @@ function SwimBoard({ arch, activeNodes, product, onNodeAsk, selected, onSelect }
   return (
     <div>
       <style>{`@keyframes swimflow { to { stroke-dashoffset: -20; } }`}</style>
-      <div ref={innerRef} style={{ position: "relative", display: "flex", alignItems: "stretch", gap: 0 }}>
+      <div style={{ border: "1px solid var(--line)", borderRadius: 12, padding: "12px 12px 8px", background: "rgba(255,255,255,0.015)" }}>
+      <div ref={innerRef} style={{ position: "relative", display: "flex", alignItems: "stretch", gap: 10 }}>
         <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1 }}>
           {edges.map((e, i) => (
             <g key={i} opacity={hover === i ? 1 : hover !== null ? 0.2 : e.hot ? 1 : 0.55}>
@@ -169,8 +168,12 @@ function SwimBoard({ arch, activeNodes, product, onNodeAsk, selected, onSelect }
                     style={{ pointerEvents: "stroke", cursor: "default",
                              ...(e.hot ? { strokeDasharray: "6 5", animation: "swimflow 1.3s linear infinite" } : {}) }}
                     onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
-              <text x={e.lx} y={e.ly} textAnchor="middle" fontSize={7.5} fill={e.hot || hover === i ? C.cyan : "#B9AFA2"}
-                    stroke="#14100C" strokeWidth={3} paintOrder="stroke" style={{ fontFamily: "var(--mono, monospace)" }}>{e.label}</text>
+              <g>
+                <rect x={e.lx - (e.label.length * 2.7 + 6)} y={e.ly - 8} width={e.label.length * 5.4 + 12} height={13} rx={6.5}
+                      fill="#201A14" stroke={e.hot || hover === i ? `${C.cyan}66` : "var(--line)"} strokeWidth={1} />
+                <text x={e.lx} y={e.ly + 1} textAnchor="middle" fontSize={7.5} fill={e.hot || hover === i ? C.cyan : "#B9AFA2"}
+                      style={{ fontFamily: "var(--mono, monospace)" }}>{e.label}</text>
+              </g>
             </g>
           ))}
         </svg>
@@ -183,47 +186,43 @@ function SwimBoard({ arch, activeNodes, product, onNodeAsk, selected, onSelect }
           </div>
         )}
         {arch.zones.map((z, zi) => (
-          <div key={z.id} style={{ flex: "1 1 0", minWidth: 0, borderLeft: zi > 0 ? "1px dashed var(--line)" : undefined, padding: zi > 0 ? "0 0 0 8px" : 0 }}>
-            <div style={{ borderBottom: `2px solid ${zi === 2 ? C.cyan : "var(--line-strong, #444)"}`, padding: "0 2px 4px", marginBottom: 6 }}>
-              <span className="micro" style={{ fontSize: 9, letterSpacing: 0.6, textTransform: "uppercase",
-                                               color: zi === 2 ? C.cyan : "var(--muted, #999)" }}>
+          <div key={z.id} style={{ flex: "1 1 0", minWidth: 0, border: "1px solid var(--line)", borderRadius: 10,
+                                   background: "rgba(255,255,255,0.02)", padding: "8px 9px" }}>
+            <div style={{ borderBottom: `2px solid ${zi === 2 ? C.cyan : "var(--line-strong, #444)"}`, padding: "0 2px 5px", marginBottom: 8 }}>
+              <b style={{ fontSize: 10.5, letterSpacing: 0.3, display: "block", color: zi === 2 ? C.cyan : "inherit" }}>
                 {zi + 1}. {z.title}
-              </span>
+              </b>
               <div className="micro muted" style={{ fontSize: 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{z.control}</div>
             </div>
             {z.nodes.map((n) => {
               const on = activeNodes.has(n.id);
               const sel = selected === n.id;
+              const mono = n.title.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
               return (
                 <div key={n.id} ref={(el) => { if (el) cardRefs.current.set(n.id, el); else cardRefs.current.delete(n.id); }}
                      role="button" tabIndex={0} onClick={() => onSelect(n.id)}
                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(n.id); } }}
-                     title={`${n.note} - click to open its business context`}
-                     style={{ display: "block", width: "100%", textAlign: "left", cursor: "pointer", position: "relative", zIndex: 2,
+                     title={`${n.note}\nDatasets: ${n.datasets.join(", ")}\nClick to open its business context`}
+                     style={{ display: "flex", alignItems: "center", gap: 7, width: "100%", textAlign: "left", cursor: "pointer", position: "relative", zIndex: 2,
                               border: `1px solid ${on ? C.cyan : sel ? `${C.cyan}88` : "var(--line)"}`,
                               boxShadow: on ? `0 0 10px ${C.cyan}44` : undefined,
-                              background: on ? `linear-gradient(180deg, ${C.cyan}18, transparent 80%)` : "rgba(255,255,255,0.02)",
-                              borderRadius: 8, padding: "6px 8px", marginBottom: 6,
+                              background: on ? `linear-gradient(180deg, ${C.cyan}18, transparent 80%)` : "rgba(255,255,255,0.03)",
+                              borderRadius: 8, padding: "7px 9px", marginBottom: 6,
                               color: on ? "#F5EFE6" : "inherit" }}>
-                  <b style={{ fontSize: 10.5, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n.title}</b>
-                  <div className="micro" style={{ fontSize: 8.5, marginTop: 2, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", color: "var(--muted, #999)" }}>{n.note}</div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 2, marginTop: 3 }}>
-                    {n.datasets.slice(0, 2).map((d) => (
-                      <button key={d} className="mono" title={`Ask about ${d} for ${product}`}
-                              onClick={(e) => { e.stopPropagation(); onNodeAsk(n.ask || `Walk me through ${d} for ${product}.`); }}
-                              style={{ font: "inherit", fontSize: 7.5, color: C.cyan, background: `${C.cyan}14`, border: "none", cursor: "pointer", borderRadius: 3, padding: "0 3px" }}>{d}</button>
-                    ))}
-                    {n.datasets.length > 2 && <span className="mono muted" style={{ fontSize: 7.5 }}>+{n.datasets.length - 2}</span>}
-                  </div>
+                  <span aria-hidden style={{ flex: "0 0 auto", width: 18, height: 18, borderRadius: "50%", display: "inline-flex",
+                                             alignItems: "center", justifyContent: "center", fontSize: 7.5, fontWeight: 700,
+                                             border: `1px solid ${on ? C.cyan : "var(--line-strong, #444)"}`,
+                                             color: on ? C.cyan : "var(--muted, #999)" }}>{mono}</span>
+                  <b style={{ fontSize: 10.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n.title}</b>
                 </div>
               );
             })}
           </div>
         ))}
       </div>
-      <div className="micro muted" style={{ fontSize: 8.5, marginTop: 2 }}>
-        arrows carry what their label says - hover to read; glowing nodes are where the selected lifecycle stage posts;
-        click a card for its business context, or use its dataset chip to ask {product} questions.
+      </div>
+      <div className="micro muted" style={{ fontSize: 8.5, marginTop: 6 }}>
+        hover a wire to read what it carries - glowing nodes post in the selected stage - click a card for its business context and detail datasets.
       </div>
     </div>
   );
@@ -321,10 +320,10 @@ function DatasetDrilldown({ datasets, life, stages, ccy, shortMoney, onAsk }: {
 /** The docked right panel: business context (owner, lifecycle event, the stage's own DR/CR rules,
  * detail datasets) or the technical lineage (GL tie, map rules, evidence). Everything read
  * from the loaded model; every line clickable into the assistant. */
-function ContextPanel({ node, zoneTitle, active, stageIdx, stages, stageRules, life, ccy, shortMoney, onAsk }: {
+function ContextPanel({ node, zoneTitle, active, stageIdx, stages, stageRules, life, ccy, shortMoney, onAsk, onClose }: {
   node: ArchNode | null; zoneTitle: string; active: StageCard | null; stageIdx: number; stages: StageCard[];
   stageRules: RuleGroup[]; life: Lifecycle; ccy: string;
-  shortMoney: (minor: number | undefined, ccy: string) => string; onAsk: (q: string) => void;
+  shortMoney: (minor: number | undefined, ccy: string) => string; onAsk: (q: string) => void; onClose: () => void;
 }) {
   const [mode, setMode] = useState<"business" | "lineage">("business");
   const owner = life.policies?.[0]?.owner ?? "";
@@ -332,14 +331,19 @@ function ContextPanel({ node, zoneTitle, active, stageIdx, stages, stageRules, l
     <div style={{ border: "1px solid var(--line)", borderRadius: 10, padding: "10px 12px", background: "rgba(255,255,255,0.02)", position: "sticky", top: 8, maxHeight: "calc(100vh - 140px)", overflow: "auto" }}>
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 6, position: "sticky", top: -10, background: "inherit", paddingBottom: 4 }}>
         <b style={{ fontSize: 12 }}>Business context &amp; FIM</b>
-        <span className="row" style={{ gap: 0, border: "1px solid var(--line)", borderRadius: 999, overflow: "hidden" }}>
-          {(["business", "lineage"] as const).map((m) => (
-            <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m}
-                    style={{ border: "none", cursor: "pointer", font: "inherit", fontSize: 9, padding: "2px 8px",
-                             background: mode === m ? C.cyan : "transparent", color: mode === m ? "#0A0F14" : "var(--muted, #999)" }}>
-              {m}
-            </button>
-          ))}
+        <span className="row" style={{ gap: 4, alignItems: "center" }}>
+          <span className="row" style={{ gap: 0, border: "1px solid var(--line)", borderRadius: 999, overflow: "hidden" }}>
+            {(["business", "lineage"] as const).map((m) => (
+              <button key={m} onClick={() => setMode(m)} aria-pressed={mode === m}
+                      style={{ border: "none", cursor: "pointer", font: "inherit", fontSize: 9, padding: "2px 8px",
+                               background: mode === m ? C.cyan : "transparent", color: mode === m ? "#0A0F14" : "var(--muted, #999)" }}>
+                {m}
+              </button>
+            ))}
+          </span>
+          <button aria-label="Close the context panel" title="Close" onClick={onClose}
+                  style={{ border: "none", background: "transparent", cursor: "pointer", font: "inherit",
+                           color: "var(--muted, #999)", fontSize: 13, lineHeight: 1, padding: "0 3px" }}>&#215;</button>
         </span>
       </div>
       {mode === "business" ? (
@@ -416,7 +420,7 @@ function ContextPanel({ node, zoneTitle, active, stageIdx, stages, stageRules, l
 /** The dashboard: stepper, KPI strip, swimlane board + docked context panel; the caller renders the
  * KPI catalog, the mix metrics and the stage detail beneath via children. */
 export function PipelineDashboard({ arch, stages, stageIdx, onStage, lit, life, ccy, shortMoney, stageRules,
-                                    onNodeAsk, onAsk, children }: {
+                                    onAsk, children }: {
   arch: Architecture;
   stages: StageCard[];
   stageIdx: number;
@@ -426,7 +430,6 @@ export function PipelineDashboard({ arch, stages, stageIdx, onStage, lit, life, 
   ccy: string;
   shortMoney: (minor: number | undefined, ccy: string) => string;
   stageRules: RuleGroup[];
-  onNodeAsk: (q: string) => void;
   onAsk: (q: string) => void;
   children?: React.ReactNode;
 }) {
@@ -441,13 +444,21 @@ export function PipelineDashboard({ arch, stages, stageIdx, onStage, lit, life, 
   const sel = selectedNode ? nodeMap.get(selectedNode) ?? null : null;
   return (
     <div className="stack" style={{ gap: 10 }}>
-      <ChevronStepper stages={stages} active={stageIdx} onPick={onStage} lit={lit} />
+      <div style={{ textAlign: "center" }}>
+        <div className="micro muted" style={{ fontSize: 9.5, letterSpacing: 1.4, textTransform: "uppercase", marginBottom: 6 }}>
+          {product} product lifecycle
+        </div>
+        <div style={{ display: "flex", justifyContent: "center" }}>
+          <ChevronStepper stages={stages} active={stageIdx} onPick={onStage} lit={lit} />
+        </div>
+      </div>
       <KpiStrip life={life} stages={stages} ccy={ccy} shortMoney={shortMoney} onAsk={onAsk} />
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 320px", gap: 10, alignItems: "start" }}>
-        <SwimBoard arch={arch} activeNodes={activeNodes} product={product} onNodeAsk={onNodeAsk}
+        <SwimBoard arch={arch} activeNodes={activeNodes}
                    selected={selectedNode} onSelect={(id) => setSelectedNode(id === selectedNode ? "" : id)} />
         <ContextPanel node={sel?.n ?? null} zoneTitle={sel?.zoneTitle ?? ""} active={active} stageIdx={stageIdx}
-                      stages={stages} stageRules={stageRules} life={life} ccy={ccy} shortMoney={shortMoney} onAsk={onAsk} />
+                      stages={stages} stageRules={stageRules} life={life} ccy={ccy} shortMoney={shortMoney} onAsk={onAsk}
+                      onClose={() => setSelectedNode("")} />
       </div>
       {children}
     </div>
