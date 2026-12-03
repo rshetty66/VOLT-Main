@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { businessView, dataView, DEFAULT_SLOTS, designerKpis, EXAMPLE_CONFIG, lineageFor, namedSystems, promptIdeas,
-         techView, SYSTEM_KIND_SPECS, type SchemaTableLite } from "../src/designerView";
+import { businessView, capabilityView, dataView, DEFAULT_SLOTS, designerKpis, EXAMPLE_CONFIG, KIND_CAPABILITIES,
+         KIND_GROUPS, lineageFor, namedSystems, promptIdeas, techView, SYSTEM_KIND_SPECS, type SchemaTableLite } from "../src/designerView";
 
 const loanTables: SchemaTableLite[] = [
   { name: "fsi_d_contract", layer: "Operational - core banking", grain: "one row per instrument", rows: 1440 },
@@ -80,28 +80,83 @@ describe("designerView", () => {
     const business = businessView(EXAMPLE_CONFIG.systems);
     const tech = techView(EXAMPLE_CONFIG.systems, ["MORTGAGE"]);
     const data = dataView("MORTGAGE", loanTables);
-    const kpis = designerKpis(business, tech, data);
-    expect(kpis).toHaveLength(6);
+    const caps = capabilityView(EXAMPLE_CONFIG.systems, business);
+    const kpis = designerKpis(business, tech, data, caps);
+    expect(kpis).toHaveLength(7);
     expect(kpis[0].value).toBe(6);
     expect(kpis[2].value).toBe(tech.layers.reduce((a, l) => a + l.nodes.length, 0));
     expect(kpis[4].value).toBe(data.chosen.length);
     expect(kpis[5].value).toBe(data.gaps.length);
+    expect(kpis[6].value).toBe(caps.covered);
     expect(kpis.every((k) => Number.isInteger(k.value) && k.value >= 0)).toBe(true);
   });
 
-  it("system specs cover the nine kinds, each with a full applications dropdown", () => {
-    expect(SYSTEM_KIND_SPECS).toHaveLength(9);
+  it("system specs cover the ten kinds - hyperscalers included - each with a full applications dropdown", () => {
+    expect(SYSTEM_KIND_SPECS).toHaveLength(10);
     for (const spec of SYSTEM_KIND_SPECS) expect(spec.suggestions.length).toBeGreaterThanOrEqual(4);
     for (const spec of SYSTEM_KIND_SPECS) for (const s of spec.suggestions) expect(s).toBe(s.trim());
     expect(SYSTEM_KIND_SPECS.find((s) => s.kind === "erp_subs")?.suggestions).toContain("Coupa");
+    const cloud = SYSTEM_KIND_SPECS.find((s) => s.kind === "cloud");
+    expect(cloud?.suggestions).toEqual(expect.arrayContaining(["AWS", "Microsoft Azure", "Google Cloud Platform", "AWS Redshift"]));
+    // the picker's groups organize every kind exactly once - none left flat, none duplicated
+    const grouped = KIND_GROUPS.flatMap((g) => g.kinds);
+    expect([...grouped].sort()).toEqual(SYSTEM_KIND_SPECS.map((s) => s.kind).sort());
+    expect(new Set(grouped).size).toBe(grouped.length);
+  });
+
+  it("every value-stream step declares the capabilities it needs, tied to the named systems", () => {
+    const steps = businessView(EXAMPLE_CONFIG.systems);
+    const catalog = new Set(Object.values(KIND_CAPABILITIES).flatMap((list) => list.map((c) => c.id)));
+    for (const s of steps) {
+      expect(s.needs.every((id) => catalog.has(id))).toBe(true);
+      expect(s.needs.every((id) => capabilityView(EXAMPLE_CONFIG.systems, steps).rows.some((r) => r.capability.id === id))).toBe(true);
+    }
+    // credit measurement needs the ML platform, which only a named cloud provides
+    const measure = steps.find((s) => s.title === "Measure credit & value");
+    expect(measure?.needs).toContain("ml_platform");
+    // with nothing named, every required capability is uncovered
+    const bare = capabilityView(DEFAULT_SLOTS, businessView(DEFAULT_SLOTS));
+    expect(bare.required).toBeGreaterThan(0);
+    expect(bare.covered).toBe(0);
+    // the worked example covers every required capability
+    const built = capabilityView(EXAMPLE_CONFIG.systems, steps);
+    expect(built.covered).toBe(built.required);
+    // dropping the cloud system uncovers exactly the cloud-only capability on the critical path
+    const noCloud = capabilityView(EXAMPLE_CONFIG.systems.filter((s) => s.kind !== "cloud"), steps);
+    expect(noCloud.covered).toBe(noCloud.required - 1);
+    const missing = noCloud.rows.find((r) => r.steps.length > 0 && r.systems.length === 0);
+    expect(missing?.capability.id).toBe("ml_platform");
+  });
+
+  it("techView adds a cloud platform layer for named hyperscalers, wired into provisioning", () => {
+    // no cloud named: no layer, no do-nothing architecture
+    const plain = techView(DEFAULT_SLOTS, ["MORTGAGE"]);
+    expect(plain.layers.find((l) => l.id === "L_cld")).toBeUndefined();
+    const tech = techView(EXAMPLE_CONFIG.systems, ["MORTGAGE"]);
+    const cld = tech.layers.find((l) => l.id === "L_cld");
+    expect(cld?.title).toBe("Cloud platform");
+    const aws = cld?.nodes.find((n) => n.system === "AWS");
+    expect(aws?.role).toMatch(/Redshift|S3/i);
+    // the cloud node feeds the provisioning area, and lineage of a landing table passes through it
+    expect(tech.wiring).toContainEqual([`cld_${aws?.title}`, "pv_land", "managed storage + compute"]);
+    // multiple hyperscalers each get their own node and their own wiring
+    const multi = techView([...EXAMPLE_CONFIG.systems, { kind: "cloud" as const, name: "Microsoft Azure", id: "cloud_b" }], ["MORTGAGE"]);
+    const multiCld = multi.layers.find((l) => l.id === "L_cld");
+    expect(multiCld?.nodes.map((n) => n.system)).toEqual(expect.arrayContaining(["AWS", "Microsoft Azure"]));
+    expect(multiCld?.nodes.find((n) => n.system === "Microsoft Azure")?.role).toMatch(/Synapse|Data Lake/i);
+    // the cloud nodes each feed provisioning, on top of the source layer's own feed
+    const intoProv = multi.wiring.filter(([, b]) => b === "pv_land");
+    expect(intoProv.filter(([a]) => a.startsWith("cld_"))).toHaveLength(2);
+    expect(intoProv.some(([a]) => a === "src_core")).toBe(true);
   });
 
   it("lineageFor traces a dataset or event through the layers in order, along real wiring", () => {
     const tech = techView(EXAMPLE_CONFIG.systems, ["MORTGAGE"]);
-    // fct_event: source core lands it, provisioning verifies it - in layer order
+    // fct_event: the core lands it through the cloud platform, provisioning verifies it - in layer order
     const ev = lineageFor(tech, "fct_event");
-    expect(ev.nodes).toEqual(["src_core", "pv_land", "pv_ver"]);
+    expect(ev.nodes).toEqual(["src_core", "cld_AWS", "pv_land", "pv_ver"]);
     expect(ev.edges).toContainEqual(["src_core", "pv_land"]);
+    expect(ev.edges).toContainEqual(["cld_AWS", "pv_land"]);
     expect(ev.edges).toContainEqual(["pv_land", "pv_ver"]);
     // fct_gl_balance fans out from the detailed balances to GL, analytics and reporting
     const gl = lineageFor(tech, "fct_gl_balance");

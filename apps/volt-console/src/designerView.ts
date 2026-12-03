@@ -5,7 +5,7 @@
  * (the FSDM datasets the target model holds, read live from the loaded model's schema).
  * Every function here is deterministic; no numbers are invented. */
 
-export type SystemKind = "core" | "cards" | "erp" | "erp_subs" | "epm" | "data" | "reporting" | "insurance" | "treasury";
+export type SystemKind = "core" | "cards" | "erp" | "erp_subs" | "epm" | "data" | "cloud" | "reporting" | "insurance" | "treasury";
 
 export interface SystemSlot { kind: SystemKind; name: string; id?: string }
 
@@ -41,15 +41,79 @@ export const SYSTEM_KIND_SPECS: SystemKindSpec[] = [
   { kind: "data", label: "Data platform", placeholder: "e.g. Databricks",
     suggestions: ["Databricks", "Snowflake", "Microsoft Fabric", "Google BigQuery", "AWS Redshift", "Informatica IDMC", "Collibra"],
     layerRole: "Landing, standardization and the finance information model (FSDM schema)." },
+  { kind: "cloud", label: "Hyperscaler & cloud platform", placeholder: "e.g. AWS",
+    suggestions: ["AWS", "Microsoft Azure", "Google Cloud Platform", "AWS Redshift", "AWS Glue", "Amazon S3",
+                  "Azure Data Lake Storage", "Azure Data Factory", "Azure Synapse Analytics", "Google Cloud Storage",
+                  "Google Cloud Dataflow", "Oracle Cloud Infrastructure"],
+    layerRole: "Object storage, pipelines, warehouse, compute and ML the finance stack runs on." },
   { kind: "reporting", label: "Reporting & disclosure", placeholder: "e.g. Narrative Reporting",
     suggestions: ["Oracle Narrative Reporting", "Workiva", "Board", "SAP Group Reporting", "Tagetik", "LucaNet"],
     layerRole: "Statutory, regulatory and management reporting outputs." },
 ];
 
-/** The default configuration: core, ERP, EPM and data platform, unnamed until the user names them. */
+/** The application picker, organized by architecture domain: each group renders its own systems
+ * and one add-dropdown, instead of one flat row of every kind. */
+export const KIND_GROUPS: { id: string; label: string; kinds: SystemKind[] }[] = [
+  { id: "g_src", label: "Source systems", kinds: ["core", "cards", "treasury", "insurance"] },
+  { id: "g_ledger", label: "Ledger, subledgers & close", kinds: ["erp", "erp_subs", "epm"] },
+  { id: "g_data", label: "Data, cloud & hyperscalers", kinds: ["data", "cloud"] },
+  { id: "g_out", label: "Reporting & disclosure", kinds: ["reporting"] },
+];
+
+/** A finance capability the target architecture must deliver, and the system kinds that provide it. */
+export interface Capability { id: string; name: string }
+
+/** The capability catalog: what each system kind contributes to the target state. The business
+ * view's steps require capabilities by id; coverage ties the named systems back to them. */
+export const KIND_CAPABILITIES: Record<SystemKind, Capability[]> = {
+  core: [
+    { id: "contract_capture", name: "Contract & lifecycle event capture" },
+    { id: "position_keeping", name: "Position & balance keeping" },
+  ],
+  cards: [{ id: "card_processing", name: "Card issuing & processing" }],
+  treasury: [{ id: "trade_capture", name: "Trade capture & valuation" }],
+  insurance: [{ id: "policy_admin", name: "Policy administration & claims" }],
+  erp: [
+    { id: "statutory_gl", name: "Statutory GL & chart of accounts" },
+    { id: "payables", name: "Payables & payments" },
+  ],
+  erp_subs: [{ id: "subledger_detail", name: "Sub-ledger detail (AP, AR, assets, procurement)" }],
+  epm: [
+    { id: "close_orchestration", name: "Close & consolidation orchestration" },
+    { id: "planning", name: "Driver-based planning & forecasting" },
+  ],
+  data: [
+    { id: "ingestion", name: "Ingestion & standardization" },
+    { id: "information_model", name: "Finance information model (FSDM)" },
+    { id: "data_quality", name: "Data quality & reconciliation" },
+  ],
+  cloud: [
+    { id: "lake_storage", name: "Object storage & data lake" },
+    { id: "pipelines", name: "Pipeline orchestration & compute" },
+    { id: "warehouse", name: "Cloud data warehouse" },
+    { id: "ml_platform", name: "ML & AI platform" },
+    { id: "platform_governance", name: "Identity, security & cost governance" },
+  ],
+  reporting: [
+    { id: "disclosure", name: "Disclosure & filing outputs" },
+    { id: "regulatory_reporting", name: "Regulatory & XBRL reporting" },
+    { id: "management_reporting", name: "Management reporting & dashboards" },
+  ],
+};
+
+/** A capability id's display name; unknown ids fall through to the id itself. */
+export function capabilityName(id: string): string {
+  for (const list of Object.values(KIND_CAPABILITIES)) {
+    const hit = list.find((c) => c.id === id);
+    if (hit) return hit.name;
+  }
+  return id;
+}
+
+/** The default configuration: core, ERP, EPM, data platform and cloud, unnamed until the user names them. */
 export const DEFAULT_SLOTS: SystemSlot[] = [
   { kind: "core", name: "", id: "core" }, { kind: "erp", name: "", id: "erp" }, { kind: "erp_subs", name: "", id: "erp_subs" },
-  { kind: "epm", name: "", id: "epm" }, { kind: "data", name: "", id: "data" },
+  { kind: "epm", name: "", id: "epm" }, { kind: "data", name: "", id: "data" }, { kind: "cloud", name: "", id: "cloud" },
 ];
 
 /** A worked example, as asked for: a residential mortgage book on a named stack. */
@@ -62,6 +126,7 @@ export const EXAMPLE_CONFIG = {
     { kind: "erp_subs" as const, name: "Oracle Fusion Fixed Assets", id: "erp_subs_b" },
     { kind: "epm" as const, name: "Oracle EPBCS", id: "epm" },
     { kind: "data" as const, name: "Databricks", id: "data" },
+    { kind: "cloud" as const, name: "AWS", id: "cloud_a" },
     { kind: "reporting" as const, name: "Oracle Narrative Reporting", id: "reporting" },
   ],
 };
@@ -70,28 +135,68 @@ export const namedSystems = (systems: SystemSlot[]) => systems.filter((s) => s.n
 
 // ---- business view -------------------------------------------------------------------------------------------------
 
-export interface BusinessStep { title: string; detail: string; owns: string[]; process: string }
+export interface BusinessStep { title: string; detail: string; owns: string[]; process: string;
+  /** Capability ids (from KIND_CAPABILITIES) this step needs to run. */
+  needs: string[] }
 
 /** The product's value stream, from origination to reporting, with the system kind that owns each
- * step and the finance process it serves. Same six stages the Pipeline tab walks. */
+ * step, the finance process it serves and the capabilities it needs - the tie between the named
+ * systems and what the value stream demands of them. Same six stages the Pipeline tab walks. */
 export function businessView(systems: SystemSlot[]): BusinessStep[] {
   const core = named(systems, "core");
   const data = named(systems, "data");
+  const cloud = named(systems, "cloud");
   const erp = named(systems, "erp");
   const subs = named(systems, "erp_subs");
   const epm = named(systems, "epm");
   return [
-    { title: "Originate & fund", detail: "Contract created, funds disbursed, fee recognized; the event packet lands once.", owns: core, process: "O2C / origination" },
-    { title: "Service & collect", detail: "Repayments and interest by rule; channel and customer carried on every contract.", owns: core, process: "O2C / servicing" },
-    { title: "Accrue & re-measure", detail: "Period accrual, rate resets and modifications post deterministically.", owns: data, process: "R2R / ledger maintenance" },
-    { title: "Measure credit & value", detail: "IFRS 9 staging and allowance, fair value where the treatment demands it.", owns: data, process: "R2R / measurement" },
-    { title: "Close & consolidate", detail: "Balanced journals tie to instruments; entity close, allocations, eliminations; AP/AR and fixed-asset subledgers reconcile to their GL control accounts.", owns: [...erp, ...subs], process: "R2R / close & consolidation" },
-    { title: "Report, disclose & plan", detail: "Statutory, regulatory and management output; driver-based forecast on the same balances.", owns: epm, process: "A2R / FP&A" },
+    { title: "Originate & fund", detail: "Contract created, funds disbursed, fee recognized; the event packet lands once.",
+      owns: core, process: "O2C / origination", needs: ["contract_capture"] },
+    { title: "Service & collect", detail: "Repayments and interest by rule; channel and customer carried on every contract.",
+      owns: core, process: "O2C / servicing", needs: ["contract_capture", "position_keeping"] },
+    { title: "Accrue & re-measure", detail: "Period accrual, rate resets and modifications post deterministically.",
+      owns: [...data, ...cloud], process: "R2R / ledger maintenance", needs: ["ingestion", "information_model"] },
+    { title: "Measure credit & value", detail: "IFRS 9 staging and allowance, fair value where the treatment demands it.",
+      owns: [...data, ...cloud], process: "R2R / measurement", needs: ["information_model", "ml_platform"] },
+    { title: "Close & consolidate", detail: "Balanced journals tie to instruments; entity close, allocations, eliminations; AP/AR and fixed-asset subledgers reconcile to their GL control accounts.",
+      owns: [...erp, ...subs], process: "R2R / close & consolidation", needs: ["statutory_gl", "subledger_detail", "close_orchestration"] },
+    { title: "Report, disclose & plan", detail: "Statutory, regulatory and management output; driver-based forecast on the same balances.",
+      owns: epm, process: "A2R / FP&A", needs: ["disclosure", "regulatory_reporting", "planning", "management_reporting"] },
   ];
 }
 
 const named = (systems: SystemSlot[], kind: SystemKind) =>
   systems.filter((s) => s.kind === kind && s.name.trim()).map((s) => s.name.trim());
+
+// ---- capabilities ---------------------------------------------------------------------------------------------------
+
+/** One capability's coverage: which named systems provide it and which value-stream steps need it. */
+export interface CapabilityRow { capability: Capability; systems: string[]; steps: string[] }
+
+/** The capability coverage: every capability any named kind provides or any value-stream step
+ * needs, tied to the systems that deliver it. Required-but-uncovered rows are the design's holes. */
+export function capabilityView(systems: SystemSlot[], business: BusinessStep[]): { rows: CapabilityRow[]; covered: number; required: number } {
+  const provides = new Map<string, string[]>();
+  for (const s of namedSystems(systems)) {
+    for (const c of KIND_CAPABILITIES[s.kind] ?? []) {
+      provides.set(c.id, [...(provides.get(c.id) ?? []), s.name.trim()]);
+    }
+  }
+  const catalog = new Map<string, Capability>();
+  for (const list of Object.values(KIND_CAPABILITIES)) for (const c of list) catalog.set(c.id, c);
+  const rows: CapabilityRow[] = [...catalog.values()]
+    .map((capability) => ({
+      capability,
+      systems: [...(provides.get(capability.id) ?? [])].sort((a, b) => a.localeCompare(b)),
+      steps: business.filter((st) => st.needs.includes(capability.id)).map((st) => st.title),
+    }))
+    .filter((r) => r.steps.length > 0 || r.systems.length > 0)
+    .sort((a, b) => (a.steps.length > 0 === b.steps.length > 0)
+      ? a.capability.name.localeCompare(b.capability.name)
+      : a.steps.length > 0 ? -1 : 1);
+  const required = rows.filter((r) => r.steps.length > 0);
+  return { rows, covered: required.filter((r) => r.systems.length > 0).length, required: required.length };
+}
 
 // ---- tech view -----------------------------------------------------------------------------------------------------
 
@@ -115,6 +220,7 @@ export function techView(systems: SystemSlot[], families: string[]): TechView {
   const subs = has("erp_subs");
   const epm = has("epm");
   const data = has("data");
+  const cloud = has("cloud");
   const cards = has("cards");
   const treasury = has("treasury");
   const insurance = has("insurance");
@@ -141,8 +247,24 @@ export function techView(systems: SystemSlot[], families: string[]): TechView {
     ...insurance.map((n) => ({ id: `src_ins_${n}`, title: n, role: "Policies, premiums and claims for the insurance books.", flows: "ar" as const, system: n, events: ["PREMIUM_DUE", "CLAIM_PAID"], tables: ["fsi_d_ins_policy", "fct_ins_premium"] })),
     { id: "src_ref", title: "Reference & market data", role: "Products, counterparties, calendars, curves and prices.", flows: "ar", tables: ["dim_product", "dim_org_unit"] },
   ];
+  const cloudRole = (n: string) => {
+    const l = n.toLowerCase();
+    if (l.includes("aws") || l.includes("amazon")) return "AWS services under the finance stack: S3 landing, Glue pipelines, Redshift warehouse, SageMaker ML - capacity and cost governed.";
+    if (l.includes("azure") || l.includes("microsoft")) return "Azure services under the finance stack: Data Lake landing, Data Factory pipelines, Synapse or Fabric serving, Azure AI - capacity and cost governed.";
+    if (l.includes("gcp") || l.includes("google")) return "Google Cloud under the finance stack: Cloud Storage landing, Dataflow pipelines, BigQuery warehouse, Vertex AI - capacity and cost governed.";
+    if (l.includes("oci") || l.includes("oracle")) return "Oracle Cloud under the finance stack: object storage landing, Data Integration pipelines, Autonomous data serving - capacity and cost governed.";
+    return "Cloud services under the finance stack: storage, pipelines, warehouse and ML - capacity and cost governed.";
+  };
+  const cloudLayer: TechLayer | null = cloud.length ? {
+    id: "L_cld", title: "Cloud platform", control: "capacity, cost and access governed",
+    nodes: cloud.map((n) => ({
+      id: `cld_${n}`, title: n, role: cloudRole(n), flows: "ar" as const, system: n,
+      tables: ["fct_event", "fct_position"],
+    })),
+  } : null;
   const layers: TechLayer[] = [
     { id: "L_src", title: "Source systems", control: "load status + exceptions", nodes: sources },
+    ...(cloudLayer ? [cloudLayer] : []),
     { id: "L_pv", title: "Provisioning area", control: "data quality + source reconciliation", nodes: [
       { id: "pv_land", title: "Land & standardize (FSDM schema)", role: "One landing point; the schema is the contract between sources and accounting.", flows: "ar", events: ["ORIGINATION", "INTEREST_ACCRUAL", "ECL_UPDATE"], tables: ["fct_event", "fct_position"] },
       { id: "pv_dim", title: "Enterprise dimensions", role: "Entity, product, channel, customer - applied the same way to every record.", flows: "ar", tables: ["dim_product", "dim_org_unit", "dim_gl_account"] },
@@ -178,6 +300,7 @@ export function techView(systems: SystemSlot[], families: string[]): TechView {
   ];
   const wiring: [string, string, string][] = [
     ["src_core", "pv_land", "events + balances"],
+    ...(cloudLayer ? cloudLayer.nodes.map((n) => [`cld_${n.title}`, "pv_land", "managed storage + compute"] as [string, string, string]) : []),
     ["pv_land", "pv_ver", "source-to-prov controls"],
     ["pv_land", "op_rules", "standardized events"],
     ["pv_dim", "op_rules", "reference data"],
@@ -224,6 +347,12 @@ export function promptIdeas(node: TechNode, layer: TechLayer): string[] {
         `Which lifecycle events does ${t}${sys} emit for the picked products, and did any fail the load checks or land as exceptions?${ev}`,
         `Which ${t} tables land in the provisioning area, and is any source table still a scope gap in the target model?${tbl}`,
         `What source-to-provisioning control totals should reconcile ${t}, and who owns the exception queue when they break?`,
+      ];
+    case "L_cld":
+      return [
+        `Which ${t} services host the landing, pipelines, warehouse and ML for the finance stack, and who owns capacity and cost?`,
+        `How does ${t} isolate finance data - encryption, identity boundaries, network - and who approves access to it?`,
+        `What does running ${t} cost per close cycle, and what drives the spikes?`,
       ];
     case "L_pv":
       return [
@@ -307,7 +436,8 @@ export function dataView(family: string, tables: SchemaTableLite[]): { chosen: S
 }
 
 /** KPI strip for the designer, computed from the built views - never a hard-coded count. */
-export function designerKpis(business: BusinessStep[], tech: TechView, data: { chosen: SchemaTableLite[]; gaps: string[] }) {
+export function designerKpis(business: BusinessStep[], tech: TechView, data: { chosen: SchemaTableLite[]; gaps: string[] },
+                             capabilities: { covered: number; required: number }) {
   return [
     { label: "value-stream steps", value: business.length },
     { label: "architecture layers", value: tech.layers.length },
@@ -315,6 +445,7 @@ export function designerKpis(business: BusinessStep[], tech: TechView, data: { c
     { label: "named systems", value: namedSystems(ownedSystems(tech)).length },
     { label: "datasets in scope", value: data.chosen.length },
     { label: "dataset gaps", value: data.gaps.length },
+    { label: "capabilities covered", value: capabilities.covered },
   ];
 }
 
