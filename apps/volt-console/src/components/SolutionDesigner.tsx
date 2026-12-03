@@ -116,15 +116,13 @@ function TechFlow({ tech, flow, onAsk }: { tech: TechView; flow: "all" | "a" | "
             {edges.map((e, i) => {
               const lifted = hover === i;
               return (
-                <g key={i} opacity={lifted ? 1 : hover !== null ? 0.15 : e.dim ? 0.08 : 0.9}>
+                <g key={i} opacity={lifted ? 1 : hover !== null ? 0.15 : e.dim ? 0.06 : 0.5}>
                   <path d={e.d} fill="none" stroke={e.hot || lifted ? "#6FCFC4" : e.color}
-                        strokeWidth={lifted ? 3 : e.hot ? 2.6 : 1.6}
+                        strokeWidth={lifted ? 3 : e.hot ? 2.6 : 1.4}
                         className={e.dim ? undefined : "tech-flow"}
                         style={{ pointerEvents: "stroke", cursor: "default", strokeWidth: undefined,
                                  ...(e.dim ? {} : { strokeDasharray: "6 5", animation: "techflow 1.4s linear infinite" }) }}
                         onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
-                  <text x={e.lx} y={e.ly} textAnchor="middle" fontSize={7.5} fill={e.hot || lifted ? "#6FCFC4" : "#B9AFA2"}
-                        stroke="#14100C" strokeWidth={3} paintOrder="stroke" style={{ fontFamily: "var(--mono, monospace)" }}>{e.label}</text>
                 </g>
               );
             })}
@@ -149,12 +147,12 @@ function TechFlow({ tech, flow, onAsk }: { tech: TechView; flow: "all" | "a" | "
                   <div role="button" tabIndex={0} title={`Prompt ideas for the whole ${layer.title} layer`}
                        onClick={() => setIdeas({ node: { id: `${layer.id}_layer`, title: layer.title, role: layer.control, flows: "ar" }, layer })}
                        style={{ cursor: "pointer", borderBottom: `2px solid ${accent}`, padding: "0 1px 3px", marginBottom: 4 }}>
-                    <span className="micro" style={{ color: accent, fontSize: 8.5, textTransform: "uppercase", letterSpacing: 0.6 }}>{layer.title}</span>
+                    <span className="micro" style={{ color: accent, fontSize: 9, textTransform: "uppercase", letterSpacing: 0.6 }}>{layer.title}</span>
+                    <div className="micro muted" title={layer.control} style={{ fontSize: 8, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{layer.control}</div>
                   </div>
                   {layer.nodes.map((n) => {
                     const vis = visible(n.flows);
                     const onPath = lin ? lin.nodes.includes(n.id) : null;
-                    const outs = tech.wiring.filter(([a]) => a === n.id);
                     const chip = (token: string, kind: "ev" | "tbl") => {
                       const active = lineage === token || (kind === "tbl" && drill === token);
                       const col = kind === "ev" ? "#E8B45A" : "#6FCFC4";
@@ -173,13 +171,20 @@ function TechFlow({ tech, flow, onAsk }: { tech: TechView; flow: "all" | "a" | "
                                   setLineage(active ? null : token);
                                 }
                               }}
-                              style={{ fontSize: 7.5, cursor: "pointer", color: active ? "#14100C" : col,
-                                       background: active ? col : `${col}14`, borderRadius: 3, padding: "0 3px",
+                              style={{ fontSize: 8, cursor: "pointer", color: active ? "#14100C" : col,
+                                       background: active ? col : `${col}14`, borderRadius: 3, padding: "0 4px",
                                        boxShadow: active ? `0 0 0 1px ${col}` : undefined }}>{token}</span>
                       );
                     };
+                    // One quiet chip row: the dataset tables first (they drill), then event types, capped
+                    // so a busy node reads as a card, not a tag cloud. The rest stays in the node's title.
+                    const chips: { token: string; kind: "ev" | "tbl" }[] = [
+                      ...(n.tables ?? []).slice(0, 2).map((t) => ({ token: t, kind: "tbl" as const })),
+                      ...(n.events ?? []).slice(0, 1).map((e) => ({ token: e, kind: "ev" as const })),
+                    ];
+                    const rest = (n.tables?.length ?? 0) + (n.events?.length ?? 0) - chips.length;
                     return (
-                      <button key={n.id} title={`${n.role} - click for prompt ideas`}
+                      <button key={n.id} title={`${n.role}${n.events?.length ? ` - events: ${n.events.join(", ")}` : ""}${n.tables?.length ? ` - datasets: ${n.tables.join(", ")}` : ""} - click for prompt ideas`}
                               ref={(el) => { if (el) cardRefs.current.set(n.id, el); else cardRefs.current.delete(n.id); }}
                               onClick={() => setIdeas({ node: n, layer })}
                               style={{ display: "block", width: "100%", textAlign: "left", cursor: "pointer", position: "relative", zIndex: 2,
@@ -187,41 +192,20 @@ function TechFlow({ tech, flow, onAsk }: { tech: TechView; flow: "all" | "a" | "
                                        borderLeft: `2px solid ${onPath ? "#6FCFC4" : vis ? accent : "var(--line)"}`,
                                        boxShadow: onPath ? "0 0 8px #2AB3A633" : undefined,
                                        background: vis ? `linear-gradient(180deg, ${accent}14, transparent 75%)` : "transparent",
-                                       borderRadius: 6, padding: "4px 5px", marginBottom: 4,
+                                       borderRadius: 6, padding: "6px 7px", marginBottom: 5,
                                        opacity: onPath === null ? (vis ? 1 : 0.35) : onPath ? 1 : 0.15 }}>
-                        <b style={{ fontSize: 9.5, color: "#F5EFE6" }}>{n.title}</b>
-                        <div className="muted" style={{ fontSize: 8.5, marginTop: 1, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{n.role}</div>
-                        {n.system && <div className="micro" style={{ fontSize: 8, color: accent, marginTop: 2, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n.system}</div>}
-                        {(n.events?.length || n.tables?.length) ? (
-                          <div style={{ marginTop: 3, display: "grid", gap: 2 }}>
-                            {n.events?.length ? (
-                              <div style={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
-                                {n.events.slice(0, 2).map((e) => chip(e, "ev"))}
-                                {n.events.length > 2 && <span className="mono muted" style={{ fontSize: 7.5 }}>+{n.events.length - 2}</span>}
-                              </div>
-                            ) : null}
-                            {n.tables?.length ? (
-                              <div style={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
-                                {n.tables.slice(0, 3).map((t) => chip(t, "tbl"))}
-                                {n.tables && n.tables.length > 3 && <span className="mono muted" style={{ fontSize: 7.5 }}>+{n.tables.length - 3}</span>}
-                              </div>
-                            ) : null}
-                          </div>
-                        ) : null}
-                        {outs.length ? (
-                          <div className="micro muted mono" style={{ fontSize: 7.5, marginTop: 3, borderTop: "1px dashed var(--line)", paddingTop: 2 }}>
-                            {outs.slice(0, 2).map(([a, b, label]) => (
-                              <div key={`${a}-${b}`} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                <span style={{ color: accent }}>&#8594;</span> {byId.get(b)?.n.title ?? b}: {label}
-                              </div>
-                            ))}
-                            {outs.length > 2 && <div className="muted">+{outs.length - 2} more</div>}
+                        <b style={{ fontSize: 10, color: "#F5EFE6" }}>{n.title}</b>
+                        <div className="muted" style={{ fontSize: 9, marginTop: 2, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{n.role}</div>
+                        {n.system && <div className="micro" style={{ fontSize: 8.5, color: accent, marginTop: 2, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n.system}</div>}
+                        {chips.length ? (
+                          <div style={{ marginTop: 4, display: "flex", flexWrap: "nowrap", gap: 3, overflow: "hidden" }}>
+                            {chips.map((c) => chip(c.token, c.kind))}
+                            {rest > 0 && <span className="mono muted" style={{ fontSize: 8, alignSelf: "center" }}>+{rest}</span>}
                           </div>
                         ) : null}
                       </button>
                     );
                   })}
-                  <div className="micro muted" style={{ fontSize: 7.5, color: `${accent}B3`, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{layer.control}</div>
                 </div>
               </Fragment>
             );
@@ -231,7 +215,7 @@ function TechFlow({ tech, flow, onAsk }: { tech: TechView; flow: "all" | "a" | "
       <div className="micro muted" style={{ fontSize: 8.5, marginTop: 2 }}>
         arrows: <span style={{ color: EDGE_COLOR.a }}>accounting</span> &middot; <span style={{ color: EDGE_COLOR.r }}>risk</span> &middot; <span style={{ color: EDGE_COLOR.ar }}>both</span>
         &nbsp;- hover an arrow to read what it carries; click a dataset chip (cyan) for a live drilldown, an event chip (amber) to trace its
-        lineage, a block or layer heading for prompt ideas.
+        lineage, a block or layer heading for prompt ideas. Every chip on a node is also listed in its tooltip.
       </div>
       {lin && lineage && (
         <div className="mono" style={{ border: "1px solid #2AB3A655", borderRadius: 8, padding: "4px 7px", marginTop: 5, background: "#101C1A", fontSize: 9 }}>
