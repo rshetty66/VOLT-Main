@@ -84,6 +84,31 @@ describe("solution view shaping", () => {
     expect(unknown.find((s) => s.title.startsWith("Rate reset"))!.inLibrary).toBe(true);
   });
 
+  it("builds the stepper from the product's own lifecycle catalog when the payload carries it", () => {
+    const catalog = [
+      { event_type: "ORIGINATION", name: "Card issued", description: "Credit limit drawn at issue", seq: 10, emitted: "Y" },
+      { event_type: "FEE_CHARGE", name: "Fees charged", description: "Annual and service fees billed", seq: 20, emitted: "Y" },
+      { event_type: "CHARGEBACK", name: "Chargeback", description: "Disputed transaction reversed", seq: 80, emitted: "N" },
+    ];
+    const events = [
+      { event_type: "ORIGINATION", count: 2160, first: "2026-01-28" },
+      { event_type: "FEE_CHARGE", count: 2160, first: "2026-01-28" },
+    ];
+    const stages = buildStages(events, ["ORIGINATION", "FEE_CHARGE", "CHARGEBACK"], catalog);
+    // names and order come from the catalog, not the generic credit lifecycle
+    expect(stages.map((s) => s.title)).toEqual(["Card issued", "Fees charged", "Chargeback"]);
+    expect(stages[0].count).toBe(2160);
+    expect(stages[2].empty).toBe(true);
+    // the catalog entry the engine never emits stays out-of-library: by design, not "not fired yet"
+    expect(stages[2].inLibrary).toBe(false);
+    expect(stageCaption(stages[2], "CARD_RETAIL")).toContain("by design");
+    // a caption with no hand-written story falls back to the catalog's own description
+    expect(stageCaption(stages[0], "CARD_RETAIL")).toContain("Credit limit drawn at issue");
+    // fired events the catalog does not know still get a stage - reported, never dropped
+    const stages2 = buildStages([{ event_type: "MYSTERY", count: 5, first: "2026-02-01" }], [], catalog);
+    expect(stages2.find((s) => s.title === "MYSTERY")?.count).toBe(5);
+  });
+
   it("aggregates a contract's stage journals into DR/CR legs and checks the balance", () => {
     const journals = [
       { event_type: "ORIGINATION", account: "1030", net_minor: 45000000, date: "2026-01-28" },
