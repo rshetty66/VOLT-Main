@@ -176,6 +176,17 @@ export function SolutionArchitect() {
     const kpis = (data?.kpis ?? []).map((k) => `- ${k.name} (${k.unit}): ${k.formula}`).join("\n");
     const stageRuleText = stageRules.map((g) => g.rules.map((r) =>
       `${r.rule_id} (${r.policy}, ${r.note}): ${r.lines.map((l) => `line ${l.seq} ${l.sign > 0 ? "DR" : "CR"} ${l.account} on ${l.basis}`).join("; ")}`).join(" | ")).join("\n") || "none defined for this stage";
+    // The full policy-to-rule map: every policy behind this book (including product-wide rules such
+    // as the opening balance sheet), who owns it, and exactly which posting rules cite it - so a
+    // question like "where does POL-SOX-ICTC drive postings" is answerable from the model, not guessed.
+    const policyMap = (life.policies ?? []).map((p) => {
+      const cited = (life.acct_rules ?? []).flatMap((g) =>
+        g.rules.filter((r) => r.policy === p.policy_id).map((r) => ({ event: g.event_type, ...r })));
+      const cites = cited.length
+        ? cited.map((r) => `${r.rule_id} [${r.event}, ${r.product === "ALL" ? "all products incl. this one" : r.product}]: ${r.lines.map((l) => `${l.sign > 0 ? "DR" : "CR"} ${l.account}`).join(", ")} - ${r.note}`).join(" | ")
+        : "no posting rule in this model cites it";
+      return `${p.policy_id} (${p.title}; owner ${p.owner || "unassigned"}; v${p.version}; ${p.jurisdiction}; source ${p.source_org} - ${p.source_ref}; ${p.status}): ${cites}`;
+    }).join("\n");
     return {
       summary: `${life.product.code} (${life.product.name ?? "?"}) - stage ${stageIdx + 1}/${stages.length} ${active?.title ?? ""} - GL tie ${trace?.status ?? "n/a"} - ${life.contract_count.toLocaleString("en-US")} contracts`,
       text: `On screen now (VOLT Ledger, ${life.ledger} ledger, all figures from the loaded model):\n` +
@@ -186,7 +197,7 @@ export function SolutionArchitect() {
         `Stages:\n${st}\n` +
         (life.channels?.length ? `Channels (carrying_minor): ${life.channels.map((m) => `${m.name}=${m.carrying_minor} (${m.contracts} contracts)`).join(", ")}.\n` : "") +
         (life.customer_segments?.length ? `Customer segments (carrying_minor): ${life.customer_segments.map((m) => `${m.name}=${m.carrying_minor} (${m.contracts} contracts)`).join(", ")}.\n` : "") +
-        (life.policies?.length ? `Policies: ${life.policies.map((p) => `${p.policy_id} (${p.title}, ${p.status})`).join("; ")}.\n` : "") +
+        (life.policies?.length ? `Policy index - every policy behind this book and the posting rules that cite it (fsdm_d_policy + fsdm_d_acct_rule):\n${policyMap}\n` : "") +
         (life.contract ? `Selected contract ${life.contract.instrument_id}: ${(life.contract.journals ?? []).length} journals.\n` : "") +
         `KPI catalog (formulas, not computed figures):\n${kpis}`,
     };
