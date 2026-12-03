@@ -3,7 +3,7 @@
  * - the server searches once and serves its cache afterwards; only the refresh button looks for
  * changes, and a failed re-check keeps the last good rows. One request per picked product; every
  * figure carries its source and as-of, and nothing here invents one. */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { errText } from "../netGuard";
 import { cacheLine, families, metricVisuals, narrative, type Benchmarks, type BenchRow } from "../benchmarksView";
 import type { DesignerProduct } from "./SolutionDesigner";
@@ -57,16 +57,22 @@ export function BenchmarksSection({ products, onAsk }: { products: DesignerProdu
   const [byProduct, setByProduct] = useState<Record<string, Benchmarks>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const retried = useRef<Record<string, boolean>>({});
   const key = products.map((p) => p.segment).join(",");
 
   /** Plain calls let the server decide: cache if it has one, search only when it does not.
-   * The refresh button sends refresh:true - that re-runs the search and picks up changes. */
+   * The refresh button sends refresh:true - that re-runs the search and picks up changes.
+   * A plain load that comes back without live rows retries once: a first search can fail
+   * transiently (a long web search, a provider hiccup), and the fallback banner should not
+   * be the answer the user sees for that. */
   const load = useCallback((refresh: boolean) => {
     if (!products.length) return;
     setLoading(true);
     setError("");
+    setNotice("");
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 70000);
+    const timer = setTimeout(() => ctrl.abort(), 150000);
     Promise.allSettled(products.map((p) =>
       fetch("/api/benchmarks", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -82,7 +88,13 @@ export function BenchmarksSection({ products, onAsk }: { products: DesignerProdu
         const next: Record<string, Benchmarks> = {};
         for (const r of results) if (r.status === "fulfilled") next[r.value[0]] = r.value[1];
         setByProduct(next);
-        if (!Object.keys(next).length) setError("No benchmark service answered - check the server logs.");
+        if (!Object.keys(next).length) { setError("No benchmark service answered - check the server logs."); return; }
+        if (!refresh && !retried.current[key] && Object.values(next).some((b) => !b.live)) {
+          retried.current[key] = true;
+          setNotice("First retrieval attempt came back without live rows - retrying once...");
+          setTimeout(() => load(false), 1500);
+          return;
+        }
       }).catch((e) => setError(errText(e))).finally(() => { clearTimeout(timer); setLoading(false); });
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -112,7 +124,8 @@ export function BenchmarksSection({ products, onAsk }: { products: DesignerProdu
         </div>
       </div>
 
-      {loading && !Object.keys(byProduct).length && <div className="micro muted">Searching the web for peer benchmarks...</div>}
+      {loading && !Object.keys(byProduct).length && <div className="micro muted">Searching the web for peer benchmarks - a first retrieval can take a minute; later loads come from the cache...</div>}
+      {notice && !error && <div className="micro" style={{ color: "#E8B45A", fontSize: 10 }}>{notice}</div>}
       {error && <div className="micro" style={{ color: "#f59e0b", fontSize: 10 }}>{error}</div>}
 
       {products.filter((p) => byProduct[p.segment]).map((p) => {

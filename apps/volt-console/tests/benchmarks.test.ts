@@ -70,6 +70,22 @@ describe("benchmarks cache", () => {
     expect(out.benchmarks.every((r) => !r.live && r.as_of === "reference range")).toBe(true);
     expect(out.cache).toBeUndefined();
   });
+
+  it("an account without web search does not get the configure-a-key banner - the summary names the real reason", async () => {
+    const unsupported = () => { throw new Error("The Mistral account does not support web search (the provider rejected its web_search tool), so live retrieval runs on the secondary engine"); };
+    const out = await respond([unsupported, async () => { throw new Error("Claude search failed (500)"); }], new Map(), { product: "Retail credit card", detail: "CARD" });
+    expect(out.live).toBe(false);
+    expect(out.summary).toMatch(/does not support web search/);
+    expect(out.summary).not.toMatch(/Configure a/);
+    expect(out.summary).toMatch(/secondary engine failed/);
+  });
+
+  it("the chain moves past an unsupported Mistral engine and serves the secondary engine's live rows", async () => {
+    const unsupported = () => { throw new Error("The Mistral account does not support web search (the provider rejected its web_search tool), so live retrieval runs on the secondary engine"); };
+    const out = await respond([unsupported, async () => okEngine()], new Map(), { product: "Retail credit card", detail: "CARD" });
+    expect(out.live).toBe(true);
+    expect(out.benchmarks).toHaveLength(4);
+  });
 });
 
 describe("benchmarks view shaping", () => {
