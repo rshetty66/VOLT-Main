@@ -7,8 +7,9 @@
  * question to the assistant. */
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { errText } from "../netGuard";
-import { businessView, dataView, DEFAULT_SLOTS, designerKpis, EXAMPLE_CONFIG, lineageFor, namedSystems, promptIdeas,
-         techView, SYSTEM_KIND_SPECS, type SchemaTableLite, type SystemSlot, type TechLayer, type TechNode, type TechView } from "../designerView";
+import { businessView, capabilityName, capabilityView, dataView, DEFAULT_SLOTS, designerKpis, EXAMPLE_CONFIG, KIND_GROUPS,
+         lineageFor, namedSystems, promptIdeas, techView, SYSTEM_KIND_SPECS, type SchemaTableLite, type SystemSlot,
+         type TechLayer, type TechNode, type TechView } from "../designerView";
 import { refCatalogsFor, type RefSystem } from "../erpSchema";
 import { C } from "./SolutionVisuals";
 
@@ -16,7 +17,7 @@ const FLOW_LABEL = { all: "Full architecture", a: "Accounting flow", r: "Risk fl
 const FLOW_COLOR = { a: "#B07A00", r: "#9C2F45" } as const;
 /** One accent per layer: the architecture reads in colour, not grey. */
 const LAYER_ACCENT: Record<string, string> = {
-  L_src: "#2AB3A6", L_pv: "#EB8C00", L_eng: "#D98E2B", L_an: "#C4526B", L_rp: "#5B8DD9", L_cn: "#9B7FD4",
+  L_src: "#2AB3A6", L_cld: "#4E8D6E", L_pv: "#EB8C00", L_eng: "#D98E2B", L_an: "#C4526B", L_rp: "#5B8DD9", L_cn: "#9B7FD4",
 };
 const EDGE_COLOR = { a: "#D98E2B", r: "#C4526B", ar: "#2AB3A6" } as const;
 
@@ -365,6 +366,7 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
     [products, active]);
 
   const business = useMemo(() => businessView(systems), [systems]);
+  const caps = useMemo(() => capabilityView(systems, business), [systems, business]);
   const tech = useMemo(() => techView(systems, fams), [systems, fams]);
   const dataByProduct = useMemo(() => products.filter((p) => active.includes(p.segment))
     .map((p) => ({ product: p, ...dataView(p.family, schema) })), [products, active, schema]);
@@ -372,7 +374,7 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
     chosen: dataByProduct.flatMap((d) => d.chosen),
     gaps: [...new Set(dataByProduct.flatMap((d) => d.gaps))],
   }), [dataByProduct]);
-  const kpis = useMemo(() => designerKpis(business, tech, data), [business, tech, data]);
+  const kpis = useMemo(() => designerKpis(business, tech, data, caps), [business, tech, data, caps]);
   const refCats = useMemo(() => refCatalogsFor(systems), [systems]);
   const refPick = refCats[Math.min(refSel, Math.max(refCats.length - 1, 0))] ?? null;
 
@@ -384,11 +386,9 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
   const toggleProduct = (seg: string) =>
     setPicked((ps) => (ps.includes(seg) ? ps.filter((s) => s !== seg) : [...ps, seg]));
 
-  // One input per slot, plus an add button per kind - as many systems of a kind as needed.
-  const formSlots = SYSTEM_KIND_SPECS.flatMap((spec) => {
-    const mine = systems.filter((s) => s.kind === spec.kind);
-    return (mine.length ? mine : [{ kind: spec.kind, name: "", id: spec.kind }]).map((s) => ({ spec, slot: s }));
-  });
+  // The application picker, organized by architecture domain: each group lists its own systems
+  // and adds more through one dropdown, instead of one flat row of every kind.
+  const groupSlots = (kinds: SystemSlot["kind"][]) => systems.filter((s) => kinds.includes(s.kind));
 
   return (
     <div className="stack" style={{ gap: 10 }}>
@@ -400,9 +400,10 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
           Name the systems, and the designer derives the target data model that carries the picked products end to end
         </h3>
         <p className="muted" style={{ margin: 0, fontSize: 11 }}>
-          The products you picked in the pipeline drive this design. Name the systems - add as many as you need per
-          kind - and read it three ways: the value stream, the layered architecture with its accounting and risk flows,
-          and the datasets the target model holds. Everything is clickable: hand any node, step or dataset to the assistant.
+          The products you picked in the pipeline drive this design. Name the systems - grouped by domain, add as many
+          as you need per kind, hyperscalers included - and read it three ways: the value stream with the capabilities
+          each step needs, the layered architecture with its accounting and risk flows, and the datasets the target
+          model holds. Everything is clickable: hand any node, step or dataset to the assistant.
         </p>
       </div>
 
@@ -418,34 +419,49 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
           ))}
           {products.length === 0 && <span className="micro muted">pick products in the pipeline first</span>}
         </div>
-        <div className="row" style={{ gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
-          {formSlots.map(({ spec, slot }) => {
-            const id = slot.id ?? slot.kind;
+        <div className="row" style={{ gap: 8, alignItems: "stretch", flexWrap: "wrap" }}>
+          {KIND_GROUPS.map((group) => {
+            const specs = group.kinds.flatMap((k) => { const s = SYSTEM_KIND_SPECS.find((sp) => sp.kind === k); return s ? [s] : []; });
+            const mine = groupSlots(group.kinds);
             return (
-              <label key={id} style={{ fontSize: 10.5 }}>
-                <div className="micro muted" style={{ marginBottom: 2 }}>{spec.label}</div>
-                <span className="row" style={{ gap: 3 }}>
-                  <input className="input" list={`sug-${spec.kind}`} placeholder={spec.placeholder}
-                         style={{ minWidth: 150, fontSize: 11 }} value={slot.name}
-                         onChange={(e) => setSlot(id, e.target.value)} />
-                  {systems.filter((s) => s.kind === spec.kind).length > 0 &&
-                    systems.filter((s) => s.kind === spec.kind).some((s) => (s.id ?? s.kind) === id) && (
-                    <button className="btn ghost sm" aria-label={`Remove this ${spec.label} slot`}
-                            title="Remove this system" onClick={() => removeSlot(id)}>x</button>
-                  )}
-                </span>
-                <datalist id={`sug-${spec.kind}`}>
-                  {spec.suggestions.map((s) => <option key={s} value={s} />)}
-                </datalist>
-              </label>
+              <div key={group.id} style={{ border: "1px solid var(--line)", borderRadius: 8, padding: "8px 10px", flex: "1 1 260px", minWidth: 260 }}>
+                <div className="row" style={{ justifyContent: "space-between", marginBottom: 6, gap: 6 }}>
+                  <span className="micro" style={{ fontSize: 9, letterSpacing: 1, textTransform: "uppercase", color: C.gold }}>{group.label}</span>
+                  <span className="micro muted" style={{ fontSize: 8.5 }}>{mine.filter((s) => s.name.trim()).length} named</span>
+                </div>
+                <div style={{ display: "grid", gap: 5 }}>
+                  {mine.map((slot) => {
+                    const spec = specs.find((sp) => sp.kind === slot.kind);
+                    const id = slot.id ?? slot.kind;
+                    return (
+                      <div key={id}>
+                        <div className="micro muted" style={{ marginBottom: 1, fontSize: 8.5 }}>{spec?.label ?? slot.kind}</div>
+                        <span className="row" style={{ gap: 3 }}>
+                          <input className="input" list={`sug-${slot.kind}`} placeholder={spec?.placeholder ?? "name the system"}
+                                 style={{ minWidth: 140, fontSize: 11, flex: 1 }} value={slot.name}
+                                 onChange={(e) => setSlot(id, e.target.value)} />
+                          <button className="btn ghost sm" aria-label={`Remove this ${spec?.label ?? slot.kind} slot`}
+                                  title="Remove this system" onClick={() => removeSlot(id)}>x</button>
+                        </span>
+                        {spec && (
+                          <datalist id={`sug-${slot.kind}`}>
+                            {spec.suggestions.map((s) => <option key={s} value={s} />)}
+                          </datalist>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {mine.length === 0 && <span className="micro muted" style={{ fontSize: 9 }}>nothing named yet</span>}
+                </div>
+                <select className="input" value="" aria-label={`Add an application to ${group.label}`}
+                        style={{ marginTop: 7, fontSize: 10.5 }}
+                        onChange={(e) => { if (e.target.value) { addSlot(e.target.value as SystemSlot["kind"]); e.target.value = ""; } }}>
+                  <option value="">+ add application&hellip;</option>
+                  {specs.map((sp) => <option key={sp.kind} value={sp.kind}>{sp.label}</option>)}
+                </select>
+              </div>
             );
           })}
-        </div>
-        <div className="row" style={{ gap: 6, marginTop: 8, alignItems: "center", flexWrap: "wrap" }}>
-          {SYSTEM_KIND_SPECS.map((spec) => (
-            <button key={spec.kind} className="btn ghost sm" onClick={() => addSlot(spec.kind)}
-                    title={`Add another ${spec.label.toLowerCase()} system`}>+ {spec.label.split(" (")[0]}</button>
-          ))}
         </div>
         <div className="row" style={{ gap: 8, marginTop: 8, alignItems: "center", flexWrap: "wrap" }}>
           <button className="btn sm primary" onClick={() => setBuilt(true)}
@@ -466,7 +482,7 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
         </div>
       ) : (
         <>
-          <div className="section-cards" style={{ gridTemplateColumns: "repeat(6, 1fr)" }}>
+          <div className="section-cards" style={{ gridTemplateColumns: "repeat(7, 1fr)" }}>
             {kpis.map((k) => (
               <div key={k.label} className="section-card" style={{ borderTop: `3px solid ${C.cyan}` }}>
                 <div style={{ fontSize: 16, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{k.value}</div>
@@ -488,15 +504,54 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
                 {business.map((s, i) => (
                   <button key={s.title} className="section-card" style={{ textAlign: "left", borderTop: `3px solid #EB8C00`, cursor: "pointer" }}
-                          onClick={() => onAsk(`Step "${s.title}" of the target value stream${s.owns.length ? `, owned by ${s.owns.join(" and ")}` : ""}: what capabilities, controls and data contracts does it need for ${active.length > 1 ? "each picked product" : "this product"}?`)}>
+                          onClick={() => onAsk(`Step "${s.title}" of the target value stream${s.owns.length ? `, owned by ${s.owns.join(" and ")}` : ""}${s.needs.length ? `, needing ${s.needs.map((id) => capabilityName(id)).join(", ")}` : ""}: what capabilities, controls and data contracts does it need for ${active.length > 1 ? "each picked product" : "this product"}?`)}>
                     <div className="micro muted" style={{ fontSize: 9 }}>STEP {i + 1} - {s.process}</div>
                     <b style={{ fontSize: 11.5 }}>{s.title}</b>
                     <div className="muted" style={{ fontSize: 10.5, marginTop: 3 }}>{s.detail}</div>
                     <div className="micro" style={{ marginTop: 5, fontSize: 9.5 }}>
                       owns: <span style={{ color: C.cyan }}>{s.owns.length ? s.owns.join(", ") : "(name the system)"}</span>
                     </div>
+                    {s.needs.length > 0 && (
+                      <div className="micro" style={{ marginTop: 2, fontSize: 9.5 }}>
+                        needs: {s.needs.map((id) => capabilityName(id)).join(", ")}
+                      </div>
+                    )}
                   </button>
                 ))}
+              </div>
+              <div style={{ marginTop: 10 }}>
+                <div className="micro muted" style={{ fontSize: 9, letterSpacing: 1.1, textTransform: "uppercase", marginBottom: 4 }}>
+                  Capabilities &middot; what the named systems must deliver &middot; {caps.covered} of {caps.required} required covered
+                </div>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10 }}>
+                  <thead><tr>
+                    {["CAPABILITY", "PROVIDED BY", "NEEDED BY"].map((h) => (
+                      <th key={h} className="micro muted" style={{ textAlign: "left", padding: "2px 6px", borderBottom: "1px solid var(--line-strong, #333)" }}>{h}</th>
+                    ))}
+                  </tr></thead>
+                  <tbody>
+                    {caps.rows.map((r) => {
+                      const uncovered = r.steps.length > 0 && r.systems.length === 0;
+                      return (
+                        <tr key={r.capability.id} onClick={() =>
+                              onAsk(`The target architecture needs the capability "${r.capability.name}"${r.steps.length ? ` for ${r.steps.join(" and ")}` : ""}${r.systems.length ? `, provided today by ${r.systems.join(" and ")}` : ", but no named system provides it"}. Which systems, controls and data contracts should deliver it, and what breaks if it is missing?`)}
+                              style={{ cursor: "pointer" }}>
+                          <td style={{ padding: "2px 6px", borderBottom: "1px solid var(--line)" }}>{r.capability.name}</td>
+                          <td style={{ padding: "2px 6px", borderBottom: "1px solid var(--line)", fontSize: 9.5 }}>
+                            {r.systems.length
+                              ? <span style={{ color: C.cyan }}>{r.systems.join(", ")}</span>
+                              : uncovered
+                                ? <span style={{ color: C.amber }}>not covered - add a system that provides it</span>
+                                : <span className="muted">-</span>}
+                          </td>
+                          <td className="muted" style={{ padding: "2px 6px", borderBottom: "1px solid var(--line)", fontSize: 9.5 }}>
+                            {r.steps.length ? r.steps.join(", ") : "available - not on the value stream's critical path"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
               <div style={{ borderLeft: "4px solid #D04A02", background: "#1E1712", padding: "8px 10px", marginTop: 10, fontSize: 11 }}>
                 <b>So what.</b> Name the owner of every step: a step without a named system is where hand-offs and
