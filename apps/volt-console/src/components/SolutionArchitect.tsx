@@ -2,10 +2,11 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { errText } from "../netGuard";
 import { applySuspense, buildStages, chooserIdeas, money, normalizeLifecycle, orderEvents, rulePreviewRows, shortMoney, stageCaption, stageLegs, stageRuleGroups,
          type Kpi, type Lifecycle, type ProductInfo, type SolutionPayloadV2 } from "../solutionView";
-import { ContractBars, Donut, PipeArrow, PostingTable, RuleCards, RuleLines, RulePreview, StageCards, TraceBar, ZoneGrid, C } from "./SolutionVisuals";
-import { SolutionAssistant, type AssistantCtx } from "./SolutionAssistant";
+import { ContractBars, Donut, PipeArrow, PostingTable, RuleCards, RuleLines, RulePreview, TraceBar, ZoneGrid, C } from "./SolutionVisuals";
+import { SolutionAssistant, type AssistantCtx, type AssistantSuggestions } from "./SolutionAssistant";
 import { SolutionDesigner, type DesignerProduct } from "./SolutionDesigner";
 import { BenchmarksSection } from "./BenchmarksSection";
+import { PipelineDashboard } from "./PipelineDashboard";
 import { type Deliverable } from "../exports";
 import { DownloadMenu } from "./DownloadMenu";
 
@@ -20,7 +21,7 @@ const PATH_STAGES: Record<"happy" | "exception" | "failure", number[]> = {
  * business event -> accounting rules -> GL posting, read the tie as a bar, and keep the VOLT assistant in
  * a docked sidebar (no navigation away). Every figure is the loaded model's; nothing here estimates. */
 export function SolutionArchitect() {
-  const [tab, setTab] = useState<"pipeline" | "architecture" | "designer" | "kpis" | "lineage" | "schema">("pipeline");
+  const [tab, setTab] = useState<"pipeline" | "benchmarks" | "architecture" | "designer" | "kpis" | "lineage" | "schema">("pipeline");
   const [data, setData] = useState<SolutionPayloadV2 | null>(null);
   const [error, setError] = useState("");
   const [catalog, setCatalog] = useState<ProductInfo[]>([]);
@@ -176,6 +177,7 @@ export function SolutionArchitect() {
     const stageRuleText = stageRules.map((g) => g.rules.map((r) =>
       `${r.rule_id} (${r.policy}, ${r.note}): ${r.lines.map((l) => `line ${l.seq} ${l.sign > 0 ? "DR" : "CR"} ${l.account} on ${l.basis}`).join("; ")}`).join(" | ")).join("\n") || "none defined for this stage";
     return {
+      summary: `${life.product.code} (${life.product.name ?? "?"}) - stage ${stageIdx + 1}/${stages.length} ${active?.title ?? ""} - GL tie ${trace?.status ?? "n/a"} - ${life.contract_count.toLocaleString("en-US")} contracts`,
       text: `On screen now (VOLT Ledger, ${life.ledger} ledger, all figures from the loaded model):\n` +
         `Product ${life.product.code} (${life.product.name ?? "?"}), segment ${life.product.segment}, treatment ${life.product.treatment ?? "not set"}, ${life.contract_count} contracts.\n` +
         `GL tie ${trace?.account ?? "?"}: status ${trace?.status ?? "n/a"}, GL ${money(trace?.gl_minor ?? 0)}, from instruments ${money(trace?.from_instruments_minor ?? 0)}, untraced ${money(trace?.untraced_minor ?? 0)}.\n` +
@@ -189,6 +191,35 @@ export function SolutionArchitect() {
         `KPI catalog (formulas, not computed figures):\n${kpis}`,
     };
   }, [life, stages, trace, data, stageRules]);
+
+  // The assistant's one-click groups: what you would ask about exactly this screen state - the stage
+  // in focus, the product, the tie - so "how can I use it" is answered by the chips themselves.
+  const assistantSuggestions: AssistantSuggestions[] = useMemo(() => {
+    if (!life) return [];
+    const p = life.product.code;
+    const stage = active?.title ?? "the selected stage";
+    return [
+      { group: "explain", items: [
+        caption ? `Explain in plain words: ${caption}` : `Explain stage ${stageIdx + 1} (${stage}) for ${p}.`,
+        `Which event types fire in ${stage} for ${p}, and which accounting rules turn each into journal lines?`,
+        `Walk one ${p} contract through ${stage} end to end, from event packet to GL posting.`,
+      ] },
+      { group: "drill into numbers", items: [
+        `Tie out the ${p} book: GL, instruments, untraced - and explain any gap.`,
+        `Which contracts and accounts drive the ${p} postings in ${stage}?`,
+        `Cut the ${p} book by distribution channel and customer segment: what drives each bucket?`,
+      ] },
+      { group: "challenge & controls", items: [
+        `What should I check or challenge in ${stage} before sign-off - the controls, reconciliations and assumptions?`,
+        `What breaks first if a ${p} event matches no accounting rule, and what parks in suspense?`,
+        `Which policies govern the ${p} rules, and who approves a change to them?`,
+      ] },
+      { group: "draft", items: [
+        `Draft the ${p} commentary for ${stage}: drivers, offsets, and what changed versus the prior period.`,
+        `Draft the reviewer checklist for the ${p} tie-out and the stage ${stageIdx + 1} postings.`,
+      ] },
+    ];
+  }, [life, active, caption, stageIdx]);
 
   if (error && !data) {
     return (
@@ -247,6 +278,7 @@ export function SolutionArchitect() {
 
         <div className="run-tabs" role="tablist">
           <button role="tab" aria-selected={tab === "pipeline"} onClick={() => setTab("pipeline")}>Pipeline</button>
+          <button role="tab" aria-selected={tab === "benchmarks"} onClick={() => setTab("benchmarks")}>Benchmarks</button>
           <button role="tab" aria-selected={tab === "architecture"} onClick={() => setTab("architecture")}>Architecture</button>
           <button role="tab" aria-selected={tab === "designer"} onClick={() => setTab("designer")}>Designer</button>
           <button role="tab" aria-selected={tab === "kpis"} onClick={() => setTab("kpis")}>KPI catalog</button>
@@ -255,9 +287,44 @@ export function SolutionArchitect() {
         </div>
 
         {tab === "pipeline" && life && (
-          <div className="stack" style={{ gap: 10 }}>
-            {/* The book at a glance: product-level figures first, so the shape of the book is on
-                screen before any walkthrough. Every card reads the loaded model; nothing estimates. */}
+          <PipelineDashboard arch={data.architecture} stages={stages} stageIdx={stageIdx}
+                             onStage={(i) => { setStage(i); setSuspense(false); }}
+                             lit={path ? PATH_STAGES[path] : null}
+                             life={life} ccy={ccy} shortMoney={shortMoney} stageRules={stageRules}
+                             onNodeAsk={askFocused} onAsk={ask}>
+            {/* Controls: walkthrough playback, narration and the scenario path overlay. */}
+            <div className="row" style={{ gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+              <button className="btn sm" onClick={() => setPlaying(!playing)} aria-label={playing ? "Pause the walkthrough" : "Play the walkthrough"}>
+                {playing ? "❙❙ pause" : "▶ play"}
+              </button>
+              <button className={`btn sm${voiceOn ? " primary" : ""}`} onClick={() => setVoiceOn(!voiceOn)} title="Narrate the captions with the browser's voice">
+                {voiceOn ? "voice on" : "voice off"}
+              </button>
+              <span className="micro muted">path:</span>
+              {([["happy", "The book performs - origination, servicing and accrual post by rule; floating rates reset at the anniversary."],
+                 ["exception", "A missed payment re-stages the contract and pushes the allowance through the P&L (stage 05)."],
+                 ["failure", "The loss is realised - write-off utilises the allowance, recoveries tracked (stages 05-06)."]] as const).map(([p, note]) => (
+                <Fragment key={p}>
+                  <button className={`chip click${path === p ? " on" : ""}`} aria-pressed={path === p}
+                          onClick={() => setPath(path === p ? null : p)} title={note}>{p} path</button>
+                </Fragment>
+              ))}
+              <span style={{ flex: 1, minWidth: 200, fontSize: 11.5 }}>{caption}</span>
+            </div>
+            {/* Every KPI and metric the design must carry: the full catalog, one click each. */}
+            <details open>
+              <summary className="micro muted" style={{ cursor: "pointer", fontSize: 10 }}>
+                KPI catalog - all {data.kpis.length} KPIs and metrics this design carries
+              </summary>
+              <div className="section-cards" style={{ marginTop: 8 }}>
+                {data.kpis.map((k) => <KpiCard key={k.kpi_id} k={k} onAsk={askFocused} />)}
+              </div>
+            </details>
+            {/* The book's mix metrics: event, posting, channel and customer cuts, contracts and the GL tie. */}
+            <details>
+              <summary className="micro muted" style={{ cursor: "pointer", fontSize: 10 }}>
+                Book mix - event, posting, channel and customer cuts, largest contracts, GL tie
+              </summary>
             <div className="section-cards wide">
               <Card title="Event mix" sub="fct_event - click a slice to open that stage">
                 <Donut rows={eventMix} center={{ top: events.reduce((a, e) => a + e.count, 0).toLocaleString("en-US"), sub: "events" }}
@@ -302,36 +369,10 @@ export function SolutionArchitect() {
                 </div>
               </Card>
             </div>
-
-            <div className="row" style={{ gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-              <span className="micro muted">path:</span>
-              {([["happy", "The book performs - origination, servicing and accrual post by rule; floating rates reset at the anniversary."],
-                 ["exception", "A missed payment re-stages the contract and pushes the allowance through the P&L (stage 05)."],
-                 ["failure", "The loss is realised - write-off utilises the allowance, recoveries tracked (stages 05-06)."]] as const).map(([p, note]) => (
-                <Fragment key={p}>
-                  <button className={`btn sm${path === p ? " primary" : ""}`} aria-pressed={path === p}
-                          onClick={() => setPath(path === p ? null : p)} title={note}>
-                    {p} path
-                  </button>
-                  {path === p && <span className="micro muted">{note}</span>}
-                </Fragment>
-              ))}
-            </div>
-            <StageCards stages={stages} active={stageIdx} onPick={(i) => { setStage(i); setSuspense(false); }}
-                        lit={path ? PATH_STAGES[path] : null} />
-
+            </details>
             {active && (
               <div className="section">
                 <div className="section-body">
-                  <div className="row" style={{ gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                    <button className="btn sm" onClick={() => setPlaying(!playing)} aria-label={playing ? "Pause the walkthrough" : "Play the walkthrough"}>
-                      {playing ? "\u2759\u2759 pause" : "\u25B6 play"}
-                    </button>
-                    <button className={`btn sm${voiceOn ? " primary" : ""}`} onClick={() => setVoiceOn(!voiceOn)} title="Narrate the captions with the browser's voice">
-                      {voiceOn ? "voice on" : "voice off"}
-                    </button>
-                    <span style={{ flex: 1, minWidth: 240, fontSize: 12.5 }}>{caption}</span>
-                  </div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 34px 1fr 34px 1.2fr", gap: 8, alignItems: "stretch", marginTop: 10 }}>
                     <PipeCard title="Core banking event" tag="fct_event">
                       {active.events.map((e) => (
@@ -393,11 +434,11 @@ export function SolutionArchitect() {
                 </div>
               </div>
             )}
+          </PipelineDashboard>
+        )}
 
-            {life && (
-              <BenchmarksSection products={designerProducts} onAsk={ask} />
-            )}
-          </div>
+        {tab === "benchmarks" && (
+          <BenchmarksSection products={designerProducts} onAsk={ask} />
         )}
 
         {tab === "designer" && (
@@ -452,7 +493,7 @@ export function SolutionArchitect() {
         {tab === "schema" && <SchemaTab onAsk={ask} />}
       </div>
 
-      {chatOpen && <SolutionAssistant ctx={ctx} askNow={askNow} onClose={() => { setChatOpen(false); setAskNow(null); }} />}
+      {chatOpen && <SolutionAssistant ctx={ctx} askNow={askNow} suggestions={assistantSuggestions} onClose={() => { setChatOpen(false); setAskNow(null); }} />}
 
       {ask3 && <AskChooser chooser={ask3} onPick={pickIdea} onClose={() => setAsk3(null)} />}
       {policyOpen && life && <PolicyPopup life={life} ccy={ccy} onAsk={pickIdea} onClose={() => setPolicyOpen(false)} />}
