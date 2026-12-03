@@ -30,6 +30,9 @@ export interface Lifecycle {
   top_contracts: ContractRow[]; journal_accounts: JournalAccount[]; gl_trace: GlTrace | null;
   channels?: MixRow[]; customer_segments?: MixRow[]; policies?: PolicyRef[];
   event_library?: string[];
+  /** The product family's governed lifecycle catalog, in order (fsi_d_lifecycle_event). When present
+   * the stage stepper is built from these entries, so every product walks its own lifecycle. */
+  lifecycle?: LifecycleEventDef[];
   contract?: { instrument_id: string; journals?: { event_type: string; account: string; net_minor: number; date: string }[] } | null;
   product_totals?: { debits_minor: number; credits_minor: number; balanced: boolean };
 }
@@ -68,11 +71,29 @@ export interface StageCard { title: string; sub: string; types: string[]; count:
    * book cannot fire this scenario at all, which is a different statement from "not fired yet". */
   inLibrary: boolean }
 
+/** One entry of the product family's governed lifecycle catalog (fsi_d_lifecycle_event). */
+export interface LifecycleEventDef { event_type: string; name: string; description: string; seq: number; emitted: string }
+
 /** Group a lifecycle's ordered events into the stage cards; every stage is returned, empty or not.
- * `libraryTypes` is the product's lifecycle library (fsi_d_lifecycle_event) - when it is known, a
- * stage with none of its types is marked out-of-library rather than merely empty. An unknown library
- * (older payload) keeps every stage in-library so no caption claims "by design" without evidence. */
-export function buildStages(events: SolutionEvent[], libraryTypes: string[] = []): StageCard[] {
+ * When the payload carries the family's lifecycle catalog (`lifecycle`), the stepper is built from
+ * those entries - names, order and descriptions are the product's own, so a card book does not walk
+ * a mortgage's chevrons. `libraryTypes` is the event-type fallback (older payloads); with neither,
+ * the generic six-stage credit catalog is used. Fired events the catalog does not know still get a
+ * stage - reported, never dropped. */
+export function buildStages(events: SolutionEvent[], libraryTypes: string[] = [], lifecycle?: LifecycleEventDef[]): StageCard[] {
+  if (lifecycle?.length) {
+    const stages: StageCard[] = lifecycle.map((d) => {
+      const es = events.filter((e) => e.event_type === d.event_type);
+      return { title: d.name, sub: d.description, types: [d.event_type], events: es,
+               count: es.reduce((a, e) => a + e.count, 0), empty: es.length === 0,
+               inLibrary: d.emitted !== "N" || es.length > 0 };
+    });
+    const covered = new Set(lifecycle.map((d) => d.event_type));
+    for (const e of events.filter((e) => !covered.has(e.event_type)))
+      stages.push({ title: e.event_type, sub: "fired in the loaded model but not in the family's lifecycle catalog",
+                    types: [e.event_type], events: [e], count: e.count, empty: false, inLibrary: false });
+    return stages;
+  }
   const lib = new Set(libraryTypes);
   return STAGE_DEFS
     .map((d) => {
@@ -145,7 +166,8 @@ export function stageCaption(stage: StageCard, product: string): string {
     return `${product}: no ${what} events in the loaded model - the scenario has not fired yet, and the rule path below still defines what would post.`;
   }
   const n = `${stage.count.toLocaleString("en-US")} ${stage.types[0]?.toLowerCase().replaceAll("_", " ") ?? ""} events since ${stage.events[0]?.first ?? "load"}`;
-  return (STORY[stage.title] ?? ((x) => `Stage: ${x}`))(n, product);
+  const story = STORY[stage.title];
+  return story ? story(n, product) : `${n} - ${stage.sub}`;
 }
 
 /** The illustrative suspense account used by the exception simulation; always labelled [Illus.]. */
@@ -181,6 +203,7 @@ export function normalizeLifecycle(raw: Lifecycle | null | undefined): Lifecycle
     channels: (raw.channels ?? []).map((m) => ({ ...m, contracts: num(m.contracts), carrying_minor: num(m.carrying_minor) })),
     customer_segments: (raw.customer_segments ?? []).map((m) => ({ ...m, contracts: num(m.contracts), carrying_minor: num(m.carrying_minor) })),
     policies: raw.policies ?? [],
+    lifecycle: (raw.lifecycle ?? []).map((d) => ({ ...d, seq: num(d.seq) })),
     journal_accounts: (raw.journal_accounts ?? []).map((a) => ({ ...a, debit_minor: num(a.debit_minor), credit_minor: num(a.credit_minor), journals: num(a.journals) })),
     gl_trace: t ? {
       ...t,

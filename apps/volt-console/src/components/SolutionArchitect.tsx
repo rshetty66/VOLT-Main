@@ -11,10 +11,12 @@ import { type Deliverable } from "../exports";
 import { DownloadMenu } from "./DownloadMenu";
 
 /** Stage indexes each lifecycle path touches, over the fixed six-stage order of buildStages. */
-const PATH_STAGES: Record<"happy" | "exception" | "failure", number[]> = {
-  happy: [0, 1, 2, 3],
-  exception: [0, 1, 2, 4],
-  failure: [0, 1, 2, 4, 5],
+/** Scenario paths light stages by their event types, not fixed indexes - the stepper is the
+ * product's own lifecycle, so its length and order differ per book. */
+const PATH_EVENTS: Record<"happy" | "exception" | "failure", string[]> = {
+  happy: ["ORIGINATION", "FEE_CHARGE", "DISBURSEMENT", "TRADE_SETTLE", "INTEREST_ACCRUAL", "INTEREST_PAID", "REPAYMENT"],
+  exception: ["ECL_UPDATE", "RESERVE_CHANGE", "MTM", "PREMIUM_DUE", "CLAIM_PAID"],
+  failure: ["WRITE_OFF", "RECOVERY"],
 };
 
 /** The Solution Architect screen: pick one or many products, watch the selected lifecycle stage travel
@@ -74,7 +76,12 @@ export function SolutionArchitect() {
 
   const life: Lifecycle | null = normalizeLifecycle(data?.lifecycles?.[focus] ?? null);
   const events = useMemo(() => orderEvents(life?.events ?? []), [life]);
-  const stages = useMemo(() => buildStages(events, life?.event_library ?? []), [events, life]);
+  const stages = useMemo(() => buildStages(events, life?.event_library ?? [], life?.lifecycle), [events, life]);
+  const litStages = useMemo(() => {
+    if (!path) return null;
+    const types = PATH_EVENTS[path];
+    return stages.map((s, i) => (s.types.some((t) => types.includes(t)) ? i : -1)).filter((i) => i >= 0);
+  }, [path, stages]);
   const stageIdx = Math.min(stage, stages.length - 1);
   const active = stages.length ? stages[stageIdx] : null;
   const trace = life?.gl_trace ?? null;
@@ -300,7 +307,7 @@ export function SolutionArchitect() {
         {tab === "pipeline" && life && (
           <PipelineDashboard arch={data.architecture} stages={stages} stageIdx={stageIdx}
                              onStage={(i) => { setStage(i); setSuspense(false); }}
-                             lit={path ? PATH_STAGES[path] : null}
+                             lit={litStages}
                              life={life} ccy={ccy} shortMoney={shortMoney} stageRules={stageRules}
                              onAsk={ask}>
             {/* Controls: walkthrough playback, narration and the scenario path overlay. */}
