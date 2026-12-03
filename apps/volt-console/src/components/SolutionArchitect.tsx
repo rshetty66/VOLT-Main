@@ -302,7 +302,7 @@ export function SolutionArchitect() {
                              onStage={(i) => { setStage(i); setSuspense(false); }}
                              lit={path ? PATH_STAGES[path] : null}
                              life={life} ccy={ccy} shortMoney={shortMoney} stageRules={stageRules}
-                             onNodeAsk={askFocused} onAsk={ask}>
+                             onAsk={ask}>
             {/* Controls: walkthrough playback, narration and the scenario path overlay. */}
             <div className="row" style={{ gap: 6, alignItems: "center", flexWrap: "wrap" }}>
               <button className="btn sm" onClick={() => setPlaying(!playing)} aria-label={playing ? "Pause the walkthrough" : "Play the walkthrough"}>
