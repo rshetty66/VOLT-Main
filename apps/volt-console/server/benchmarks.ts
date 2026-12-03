@@ -1,9 +1,11 @@
 /** Market benchmarks for the Solution Architect screen: live, cited figures for the metrics a
  * product's book is judged on (NIM, ROE, CET1, cost-to-income, PCL, LCR), searched on the open web
- * - peer results and investor-relations pages - by Mistral with its web-search tool. Where no
- * MISTRAL_API_KEY is configured (or the call fails), the route answers with clearly-labelled
- * reference ranges instead of pretending to be live. Nothing here invents a figure: every live row
- * carries the source that published it, and every fallback row says it is a reference range. */
+ * - peer results and investor-relations pages. Mistral with its web-search tool goes first; Claude
+ * with its server-side web search is the second engine, so a Mistral account that refuses its own
+ * web-search tool still yields live figures. Only when no provider can search does the route answer
+ * with clearly-labelled reference ranges instead of pretending to be live. Nothing here invents a
+ * figure: every live row carries the source that published it, and every fallback row says it is a
+ * reference range. */
 import express from "express";
 import { BASE_URL, keyFor } from "./providers";
 
@@ -41,11 +43,19 @@ const SYSTEM_PROMPT =
   "as_of names the reporting period (for example 'Q3 2026'); prefer the bank's own IR pages and regulator publications over news aggregators; " +
   "if a figure cannot be found, omit that row - never estimate or invent one.";
 
+/** The fallback summary names the actual reason: a missing key asks to be configured; anything else
+ * (a provider refusing its web-search tool, a failed call) says live retrieval is unavailable now. */
+function fallbackSummary(error?: string): string {
+  if (!error || /no-mistral-key|no-anthropic-key/i.test(error))
+    return "Reference ranges for a Tier-1 bank book - not live figures. Configure a web-search-capable provider key (MISTRAL_API_KEY or ANTHROPIC_API_KEY) on the server to search current peer and investor-relations results.";
+  return `Reference ranges for a Tier-1 bank book - not live figures. Live retrieval is unavailable right now (${error}); showing reference ranges instead.`;
+}
+
 function fallbackPayload(product: string, error?: string): BenchmarksPayload {
   return {
     live: false,
     product,
-    summary: "Reference ranges for a Tier-1 bank book - not live figures. Configure MISTRAL_API_KEY to search current peer and investor-relations results.",
+    summary: fallbackSummary(error),
     benchmarks: METRICS.map((m) => ({
       metric: m.metric, market: m.market, value: m.fallback, as_of: "reference range",
       source_name: "VOLT reference range (not live)", url: "", live: false,
@@ -55,65 +65,104 @@ function fallbackPayload(product: string, error?: string): BenchmarksPayload {
   };
 }
 
-export function benchmarksRouter() {
-  const router = express.Router();
-  router.post("/", express.json({ limit: "64kb" }), async (req, res) => {
-    const product = String(req.body?.product ?? "the selected product");
-    const detail = String(req.body?.detail ?? "");
-    try {
-      const key = keyFor("mistral");
-      if (!key) {
-        res.json(fallbackPayload(product));
-        return;
-      }
-      const body = {
+/** One live retrieval attempt per provider; the route tries them in order and only then falls
+ * back to the reference ranges. */
+
+type Parsed = { summary?: string; benchmarks?: Omit<BenchmarkRow, "live">[]; sources?: { name: string; url: string }[] };
+
+const USER_PROMPT = (product: string, detail: string) =>
+  `Product: ${product}. ${detail} ` +
+  `Find current market benchmarks for these metrics: ${METRICS.map((m) => m.metric).join("; ")}. ` +
+  `Include the bank's own investor-relations results and at least two peer banks where the product's metrics are disclosed.`;
+
+/** Mistral's chat-completions with the platform's server-side web_search tool. Throws with the
+ * API's status and message so the route can tell "no key" from "tool not supported". */
+async function mistralBenchmarks(product: string, detail: string): Promise<Parsed> {
+  const key = keyFor("mistral");
+  if (!key) throw new Error("no-mistral-key");
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 60_000);
+  try {
+    const r = await fetch(`${BASE_URL.mistral}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
         model: process.env.VOLT_MODEL_MISTRAL || "mistral-large-4-0",
         temperature: 0.2,
         response_format: { type: "json_object" },
         tools: [{ type: "web_search" }],
         messages: [
           { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content:
-            `Product: ${product}. ${detail} ` +
-            `Find current market benchmarks for these metrics: ${METRICS.map((m) => m.metric).join("; ")}. ` +
-            `Include the bank's own investor-relations results and at least two peer banks where the product's metrics are disclosed.` },
+          { role: "user", content: USER_PROMPT(product, detail) },
         ],
-      };
-      const ac = new AbortController();
-      const timer = setTimeout(() => ac.abort(), 60_000);
+      }),
+      signal: ac.signal,
+    });
+    if (!r.ok) throw new Error(`Mistral search failed (${r.status})`);
+    const data = (await r.json()) as { choices?: { message?: { content?: string } }[] };
+    return JSON.parse(data.choices?.[0]?.message?.content ?? "{}") as Parsed;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Claude with the server-side web_search tool - the second engine, so a Mistral account that
+ * refuses its own web-search tool still yields live, cited figures. The answer comes back as text
+ * (fenced or bare JSON), not response_format, so the fences are stripped before parsing. */
+async function anthropicBenchmarks(product: string, detail: string): Promise<Parsed> {
+  if (!process.env.ANTHROPIC_API_KEY) throw new Error("no-anthropic-key");
+  const { default: Anthropic } = await import("@anthropic-ai/sdk");
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 90_000);
+  try {
+    const msg = await new Anthropic().messages.create({
+      model: process.env.VOLT_MODEL_SONNET || "claude-sonnet-5-5",
+      max_tokens: 12000,
+      system: SYSTEM_PROMPT,
+      tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 8 } as never],
+      messages: [{ role: "user", content: USER_PROMPT(product, detail) }],
+    }, { signal: ac.signal });
+    const text = msg.content.filter((b) => b.type === "text").map((b) => b.type === "text" ? b.text : "").join("").trim();
+    if (!text) throw new Error(`Claude search returned no answer text (stop reason: ${msg.stop_reason}) - raise the token budget or narrow the ask`);
+    return JSON.parse(text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "")) as Parsed;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The live payload from a parsed result, dropping any row without a source URL - a live row must cite. */
+function livePayload(product: string, parsed: Parsed): BenchmarksPayload {
+  const rows = (parsed.benchmarks ?? []).filter((b) => b.url).map((b) => ({ ...b, live: true }));
+  if (!rows.length) throw new Error("The search returned no cited benchmark rows");
+  return {
+    live: true, product,
+    summary: parsed.summary ?? "",
+    benchmarks: rows,
+    sources: (parsed.sources ?? []).filter((s) => s.url),
+  };
+}
+
+export function benchmarksRouter() {
+  const router = express.Router();
+  router.post("/", express.json({ limit: "64kb" }), async (req, res) => {
+    const product = String(req.body?.product ?? "the selected product");
+    const detail = String(req.body?.detail ?? "");
+    const reasons: string[] = [];
+    for (const attempt of [mistralBenchmarks, anthropicBenchmarks]) {
       try {
-        const r = await fetch(`${BASE_URL.mistral}/chat/completions`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-          body: JSON.stringify(body),
-          signal: ac.signal,
-        });
-        if (!r.ok) {
-          res.json(fallbackPayload(product, `Mistral search failed (${r.status})`));
-          return;
+        const parsed = await attempt(product, detail);
+        try {
+          res.json(livePayload(product, parsed));
+        } catch (e) {
+          reasons.push(e instanceof Error ? e.message : String(e));
+          res.json(fallbackPayload(product, reasons.join("; ")));
         }
-        const data = (await r.json()) as { choices?: { message?: { content?: string } }[] };
-        const content = data.choices?.[0]?.message?.content ?? "{}";
-        const parsed = JSON.parse(content) as {
-          summary?: string; benchmarks?: Omit<BenchmarkRow, "live">[]; sources?: { name: string; url: string }[];
-        };
-        const rows = (parsed.benchmarks ?? []).map((b) => ({ ...b, live: true }));
-        if (!rows.length) {
-          res.json(fallbackPayload(product, "The search returned no cited benchmark rows"));
-          return;
-        }
-        res.json({
-          live: true, product,
-          summary: parsed.summary ?? "",
-          benchmarks: rows,
-          sources: parsed.sources ?? [],
-        });
-      } finally {
-        clearTimeout(timer);
+        return;
+      } catch (e) {
+        reasons.push(e instanceof Error ? e.message : String(e));
       }
-    } catch (e) {
-      res.json(fallbackPayload(product, e instanceof Error ? e.message : String(e)));
     }
+    res.json(fallbackPayload(product, reasons.join("; ")));
   });
   return router;
 }

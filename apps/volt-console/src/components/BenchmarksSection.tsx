@@ -11,7 +11,7 @@ type Benchmarks = { live: boolean; summary: string; benchmarks: BenchRow[]; sour
 
 const FALLBACK: Benchmarks = {
   live: false,
-  summary: "Reference ranges for a Tier-1 bank book - not live figures. Configure MISTRAL_API_KEY to search current peer and investor-relations results.",
+  summary: "Reference ranges for a Tier-1 bank book - not live figures. Live retrieval needs a web-search-capable provider key (MISTRAL_API_KEY or ANTHROPIC_API_KEY) on the server.",
   benchmarks: [],
   sources: [],
 };
@@ -129,8 +129,8 @@ export function BenchmarksSection({ products, onAsk }: { products: DesignerProdu
 
       {!loading && !rowsTotal && !error && (
         <div className="micro muted" style={{ fontSize: 10 }}>
-          Configure MISTRAL_API_KEY on the server to retrieve live, cited benchmarks; otherwise these are static
-          reference ranges for a typical book of this kind.
+          Live, cited benchmarks need a web-search-capable provider key on the server (MISTRAL_API_KEY or
+          ANTHROPIC_API_KEY); otherwise these are static reference ranges for a typical book of this kind.
         </div>
       )}
 
