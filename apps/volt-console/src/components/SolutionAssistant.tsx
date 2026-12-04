@@ -37,9 +37,12 @@ export function transcriptDeliverable(turns: Turn[]): Deliverable {
 }
 
 /** The sidebar. `ctx` changes when the screen's focus changes; `askNow` seeds a question and sends it;
- * `suggestions` are the screen's own one-click questions, grouped by what you are trying to do. */
-export function SolutionAssistant({ ctx, askNow, suggestions = [], onClose }: {
+ * `suggestions` are the screen's own one-click questions, grouped by what you are trying to do.
+ * `onGripDown`/`onToggleWide` let the screen make the column resizable - drag the left grip toward a
+ * split screen, double-click the grip or use Expand to jump to about half the screen and back. */
+export function SolutionAssistant({ ctx, askNow, suggestions = [], onClose, onGripDown, onToggleWide, wide = false }: {
   ctx: AssistantCtx; askNow: string | null; suggestions?: AssistantSuggestions[]; onClose: () => void;
+  onGripDown?: (e: import("react").PointerEvent) => void; onToggleWide?: () => void; wide?: boolean;
 }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [showAll, setShowAll] = useState(false);
@@ -93,7 +96,15 @@ export function SolutionAssistant({ ctx, askNow, suggestions = [], onClose }: {
   useEffect(() => { boxRef.current?.scrollTo({ top: boxRef.current.scrollHeight }); }, [turns, busy]);
 
   return (
-    <aside className="fv-chat" aria-label="VOLT assistant" style={{ height: "auto", minHeight: 0, fontSize: 12 }}>
+    <aside className="fv-chat" aria-label="VOLT assistant" style={{ height: "auto", minHeight: 0, fontSize: 12, position: "relative" }}>
+      {onGripDown && (
+        <div role="separator" aria-orientation="vertical" aria-label="Drag to widen the assistant"
+             title="Drag to widen the assistant - double-click to jump back to the default width"
+             onPointerDown={onGripDown}
+             onDoubleClick={onToggleWide}
+             style={{ position: "absolute", top: 0, bottom: 0, left: -9, width: 12, cursor: "col-resize",
+                      touchAction: "none", zIndex: 6 }} />
+      )}
       <div className="fv-msgs" ref={boxRef}>
         <div className="fv-h">
           <span>VOLT assistant</span>
@@ -103,6 +114,12 @@ export function SolutionAssistant({ ctx, askNow, suggestions = [], onClose }: {
           )}
           <button className="fv-refresh" disabled={busy || turns.length === 0} title="Start a new chat: clears this conversation"
                   onClick={() => { setTurns([]); setShowAll(false); }}>New chat</button>
+          {onToggleWide && (
+            <button className="fv-refresh" onClick={onToggleWide}
+                    title={wide ? "Back to the default sidebar width" : "Widen the assistant to about half the screen"}>
+              {wide ? "Shrink" : "Expand"}
+            </button>
+          )}
           <button className="fv-refresh" onClick={onClose} title="Collapse the sidebar">Hide</button>
         </div>
         {ctx.summary && (
