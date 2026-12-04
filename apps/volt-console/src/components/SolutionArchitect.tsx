@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { errText } from "../netGuard";
 import { applySuspense, buildStages, chooserIdeas, money, normalizeLifecycle, orderEvents, rulePreviewRows, shortMoney, stageCaption, stageLegs, stageRuleGroups,
          type Kpi, type Lifecycle, type ProductInfo, type SolutionPayloadV2 } from "../solutionView";
@@ -34,6 +34,35 @@ export function SolutionArchitect() {
   const [kpiCat, setKpiCat] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
   const [askNow, setAskNow] = useState<string | null>(null);
+  // The assistant column's width, drag-set on its left-edge grip and remembered across visits -
+  // wide enough to read as a split screen, never so wide the screen loses its content column.
+  const [chatWidth, setChatWidth] = useState<number | null>(() => {
+    const v = Number(localStorage.getItem("volt.archChatWidth"));
+    return Number.isFinite(v) && v >= 320 ? v : null;
+  });
+  const dragChat = (e: ReactPointerEvent) => {
+    const el = (e.currentTarget as HTMLElement).parentElement;
+    if (!el) return;
+    const right = el.getBoundingClientRect().right;
+    const clamp = (x: number) => Math.min(Math.max(x, 320), window.innerWidth - 460);
+    const move = (ev: PointerEvent) => setChatWidth(clamp(right - ev.clientX));
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      const w = Math.round(clamp(right - ev.clientX));
+      setChatWidth(w);
+      localStorage.setItem("volt.archChatWidth", String(w));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+  const resetChatWidth = () => { setChatWidth(null); localStorage.removeItem("volt.archChatWidth"); };
+  const toggleWide = () => {
+    if (chatWidth != null) { resetChatWidth(); return; }
+    const w = Math.max(320, Math.round(Math.min(window.innerWidth * 0.45, window.innerWidth - 460)));
+    setChatWidth(w);
+    localStorage.setItem("volt.archChatWidth", String(w));
+  };
   // Ask buttons do not fire immediately: they open a chooser with three ways to ask (the drilldown
   // question plus two follow-through angles) and a free-text box, then send the chosen one.
   const [ask3, setAsk3] = useState<{ topic: string; ideas: string[] } | null>(null);
@@ -259,7 +288,7 @@ export function SolutionArchitect() {
   }
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: chatOpen ? "1fr 320px" : "1fr", gap: 14, alignItems: "start" }}>
+    <div style={{ display: "grid", gridTemplateColumns: chatOpen ? `1fr ${chatWidth ?? 320}px` : "1fr", gap: 14, alignItems: "start" }}>
       <div className="stack" style={{ minWidth: 0 }}>
         <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <div>
@@ -511,7 +540,9 @@ export function SolutionArchitect() {
         {tab === "schema" && <SchemaTab onAsk={ask} />}
       </div>
 
-      {chatOpen && <SolutionAssistant ctx={ctx} askNow={askNow} suggestions={assistantSuggestions} onClose={() => { setChatOpen(false); setAskNow(null); }} />}
+      {chatOpen && <SolutionAssistant ctx={ctx} askNow={askNow} suggestions={assistantSuggestions} wide={chatWidth != null}
+                                      onGripDown={dragChat} onToggleWide={toggleWide}
+                                      onClose={() => { setChatOpen(false); setAskNow(null); }} />}
 
       {ask3 && <AskChooser chooser={ask3} onPick={pickIdea} onClose={() => setAsk3(null)} />}
       {policyOpen && life && <PolicyPopup life={life} ccy={ccy} onAsk={pickIdea} onClose={() => setPolicyOpen(false)} />}
