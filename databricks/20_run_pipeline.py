@@ -4,7 +4,8 @@
 Does by itself everything the README's manual run order describes:
 
     export DATABRICKS_HOST="https://adb-xxxxxxxx.azuredatabricks.net"
-    export DATABRICKS_TOKEN="dapi..."
+    export DATABRICKS_TOKEN="dapi..."        # a PAT, or skip both env vars and use
+    export DATABRICKS_CONFIG_PROFILE="my-profile"   # the OAuth profile from `databricks auth login`
     python databricks/20_run_pipeline.py
 
 Steps: verify auth -> create catalog/schema/volume -> upload the 39 CSVs ->
@@ -29,34 +30,43 @@ def log(msg: str) -> None:
     print(msg, flush=True)
 
 
-def connect(host: str, token: str):
+def connect(host: str | None, token: str | None):
+    """Auth resolution: env token first, else the OAuth profile from ~/.databrickscfg
+    (written by `databricks auth login`; DATABRICKS_CONFIG_PROFILE names it)."""
     from databricks.sdk import WorkspaceClient
 
-    client = WorkspaceClient(host=host, token=token)
+    if token:
+        client = WorkspaceClient(host=host, token=token)
+    else:
+        client = WorkspaceClient(host=host, profile=os.environ.get("DATABRICKS_CONFIG_PROFILE") or None)
     me = client.current_user.me()
-    log(f"auth ok: {me.user_name} @ {host}")
+    log(f"auth ok: {me.user_name} @ {client.config.host}")
     return client, me
 
 
 def ensure_catalog_schema_volume(client, catalog: str, schema: str, volume: str) -> str:
-    from databricks.sdk.service.catalog import VolumeInfo, VolumeType
+    """Get-or-create each level. The metastore validates its storage root before the
+    name-conflict check, so a blind create raises even for existing names on accounts
+    where Default Storage replaced the metastore root - hence read first."""
+    from databricks.sdk.service.catalog import VolumeType
 
-    for create, exists_hint in (
-        (lambda: client.catalogs.create(name=catalog), f"catalog {catalog}"),
-        (lambda: client.schemas.create(catalog_name=catalog, name=schema), f"schema {catalog}.{schema}"),
-        (
-            lambda: client.volumes.create(
-                VolumeInfo(catalog_name=catalog, schema_name=schema, name=volume, volume_type=VolumeType.MANAGED)
-            ),
-            f"volume {catalog}.{schema}.{volume}",
-        ),
-    ):
+    def get_or_create(get, create, label: str) -> None:
         try:
-            create()
-            log(f"created {exists_hint}")
-        except Exception as error:  # noqa: BLE001 - "already exists" is the expected case
-            if "already exists" not in str(error).lower():
-                raise
+            get()
+        except Exception:
+            try:
+                create()
+                log(f"created {label}")
+            except Exception as error:  # noqa: BLE001
+                raise SystemExit(f"could not create {label}: {error}")
+
+    get_or_create(lambda: client.catalogs.get(catalog), lambda: client.catalogs.create(name=catalog), f"catalog {catalog}")
+    get_or_create(lambda: client.schemas.get(f"{catalog}.{schema}"), lambda: client.schemas.create(catalog_name=catalog, name=schema), f"schema {catalog}.{schema}")
+    get_or_create(
+        lambda: client.volumes.read(f"{catalog}.{schema}.{volume}"),
+        lambda: client.volumes.create(catalog_name=catalog, schema_name=schema, name=volume, volume_type=VolumeType.MANAGED),
+        f"volume {catalog}.{schema}.{volume}",
+    )
     return f"/Volumes/{catalog}/{schema}/{volume}/raw_csv"
 
 
@@ -92,23 +102,23 @@ def pick_warehouse(client) -> tuple[str, str]:
     if started:
         w = sorted(started, key=lambda x: x.creator_name or "")[0]
         log(f"sql warehouse: {w.name} ({w.id}, {w.state})")
-        return w.id, w.http_path or f"/sql/1.0/warehouses/{w.id}"
+        return w.id, f"/sql/1.0/warehouses/{w.id}"
     serverless = [w for w in warehouses if w.enable_serverless_compute]
     if not serverless:
         raise SystemExit("no running SQL warehouse and none is serverless; start one and rerun")
     w = serverless[0]
     log(f"starting sql warehouse: {w.name} ({w.id})")
     client.warehouses.start(w.id).result()
-    return w.id, w.http_path or f"/sql/1.0/warehouses/{w.id}"
+    return w.id, f"/sql/1.0/warehouses/{w.id}"
 
 
 def run_job(client, workspace_dir: str, catalog: str, schema: str) -> None:
-    from databricks.sdk.service.jobs import NotebookTask, Task, TaskDependency
+    from databricks.sdk.service.jobs import NotebookTask, RunResultState, Task, TaskDependency
 
     ingest, validate = (f"{workspace_dir}/{name.removesuffix('.py')}" for name in NOTEBOOKS)
     tasks = [
-        Task(task_key="ingest", notebook_task=NotebookTask(notebook_path=ingest)),
-        Task(task_key="validate", notebook_task=NotebookTask(notebook_path=validate), depends_on=[TaskDependency(task_key="ingest")]),
+        Task(task_key="ingest", notebook_task=NotebookTask(notebook_path=ingest, base_parameters={"CATALOG": catalog, "SCHEMA": schema})),
+        Task(task_key="validate", notebook_task=NotebookTask(notebook_path=validate, base_parameters={"CATALOG": catalog, "SCHEMA": schema}), depends_on=[TaskDependency(task_key="ingest")]),
     ]
     job_name = f"gsib-registry-{catalog}-{schema}"
     job = next((j for j in client.jobs.list() if j.settings and j.settings.name == job_name), None)
@@ -116,7 +126,7 @@ def run_job(client, workspace_dir: str, catalog: str, schema: str) -> None:
         client.jobs.delete(job.job_id)
     created = client.jobs.create(name=job_name, tasks=tasks)
     try:
-        run = client.jobs.run_now(created.job_id).result(timeout_seconds=1800)
+        run = client.jobs.run_now(created.job_id).result()
     except Exception as error:
         raise SystemExit(
             "serverless job failed (serverless may be disabled for jobs in this workspace).\n"
@@ -126,7 +136,7 @@ def run_job(client, workspace_dir: str, catalog: str, schema: str) -> None:
         )
     state = run.state
     log(f"job run {run.run_id}: life_cycle={state.life_cycle_state}, result={state.result_state}")
-    if state.result_state != "SUCCESS":
+    if state.result_state != RunResultState.SUCCESS:
         output = client.jobs.get_run(run.run_id, include_output=True).output
         details = (output and (output.error or output.notebook_output and output.notebook_output.result)) or "no output captured"
         raise SystemExit(f"job failed:\n{details}")
@@ -183,12 +193,17 @@ def main() -> int:
 
     host = os.environ.get("DATABRICKS_HOST")
     token = os.environ.get("DATABRICKS_TOKEN")
-    if not host or not token:
-        print("Set DATABRICKS_HOST and DATABRICKS_TOKEN in the environment first.", file=sys.stderr)
+    if not host and not os.environ.get("DATABRICKS_CONFIG_PROFILE"):
+        print("Set DATABRICKS_HOST + DATABRICKS_TOKEN, or DATABRICKS_CONFIG_PROFILE (from `databricks auth login`).", file=sys.stderr)
         return 2
 
     client, me = connect(host, token)
     workspace_dir = args.workspace_dir or f"/Workspace/Users/{me.user_name}/VOLT_Banking"
+    # Git Bash on Windows rewrites a leading /Workspace into the Git install dir; undo that.
+    mangled = "C:/Program Files/Git/Workspace/"
+    if workspace_dir.lower().startswith(mangled.lower()):
+        workspace_dir = "/Workspace/" + workspace_dir[len(mangled):]
+        log(f"note: rewrote mangled --workspace-dir to {workspace_dir}")
 
     volume = f"{args.schema}_files"
     volume_path = ensure_catalog_schema_volume(client, args.catalog, args.schema, volume)
@@ -198,7 +213,7 @@ def main() -> int:
     run_job(client, workspace_dir, args.catalog, args.schema)
     smoke(client, warehouse_id, args.catalog, args.schema)
 
-    log(f"registry rebuilt and validated: {args.catalog}.{args.schema} ({len(CSV_DIR.glob('*.csv'))} CSVs, {len(NOTEBOOKS)} notebooks in {workspace_dir})")
+    log(f"registry rebuilt and validated: {args.catalog}.{args.schema} ({len(list(CSV_DIR.glob('*.csv')))} CSVs, {len(NOTEBOOKS)} notebooks in {workspace_dir})")
     return 0
 
 

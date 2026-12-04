@@ -7,10 +7,15 @@
 # MAGIC
 # MAGIC Parameters (widget or globals): CATALOG, SCHEMA.
 
-CATALOG = "finance_lab"
-SCHEMA = "registry"
-FILES_VOLUME = f"{CATALOG}_{SCHEMA}_files"  # volume catalog.schema naming from 00_upload_csvs.py
-VOLUME_PATH = f"/Volumes/{CATALOG}/{FILES_VOLUME}/raw_csv"
+# COMMAND ----------
+
+try:
+    CATALOG = dbutils.widgets.get("CATALOG") or "finance_lab"
+    SCHEMA = dbutils.widgets.get("SCHEMA") or "registry"
+except Exception:
+    CATALOG, SCHEMA = "finance_lab", "registry"
+FILES_VOLUME = f"{SCHEMA}_files"  # volume created by 00_upload_csvs.py / 20_run_pipeline.py inside the registry schema
+VOLUME_PATH = f"/Volumes/{CATALOG}/{SCHEMA}/{FILES_VOLUME}/raw_csv"
 
 # ---------------------------------------------------------------------------
 # Sheet specification: csv file -> table name, primary key, foreign keys,
@@ -112,7 +117,7 @@ for spec in SHEETS:
 
     table = f"{CATALOG}.{SCHEMA}.{sheet.table}"
     spark.sql(f"DROP TABLE IF EXISTS {table}")
-    df.write.format("delta").mode("errorifexists").saveAsTable(table)
+    df.write.format("delta").mode("overwrite").saveAsTable(table)
 
     if sheet.pk and sheet.pk in header_cols:
         pk_col = sanitize(sheet.pk)

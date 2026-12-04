@@ -9,15 +9,21 @@
 # MAGIC
 # MAGIC Any failure raises, so a workflow job fails loudly instead of shipping a drifted registry.
 
-CATALOG = "finance_lab"
-SCHEMA = "registry"
+# COMMAND ----------
+
+try:
+    CATALOG = dbutils.widgets.get("CATALOG") or "finance_lab"
+    SCHEMA = dbutils.widgets.get("SCHEMA") or "registry"
+except Exception:
+    CATALOG, SCHEMA = "finance_lab", "registry"
 
 quoted = lambda name: "`" + name.replace("`", "``") + "`"  # noqa: E731
 T = lambda name: f"{CATALOG}.{SCHEMA}.{name}"  # noqa: E731
 
 # The registry declares its expected shape in its own manifest: File -> Rows.
+# Ingest sanitizes headers (lowercase, underscores), so the table columns are file/rows.
 manifest = spark.table(T("meta_manifest")).collect()
-expected = {row["File"]: int(row["Rows"]) for row in manifest}
+expected = {row["file"]: int(row["rows"]) for row in manifest}
 # CSVs carry a header row, and the manifest counts data rows: add one to compare with physical counts.
 # Table names were derived from the file order prefix; map manifest file -> table with the same rules
 # the ingest spec uses.
@@ -130,7 +136,7 @@ print(f"note: {unassigned} of {total_events} events have no primary system of re
       f"declares this gap; the lifecycle explorer surfaces it as a warning badge, not a failure")
 
 # 5. Dual-GAAP divergence coverage sanity: the diffs sheet severity values are the closed set the UI uses.
-severities = {row["Severity"] for row in spark.table(T("arc_gaap_diff")).collect()}
+severities = {row["severity"] for row in spark.table(T("arc_gaap_diff")).collect()}
 check("gaap_diff severities closed set", severities.issubset({"Material", "Minor", ""}), f"{sorted(severities)}")
 
 summary = spark.createDataFrame(results, ["check", "status", "detail"])
