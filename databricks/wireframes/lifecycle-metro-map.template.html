@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GSIB Lifecycle Explorer - Metro Map wireframe W1</title>
+<style>
+  :root{
+    --ink:#1c1c1a; --ink-2:#5c5c58; --ink-3:#8f8f89; --line:#d6d6d0; --panel:#ffffff; --bg:#f7f7f3;
+    --accent:#0a7d4f; --accent-soft:#e3efe8; --amber:#b45309; --amber-soft:#fdf1e0;
+    --lob-retail:#0a7d4f; --lob-commercial:#2456a6; --lob-markets:#6b4fa6; --lob-treasury:#b45309; --lob-cross:#64748b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:18px 22px 40px}
+  .mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
+  .wireframe-tag{display:inline-block;border:1px dashed var(--ink-3);color:var(--ink-2);padding:2px 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  /* header */
+  header{display:flex;align-items:center;gap:16px;border:1px solid var(--line);background:var(--panel);padding:10px 14px}
+  header .logo{width:34px;height:34px;border:1px solid var(--ink-2);display:grid;place-items:center;font-weight:700;font-size:11px}
+  header h1{font-size:16px;font-weight:600}
+  header .sub{color:var(--ink-3);font-size:12px}
+  header .search{margin-left:auto;border:1px solid var(--line);padding:6px 10px;width:280px;color:var(--ink-3);font-size:12px;background:var(--bg)}
+  .tabs{display:flex;gap:0;border:1px solid var(--line);border-top:none;background:var(--panel);width:fit-content}
+  .tabs span{padding:7px 16px;font-size:12px;color:var(--ink-3);border-right:1px solid var(--line)}
+  .tabs span:first-child{color:var(--ink);border-bottom:2px solid var(--accent);font-weight:600}
+  .tabs span.ph::after{content:"phase 2";font-size:9px;margin-left:6px;border:1px dashed var(--ink-3);padding:0 4px;color:var(--ink-3)}
+  .tabs span.ph3::after{content:"phase 3"}
+  /* kpi ribbon */
+  .kpis{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:10px}
+  .kpi{border:1px solid var(--line);background:var(--panel);padding:8px 10px}
+  .kpi b{display:block;font-size:18px;font-weight:650}
+  .kpi span{font-size:11px;color:var(--ink-2)}
+  /* line selector */
+  .selector{margin-top:10px;border:1px solid var(--line);background:var(--panel);padding:10px 12px}
+  .selector .row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .selector .lob{font-size:11px;color:var(--ink-2);width:110px;padding-top:5px;flex:none;text-transform:uppercase;letter-spacing:.05em}
+  .chip{border:1px solid var(--line);padding:4px 9px;font-size:12px;color:var(--ink-2);cursor:pointer;background:var(--bg);display:inline-flex;gap:6px;align-items:center}
+  .chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .chip.active{border-color:currentColor;color:var(--ink);font-weight:600;background:#fff}
+  .chip.ghostline{opacity:.55}
+  /* map */
+  .mapwrap{margin-top:10px;border:1px solid var(--line);background:var(--panel);padding:8px 8px 2px;position:relative}
+  .mapwrap .cap{position:absolute;top:8px;right:12px;font-size:11px;color:var(--ink-3)}
+  svg text{font-family:"Segoe UI",system-ui,sans-serif}
+  svg .stgname{font-size:11px;fill:var(--ink-2)}
+  svg .stgid{font-family:Consolas,monospace;font-size:10px;fill:var(--ink-3)}
+  svg .badge{font-family:Consolas,monospace;font-size:10px;fill:var(--ink-2)}
+  .station{cursor:pointer}
+  /* event strip */
+  .strip{margin-top:0;border:1px solid var(--line);border-top:none;background:var(--panel);padding:10px 14px;min-height:64px}
+  .strip h3{font-size:12px;color:var(--ink-2);font-weight:600;margin-bottom:6px}
+  .strip .evts{display:flex;flex-wrap:wrap;gap:6px}
+  .evt{border:1px solid var(--line);padding:4px 8px;font-size:12px;background:var(--bg);cursor:pointer;display:inline-flex;gap:7px;align-items:center}
+  .evt .dot{width:7px;height:7px;border-radius:50%;background:var(--amber);flex:none}
+  .evt.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .evt .cls{font-family:Consolas,monospace;font-size:10px;color:var(--ink-3)}
+  /* station card */
+  .layout{display:grid;grid-template-columns:1fr 396px;gap:10px;margin-top:10px;align-items:start}
+  .card{border:1px solid var(--line);background:var(--panel);padding:0;position:sticky;top:12px}
+  .card .hd{padding:10px 14px;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .card .hd b{font-size:14px}
+  .card section{padding:10px 14px;border-bottom:1px dashed var(--line)}
+  .card section:last-child{border-bottom:none}
+  .card h4{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);margin-bottom:6px}
+  .kv{display:grid;grid-template-columns:120px 1fr;gap:3px 10px;font-size:12px}
+  .kv dt{color:var(--ink-3)}
+  .kv dd{color:var(--ink)}
+  .material{border:1px solid var(--amber);background:var(--amber-soft);padding:8px 10px;font-size:12px}
+  .material b{color:var(--amber)}
+  .jentry{border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:6px 0;font-size:12px}
+  .jentry.ifrs{border-color:var(--accent)}
+  .jentry.usgaap{border-color:#2456a6}
+  .jentry .ref{color:var(--ink-3);font-size:11px}
+  .handoff{display:flex;gap:0;align-items:stretch;font-size:11px}
+  .handoff .sys{flex:1;border:1px solid var(--line);padding:6px 8px;background:var(--bg)}
+  .handoff .arr{width:26px;display:grid;place-items:center;color:var(--ink-3);flex:none}
+  .handoff b{display:block;font-size:12px}
+  .handoff .role{color:var(--ink-3)}
+  .flags{display:flex;flex-wrap:wrap;gap:5px}
+  .flag{border:1px solid var(--line);font-size:10px;font-family:Consolas,monospace;padding:2px 6px;color:var(--ink-3)}
+  .flag.on{color:var(--ink);border-color:var(--ink-2);background:#fff}
+  .drCr{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
+  .drCr .t{border:1px dashed var(--line);padding:6px 8px}
+  .drCr .t b{display:block;font-size:11px;color:var(--ink-3);margin-bottom:2px}
+  /* notes */
+  .notes{margin-top:12px;border:1px dashed var(--ink-3);background:transparent;padding:10px 14px;display:grid;grid-template-columns:1fr 1fr;gap:4px 22px}
+  .notes h3{grid-column:1/-1;font-size:12px;color:var(--ink-2)}
+  .notes p{font-size:12px;color:var(--ink-2)}
+  .notes b{color:var(--ink)}
+  .n{font-family:Consolas,monospace;font-size:10px;border:1px solid var(--ink-3);color:var(--ink-2);padding:0 4px;margin-right:6px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">GS</div>
+  <div>
+    <h1>GSIB Lifecycle Explorer <span class="wireframe-tag" style="margin-left:8px">wireframe W1</span></h1>
+    <div class="sub">One trunk line, ten lifecycle stations, one transit line per product. Counts in this wireframe are read from the registry, not the concept prose.</div>
+  </div>
+  <div class="search">Search GL / FIM entity, EVT- , ARC- , IFRS ref... <span class="mono">[Ctrl-K]</span></div>
+</header>
+<div class="tabs"><span>Metro map</span><span class="ph">Dual-GAAP simulator</span><span class="ph ph3">Audit heat-map</span></div>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="selector">
+  <div style="font-size:12px;color:var(--ink-2);margin-bottom:2px">Transit lines - 26 products from the product master; select a line to trace its route.</div>
+  <div id="selector"></div>
+</div>
+
+<div class="mapwrap">
+  <div class="cap">station size = events at this stage across all lines &middot; ring = interchange &middot; amber pulse = material divergence on the selected line</div>
+  <svg id="map" viewBox="0 0 1200 470" width="100%" style="display:block"></svg>
+</div>
+
+<div class="strip">
+  <h3 id="stripTitle">Events at station - click a station</h3>
+  <div class="evts" id="strip"></div>
+</div>
+
+<div class="layout">
+  <div>
+    <div style="border:1px dashed var(--line);background:var(--panel);padding:12px 14px;color:var(--ink-3);font-size:12px">
+      <b style="color:var(--ink)">Left canvas reserved (phase 1 build):</b>
+      the metro map above becomes the primary navigation; this area hosts the selected line's
+      detail ribbon - transient queues (43 TRN states), inter-LOB dominoes (49 XPL events) and the
+      FP&amp;A driver links (84 DRV) that hang off the selected station. Out of scope for W1.
+    </div>
+  </div>
+
+  <aside class="card" id="card"><!-- filled by script --></aside>
+</div>
+
+<div class="notes">
+  <h3>Wireframe notes</h3>
+  <p><span class="n">N1</span><b>Geometry is data.</b> Station order is the registry's STG-01..STG-10. The size of each station is that stage's event count across all 26 lines (11 / 13 / 32 / 28 / 161 / 32 / 55 / 15 / 43 / 4 = 394).</p>
+  <p><span class="n">N2</span><b>A line is a product route.</b> PRD-05 Residential Mortgage is selected: 28 events across 9 stations. It has no STG-10 events in the registry, so the line terminates at STG-09 - the station is shown skipped, never hidden.</p>
+  <p><span class="n">N3</span><b>Material divergence pulses.</b> A station pulses amber when the selected line has an event whose IFRS vs US GAAP difference is Material (28 of the registry's 49 differences).</p>
+  <p><span class="n">N4</span><b>Click path.</b> Click a station to list that line's events there; click an event to open the station card: archetype, Dr/Cr posting, dual-GAAP entries, and the Temenos to FPSL to ACDOCA handoff. All 26 routes ship in the client; a card's long text loads from <span class="mono">/api/gsib/events/:id/card</span>.</p>
+  <p><span class="n">N5</span><b>Ghost lines.</b> Two of the other 25 lines (PRD-01, PRD-04) are drawn dashed to show the trunk is shared. The chip row toggles any line; the map is a filter, not a separate screen.</p>
+  <p><span class="n">N6</span><b>Phase tabs.</b> The Dual-GAAP simulator and the audit heat-map are later phases over the same registry; the metro map is the navigation spine.</p>
+  <p><span class="n">N7</span><b>Stale-prose guard.</b> The concept prose said 343 events and PRD-04 = mortgage. The data says 394 events and PRD-05 = Residential Mortgage. Every count here is computed from the loaded CSVs / Unity Catalog tables.</p>
+  <p><span class="n">N8</span><b>Visual treatment.</b> This is a wireframe: grayscale, one accent, dashed borders. Line colors follow the LOB families (Retail green, Commercial blue, Markets purple, Treasury orange) so 26 lines stay distinguishable without a rainbow.</p>
+</div>
+
+<script>
+const DATA = __DATA__;
+const STAGES = DATA.stages;
+const LOBCOLOR = {"Retail":"var(--lob-retail)","Commercial":"var(--lob-commercial)","Capital Markets":"var(--lob-markets)","Treasury/Corporate":"var(--lob-treasury)","Cross-product":"var(--lob-cross)"};
+const selected = { prd: "PRD-05", stg: null, evt: "EVT-0102" };
+const X0 = 78, DX = 114.7, Y = 210;
+const sx = i => X0 + i * DX;
+
+/* kpis */
+const C = DATA.counts;
+document.getElementById("kpis").innerHTML = [
+  [C.products, "product lines (PRD)"], [C.events, "events (EVT)"], [C.archetypes, "archetypes (ARC)"],
+  [C.materialDiffs + " / " + C.diffs, "material / all GAAP diffs"], [C.transients, "transient queues (TRN)"],
+  [C.interProduct, "inter-LOB events (XPL)"], [C.drivers, "FP&A drivers (DRV)"],
+].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
+
+/* line selector */
+const lobs = {};
+for (const p of DATA.lines) (lobs[p.lob] ??= []).push(p);
+document.getElementById("selector").innerHTML = Object.entries(lobs).map(([lob, lines]) =>
+  `<div class="row"><div class="lob">${lob}</div>` + lines.map(p => {
+    const cls = p.id === selected.prd ? "chip active" : (["PRD-01","PRD-04"].includes(p.id) ? "chip ghostline" : "chip");
+    return `<span class="${cls}" data-prd="${p.id}" style="color:${LOBCOLOR[p.lob]}"><i style="background:${LOBCOLOR[p.lob]}"></i><span style="color:inherit">${p.id} ${p.name}</span></span>`;
+  }).join("") + "</div>").join("");
+document.getElementById("selector").addEventListener("click", e => {
+  const chip = e.target.closest("[data-prd]"); if (!chip) return;
+  selected.prd = chip.dataset.prd; selected.stg = null; selected.evt = null;
+  draw(); strip(); renderCard();
+  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.prd === selected.prd));
+});
+
+/* map */
+const stageTotal = stg => DATA.stageTotals[stg].total;
+const stageLines = stg => DATA.stageTotals[stg].lines;
+const routeStages = prd => (DATA.routes[prd] || []).map(r => r.stg);
+const lineColor = prd => { const p = DATA.lines.find(x => x.id === prd); return LOBCOLOR[p.lob] || "var(--ink-2)"; };
+const hasMaterial = (prd, stg) => (DATA.routes[prd] || []).find(r => r.stg === stg)?.evts.some(e => e[3]) || false;
+
+function draw() {
+  const svg = document.getElementById("map");
+  const route = routeStages(selected.prd);
+  const col = lineColor(selected.prd);
+  const ghosts = [["PRD-01", Y - 16, "4 5"], ["PRD-04", Y + 16, "2 4"]];
+  let s = "";
+  /* ghost lines */
+  for (const [g, gy, dash] of ghosts) {
+    const stops = routeStages(g).map(stg => sx(STAGES.findIndex(t => t.id === stg)));
+    if (stops.length < 2) continue;
+    s += `<path d="M ${stops[0]} ${gy} L ${stops[stops.length-1]} ${gy}" fill="none" stroke="#b9b9b2" stroke-width="2" stroke-dasharray="${dash}"/>`;
+    for (const x of stops) s += `<circle cx="${x}" cy="${gy}" r="3" fill="#b9b9b2"/>`;
+  }
+  /* trunk */
+  s += `<line x1="${sx(0)}" y1="${Y}" x2="${sx(STAGES.length-1)}" y2="${Y}" stroke="var(--line)" stroke-width="10" stroke-linecap="round"/>`;
+  /* selected line: only across its own span, terminating at its last station */
+  if (route.length > 1) {
+    const a = STAGES.findIndex(t => t.id === route[0]), b = STAGES.findIndex(t => t.id === route[route.length-1]);
+    s += `<line x1="${sx(a)}" y1="${Y}" x2="${sx(b)}" y2="${Y}" stroke="${col}" stroke-width="7" stroke-linecap="butt"/>`;
+  }
+  /* stations */
+  STAGES.forEach((t, i) => {
+    const x = sx(i);
+    const onRoute = route.includes(t.id);
+    const r = Math.min(8 + Math.sqrt(stageTotal(t.id)) * 1.7, 24);
+    const inter = stageLines(t.id) >= 2;
+    s += `<g class="station" data-stg="${t.id}">`;
+    s += `<line x1="${x}" y1="${Y - r - 8}" x2="${x}" y2="${Y - r - 2}" stroke="var(--ink-3)" stroke-width="1"/>`;
+    if (onRoute) s += `<circle cx="${x}" cy="${Y}" r="${r + 5}" fill="none" stroke="${col}" stroke-width="1.5" opacity=".5"/>`;
+    s += `<circle cx="${x}" cy="${Y}" r="${r}" fill="${onRoute ? "#fff" : "var(--bg)"}" stroke="${onRoute ? col : "var(--ink-3)"}" stroke-width="${onRoute ? 3 : 1.5}"/>`;
+    if (inter) s += `<circle cx="${x}" cy="${Y}" r="${r - 5}" fill="none" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="2 2"/>`;
+    if (hasMaterial(selected.prd, t.id)) s += `<circle cx="${x + r * .72}" cy="${Y - r * .72}" r="5" fill="var(--amber)" stroke="#fff" stroke-width="1.5"/>`;
+    const above = i % 2 === 0;
+    const ty = above ? Y - r - 16 : Y + r + 20;
+    s += `<text x="${x}" y="${ty}" text-anchor="middle" class="stgname">${esc(t.name)}</text>`;
+    s += `<text x="${x}" y="${ty + 14}" text-anchor="middle" class="stgid">${t.id} - ${stageTotal(t.id)} evt / ${stageLines(t.id)} lines</text>`;
+    if (!onRoute && route.length) s += `<text x="${x}" y="${Y + 4}" text-anchor="middle" class="stgid" style="fill:var(--ink-3)">no ${selected.prd} evt</text>`;
+    s += `</g>`;
+  });
+  svg.innerHTML = s;
+  svg.querySelectorAll(".station").forEach(n => n.addEventListener("click", () => {
+    selected.stg = n.dataset.stg; selected.evt = null; strip(); renderCard();
+  }));
+}
+function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+
+/* event strip */
+function strip() {
+  const el = document.getElementById("strip"), title = document.getElementById("stripTitle");
+  const stg = STAGES.find(t => t.id === selected.stg);
+  const stops = (DATA.routes[selected.prd] || []).find(r => r.stg === selected.stg);
+  if (!stg) { title.textContent = "Events at station - click a station"; el.innerHTML = `<span style="color:var(--ink-3);font-size:12px">No station selected. The strip lists the selected line's events at that stage; click one for its card.</span>`; return; }
+  title.textContent = `Events at ${stg.id} ${stg.name} - line ${selected.prd}`;
+  if (!stops) { el.innerHTML = `<span style="color:var(--ink-3);font-size:12px">Line ${selected.prd} has no events at this station (terminates earlier). Other lines do pass here - switch lines, or open the stage's cross-line view later.</span>`; return; }
+  el.innerHTML = stops.evts.map(([id, name, klass, mat]) =>
+    `<span class="evt ${id === selected.evt ? "sel" : ""}" data-evt="${id}" data-stg="${selected.stg}">${mat ? '<span class="dot" title="Material IFRS/US GAAP divergence"></span>' : ""}<span>${id}</span> ${esc(name)} <span class="cls">${klass}</span></span>`).join("");
+  el.querySelectorAll(".evt").forEach(n => n.addEventListener("click", () => { selected.evt = n.dataset.evt; strip(); renderCard(); }));
+}
+
+/* station card */
+function renderCard() {
+  const el = document.getElementById("card");
+  const full = selected.evt === "EVT-0102";
+  const p = DATA.lines.find(x => x.id === selected.prd);
+  const stg = STAGES.find(t => t.id === (selected.stg || "STG-02"));
+  if (!selected.evt) {
+    el.innerHTML = `<div class="hd"><b>Station card</b><span class="mono" style="color:var(--ink-3)">click an event</span></div>
+    <section><p style="font-size:12px;color:var(--ink-3)">Pick an event in the strip. The card shows: the event, its accounting archetype and Dr/Cr posting rule, the IFRS vs US GAAP divergence, and the system handoff.</p></section>`;
+    return;
+  }
+  const evt = selected.evt, m = full ? evtData0102() : placeholder(evt);
+  el.innerHTML = `
+  <div class="hd"><b>${evt}</b><span class="mono" style="color:var(--ink-3)">${selected.prd} / ${stg ? stg.id : ""}</span></div>
+  <section><dl class="kv">
+    <dt>Transaction event</dt><dd>${esc(m.name)}</dd>
+    <dt>Accounting event</dt><dd>${esc(m.acct)}</dd>
+    <dt>Archetype</dt><dd class="mono">${m.arc} <span style="color:var(--ink-3)">class ${m.klass}</span></dd>
+    <dt>Finance process</dt><dd class="mono">${m.fpr} / ${m.l3}</dd>
+    <dt>Initiator</dt><dd>${m.initiator}</dd>
+  </dl></section>
+  <section class="material"><b>IFRS vs US GAAP - ${m.sev}</b><br>${esc(m.diff)}<br><span style="color:var(--ink-3)">ifrsVsGaap flag: ${m.flag}</span></section>
+  <section>
+    <h4>Dual-GAAP entries</h4>
+    <div class="jentry ifrs"><b>IFRS</b> ${esc(m.ifrs)}<div class="ref mono">${m.ifrsRef}</div></div>
+    <div class="jentry usgaap"><b>US GAAP</b> ${esc(m.usgaap)}<div class="ref mono">${m.usgaapRef}</div></div>
+  </section>
+  <section>
+    <h4>Posting (illustrative default)</h4>
+    <div class="drCr"><div class="t"><b>DR ${m.dr}</b>${esc(m.drName)}</div><div class="t"><b>CR ${m.cr}</b>${esc(m.crName)}</div></div>
+    <p class="mono" style="margin-top:6px;color:var(--ink-3);font-size:11px">9-dim COA: ${m.coa}</p>
+    <p style="font-size:11px;color:var(--ink-3);margin-top:4px">${esc(m.note)}</p>
+  </section>
+  <section>
+    <h4>System handoff</h4>
+    <div class="handoff">
+      <div class="sys"><b>Temenos</b><span class="role">primary SoR</span><br>${esc(m.temenos)}</div>
+      <div class="arr">&rarr;</div>
+      <div class="sys"><b>SAP FPSL</b><span class="role">subledger</span><br>${esc(m.sap)}</div>
+      <div class="arr">&rarr;</div>
+      <div class="sys"><b>S/4 ACDOCA</b><span class="role">universal journal</span><br>GL posting + reg feed</div>
+    </div>
+    <dl class="kv" style="margin-top:6px"><dt>Other systems</dt><dd>TSYS: ${esc(m.tsys)} &middot; Murex: ${esc(m.murex)}</dd></dl>
+  </section>
+  <section>
+    <h4>Downstream consumption</h4>
+    <div class="flags">${Object.entries(m.consumption).map(([k, v]) => `<span class="flag ${v ? "on" : ""}">${k.toUpperCase()}</span>`).join("")}</div>
+    <dl class="kv" style="margin-top:6px"><dt>Reg reports</dt><dd>${esc(m.regReports)}</dd></dl>
+  </section>`;
+}
+function evtData0102(){return{
+  name:"Approval / commitment", acct:"Loan commitment / undrawn facility", arc:"ARC COMMIT", klass:"OBS",
+  fpr:"FPR-A016", l3:"L3-04 Guarantees, Commitments & Custody", initiator:"Bank",
+  sev:"MATERIAL", diff:"12m / lifetime ECL on commitments (IFRS 9) vs contractual period (ASC 326-20)", flag:"Yes",
+  ifrs:"Off-BS; ECL liability; fee deferred", ifrsRef:"IFRS 9 2.3; 5.5.20",
+  usgaap:"Off-BS; ASC 326 liability for off-BS credit exposures", usgaapRef:"ASC 326-20-30-11",
+  dr:"710100", drName:"Undrawn loan commitments", cr:"710100", crName:"Undrawn loan commitments (memo pair)",
+  coa:"E002-710100-P05-BU03-CC0001-PJ000-EXT-US-S01",
+  note:"Illustrative default; override by product / sub-account.",
+  temenos:"Contingent / commitment entries (SPEC)", sap:"FPSL off-BS contracts; GL memo",
+  tsys:"n/a", murex:"collateral / margin interface (if markets)",
+  consumption:{GL:false,CONSOL:false,STAT:false,MGT:true,REG:true,"FP&A":true,ANALYTICS:true,OPS:true},
+  regReports:"Undrawn (RC-L; CCF)",
+}}
+function placeholder(id){return{
+  name:"(event name)", acct:"(accounting event)", arc:"(ARC from /api/gsib/events/"+id+"/card)", klass:"-",
+  fpr:"(FPR)", l3:"(L3)", initiator:"-", sev:"severity from registry", diff:"(difference note)",
+  flag:"-", ifrs:"(IFRS entry text)", ifrsRef:"(IFRS ref)", usgaap:"(US GAAP entry text)", usgaapRef:"(US GAAP ref)",
+  dr:"----", drName:"(debit account name)", cr:"----", crName:"(credit account name)", coa:"(9-dim COA string)",
+  note:"Card skeleton is fixed; every field loads from the API - nothing is invented in the UI.",
+  temenos:"(role + objects)", sap:"(role + objects)", tsys:"-", murex:"-",
+  consumption:{GL:false,CONSOL:false,STAT:false,MGT:false,REG:false,"FP&A":false,ANALYTICS:false,OPS:false},
+  regReports:"(reg reports / feeds)",
+}}
+
+draw(); strip(); renderCard();
+</script>
+</body>
+</html>

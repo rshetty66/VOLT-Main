@@ -22,6 +22,23 @@ registry tables use their domain prefixes (`prd_`, `stg_`, `evt_`, `arc_`,
 
 ## Run order
 
+One command (requires a PAT token; builds everything and smoke-tests):
+
+```bash
+export DATABRICKS_HOST="https://adb-xxxxxxxx.azuredatabricks.net"
+export DATABRICKS_TOKEN="dapi..."
+python databricks/20_run_pipeline.py
+# notebooks land in /Workspace/Users/<you>/VOLT_Banking by default
+# (override with --workspace-dir /Workspace/Users/<you>/<folder>)
+```
+
+The pipeline creates the catalog, schema and volume, uploads the CSVs and the
+two notebooks, runs ingest -> validate as a job (serverless first; if the
+workspace has no serverless for jobs it asks you to run the notebooks on any
+all-purpose cluster), then smoke-tests the tables over the SQL API.
+
+Manual equivalent:
+
 ```bash
 # 1. Push the CSVs into a UC volume (from your machine)
 python databricks/00_upload_csvs.py [--catalog finance_lab] [--schema registry]

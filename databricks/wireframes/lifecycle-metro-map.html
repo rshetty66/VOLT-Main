@@ -1,0 +1,4188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GSIB Lifecycle Explorer - Metro Map wireframe W1</title>
+<style>
+  :root{
+    --ink:#1c1c1a; --ink-2:#5c5c58; --ink-3:#8f8f89; --line:#d6d6d0; --panel:#ffffff; --bg:#f7f7f3;
+    --accent:#0a7d4f; --accent-soft:#e3efe8; --amber:#b45309; --amber-soft:#fdf1e0;
+    --lob-retail:#0a7d4f; --lob-commercial:#2456a6; --lob-markets:#6b4fa6; --lob-treasury:#b45309; --lob-cross:#64748b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:18px 22px 40px}
+  .mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
+  .wireframe-tag{display:inline-block;border:1px dashed var(--ink-3);color:var(--ink-2);padding:2px 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  /* header */
+  header{display:flex;align-items:center;gap:16px;border:1px solid var(--line);background:var(--panel);padding:10px 14px}
+  header .logo{width:34px;height:34px;border:1px solid var(--ink-2);display:grid;place-items:center;font-weight:700;font-size:11px}
+  header h1{font-size:16px;font-weight:600}
+  header .sub{color:var(--ink-3);font-size:12px}
+  header .search{margin-left:auto;border:1px solid var(--line);padding:6px 10px;width:280px;color:var(--ink-3);font-size:12px;background:var(--bg)}
+  .tabs{display:flex;gap:0;border:1px solid var(--line);border-top:none;background:var(--panel);width:fit-content}
+  .tabs span{padding:7px 16px;font-size:12px;color:var(--ink-3);border-right:1px solid var(--line)}
+  .tabs span:first-child{color:var(--ink);border-bottom:2px solid var(--accent);font-weight:600}
+  .tabs span.ph::after{content:"phase 2";font-size:9px;margin-left:6px;border:1px dashed var(--ink-3);padding:0 4px;color:var(--ink-3)}
+  .tabs span.ph3::after{content:"phase 3"}
+  /* kpi ribbon */
+  .kpis{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:10px}
+  .kpi{border:1px solid var(--line);background:var(--panel);padding:8px 10px}
+  .kpi b{display:block;font-size:18px;font-weight:650}
+  .kpi span{font-size:11px;color:var(--ink-2)}
+  /* line selector */
+  .selector{margin-top:10px;border:1px solid var(--line);background:var(--panel);padding:10px 12px}
+  .selector .row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+  .selector .lob{font-size:11px;color:var(--ink-2);width:110px;padding-top:5px;flex:none;text-transform:uppercase;letter-spacing:.05em}
+  .chip{border:1px solid var(--line);padding:4px 9px;font-size:12px;color:var(--ink-2);cursor:pointer;background:var(--bg);display:inline-flex;gap:6px;align-items:center}
+  .chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .chip.active{border-color:currentColor;color:var(--ink);font-weight:600;background:#fff}
+  .chip.ghostline{opacity:.55}
+  /* map */
+  .mapwrap{margin-top:10px;border:1px solid var(--line);background:var(--panel);padding:8px 8px 2px;position:relative}
+  .mapwrap .cap{position:absolute;top:8px;right:12px;font-size:11px;color:var(--ink-3)}
+  svg text{font-family:"Segoe UI",system-ui,sans-serif}
+  svg .stgname{font-size:11px;fill:var(--ink-2)}
+  svg .stgid{font-family:Consolas,monospace;font-size:10px;fill:var(--ink-3)}
+  svg .badge{font-family:Consolas,monospace;font-size:10px;fill:var(--ink-2)}
+  .station{cursor:pointer}
+  /* event strip */
+  .strip{margin-top:0;border:1px solid var(--line);border-top:none;background:var(--panel);padding:10px 14px;min-height:64px}
+  .strip h3{font-size:12px;color:var(--ink-2);font-weight:600;margin-bottom:6px}
+  .strip .evts{display:flex;flex-wrap:wrap;gap:6px}
+  .evt{border:1px solid var(--line);padding:4px 8px;font-size:12px;background:var(--bg);cursor:pointer;display:inline-flex;gap:7px;align-items:center}
+  .evt .dot{width:7px;height:7px;border-radius:50%;background:var(--amber);flex:none}
+  .evt.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .evt .cls{font-family:Consolas,monospace;font-size:10px;color:var(--ink-3)}
+  /* station card */
+  .layout{display:grid;grid-template-columns:1fr 396px;gap:10px;margin-top:10px;align-items:start}
+  .card{border:1px solid var(--line);background:var(--panel);padding:0;position:sticky;top:12px}
+  .card .hd{padding:10px 14px;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .card .hd b{font-size:14px}
+  .card section{padding:10px 14px;border-bottom:1px dashed var(--line)}
+  .card section:last-child{border-bottom:none}
+  .card h4{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);margin-bottom:6px}
+  .kv{display:grid;grid-template-columns:120px 1fr;gap:3px 10px;font-size:12px}
+  .kv dt{color:var(--ink-3)}
+  .kv dd{color:var(--ink)}
+  .material{border:1px solid var(--amber);background:var(--amber-soft);padding:8px 10px;font-size:12px}
+  .material b{color:var(--amber)}
+  .jentry{border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:6px 0;font-size:12px}
+  .jentry.ifrs{border-color:var(--accent)}
+  .jentry.usgaap{border-color:#2456a6}
+  .jentry .ref{color:var(--ink-3);font-size:11px}
+  .handoff{display:flex;gap:0;align-items:stretch;font-size:11px}
+  .handoff .sys{flex:1;border:1px solid var(--line);padding:6px 8px;background:var(--bg)}
+  .handoff .arr{width:26px;display:grid;place-items:center;color:var(--ink-3);flex:none}
+  .handoff b{display:block;font-size:12px}
+  .handoff .role{color:var(--ink-3)}
+  .flags{display:flex;flex-wrap:wrap;gap:5px}
+  .flag{border:1px solid var(--line);font-size:10px;font-family:Consolas,monospace;padding:2px 6px;color:var(--ink-3)}
+  .flag.on{color:var(--ink);border-color:var(--ink-2);background:#fff}
+  .drCr{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
+  .drCr .t{border:1px dashed var(--line);padding:6px 8px}
+  .drCr .t b{display:block;font-size:11px;color:var(--ink-3);margin-bottom:2px}
+  /* notes */
+  .notes{margin-top:12px;border:1px dashed var(--ink-3);background:transparent;padding:10px 14px;display:grid;grid-template-columns:1fr 1fr;gap:4px 22px}
+  .notes h3{grid-column:1/-1;font-size:12px;color:var(--ink-2)}
+  .notes p{font-size:12px;color:var(--ink-2)}
+  .notes b{color:var(--ink)}
+  .n{font-family:Consolas,monospace;font-size:10px;border:1px solid var(--ink-3);color:var(--ink-2);padding:0 4px;margin-right:6px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">GS</div>
+  <div>
+    <h1>GSIB Lifecycle Explorer <span class="wireframe-tag" style="margin-left:8px">wireframe W1</span></h1>
+    <div class="sub">One trunk line, ten lifecycle stations, one transit line per product. Counts in this wireframe are read from the registry, not the concept prose.</div>
+  </div>
+  <div class="search">Search GL / FIM entity, EVT- , ARC- , IFRS ref... <span class="mono">[Ctrl-K]</span></div>
+</header>
+<div class="tabs"><span>Metro map</span><span class="ph">Dual-GAAP simulator</span><span class="ph ph3">Audit heat-map</span></div>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="selector">
+  <div style="font-size:12px;color:var(--ink-2);margin-bottom:2px">Transit lines - 26 products from the product master; select a line to trace its route.</div>
+  <div id="selector"></div>
+</div>
+
+<div class="mapwrap">
+  <div class="cap">station size = events at this stage across all lines &middot; ring = interchange &middot; amber pulse = material divergence on the selected line</div>
+  <svg id="map" viewBox="0 0 1200 470" width="100%" style="display:block"></svg>
+</div>
+
+<div class="strip">
+  <h3 id="stripTitle">Events at station - click a station</h3>
+  <div class="evts" id="strip"></div>
+</div>
+
+<div class="layout">
+  <div>
+    <div style="border:1px dashed var(--line);background:var(--panel);padding:12px 14px;color:var(--ink-3);font-size:12px">
+      <b style="color:var(--ink)">Left canvas reserved (phase 1 build):</b>
+      the metro map above becomes the primary navigation; this area hosts the selected line's
+      detail ribbon - transient queues (43 TRN states), inter-LOB dominoes (49 XPL events) and the
+      FP&amp;A driver links (84 DRV) that hang off the selected station. Out of scope for W1.
+    </div>
+  </div>
+
+  <aside class="card" id="card"><!-- filled by script --></aside>
+</div>
+
+<div class="notes">
+  <h3>Wireframe notes</h3>
+  <p><span class="n">N1</span><b>Geometry is data.</b> Station order is the registry's STG-01..STG-10. The size of each station is that stage's event count across all 26 lines (11 / 13 / 32 / 28 / 161 / 32 / 55 / 15 / 43 / 4 = 394).</p>
+  <p><span class="n">N2</span><b>A line is a product route.</b> PRD-05 Residential Mortgage is selected: 28 events across 9 stations. It has no STG-10 events in the registry, so the line terminates at STG-09 - the station is shown skipped, never hidden.</p>
+  <p><span class="n">N3</span><b>Material divergence pulses.</b> A station pulses amber when the selected line has an event whose IFRS vs US GAAP difference is Material (28 of the registry's 49 differences).</p>
+  <p><span class="n">N4</span><b>Click path.</b> Click a station to list that line's events there; click an event to open the station card: archetype, Dr/Cr posting, dual-GAAP entries, and the Temenos to FPSL to ACDOCA handoff. All 26 routes ship in the client; a card's long text loads from <span class="mono">/api/gsib/events/:id/card</span>.</p>
+  <p><span class="n">N5</span><b>Ghost lines.</b> Two of the other 25 lines (PRD-01, PRD-04) are drawn dashed to show the trunk is shared. The chip row toggles any line; the map is a filter, not a separate screen.</p>
+  <p><span class="n">N6</span><b>Phase tabs.</b> The Dual-GAAP simulator and the audit heat-map are later phases over the same registry; the metro map is the navigation spine.</p>
+  <p><span class="n">N7</span><b>Stale-prose guard.</b> The concept prose said 343 events and PRD-04 = mortgage. The data says 394 events and PRD-05 = Residential Mortgage. Every count here is computed from the loaded CSVs / Unity Catalog tables.</p>
+  <p><span class="n">N8</span><b>Visual treatment.</b> This is a wireframe: grayscale, one accent, dashed borders. Line colors follow the LOB families (Retail green, Commercial blue, Markets purple, Treasury orange) so 26 lines stay distinguishable without a rainbow.</p>
+</div>
+
+<script>
+const DATA = {
+ "stages": [
+  {
+   "id": "STG-01",
+   "name": "Prospect & Onboarding"
+  },
+  {
+   "id": "STG-02",
+   "name": "Origination / Trade Capture"
+  },
+  {
+   "id": "STG-03",
+   "name": "Booking & Initial Recognition"
+  },
+  {
+   "id": "STG-04",
+   "name": "Funding & Settlement"
+  },
+  {
+   "id": "STG-05",
+   "name": "Servicing & Ongoing Activity"
+  },
+  {
+   "id": "STG-06",
+   "name": "Valuation & Measurement"
+  },
+  {
+   "id": "STG-07",
+   "name": "Exception / Dispute / Credit Deterioration"
+  },
+  {
+   "id": "STG-08",
+   "name": "Modification & Restructure"
+  },
+  {
+   "id": "STG-09",
+   "name": "Derecognition & Closure"
+  },
+  {
+   "id": "STG-10",
+   "name": "Period-end & Reporting"
+  }
+ ],
+ "counts": {
+  "products": 26,
+  "events": 394,
+  "archetypes": 75,
+  "diffs": 49,
+  "materialDiffs": 28,
+  "transients": 43,
+  "interProduct": 49,
+  "drivers": 84
+ },
+ "product": {
+  "prdId": "PRD-05",
+  "product": "Residential Mortgage",
+  "productGroup": "Residential Mortgage",
+  "lineOfBusiness": "Retail",
+  "totalEvents": 28,
+  "stations": [
+   {
+    "stgId": "STG-01",
+    "stage": "Prospect & Onboarding",
+    "events": [
+     {
+      "evtId": "EVT-0101",
+      "transactionEvent": "Application",
+      "accountingEvent": "Non-financial lifecycle event",
+      "arcId": "NONFIN",
+      "klass": "NONE",
+      "ifrsVsGaap": "No",
+      "differenceNote": "Same",
+      "primarySystem": "Temenos"
+     }
+    ]
+   },
+   {
+    "stgId": "STG-02",
+    "stage": "Origination / Trade Capture",
+    "events": [
+     {
+      "evtId": "EVT-0102",
+      "transactionEvent": "Approval / commitment",
+      "accountingEvent": "Loan commitment / undrawn facility",
+      "arcId": "COMMIT",
+      "klass": "OBS",
+      "ifrsVsGaap": "Yes",
+      "differenceNote": "Yes: 12m/lifetime vs contractual period",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0103",
+      "transactionEvent": "Rate lock",
+      "accountingEvent": "Loan commitment / undrawn facility",
+      "arcId": "COMMIT",
+      "klass": "OBS",
+      "ifrsVsGaap": "Yes",
+      "differenceNote": "Yes: 12m/lifetime vs contractual period",
+      "primarySystem": "Temenos"
+     }
+    ]
+   },
+   {
+    "stgId": "STG-03",
+    "stage": "Booking & Initial Recognition",
+    "events": [
+     {
+      "evtId": "EVT-0104",
+      "transactionEvent": "Closing fees (appraisal, legal, title)",
+      "accountingEvent": "Fee & commission revenue",
+      "arcId": "FEE_REV",
+      "klass": "PL",
+      "ifrsVsGaap": "Minor",
+      "differenceNote": "Minor: gross vs net, variable consideration",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0105",
+      "transactionEvent": "Funding at closing",
+      "accountingEvent": "Loan origination / initial recognition",
+      "arcId": "LN_ORIG",
+      "klass": "BS-A",
+      "ifrsVsGaap": "Yes",
+      "differenceNote": "Yes: SPPI+business model vs HFI/HFS",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0106",
+      "transactionEvent": "Origination fee deferral",
+      "accountingEvent": "Origination fee deferral/amortisation",
+      "arcId": "LN_FEEDEF",
+      "klass": "PL",
+      "ifrsVsGaap": "Minor",
+      "differenceNote": "Minor: commitment fee scope",
+      "primarySystem": "Temenos"
+     }
+    ]
+   },
+   {
+    "stgId": "STG-04",
+    "stage": "Funding & Settlement",
+    "events": [
+     {
+      "evtId": "EVT-0107",
+      "transactionEvent": "Disbursement",
+      "accountingEvent": "Loan disbursement / funding",
+      "arcId": "LN_DISB",
+      "klass": "BS-A",
+      "ifrsVsGaap": "No",
+      "differenceNote": "Same",
+      "primarySystem": "Temenos"
+     }
+    ]
+   },
+   {
+    "stgId": "STG-05",
+    "stage": "Servicing & Ongoing Activity",
+    "events": [
+     {
+      "evtId": "EVT-0108",
+      "transactionEvent": "Regular payment (P&I)",
+      "accountingEvent": "Loan repayment",
+      "arcId": "LN_REPAY",
+      "klass": "BS-A",
+      "ifrsVsGaap": "No",
+      "differenceNote": "Same",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0109",
+      "transactionEvent": "Escrow collection",
+      "accountingEvent": "Customer funds received (deposit)",
+      "arcId": "DEP_IN",
+      "klass": "BS-L",
+      "ifrsVsGaap": "No",
+      "differenceNote": "Same",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0110",
+      "transactionEvent": "Escrow disbursement (tax/insurance)",
+      "accountingEvent": "Customer funds paid out",
+      "arcId": "DEP_OUT",
+      "klass": "BS-L",
+      "ifrsVsGaap": "No",
+      "differenceNote": "Same",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0111",
+      "transactionEvent": "Interest accrual (EIR)",
+      "accountingEvent": "Interest income accrual (EIR)",
+      "arcId": "INT_INC",
+      "klass": "PL",
+      "ifrsVsGaap": "Yes",
+      "differenceNote": "Yes: Stage 3 net interest vs non-accrual",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0112",
+      "transactionEvent": "Fee amortisation",
+      "accountingEvent": "Origination fee deferral/amortisation",
+      "arcId": "LN_FEEDEF",
+      "klass": "PL",
+      "ifrsVsGaap": "Minor",
+      "differenceNote": "Minor: commitment fee scope",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0114",
+      "transactionEvent": "Prepayment / lump sum",
+      "accountingEvent": "Prepayment / early payoff",
+      "arcId": "LN_PREPAY",
+      "klass": "BS-A",
+      "ifrsVsGaap": "Minor",
+      "differenceNote": "Minor: EIR catch-up",
+      "primarySystem": "Temenos"
+     }
+    ]
+   },
+   {
+    "stgId": "STG-06",
+    "stage": "Valuation & Measurement",
+    "events": [
+     {
+      "evtId": "EVT-0116",
+      "transactionEvent": "Allowance (ECL/CECL)",
+      "accountingEvent": "ECL / CECL allowance build or release",
+      "arcId": "ECL_BUILD",
+      "klass": "PL",
+      "ifrsVsGaap": "Yes",
+      "differenceNote": "Yes: 3-stage vs CECL",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0117",
+      "transactionEvent": "Stage transfer",
+      "accountingEvent": "Stage transfer / SICR",
+      "arcId": "ECL_STAGE",
+      "klass": "PL",
+      "ifrsVsGaap": "Yes",
+      "differenceNote": "Yes: no staging under CECL",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0124",
+      "transactionEvent": "Held-for-sale valuation",
+      "accountingEvent": "Held for sale valuation",
+      "arcId": "LHFS_VAL",
+      "klass": "PL",
+      "ifrsVsGaap": "Yes",
+      "differenceNote": "Yes: FVTPL vs LOCOM",
+      "primarySystem": "Temenos"
+     }
+    ]
+   },
+   {
+    "stgId": "STG-07",
+    "stage": "Exception / Dispute / Credit Deterioration",
+    "events": [
+     {
+      "evtId": "EVT-0115",
+      "transactionEvent": "Late fee",
+      "accountingEvent": "Fee & commission revenue",
+      "arcId": "FEE_REV",
+      "klass": "PL",
+      "ifrsVsGaap": "Minor",
+      "differenceNote": "Minor: gross vs net, variable consideration",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0118",
+      "transactionEvent": "Non-accrual / default",
+      "accountingEvent": "Credit-impaired / non-accrual",
+      "arcId": "NONACC",
+      "klass": "PL",
+      "ifrsVsGaap": "Yes",
+      "differenceNote": "Yes: net vs non-accrual",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0120",
+      "transactionEvent": "Foreclosure / REO",
+      "accountingEvent": "Foreclosure / repossession / REO",
+      "arcId": "REPO_ASSET",
+      "klass": "BS-A",
+      "ifrsVsGaap": "Minor",
+      "differenceNote": "Minor",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0122",
+      "transactionEvent": "Write-off",
+      "accountingEvent": "Write-off",
+      "arcId": "WRITEOFF",
+      "klass": "BS-A",
+      "ifrsVsGaap": "Minor",
+      "differenceNote": "Minor: timing",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0123",
+      "transactionEvent": "Recovery",
+      "accountingEvent": "Recovery after write-off",
+      "arcId": "RECOVERY",
+      "klass": "PL",
+      "ifrsVsGaap": "No",
+      "differenceNote": "Same",
+      "primarySystem": "Temenos"
+     }
+    ]
+   },
+   {
+    "stgId": "STG-08",
+    "stage": "Modification & Restructure",
+    "events": [
+     {
+      "evtId": "EVT-0113",
+      "transactionEvent": "Rate reset / renewal",
+      "accountingEvent": "Floating rate reset",
+      "arcId": "LN_RESET",
+      "klass": "MEMO",
+      "ifrsVsGaap": "Minor",
+      "differenceNote": "Minor",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0119",
+      "transactionEvent": "Forbearance / modification",
+      "accountingEvent": "Loan modification / restructure",
+      "arcId": "MODIF",
+      "klass": "PL",
+      "ifrsVsGaap": "Yes",
+      "differenceNote": "Yes: TDR removed; 10% test",
+      "primarySystem": "Temenos"
+     }
+    ]
+   },
+   {
+    "stgId": "STG-09",
+    "stage": "Derecognition & Closure",
+    "events": [
+     {
+      "evtId": "EVT-0121",
+      "transactionEvent": "REO sale",
+      "accountingEvent": "Loan sale / derecognition",
+      "arcId": "LN_SALE",
+      "klass": "BS-A",
+      "ifrsVsGaap": "Yes",
+      "differenceNote": "Yes: risks-rewards vs control",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0125",
+      "transactionEvent": "Loan sale / securitisation",
+      "accountingEvent": "Loan sale / derecognition",
+      "arcId": "LN_SALE",
+      "klass": "BS-A",
+      "ifrsVsGaap": "Yes",
+      "differenceNote": "Yes: risks-rewards vs control",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0126",
+      "transactionEvent": "SPE consolidation",
+      "accountingEvent": "Securitisation / SPE consolidation",
+      "arcId": "SECZ",
+      "klass": "BS-A",
+      "ifrsVsGaap": "Yes",
+      "differenceNote": "Yes: control vs VIE",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0127",
+      "transactionEvent": "Servicing right recognition",
+      "accountingEvent": "Servicing right",
+      "arcId": "MSR",
+      "klass": "BS-A",
+      "ifrsVsGaap": "Yes",
+      "differenceNote": "Yes: IAS 38 vs FV option",
+      "primarySystem": "Temenos"
+     },
+     {
+      "evtId": "EVT-0128",
+      "transactionEvent": "Payout in full / discharge",
+      "accountingEvent": "Loan repayment",
+      "arcId": "LN_REPAY",
+      "klass": "BS-A",
+      "ifrsVsGaap": "No",
+      "differenceNote": "Same",
+      "primarySystem": "Temenos"
+     }
+    ]
+   }
+  ]
+ },
+ "card": {
+  "event": {
+   "evtId": "EVT-0102",
+   "prdId": "PRD-05",
+   "lobId": "LOB-RET",
+   "stgId": "STG-02",
+   "arcId": "COMMIT",
+   "fprId": "FPR-A016",
+   "l3Id": "L3-04",
+   "lineOfBusiness": "Retail",
+   "product": "Residential Mortgage",
+   "transactionEvent": "Approval / commitment",
+   "lifecycleStage": "Origination / Trade Capture",
+   "initiator": "Bank",
+   "accountingEvent": "Loan commitment / undrawn facility",
+   "klass": "OBS",
+   "ifrsEntry": "Off-BS; ECL liability; fee deferred",
+   "usGaapEntry": "Off-BS; ASC 326 liability for off-BS credit exposures",
+   "ifrsRef": "IFRS 9 2.3; 5.5.20",
+   "usGaapRef": "ASC 326-20-30-11",
+   "ifrsVsGaap": "Yes",
+   "differenceNote": "Yes: 12m/lifetime vs contractual period",
+   "taxonomy": [
+    "Record to Report",
+    "Off-balance Sheet",
+    "Guarantees Commitments & Custody",
+    "Commitment booking",
+    "Approve limit",
+    "Commitment register"
+   ],
+   "debitAccount": "710100",
+   "debitAccountName": "Undrawn loan commitments",
+   "creditAccount": "710100",
+   "creditAccountName": "Undrawn loan commitments",
+   "drCoa": "E002-710100-P05-BU03-CC0001-PJ000-EXT-US-S01",
+   "crCoa": "E002-710100-P05-BU03-CC0001-PJ000-EXT-US-S01",
+   "consumption": {
+    "gl": false,
+    "consol": false,
+    "stat": false,
+    "mgt": true,
+    "reg": true,
+    "fpa": true,
+    "analytics": true,
+    "ops": true
+   },
+   "regReports": "Undrawn (RC-L; CCF)",
+   "temenos": "Primary system of record: Contingent / commitment entries (SPEC); trade finance module where licensed",
+   "sap": "Subledger / GL: FPSL off-balance-sheet contracts; GL memo",
+   "tsys": "n/a",
+   "murex": "Interface: Collateral / margin (if markets)",
+   "primarySystem": "Temenos"
+  },
+  "archetype": {
+   "arcId": "COMMIT",
+   "fprId": "FPR-A016",
+   "accountingEvent": "Loan commitment / undrawn facility",
+   "klass": "OBS",
+   "ifrsEntry": "Off-BS; ECL liability; fee deferred",
+   "usGaapEntry": "Off-BS; ASC 326 liability for off-BS credit exposures",
+   "ifrsRef": "IFRS 9 2.3; 5.5.20",
+   "usGaapRef": "ASC 326-20-30-11",
+   "difference": "Yes: 12m/lifetime vs contractual period"
+  },
+  "postingRule": {
+   "arcId": "COMMIT",
+   "fprId": "FPR-A016",
+   "accountingEvent": "Loan commitment / undrawn facility",
+   "klass": "OBS",
+   "debitAccount": "710100",
+   "debitAccountName": "Undrawn loan commitments",
+   "creditAccount": "710100",
+   "creditAccountName": "Undrawn loan commitments",
+   "ifrsTreatment": "Off-BS; ECL liability; fee deferred",
+   "usGaapTreatment": "Off-BS; ASC 326 liability for off-BS credit exposures",
+   "postingNote": "Illustrative default; override by product / sub-account"
+  },
+  "diff": {
+   "arcId": "COMMIT",
+   "accountingEvent": "Loan commitment / undrawn facility",
+   "difference": "Yes: 12m/lifetime vs contractual period",
+   "severity": "Material",
+   "ifrsEntry": "Off-BS; ECL liability; fee deferred",
+   "usGaapEntry": "Off-BS; ASC 326 liability for off-BS credit exposures"
+  }
+ },
+ "lines": [
+  {
+   "id": "PRD-01",
+   "name": "Checking / Current Account",
+   "lob": "Retail",
+   "events": 44
+  },
+  {
+   "id": "PRD-02",
+   "name": "Savings / Money Market",
+   "lob": "Retail",
+   "events": 11
+  },
+  {
+   "id": "PRD-03",
+   "name": "Term Deposit / GIC",
+   "lob": "Retail",
+   "events": 9
+  },
+  {
+   "id": "PRD-04",
+   "name": "Credit Card",
+   "lob": "Retail",
+   "events": 36
+  },
+  {
+   "id": "PRD-05",
+   "name": "Residential Mortgage",
+   "lob": "Retail",
+   "events": 28
+  },
+  {
+   "id": "PRD-06",
+   "name": "HELOC / Home Equity",
+   "lob": "Retail",
+   "events": 9
+  },
+  {
+   "id": "PRD-07",
+   "name": "Personal / Auto / Student Loan",
+   "lob": "Retail",
+   "events": 18
+  },
+  {
+   "id": "PRD-08",
+   "name": "Retail Line of Credit",
+   "lob": "Retail",
+   "events": 7
+  },
+  {
+   "id": "PRD-09",
+   "name": "Wealth: Brokerage & Advisory",
+   "lob": "Retail",
+   "events": 16
+  },
+  {
+   "id": "PRD-10",
+   "name": "Mutual Funds / ETFs / Retirement Accounts",
+   "lob": "Retail",
+   "events": 11
+  },
+  {
+   "id": "PRD-11",
+   "name": "Private Banking / Trust",
+   "lob": "Retail",
+   "events": 6
+  },
+  {
+   "id": "PRD-12",
+   "name": "Bancassurance & Safe Deposit",
+   "lob": "Retail",
+   "events": 6
+  },
+  {
+   "id": "PRD-13",
+   "name": "Business Operating & Cash Management",
+   "lob": "Commercial",
+   "events": 20
+  },
+  {
+   "id": "PRD-14",
+   "name": "Term Loan / CRE / Construction",
+   "lob": "Commercial",
+   "events": 21
+  },
+  {
+   "id": "PRD-15",
+   "name": "Revolver / ABL / Syndicated / Leveraged",
+   "lob": "Commercial",
+   "events": 14
+  },
+  {
+   "id": "PRD-16",
+   "name": "Equipment Finance & Leasing",
+   "lob": "Commercial",
+   "events": 7
+  },
+  {
+   "id": "PRD-17",
+   "name": "Factoring / Supply Chain Finance",
+   "lob": "Commercial",
+   "events": 6
+  },
+  {
+   "id": "PRD-18",
+   "name": "Trade Finance",
+   "lob": "Commercial",
+   "events": 14
+  },
+  {
+   "id": "PRD-19",
+   "name": "Merchant Acquiring & Corporate Cards",
+   "lob": "Commercial",
+   "events": 10
+  },
+  {
+   "id": "PRD-20",
+   "name": "Custody / Escrow / Corporate Trust",
+   "lob": "Commercial",
+   "events": 11
+  },
+  {
+   "id": "PRD-21",
+   "name": "FX",
+   "lob": "Capital Markets",
+   "events": 9
+  },
+  {
+   "id": "PRD-22",
+   "name": "Interest Rate / Credit / Equity / Commodity Derivatives",
+   "lob": "Capital Markets",
+   "events": 15
+  },
+  {
+   "id": "PRD-23",
+   "name": "Fixed Income / Repo / Securities Finance",
+   "lob": "Capital Markets",
+   "events": 20
+  },
+  {
+   "id": "PRD-24",
+   "name": "ECM / DCM / M&A / Prime Brokerage",
+   "lob": "Capital Markets",
+   "events": 9
+  },
+  {
+   "id": "PRD-25",
+   "name": "Treasury / ALM",
+   "lob": "Treasury/Corporate",
+   "events": 20
+  },
+  {
+   "id": "PRD-26",
+   "name": "Finance & Cross-product Events",
+   "lob": "Cross-product",
+   "events": 17
+  }
+ ],
+ "stageTotals": {
+  "STG-01": {
+   "total": 11,
+   "lines": 10
+  },
+  "STG-02": {
+   "total": 13,
+   "lines": 11
+  },
+  "STG-03": {
+   "total": 32,
+   "lines": 15
+  },
+  "STG-04": {
+   "total": 28,
+   "lines": 18
+  },
+  "STG-05": {
+   "total": 161,
+   "lines": 26
+  },
+  "STG-06": {
+   "total": 32,
+   "lines": 16
+  },
+  "STG-07": {
+   "total": 55,
+   "lines": 19
+  },
+  "STG-08": {
+   "total": 15,
+   "lines": 10
+  },
+  "STG-09": {
+   "total": 43,
+   "lines": 22
+  },
+  "STG-10": {
+   "total": 4,
+   "lines": 2
+  }
+ },
+ "ghosts": {
+  "PRD-01": [
+   "STG-01",
+   "STG-04",
+   "STG-05",
+   "STG-06",
+   "STG-07",
+   "STG-09"
+  ],
+  "PRD-04": [
+   "STG-01",
+   "STG-02",
+   "STG-03",
+   "STG-04",
+   "STG-05",
+   "STG-06",
+   "STG-07",
+   "STG-08",
+   "STG-09"
+  ]
+ },
+ "routes": {
+  "PRD-01": [
+   {
+    "stg": "STG-01",
+    "evts": [
+     [
+      "EVT-0001",
+      "Account opening & KYC",
+      "NONE",
+      false
+     ],
+     [
+      "EVT-0002",
+      "Customer due diligence / sanctions screen",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0003",
+      "Initial funding deposit",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0023",
+      "Payment clearing / scheme settlement",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0004",
+      "Cash deposit (branch/ATM)",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0005",
+      "Cheque deposit",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0006",
+      "Remote/mobile deposit",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0007",
+      "Direct deposit / payroll credit",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0008",
+      "Wire in (domestic/international)",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0009",
+      "ACH / EFT credit received",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0010",
+      "Real-time payment received",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0011",
+      "P2P / e-Transfer received",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0012",
+      "Cash withdrawal (branch/ATM)",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0013",
+      "Cheque presented and paid",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0014",
+      "Debit card purchase",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0015",
+      "Debit card refund",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0016",
+      "ACH / pre-authorised debit",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0017",
+      "Wire out (domestic/international)",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0018",
+      "Real-time payment sent",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0019",
+      "P2P / e-Transfer sent",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0020",
+      "Bill payment",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0021",
+      "Standing order executed",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0022",
+      "Internal transfer between own accounts",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0024",
+      "Cheque hold placed/released",
+      "NONE",
+      false
+     ],
+     [
+      "EVT-0025",
+      "Cheque stop payment",
+      "NONE",
+      false
+     ],
+     [
+      "EVT-0026",
+      "Stop payment fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0027",
+      "Overdraft usage",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0028",
+      "Overdraft interest accrual",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0030",
+      "Monthly maintenance fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0031",
+      "Fee waiver/reversal",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0033",
+      "Interest paid on balance",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0034",
+      "Interest accrual on deposits",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0035",
+      "Withholding tax on interest",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0029",
+      "Overdraft/NSF fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0032",
+      "Returned item (NSF/ACH return)",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0036",
+      "Garnishment / levy",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0037",
+      "Fraud claim / provisional credit",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0038",
+      "Operational/fraud loss recognised",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0040",
+      "Overdraft charge-off",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0041",
+      "Overdraft recovery",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0044",
+      "Transaction correction",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0039",
+      "Overdraft ECL / allowance",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0042",
+      "Dormancy / unclaimed property",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0043",
+      "Account closure",
+      "BS-L",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-02": [
+   {
+    "stg": "STG-01",
+    "evts": [
+     [
+      "EVT-0045",
+      "Account opening",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0046",
+      "Deposit",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0047",
+      "Withdrawal",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0048",
+      "Transfer in/out",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0049",
+      "Interest accrual",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0050",
+      "Interest capitalisation",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0051",
+      "Rate change",
+      "NONE",
+      false
+     ],
+     [
+      "EVT-0052",
+      "Excess withdrawal / minimum balance fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0053",
+      "Withholding tax",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0054",
+      "Dormancy",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0055",
+      "Account closure",
+      "BS-L",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-03": [
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0056",
+      "Placement",
+      "BS-L",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0057",
+      "Interest accrual",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0058",
+      "Interest payout/capitalisation",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0063",
+      "Lien/pledge as collateral",
+      "BS-A",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-08",
+    "evts": [
+     [
+      "EVT-0059",
+      "Rollover/renewal",
+      "BS-L",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0060",
+      "Early redemption with penalty",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0061",
+      "Penalty fee income",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0062",
+      "Maturity payout",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0064",
+      "Estate settlement",
+      "BS-L",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-04": [
+   {
+    "stg": "STG-01",
+    "evts": [
+     [
+      "EVT-0065",
+      "Application & underwriting",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0066",
+      "Card issuance / activation",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0067",
+      "Credit limit set / change",
+      "OBS",
+      true
+     ],
+     [
+      "EVT-0074",
+      "Foreign transaction fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0075",
+      "Annual fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0080",
+      "Interest accrual (purchase/cash APR)",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0082",
+      "Statement cycle close",
+      "NONE",
+      false
+     ],
+     [
+      "EVT-0083",
+      "Payment received",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0084",
+      "Autopay debit",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0086",
+      "Rewards earned",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0087",
+      "Rewards redeemed",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0088",
+      "Merchant refund",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-02",
+    "evts": [
+     [
+      "EVT-0068",
+      "Purchase authorisation",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0069",
+      "Purchase posting",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0070",
+      "Cash advance",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0071",
+      "Balance transfer in",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0072",
+      "Foreign transaction posting",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0078",
+      "Interchange income",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0079",
+      "Network / scheme fees",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0073",
+      "FX revaluation of foreign balances",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0092",
+      "Allowance (ECL/CECL) build/release",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0093",
+      "Stage transfer / pool migration",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0076",
+      "Late fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0077",
+      "Over-limit fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0081",
+      "Penalty APR interest",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0085",
+      "Payment returned",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0089",
+      "Chargeback / dispute",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0090",
+      "Fraud loss",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0094",
+      "Delinquency / non-accrual",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0096",
+      "Charge-off",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0097",
+      "Recovery",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-08",
+    "evts": [
+     [
+      "EVT-0091",
+      "Promotional/instalment plan conversion",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0095",
+      "Hardship / settlement plan",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0098",
+      "Debt sale",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0099",
+      "Securitisation of card receivables",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0100",
+      "Account closure",
+      "NONE",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-05": [
+   {
+    "stg": "STG-01",
+    "evts": [
+     [
+      "EVT-0101",
+      "Application",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-02",
+    "evts": [
+     [
+      "EVT-0102",
+      "Approval / commitment",
+      "OBS",
+      true
+     ],
+     [
+      "EVT-0103",
+      "Rate lock",
+      "OBS",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0104",
+      "Closing fees (appraisal, legal, title)",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0105",
+      "Funding at closing",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0106",
+      "Origination fee deferral",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0107",
+      "Disbursement",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0108",
+      "Regular payment (P&I)",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0109",
+      "Escrow collection",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0110",
+      "Escrow disbursement (tax/insurance)",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0111",
+      "Interest accrual (EIR)",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0112",
+      "Fee amortisation",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0114",
+      "Prepayment / lump sum",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-08",
+    "evts": [
+     [
+      "EVT-0113",
+      "Rate reset / renewal",
+      "MEMO",
+      false
+     ],
+     [
+      "EVT-0119",
+      "Forbearance / modification",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0115",
+      "Late fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0118",
+      "Non-accrual / default",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0120",
+      "Foreclosure / REO",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0122",
+      "Write-off",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0123",
+      "Recovery",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0116",
+      "Allowance (ECL/CECL)",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0117",
+      "Stage transfer",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0124",
+      "Held-for-sale valuation",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0121",
+      "REO sale",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0125",
+      "Loan sale / securitisation",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0126",
+      "SPE consolidation",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0127",
+      "Servicing right recognition",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0128",
+      "Payout in full / discharge",
+      "BS-A",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-06": [
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0129",
+      "Account opening",
+      "BS-A",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0130",
+      "Draw",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0131",
+      "Repayment",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0132",
+      "Interest accrual",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0133",
+      "Limit change / freeze",
+      "OBS",
+      true
+     ],
+     [
+      "EVT-0134",
+      "Annual fee",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0135",
+      "Allowance",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0136",
+      "Default / non-accrual",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0137",
+      "Closure",
+      "BS-A",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-07": [
+   {
+    "stg": "STG-01",
+    "evts": [
+     [
+      "EVT-0138",
+      "Application",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-02",
+    "evts": [
+     [
+      "EVT-0139",
+      "Approval",
+      "OBS",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0140",
+      "Disbursement",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0141",
+      "Fee deferral",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0142",
+      "Scheduled payment",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0143",
+      "Extra principal payment",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0144",
+      "Interest accrual",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-08",
+    "evts": [
+     [
+      "EVT-0145",
+      "Payment deferral / holiday",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0146",
+      "Refinance",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0147",
+      "Late fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0150",
+      "Non-accrual",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0151",
+      "Repossession",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0152",
+      "Write-off",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0153",
+      "Recovery",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0148",
+      "Allowance",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0149",
+      "Stage transfer",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0154",
+      "Payoff",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0155",
+      "Loan sale",
+      "BS-A",
+      true
+     ]
+    ]
+   }
+  ],
+  "PRD-08": [
+   {
+    "stg": "STG-02",
+    "evts": [
+     [
+      "EVT-0156",
+      "Facility approval",
+      "OBS",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0157",
+      "Draw",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0158",
+      "Repayment",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0159",
+      "Interest accrual",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0160",
+      "Limit change",
+      "OBS",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0161",
+      "Allowance",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0162",
+      "Closure",
+      "BS-A",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-09": [
+   {
+    "stg": "STG-01",
+    "evts": [
+     [
+      "EVT-0163",
+      "Account opening",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0164",
+      "Client cash deposit/withdrawal",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0169",
+      "Commission",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0170",
+      "Advisory / AUM fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0171",
+      "Dividend / interest received",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0172",
+      "Corporate action",
+      "OBS",
+      false
+     ],
+     [
+      "EVT-0173",
+      "Margin loan draw",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0175",
+      "Securities transfer in/out",
+      "OBS",
+      false
+     ],
+     [
+      "EVT-0176",
+      "Withholding tax",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-02",
+    "evts": [
+     [
+      "EVT-0165",
+      "Buy order trade capture",
+      "NONE",
+      false
+     ],
+     [
+      "EVT-0166",
+      "Sell order trade capture",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0167",
+      "Trade execution",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0168",
+      "Trade settlement",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0174",
+      "Margin call / liquidation",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0177",
+      "Firm inventory FV marking",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0178",
+      "Account closure",
+      "OBS",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-10": [
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0179",
+      "Subscription",
+      "OBS",
+      false
+     ],
+     [
+      "EVT-0180",
+      "Redemption",
+      "OBS",
+      false
+     ],
+     [
+      "EVT-0181",
+      "Switch",
+      "OBS",
+      false
+     ],
+     [
+      "EVT-0182",
+      "Systematic investment plan",
+      "OBS",
+      false
+     ],
+     [
+      "EVT-0183",
+      "Distribution reinvestment",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0184",
+      "Trailer / service fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0185",
+      "Retirement contribution",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0186",
+      "Retirement withdrawal & tax withholding",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0188",
+      "Required minimum distribution",
+      "OBS",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-08",
+    "evts": [
+     [
+      "EVT-0187",
+      "Plan conversion (RRSP-RRIF/Roth)",
+      "OBS",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0189",
+      "Beneficiary payout",
+      "BS-L",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-11": [
+   {
+    "stg": "STG-01",
+    "evts": [
+     [
+      "EVT-0190",
+      "Trust account set-up",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0191",
+      "Trust distribution",
+      "OBS",
+      false
+     ],
+     [
+      "EVT-0192",
+      "Fiduciary fee",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0193",
+      "Securities-backed loan draw",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0194",
+      "Lombard collateral call",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0195",
+      "Estate settlement",
+      "BS-L",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-12": [
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0196",
+      "Policy sale commission",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0197",
+      "Premium remittance",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0198",
+      "Safe deposit box rental",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0200",
+      "Draft / money order cashed",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0201",
+      "Currency exchange (buy/sell)",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0199",
+      "Bank draft / money order issued",
+      "BS-L",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-13": [
+   {
+    "stg": "STG-01",
+    "evts": [
+     [
+      "EVT-0202",
+      "Entity onboarding (UBO/KYC)",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0203",
+      "Deposit (cash/cheque/lockbox)",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0204",
+      "Merchant settlement credit",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0205",
+      "ACH / EFT batch origination",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0206",
+      "Payroll file",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0207",
+      "Wire in/out (SWIFT MX/MT)",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0208",
+      "Cross-border payment",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0209",
+      "Cheque issuance / positive pay",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0210",
+      "Controlled disbursement funding",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0211",
+      "Liquidity sweep (ZBA/target balance)",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0212",
+      "Notional pooling netting",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0213",
+      "Virtual account credit",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0214",
+      "Payment on behalf (POBO/COBO)",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0215",
+      "Account analysis fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0216",
+      "Earnings credit offset",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0217",
+      "Interest accrual on balances",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0218",
+      "Intraday overdraft",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0219",
+      "Fraud alert hold",
+      "NONE",
+      false
+     ],
+     [
+      "EVT-0220",
+      "Reconciliation break",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0221",
+      "Account closure",
+      "BS-L",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-14": [
+   {
+    "stg": "STG-02",
+    "evts": [
+     [
+      "EVT-0222",
+      "Credit approval",
+      "OBS",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0223",
+      "Documentation & collateral perfection",
+      "NONE",
+      false
+     ],
+     [
+      "EVT-0224",
+      "Commitment fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0225",
+      "Initial funding",
+      "BS-A",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0226",
+      "Construction draw",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0227",
+      "Scheduled P&I",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0228",
+      "Interest accrual",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0229",
+      "Interest reserve debit",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0231",
+      "Covenant test",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0230",
+      "Prepayment / penalty",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0240",
+      "Syndication sell-down",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0242",
+      "Payoff / release",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-08",
+    "evts": [
+     [
+      "EVT-0232",
+      "Waiver / amendment",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0236",
+      "Restructure",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0233",
+      "Risk rating migration",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0234",
+      "Allowance",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0241",
+      "Loan HFS valuation",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0235",
+      "Non-accrual",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0237",
+      "Collateral liquidation",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0238",
+      "Write-off",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0239",
+      "Recovery",
+      "PL",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-15": [
+   {
+    "stg": "STG-02",
+    "evts": [
+     [
+      "EVT-0243",
+      "Facility closing",
+      "OBS",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0244",
+      "Drawdown",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0250",
+      "Swingline draw",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0245",
+      "Repayment",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0246",
+      "Borrowing base update",
+      "NONE",
+      false
+     ],
+     [
+      "EVT-0247",
+      "Commitment/unused fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0248",
+      "Interest period roll (SOFR/CORRA/EURIBOR)",
+      "MEMO",
+      false
+     ],
+     [
+      "EVT-0249",
+      "Agency fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0252",
+      "PIK interest capitalisation",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-08",
+    "evts": [
+     [
+      "EVT-0251",
+      "Amend-and-extend",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0253",
+      "Assignment / loan trading",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0256",
+      "Cancellation",
+      "OBS",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0254",
+      "Allowance",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0255",
+      "Default",
+      "PL",
+      true
+     ]
+    ]
+   }
+  ],
+  "PRD-16": [
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0257",
+      "Lease booking (lessor finance)",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0258",
+      "Operating lease rental & depreciation",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0259",
+      "Lease payment received",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0260",
+      "Residual value reassessment",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0263",
+      "Impairment",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0261",
+      "Early buyout",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0262",
+      "Repossession / remarketing",
+      "BS-A",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-17": [
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0264",
+      "Invoice purchase / advance",
+      "BS-A",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0265",
+      "Obligor collection",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0267",
+      "Reserve release",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0266",
+      "Dilution / credit note",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0268",
+      "Early payment (reverse factoring)",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0269",
+      "Buyer maturity payment",
+      "BS-A",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-18": [
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0270",
+      "LC issuance",
+      "OBS",
+      true
+     ],
+     [
+      "EVT-0276",
+      "Bank guarantee issuance",
+      "OBS",
+      true
+     ],
+     [
+      "EVT-0279",
+      "Forfaiting / discounting",
+      "BS-A",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-08",
+    "evts": [
+     [
+      "EVT-0271",
+      "LC amendment",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0272",
+      "LC confirmation/advising",
+      "OBS",
+      true
+     ],
+     [
+      "EVT-0273",
+      "Document presentation / discrepancy",
+      "NONE",
+      false
+     ],
+     [
+      "EVT-0274",
+      "Payment under LC / acceptance",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0280",
+      "Documentary collection",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0282",
+      "Trade fee & commission",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0275",
+      "Standby LC draw",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0277",
+      "Guarantee call",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0278",
+      "Import/export loan",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0281",
+      "LC/guarantee expiry",
+      "OBS",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0283",
+      "ECL on off-BS exposure",
+      "PL",
+      true
+     ]
+    ]
+   }
+  ],
+  "PRD-19": [
+   {
+    "stg": "STG-01",
+    "evts": [
+     [
+      "EVT-0284",
+      "Merchant onboarding",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-02",
+    "evts": [
+     [
+      "EVT-0285",
+      "Authorisation",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0286",
+      "Capture / settlement",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0287",
+      "Merchant payout",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0291",
+      "Corporate card spend posting",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0288",
+      "Interchange & scheme fees",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0290",
+      "Rolling reserve hold/release",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0292",
+      "Corporate card statement & payment",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0293",
+      "Rebate payout",
+      "BS-L",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0289",
+      "Chargeback",
+      "PL",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-20": [
+   {
+    "stg": "STG-01",
+    "evts": [
+     [
+      "EVT-0294",
+      "Custody account set-up",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-02",
+    "evts": [
+     [
+      "EVT-0295",
+      "Trade instruction",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0296",
+      "DvP settlement",
+      "OBS",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0297",
+      "Income collection",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0298",
+      "Corporate action processing",
+      "OBS",
+      false
+     ],
+     [
+      "EVT-0299",
+      "Securities lending",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0300",
+      "Tax reclaim",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0301",
+      "Safekeeping fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0303",
+      "Escrow deposit / release",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0304",
+      "Paying agent distribution",
+      "BS-L",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0302",
+      "Settlement fail",
+      "BS-A",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-21": [
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0305",
+      "Spot trade",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0306",
+      "Forward / NDF / swap trade",
+      "BS-A",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0307",
+      "FX option exercise / expiry",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0308",
+      "MTM revaluation",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0313",
+      "FX revaluation of positions",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-08",
+    "evts": [
+     [
+      "EVT-0309",
+      "Rollover",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0311",
+      "Cancellation / amendment",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0310",
+      "Settlement",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0312",
+      "Netting / novation",
+      "BS-A",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-22": [
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0314",
+      "Swap / option execution",
+      "BS-A",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0315",
+      "Reset / fixing",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0316",
+      "Periodic net settlement",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0321",
+      "Initial margin posting",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0322",
+      "Variation margin",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0323",
+      "Collateral substitution",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0327",
+      "Structured note coupon / autocall",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0317",
+      "MTM revaluation",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0318",
+      "CVA/DVA/FVA adjustment",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0319",
+      "Novation / compression",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0324",
+      "Early termination",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0326",
+      "Option exercise / assignment / expiry",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0320",
+      "CCP clearing / give-up",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0325",
+      "Credit event / auction (CDS)",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0328",
+      "Default close-out",
+      "BS-A",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-23": [
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0329",
+      "Bond purchase (trading)",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0330",
+      "Bond purchase (AC/HTM)",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0331",
+      "Bond purchase (FVOCI/AFS)",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0333",
+      "New issue allocation",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0341",
+      "Repo open",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0343",
+      "Reverse repo open",
+      "BS-A",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-02",
+    "evts": [
+     [
+      "EVT-0332",
+      "Trade-date capture",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0334",
+      "Coupon receipt",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0335",
+      "Premium/discount amortisation",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0342",
+      "Repo interest accrual",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0345",
+      "Securities lending / borrowing",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0346",
+      "Haircut / margin change",
+      "BS-A",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0336",
+      "FV remeasurement (trading)",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0337",
+      "FV remeasurement (FVOCI/AFS)",
+      "OCI",
+      true
+     ],
+     [
+      "EVT-0338",
+      "Allowance on AC/AFS debt",
+      "PL",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0339",
+      "Sale / recycling",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0340",
+      "Redemption at maturity",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0344",
+      "Repo roll / close",
+      "BS-L",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0347",
+      "Fail / buy-in",
+      "BS-A",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-08",
+    "evts": [
+     [
+      "EVT-0348",
+      "Reclassification of portfolio",
+      "BS-A",
+      true
+     ]
+    ]
+   }
+  ],
+  "PRD-24": [
+   {
+    "stg": "STG-02",
+    "evts": [
+     [
+      "EVT-0349",
+      "Mandate / underwriting commitment",
+      "OBS",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0350",
+      "Bookbuilding & allocation",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0354",
+      "Bridge loan funding",
+      "BS-A",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0351",
+      "Underwritten position FV marking",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0352",
+      "Stabilisation / greenshoe",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0353",
+      "Underwriting / advisory fee",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0355",
+      "Prime client financing",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0356",
+      "Stock borrow / loan",
+      "BS-L",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0357",
+      "Client margin call",
+      "BS-A",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-25": [
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0358",
+      "Senior/Tier 2/covered bond issuance",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0363",
+      "HQLA securities purchase",
+      "BS-A",
+      true
+     ],
+     [
+      "EVT-0365",
+      "Fair-value hedge designation",
+      "MEMO",
+      true
+     ],
+     [
+      "EVT-0367",
+      "Cash-flow hedge designation",
+      "MEMO",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0359",
+      "Coupon accrual and payment",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0373",
+      "Funds transfer pricing allocation",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0374",
+      "Intercompany loan / transfer",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0376",
+      "Equity issuance / dividend",
+      "EQ",
+      false
+     ],
+     [
+      "EVT-0377",
+      "Capital injection to subsidiary",
+      "PL",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0360",
+      "Debt buyback / redemption",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0364",
+      "HQLA securities sale",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0370",
+      "Hedge de-designation",
+      "MEMO",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-04",
+    "evts": [
+     [
+      "EVT-0361",
+      "Interbank placement/borrowing",
+      "BS-L",
+      false
+     ],
+     [
+      "EVT-0362",
+      "Central bank facility draw",
+      "BS-L",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-06",
+    "evts": [
+     [
+      "EVT-0366",
+      "Fair-value hedge adjustment",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0368",
+      "Cash-flow hedge reserve movement",
+      "OCI",
+      true
+     ],
+     [
+      "EVT-0369",
+      "Net investment hedge",
+      "OCI",
+      false
+     ],
+     [
+      "EVT-0371",
+      "FX revaluation of monetary items",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0372",
+      "FX translation of foreign operations",
+      "OCI",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-10",
+    "evts": [
+     [
+      "EVT-0375",
+      "Intercompany elimination",
+      "PL",
+      false
+     ]
+    ]
+   }
+  ],
+  "PRD-26": [
+   {
+    "stg": "STG-05",
+    "evts": [
+     [
+      "EVT-0378",
+      "Accrual posting",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0379",
+      "Accrual reversal",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0385",
+      "Current / deferred tax",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0389",
+      "KYC refresh",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-07",
+    "evts": [
+     [
+      "EVT-0380",
+      "Suspense clearing",
+      "BS-A",
+      false
+     ],
+     [
+      "EVT-0381",
+      "Manual adjustment / correction",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0382",
+      "Provision for litigation/conduct",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0383",
+      "Restructuring provision",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0386",
+      "Operational loss event",
+      "PL",
+      false
+     ],
+     [
+      "EVT-0390",
+      "Sanctions hit",
+      "NONE",
+      false
+     ],
+     [
+      "EVT-0391",
+      "AML alert / SAR",
+      "NONE",
+      false
+     ],
+     [
+      "EVT-0392",
+      "Customer complaint",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-03",
+    "evts": [
+     [
+      "EVT-0384",
+      "Lessee lease recognition (premises)",
+      "BS-A",
+      true
+     ]
+    ]
+   },
+   {
+    "stg": "STG-10",
+    "evts": [
+     [
+      "EVT-0387",
+      "Period-end close journals",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0388",
+      "Hyperinflation / policy alignment adjustments",
+      "PL",
+      true
+     ],
+     [
+      "EVT-0394",
+      "Regulatory report cut-off",
+      "NONE",
+      false
+     ]
+    ]
+   },
+   {
+    "stg": "STG-09",
+    "evts": [
+     [
+      "EVT-0393",
+      "Death / bankruptcy notice",
+      "NONE",
+      false
+     ]
+    ]
+   }
+  ]
+ }
+};
+const STAGES = DATA.stages;
+const LOBCOLOR = {"Retail":"var(--lob-retail)","Commercial":"var(--lob-commercial)","Capital Markets":"var(--lob-markets)","Treasury/Corporate":"var(--lob-treasury)","Cross-product":"var(--lob-cross)"};
+const selected = { prd: "PRD-05", stg: null, evt: "EVT-0102" };
+const X0 = 78, DX = 114.7, Y = 210;
+const sx = i => X0 + i * DX;
+
+/* kpis */
+const C = DATA.counts;
+document.getElementById("kpis").innerHTML = [
+  [C.products, "product lines (PRD)"], [C.events, "events (EVT)"], [C.archetypes, "archetypes (ARC)"],
+  [C.materialDiffs + " / " + C.diffs, "material / all GAAP diffs"], [C.transients, "transient queues (TRN)"],
+  [C.interProduct, "inter-LOB events (XPL)"], [C.drivers, "FP&A drivers (DRV)"],
+].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
+
+/* line selector */
+const lobs = {};
+for (const p of DATA.lines) (lobs[p.lob] ??= []).push(p);
+document.getElementById("selector").innerHTML = Object.entries(lobs).map(([lob, lines]) =>
+  `<div class="row"><div class="lob">${lob}</div>` + lines.map(p => {
+    const cls = p.id === selected.prd ? "chip active" : (["PRD-01","PRD-04"].includes(p.id) ? "chip ghostline" : "chip");
+    return `<span class="${cls}" data-prd="${p.id}" style="color:${LOBCOLOR[p.lob]}"><i style="background:${LOBCOLOR[p.lob]}"></i><span style="color:inherit">${p.id} ${p.name}</span></span>`;
+  }).join("") + "</div>").join("");
+document.getElementById("selector").addEventListener("click", e => {
+  const chip = e.target.closest("[data-prd]"); if (!chip) return;
+  selected.prd = chip.dataset.prd; selected.stg = null; selected.evt = null;
+  draw(); strip(); renderCard();
+  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.prd === selected.prd));
+});
+
+/* map */
+const stageTotal = stg => DATA.stageTotals[stg].total;
+const stageLines = stg => DATA.stageTotals[stg].lines;
+const routeStages = prd => (DATA.routes[prd] || []).map(r => r.stg);
+const lineColor = prd => { const p = DATA.lines.find(x => x.id === prd); return LOBCOLOR[p.lob] || "var(--ink-2)"; };
+const hasMaterial = (prd, stg) => (DATA.routes[prd] || []).find(r => r.stg === stg)?.evts.some(e => e[3]) || false;
+
+function draw() {
+  const svg = document.getElementById("map");
+  const route = routeStages(selected.prd);
+  const col = lineColor(selected.prd);
+  const ghosts = [["PRD-01", Y - 16, "4 5"], ["PRD-04", Y + 16, "2 4"]];
+  let s = "";
+  /* ghost lines */
+  for (const [g, gy, dash] of ghosts) {
+    const stops = routeStages(g).map(stg => sx(STAGES.findIndex(t => t.id === stg)));
+    if (stops.length < 2) continue;
+    s += `<path d="M ${stops[0]} ${gy} L ${stops[stops.length-1]} ${gy}" fill="none" stroke="#b9b9b2" stroke-width="2" stroke-dasharray="${dash}"/>`;
+    for (const x of stops) s += `<circle cx="${x}" cy="${gy}" r="3" fill="#b9b9b2"/>`;
+  }
+  /* trunk */
+  s += `<line x1="${sx(0)}" y1="${Y}" x2="${sx(STAGES.length-1)}" y2="${Y}" stroke="var(--line)" stroke-width="10" stroke-linecap="round"/>`;
+  /* selected line: only across its own span, terminating at its last station */
+  if (route.length > 1) {
+    const a = STAGES.findIndex(t => t.id === route[0]), b = STAGES.findIndex(t => t.id === route[route.length-1]);
+    s += `<line x1="${sx(a)}" y1="${Y}" x2="${sx(b)}" y2="${Y}" stroke="${col}" stroke-width="7" stroke-linecap="butt"/>`;
+  }
+  /* stations */
+  STAGES.forEach((t, i) => {
+    const x = sx(i);
+    const onRoute = route.includes(t.id);
+    const r = Math.min(8 + Math.sqrt(stageTotal(t.id)) * 1.7, 24);
+    const inter = stageLines(t.id) >= 2;
+    s += `<g class="station" data-stg="${t.id}">`;
+    s += `<line x1="${x}" y1="${Y - r - 8}" x2="${x}" y2="${Y - r - 2}" stroke="var(--ink-3)" stroke-width="1"/>`;
+    if (onRoute) s += `<circle cx="${x}" cy="${Y}" r="${r + 5}" fill="none" stroke="${col}" stroke-width="1.5" opacity=".5"/>`;
+    s += `<circle cx="${x}" cy="${Y}" r="${r}" fill="${onRoute ? "#fff" : "var(--bg)"}" stroke="${onRoute ? col : "var(--ink-3)"}" stroke-width="${onRoute ? 3 : 1.5}"/>`;
+    if (inter) s += `<circle cx="${x}" cy="${Y}" r="${r - 5}" fill="none" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="2 2"/>`;
+    if (hasMaterial(selected.prd, t.id)) s += `<circle cx="${x + r * .72}" cy="${Y - r * .72}" r="5" fill="var(--amber)" stroke="#fff" stroke-width="1.5"/>`;
+    const above = i % 2 === 0;
+    const ty = above ? Y - r - 16 : Y + r + 20;
+    s += `<text x="${x}" y="${ty}" text-anchor="middle" class="stgname">${esc(t.name)}</text>`;
+    s += `<text x="${x}" y="${ty + 14}" text-anchor="middle" class="stgid">${t.id} - ${stageTotal(t.id)} evt / ${stageLines(t.id)} lines</text>`;
+    if (!onRoute && route.length) s += `<text x="${x}" y="${Y + 4}" text-anchor="middle" class="stgid" style="fill:var(--ink-3)">no ${selected.prd} evt</text>`;
+    s += `</g>`;
+  });
+  svg.innerHTML = s;
+  svg.querySelectorAll(".station").forEach(n => n.addEventListener("click", () => {
+    selected.stg = n.dataset.stg; selected.evt = null; strip(); renderCard();
+  }));
+}
+function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+
+/* event strip */
+function strip() {
+  const el = document.getElementById("strip"), title = document.getElementById("stripTitle");
+  const stg = STAGES.find(t => t.id === selected.stg);
+  const stops = (DATA.routes[selected.prd] || []).find(r => r.stg === selected.stg);
+  if (!stg) { title.textContent = "Events at station - click a station"; el.innerHTML = `<span style="color:var(--ink-3);font-size:12px">No station selected. The strip lists the selected line's events at that stage; click one for its card.</span>`; return; }
+  title.textContent = `Events at ${stg.id} ${stg.name} - line ${selected.prd}`;
+  if (!stops) { el.innerHTML = `<span style="color:var(--ink-3);font-size:12px">Line ${selected.prd} has no events at this station (terminates earlier). Other lines do pass here - switch lines, or open the stage's cross-line view later.</span>`; return; }
+  el.innerHTML = stops.evts.map(([id, name, klass, mat]) =>
+    `<span class="evt ${id === selected.evt ? "sel" : ""}" data-evt="${id}" data-stg="${selected.stg}">${mat ? '<span class="dot" title="Material IFRS/US GAAP divergence"></span>' : ""}<span>${id}</span> ${esc(name)} <span class="cls">${klass}</span></span>`).join("");
+  el.querySelectorAll(".evt").forEach(n => n.addEventListener("click", () => { selected.evt = n.dataset.evt; strip(); renderCard(); }));
+}
+
+/* station card */
+function renderCard() {
+  const el = document.getElementById("card");
+  const full = selected.evt === "EVT-0102";
+  const p = DATA.lines.find(x => x.id === selected.prd);
+  const stg = STAGES.find(t => t.id === (selected.stg || "STG-02"));
+  if (!selected.evt) {
+    el.innerHTML = `<div class="hd"><b>Station card</b><span class="mono" style="color:var(--ink-3)">click an event</span></div>
+    <section><p style="font-size:12px;color:var(--ink-3)">Pick an event in the strip. The card shows: the event, its accounting archetype and Dr/Cr posting rule, the IFRS vs US GAAP divergence, and the system handoff.</p></section>`;
+    return;
+  }
+  const evt = selected.evt, m = full ? evtData0102() : placeholder(evt);
+  el.innerHTML = `
+  <div class="hd"><b>${evt}</b><span class="mono" style="color:var(--ink-3)">${selected.prd} / ${stg ? stg.id : ""}</span></div>
+  <section><dl class="kv">
+    <dt>Transaction event</dt><dd>${esc(m.name)}</dd>
+    <dt>Accounting event</dt><dd>${esc(m.acct)}</dd>
+    <dt>Archetype</dt><dd class="mono">${m.arc} <span style="color:var(--ink-3)">class ${m.klass}</span></dd>
+    <dt>Finance process</dt><dd class="mono">${m.fpr} / ${m.l3}</dd>
+    <dt>Initiator</dt><dd>${m.initiator}</dd>
+  </dl></section>
+  <section class="material"><b>IFRS vs US GAAP - ${m.sev}</b><br>${esc(m.diff)}<br><span style="color:var(--ink-3)">ifrsVsGaap flag: ${m.flag}</span></section>
+  <section>
+    <h4>Dual-GAAP entries</h4>
+    <div class="jentry ifrs"><b>IFRS</b> ${esc(m.ifrs)}<div class="ref mono">${m.ifrsRef}</div></div>
+    <div class="jentry usgaap"><b>US GAAP</b> ${esc(m.usgaap)}<div class="ref mono">${m.usgaapRef}</div></div>
+  </section>
+  <section>
+    <h4>Posting (illustrative default)</h4>
+    <div class="drCr"><div class="t"><b>DR ${m.dr}</b>${esc(m.drName)}</div><div class="t"><b>CR ${m.cr}</b>${esc(m.crName)}</div></div>
+    <p class="mono" style="margin-top:6px;color:var(--ink-3);font-size:11px">9-dim COA: ${m.coa}</p>
+    <p style="font-size:11px;color:var(--ink-3);margin-top:4px">${esc(m.note)}</p>
+  </section>
+  <section>
+    <h4>System handoff</h4>
+    <div class="handoff">
+      <div class="sys"><b>Temenos</b><span class="role">primary SoR</span><br>${esc(m.temenos)}</div>
+      <div class="arr">&rarr;</div>
+      <div class="sys"><b>SAP FPSL</b><span class="role">subledger</span><br>${esc(m.sap)}</div>
+      <div class="arr">&rarr;</div>
+      <div class="sys"><b>S/4 ACDOCA</b><span class="role">universal journal</span><br>GL posting + reg feed</div>
+    </div>
+    <dl class="kv" style="margin-top:6px"><dt>Other systems</dt><dd>TSYS: ${esc(m.tsys)} &middot; Murex: ${esc(m.murex)}</dd></dl>
+  </section>
+  <section>
+    <h4>Downstream consumption</h4>
+    <div class="flags">${Object.entries(m.consumption).map(([k, v]) => `<span class="flag ${v ? "on" : ""}">${k.toUpperCase()}</span>`).join("")}</div>
+    <dl class="kv" style="margin-top:6px"><dt>Reg reports</dt><dd>${esc(m.regReports)}</dd></dl>
+  </section>`;
+}
+function evtData0102(){return{
+  name:"Approval / commitment", acct:"Loan commitment / undrawn facility", arc:"ARC COMMIT", klass:"OBS",
+  fpr:"FPR-A016", l3:"L3-04 Guarantees, Commitments & Custody", initiator:"Bank",
+  sev:"MATERIAL", diff:"12m / lifetime ECL on commitments (IFRS 9) vs contractual period (ASC 326-20)", flag:"Yes",
+  ifrs:"Off-BS; ECL liability; fee deferred", ifrsRef:"IFRS 9 2.3; 5.5.20",
+  usgaap:"Off-BS; ASC 326 liability for off-BS credit exposures", usgaapRef:"ASC 326-20-30-11",
+  dr:"710100", drName:"Undrawn loan commitments", cr:"710100", crName:"Undrawn loan commitments (memo pair)",
+  coa:"E002-710100-P05-BU03-CC0001-PJ000-EXT-US-S01",
+  note:"Illustrative default; override by product / sub-account.",
+  temenos:"Contingent / commitment entries (SPEC)", sap:"FPSL off-BS contracts; GL memo",
+  tsys:"n/a", murex:"collateral / margin interface (if markets)",
+  consumption:{GL:false,CONSOL:false,STAT:false,MGT:true,REG:true,"FP&A":true,ANALYTICS:true,OPS:true},
+  regReports:"Undrawn (RC-L; CCF)",
+}}
+function placeholder(id){return{
+  name:"(event name)", acct:"(accounting event)", arc:"(ARC from /api/gsib/events/"+id+"/card)", klass:"-",
+  fpr:"(FPR)", l3:"(L3)", initiator:"-", sev:"severity from registry", diff:"(difference note)",
+  flag:"-", ifrs:"(IFRS entry text)", ifrsRef:"(IFRS ref)", usgaap:"(US GAAP entry text)", usgaapRef:"(US GAAP ref)",
+  dr:"----", drName:"(debit account name)", cr:"----", crName:"(credit account name)", coa:"(9-dim COA string)",
+  note:"Card skeleton is fixed; every field loads from the API - nothing is invented in the UI.",
+  temenos:"(role + objects)", sap:"(role + objects)", tsys:"-", murex:"-",
+  consumption:{GL:false,CONSOL:false,STAT:false,MGT:false,REG:false,"FP&A":false,ANALYTICS:false,OPS:false},
+  regReports:"(reg reports / feeds)",
+}}
+
+draw(); strip(); renderCard();
+</script>
+</body>
+</html>
