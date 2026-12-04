@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { businessView, capabilityView, dataView, DEFAULT_SLOTS, designerKpis, EXAMPLE_CONFIG, KIND_CAPABILITIES,
-         KIND_GROUPS, lineageFor, namedSystems, promptIdeas, techView, SYSTEM_KIND_SPECS, type SchemaTableLite } from "../src/designerView";
+         KIND_GROUPS, lineageFor, namedSystems, nodeTiers, promptIdeas, techView, SYSTEM_KIND_SPECS,
+         type SchemaTableLite } from "../src/designerView";
 
 const loanTables: SchemaTableLite[] = [
   { name: "fsi_d_contract", layer: "Operational - core banking", grain: "one row per instrument", rows: 1440 },
@@ -167,6 +168,29 @@ describe("designerView", () => {
     expect(gl.edges).toContainEqual(["op_gl", "rp_close"]);
     // a token nothing touches yields an empty, non-throwing lineage
     expect(lineageFor(tech, "no_such_table")).toEqual({ nodes: [], edges: [] });
+  });
+
+  it("tech view carries CoA tiers, engine sub-groups and the foundation layer", () => {
+    const tech = techView(EXAMPLE_CONFIG.systems, ["MORTGAGE"]);
+    // the foundation layer holds exactly the two under-the-board services
+    const fnd = tech.layers.find((l) => l.id === "L_fnd");
+    expect(fnd?.nodes.map((n) => n.id)).toEqual(["fnd_gov", "fnd_mdm"]);
+    // the engines zone groups every node exactly once
+    const eng = tech.layers.find((l) => l.id === "L_eng");
+    expect(eng?.groups?.map((g) => g.caption)).toEqual(expect.arrayContaining(["Accounting rules engine", "General ledger", "Measurement engines"]));
+    const grouped = eng?.groups?.flatMap((g) => g.ids) ?? [];
+    const engIds = eng?.nodes.map((n) => n.id) ?? [];
+    expect(new Set(grouped).size).toBe(grouped.length);
+    expect(grouped.every((id) => engIds.includes(id))).toBe(true);
+    // FTP & cost allocation stays loose, like the reference map's ungrouped engines
+    expect(grouped).not.toContain("op_ftp");
+    // CoA tiers derive from the datasets: the thin GL touches only the GL segment,
+    // the detailed balances span thin + thick, enterprise dimensions are analytical
+    const byId = new Map(tech.layers.flatMap((l) => l.nodes).map((n) => [n.id, n]));
+    expect(nodeTiers(byId.get("op_gl")!)).toEqual(["thin"]);
+    expect(nodeTiers(byId.get("op_detbal")!)).toEqual(["thin", "thick"]);
+    expect(nodeTiers(byId.get("pv_dim")!)).toEqual(["analytical"]);
+    expect(nodeTiers(byId.get("cn_cfo")!)).toEqual([]);
   });
 
   it("promptIdeas tailors three grounded questions to the node's layer, events and datasets", () => {
