@@ -1,0 +1,10 @@
+﻿Dim #,Dimension,Values,Sheet
+1,Legal Entity,22,Dim Entity
+2,Natural Account,204,COA Accounts
+3,Product,27,Dim Product
+4,Business Unit / LOB,18,Dim Business Unit
+5,Cost Centre,33,Dim Cost Centre
+6,Project / Programme,16,Dim Project
+7,Intercompany Partner,23,Dim Intercompany
+8,Geography,21,Dim Geography
+9,Customer / Counterparty Segment,13,Dim Segment

@@ -1,0 +1,22 @@
+﻿Key,Format,Regex,Defined On,Records,Unique,Format Valid,FK Check,Referenced By
+PRD_ID,PRD-nn,^PRD-\d{2}$,Product Master,26,True,True,PASS,"Events, Drivers, Dim Product"
+STG_ID,STG-nn,^STG-\d{2}$,Lifecycle Stages,10,True,True,PASS,Events
+ARC_ID,mnemonic,^[A-Z_]+$,Accounting Archetypes,75,True,True,PASS,"Events, Posting Rules, Drivers"
+EVT_ID,EVT-nnnn,^EVT-\d{4}$,Event Catalogue,394,True,True,n/a,Key Crosswalk
+FPR_ID,FPR-A/N nnn,^FPR-[AN]\d{3}$,Finance Taxonomy,152,True,True,PASS,"Events, Transient, Inter-Product, Posting Rules, Fixed Assets, Inter-Entity"
+L3_ID,L3-nn,^L3-\d{2}$,Finance Taxonomy,38,True,True,PASS,"Events, Transient, Inter-Product"
+TRN_ID,TRN-nnn,^TRN-\d{3}$,Transient Movements,43,True,True,PASS,"Transient Alignment, Inter-Entity"
+XPL_ID,XPL-nnn,^XPL-\d{3}$,Inter-Product & LOB,49,True,True,PASS,Inter-Entity
+CSC_ID,CSC-nn,^CSC-\d{2}$,Consulting Scenarios,12,True,True,PASS,Inter-Entity
+FAL_ID,FAL-nn,^FAL-\d{2}$,Fixed Assets Lifecycle,11,True,True,PASS,"Consulting, Inter-Entity"
+DRV_ID,DRV-nnn,^DRV-\d{3}$,FP&A Drivers,84,True,True,n/a,n/a
+IEX_ID,IEX-nn,^IEX-\d{2}$,Inter-Entity Expense,17,True,True,n/a,n/a
+UTF_ID,UTF-nn,^UTF-\d{2}$,Field Mapping,40,True,True,n/a,n/a
+KEY_ID,KEY-nn,^KEY-\d{2}$,Cross-System Key Matrix,12,True,True,n/a,n/a
+Account,6 digits,^\d{6}$,COA Accounts,204,True,True,PASS,"Posting Rules, Events"
+Entity Code,E###,^E\d{3}$,Dim Entity,22,True,True,PASS,"COA string, IC partner"
+Product Code,P##,^P\d{2}$,Dim Product,27,True,True,PASS,COA string
+Business Unit,BU##,^BU\d{2}$,Dim Business Unit,18,True,True,PASS,COA string
+Cost Centre,CC####,^CC\d{4}$,Dim Cost Centre,33,True,True,n/a,COA string
+Project Code,PJ###,^PJ\d{3}$,Dim Project,16,True,True,n/a,COA string
+Segment Code,S##,^S\d{2}$,Dim Segment,13,True,True,n/a,COA string

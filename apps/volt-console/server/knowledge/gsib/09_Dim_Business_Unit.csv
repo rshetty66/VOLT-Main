@@ -1,0 +1,19 @@
+﻿Business Unit,Name,LOB_ID
+BU01,Retail Banking - Deposits & Payments,LOB-RET
+BU02,Retail Banking - Cards,LOB-RET
+BU03,Retail Banking - Mortgages & Lending,LOB-RET
+BU04,Wealth Management,LOB-RET
+BU05,Private Banking & Trust,LOB-RET
+BU06,Commercial Banking,LOB-COM
+BU07,Global Transaction Banking,LOB-COM
+BU08,Trade & Supply Chain Finance,LOB-COM
+BU09,Merchant Services,LOB-COM
+BU10,Securities Services,LOB-COM
+BU11,"Global Markets - FX, Rates & Credit",LOB-CMK
+BU12,Global Markets - Equities & Prime,LOB-CMK
+BU13,Investment Banking (ECM / DCM / M&A),LOB-CMK
+BU14,Treasury & ALM,LOB-TRS
+BU15,Corporate Centre,LOB-XPR
+BU16,"Risk, Compliance & Control Functions",LOB-XPR
+BU17,Technology & Operations,LOB-XPR
+BU18,Legacy / Non-core,LOB-XPR

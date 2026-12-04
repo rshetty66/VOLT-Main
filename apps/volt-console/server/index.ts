@@ -22,6 +22,12 @@
  *   POST /api/ledger/driver        enter a driver value (FTEs, transaction counts, RWA) for allocation
  *   GET  /api/ledger/coa           chart-of-accounts designs and their review state
  *   GET  /api/ledger/coa/export    CSV download of a design: ?design_id=coa:0001&what=chart|hierarchy|mapping|decisions
+ *   GET  /api/gsib/summary         the GSIB registry's counts, stages, products and warnings
+ *   GET  /api/gsib/products        the 26-product master
+ *   GET  /api/gsib/stages          the 10 lifecycle stages
+ *   GET  /api/gsib/products/:id/route   one product's lifecycle route: stations and their events
+ *   GET  /api/gsib/events/:id/card      one event's station card: event, archetype, posting rule, GAAP diff
+ *   GET  /api/gsib/search?q=       search events by name, ids and references
  *
  * In production it also serves the built React app from dist/.
  */
@@ -64,6 +70,7 @@ import { assertSafeToListen, limitCostly, loginHandler, loginPostHandler, logout
 import { bootstrapUsers, hasAccounts } from "./accounts.js";
 import { studioRouter } from "./studio.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
+import { gsibExplorer, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
 import { analyticsReport, type BookSeries } from "./quantAnalytics.js";
 import { scopeSchema } from "../shared/scope.js";
 import { MAX_PRIOR_ANSWER_CHARS, MAX_PRIOR_TURNS } from "../shared/followUp.js";
@@ -551,6 +558,39 @@ app.get("/api/ledger/data-requirements/export", async (req, res) => {
   res.setHeader("content-disposition", `attachment; filename="${(parsed.data.design_id ?? "reference-chart").replace(":", "-")}-data-requirements.csv"`);
   res.send(r.text);
 });
+
+// The GSIB registry (master workbook, mirrored in Unity Catalog as finance_lab.registry): the
+// product-lifecycle accounting reference behind the lifecycle explorer. Read-only; every count
+// comes from the loaded CSVs, never from prose.
+app.get("/api/gsib/summary", (_req, res) => {
+  res.json(registrySummary(gsibExplorer()));
+});
+
+app.get("/api/gsib/products", (_req, res) => {
+  res.json({ products: gsibExplorer().products });
+});
+
+app.get("/api/gsib/stages", (_req, res) => {
+  res.json({ stages: gsibExplorer().stages });
+});
+
+app.get("/api/gsib/products/:id/route", (req, res) => {
+  const route = productRoute(gsibExplorer(), String(req.params.id).toUpperCase());
+  if (!route) return void res.status(404).json({ error: `no product ${req.params.id} in the registry` });
+  res.json(route);
+});
+
+app.get("/api/gsib/events/:id/card", (req, res) => {
+  const card = stationCard(gsibExplorer(), String(req.params.id).toUpperCase());
+  if (!card) return void res.status(404).json({ error: `no event ${req.params.id} in the registry` });
+  res.json(card);
+});
+
+app.get("/api/gsib/search", (req, res) => {
+  const q = String(req.query.q ?? "").slice(0, 120);
+  res.json({ q, hits: searchRegistry(gsibExplorer(), q) });
+});
+
 
 app.get("/api/templates", (_req, res) => {
   res.json(templates.list());

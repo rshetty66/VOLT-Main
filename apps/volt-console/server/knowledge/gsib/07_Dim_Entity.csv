@@ -1,0 +1,23 @@
+﻿Entity Code,Entity Name,Country,Functional Currency,Reporting GAAP,Entity Type,Ownership,Consolidation Method
+E001,GSIB Holdings Inc (Group parent),US,USD,US GAAP + IFRS,Parent / IHC,100%,Full
+E002,GSIB Bank N.A.,US,USD,US GAAP,Bank,100%,Full
+E003,GSIB Securities LLC,US,USD,US GAAP,Broker-dealer,100%,Full
+E004,GSIB Card Services Inc,US,USD,US GAAP,Card issuer,100%,Full
+E005,GSIB Bank Canada,CA,CAD,IFRS,Bank,100%,Full
+E006,GSIB Securities Canada Inc,CA,CAD,IFRS,Broker-dealer,100%,Full
+E007,GSIB Bank plc,GB,GBP,IFRS,Bank,100%,Full
+E008,GSIB International plc,GB,GBP,IFRS,Markets entity,100%,Full
+E009,GSIB Europe SE,DE,EUR,IFRS,Bank,100%,Full
+E010,GSIB Luxembourg SA,LU,EUR,IFRS,Funding / custody,100%,Full
+E011,GSIB Ireland DAC,IE,EUR,IFRS,Markets / ops,100%,Full
+E012,GSIB Switzerland AG,CH,CHF,IFRS,Private bank,100%,Full
+E013,GSIB Japan KK,JP,JPY,IFRS,Branch / securities,100%,Full
+E014,GSIB Hong Kong Ltd,HK,HKD,IFRS,Bank,100%,Full
+E015,GSIB Singapore Pte,SG,SGD,IFRS,Bank,100%,Full
+E016,GSIB India Pvt Ltd,IN,INR,IFRS (Ind AS statutory),Operations centre,100%,Full
+E017,GSIB Australia Pty,AU,AUD,IFRS,Bank,100%,Full
+E018,GSIB Brazil SA,BR,BRL,IFRS,Bank,80%,Full + NCI
+E019,GSIB Mexico SA,MX,MXN,IFRS,Bank,100%,Full
+E020,GSIB Shared Services Co,US,USD,US GAAP,Service company,100%,Full
+E021,GSIB Securitisation Trust (SPE),US,USD,US GAAP,SPE / VIE,0% (consolidated),VIE
+E022,GSIB Insurance Agency Inc,US,USD,US GAAP,Agency,100%,Full

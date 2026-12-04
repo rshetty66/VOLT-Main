@@ -1,0 +1,24 @@
+﻿IC Partner Code,IC Partner Name,Elimination Group
+E001,GSIB Holdings Inc (Group parent),Group
+E002,GSIB Bank N.A.,Group
+E003,GSIB Securities LLC,Group
+E004,GSIB Card Services Inc,Group
+E005,GSIB Bank Canada,Group
+E006,GSIB Securities Canada Inc,Group
+E007,GSIB Bank plc,Group
+E008,GSIB International plc,Group
+E009,GSIB Europe SE,Group
+E010,GSIB Luxembourg SA,Group
+E011,GSIB Ireland DAC,Group
+E012,GSIB Switzerland AG,Group
+E013,GSIB Japan KK,Group
+E014,GSIB Hong Kong Ltd,Group
+E015,GSIB Singapore Pte,Group
+E016,GSIB India Pvt Ltd,Group
+E017,GSIB Australia Pty,Group
+E018,GSIB Brazil SA,Group
+E019,GSIB Mexico SA,Group
+E020,GSIB Shared Services Co,Group
+E021,GSIB Securitisation Trust (SPE),Group
+E022,GSIB Insurance Agency Inc,Group
+EXT,External (non-group),None

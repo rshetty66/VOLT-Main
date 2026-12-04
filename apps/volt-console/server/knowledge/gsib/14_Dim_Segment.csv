@@ -1,0 +1,14 @@
+﻿Segment Code,Customer / Counterparty Segment,Basel Exposure Class
+S01,Retail - mass market,Retail
+S02,Retail - affluent,Retail
+S03,Wealth / private client,Retail
+S04,Small business,Retail (SME)
+S05,Mid-market corporate,Corporate
+S06,Large corporate,Corporate
+S07,Financial institutions - banks,Institution
+S08,Financial institutions - non-bank,Institution
+S09,Sovereign / central bank,Sovereign
+S10,Public sector / municipal,PSE
+S11,Non-profit / institutional,Corporate
+S12,Intercompany / internal,n/a
+S99,Not applicable,n/a

@@ -1,0 +1,40 @@
+﻿File,Source Sheet,Rows,Columns
+01_README.csv,README,5,1
+02_Key_Registry.csv,Key Registry,21,9
+03_COA_Dimension_Index.csv,COA Dimension Index,9,4
+04_COA_Structure_9_Dim.csv,COA Structure (9 Dim),9,8
+05_COA_Examples.csv,COA Examples,4,2
+06_COA_Accounts.csv,COA Accounts,204,12
+07_Dim_Entity.csv,Dim Entity,22,8
+08_Dim_Product.csv,Dim Product,27,4
+09_Dim_Business_Unit.csv,Dim Business Unit,18,3
+10_Dim_Cost_Centre.csv,Dim Cost Centre,33,3
+11_Dim_Project.csv,Dim Project,16,3
+12_Dim_Intercompany.csv,Dim Intercompany,23,3
+13_Dim_Geography.csv,Dim Geography,21,4
+14_Dim_Segment.csv,Dim Segment,13,3
+15_Ledger_Attributes.csv,Ledger Attributes,9,2
+16_Dimension_Rules.csv,Dimension Rules,6,11
+17_Dimension_Source_Map.csv,Dimension Source Map,9,7
+18_Posting_Rules_ARC_to_COA.csv,Posting Rules (ARC to COA),75,11
+19_Cross_System_Key_Matrix.csv,Cross-System Key Matrix,12,9
+20_Join_Chains.csv,Join Chains,6,7
+21_Field_Mapping.csv,Field Mapping,40,11
+22_Key_Crosswalk.csv,Key Crosswalk,486,8
+23_Product_Master.csv,Product Master,26,11
+24_Lifecycle_Stages.csv,Lifecycle Stages,10,3
+25_Event_Catalogue.csv,Event Catalogue,394,46
+26_Account_Event_Alignment.csv,Account Event Alignment,75,14
+27_Transient_Alignment.csv,Transient Alignment,43,10
+28_Accounting_Archetypes.csv,Accounting Archetypes,75,19
+29_IFRS_vs_US_GAAP_Diffs.csv,IFRS vs US GAAP Diffs,49,6
+30_Finance_Taxonomy_L1_L6.csv,Finance Taxonomy L1-L6,152,20
+31_Transient_Movements.csv,Transient Movements,43,13
+32_Inter_Product_LOB.csv,Inter-Product & LOB,49,13
+33_FP_A_Drivers.csv,FP&A Drivers,84,8
+34_Consulting_Scenarios.csv,Consulting Scenarios,12,8
+35_Consulting_FA_Tie.csv,Consulting-FA Tie,12,8
+36_Fixed_Assets_Lifecycle.csv,Fixed Assets Lifecycle,11,7
+37_Inter_Entity_Expense.csv,Inter-Entity Expense,17,15
+38_Mapping_Review.csv,Mapping Review,14,9
+39_Automated_Checks.csv,Automated Checks,12,3
