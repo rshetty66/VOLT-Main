@@ -38,9 +38,15 @@ export interface ExplorerStationEvent {
   arcId: string;
   klass: string;
   ifrsVsGaap: string;
+  /** The diffs sheet's severity (Material / Minor / ""), joined on arcId server-side. */
+  gaapSeverity?: string;
   differenceNote: string;
   primarySystem: string;
 }
+
+/** Divergence severity for display: the joined diffs severity when present, else the raw Yes/No column. */
+export const gaapSeverityOf = (e: ExplorerStationEvent): string =>
+  (e.gaapSeverity?.trim() || e.ifrsVsGaap?.trim() || "");
 
 export interface ExplorerStation {
   stgId: string;
@@ -108,7 +114,7 @@ export function stageLanes(route: ExplorerRoute): StageLane[] {
     for (const e of station.events) {
       if (e.primarySystem.trim()) systems.add(e.primarySystem.trim());
       if (e.arcId.trim()) archetypes.add(e.arcId.trim());
-      if (e.ifrsVsGaap.trim().toLowerCase() === "material") materialDiffs += 1;
+      if (gaapSeverityOf(e).toLowerCase() === "material") materialDiffs += 1;
     }
     return {
       stgId: station.stgId,

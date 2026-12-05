@@ -45,6 +45,8 @@ export interface GsibStationEvent {
   arcId: string;
   klass: string;
   ifrsVsGaap: string;
+  /** The diffs sheet's severity (Material / Minor / ""), joined on arcId: the event column itself only says Yes/No. */
+  gaapSeverity: string;
   differenceNote: string;
   primarySystem: string;
 }
@@ -82,12 +84,13 @@ export function productRoute(registry: GsibRegistry, prdId: string): GsibRoute |
     list.push(e);
     byStage.set(e.stgId, list);
   }
+  const severityByArc = new Map(registry.diffs.map((d) => [d.arcId, d.severity ?? ""]));
   const stations: GsibStation[] = registry.stages
     .filter((s) => byStage.has(s.stgId))
     .map((s) => ({
       stgId: s.stgId,
       stage: s.stage,
-      events: (byStage.get(s.stgId) ?? []).map(toStationEvent),
+      events: (byStage.get(s.stgId) ?? []).map((e) => toStationEvent(e, severityByArc.get(e.arcId) ?? "")),
     }));
   return {
     prdId: product.prdId,
@@ -99,7 +102,7 @@ export function productRoute(registry: GsibRegistry, prdId: string): GsibRoute |
   };
 }
 
-function toStationEvent(e: GsibEvent): GsibStationEvent {
+function toStationEvent(e: GsibEvent, severity: string): GsibStationEvent {
   return {
     evtId: e.evtId,
     transactionEvent: e.transactionEvent,
@@ -107,6 +110,7 @@ function toStationEvent(e: GsibEvent): GsibStationEvent {
     arcId: e.arcId,
     klass: e.klass,
     ifrsVsGaap: e.ifrsVsGaap,
+    gaapSeverity: severity,
     differenceNote: e.differenceNote,
     primarySystem: e.primarySystem,
   };
