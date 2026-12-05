@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   filterByLob,
   freshnessLine,
+  gaapSeverityOf,
   pipelineHealth,
   ribbonCells,
   stageLanes,
@@ -61,7 +62,8 @@ const route: ExplorerRoute = {
           accountingEvent: "Loan origination / initial recognition",
           arcId: "ARC-001",
           klass: "Origination",
-          ifrsVsGaap: "Material",
+          ifrsVsGaap: "Yes",
+          gaapSeverity: "Material",
           differenceNote: "EIR vs effective interest",
           primarySystem: "Temenos Transact",
         },
@@ -77,7 +79,8 @@ const route: ExplorerRoute = {
           accountingEvent: "Interest income accrual (EIR)",
           arcId: "ARC-005",
           klass: "Accrual",
-          ifrsVsGaap: "Minor",
+          ifrsVsGaap: "Yes",
+          gaapSeverity: "Minor",
           differenceNote: "",
           primarySystem: "SAP FPSL",
         },
@@ -138,7 +141,7 @@ describe("stageLanes", () => {
           ...route.stations[0],
           events: [
             route.stations[0].events[0],
-            { ...route.stations[0].events[1], primarySystem: "" },
+            { ...route.stations[0].events[1], primarySystem: "", gaapSeverity: "" },
           ],
         },
       ],
@@ -156,6 +159,15 @@ describe("systemTrace", () => {
   it("is case-insensitive and empty for unlisted systems", () => {
     expect(systemTrace(route, "sap fpsl")).toEqual(["EVT-0111"]);
     expect(systemTrace(route, "Murex MX.3")).toEqual([]);
+  });
+});
+
+describe("gaapSeverityOf", () => {
+  it("prefers the joined diffs severity over the raw Yes/No column", () => {
+    const evt = { ...route.stations[0].events[1] };
+    expect(gaapSeverityOf(evt)).toBe("Material");
+    expect(gaapSeverityOf({ ...evt, gaapSeverity: undefined })).toBe("Yes");
+    expect(gaapSeverityOf({ ...evt, gaapSeverity: "", ifrsVsGaap: "No" })).toBe("No");
   });
 });
 

@@ -3,6 +3,7 @@ import { errText } from "../netGuard";
 import {
   filterByLob,
   freshnessLine,
+  gaapSeverityOf,
   pipelineHealth,
   ribbonCells,
   stageLanes,
@@ -92,7 +93,6 @@ const CONSUMPTION: Array<[keyof StationCard["event"]["consumption"], string]> = 
 ];
 
 const diffTone = (v: string) => (v.trim().toLowerCase() === "material" ? "mat" : v.trim().toLowerCase() === "minor" ? "min" : "same");
-
 const healthDot = (h: StageHealth) => (h === "ok" ? "dot ok" : h === "stale" ? "dot stale" : "dot unknown");
 
 export function LifecycleExplorer() {
@@ -276,7 +276,7 @@ export function LifecycleExplorer() {
                             <button
                               key={e.evtId}
                               type="button"
-                              className={`chip click evchip ${diffTone(e.ifrsVsGaap)}${selected?.evtId === e.evtId ? " on" : ""}`}
+                              className={`chip click evchip ${diffTone(gaapSeverityOf(e))}${selected?.evtId === e.evtId ? " on" : ""}`}
                               disabled={dimEvent}
                               onClick={() => openDossier(e)}
                               title={`${e.evtId} ${e.transactionEvent} -> ${e.accountingEvent}`}
@@ -371,7 +371,7 @@ export function LifecycleExplorer() {
 
 function Dossier({ card, stageName }: { card: StationCard; stageName: string }) {
   const e = card.event;
-  const tone = diffTone(e.ifrsVsGaap);
+  const tone = diffTone(card.diff?.severity || gaapSeverityOf(e));
   const regTags = e.regReports.split(";").map((t) => t.trim()).filter(Boolean);
   const coa = (s: string) => s.trim();
   return (
