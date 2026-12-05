@@ -1,0 +1,28 @@
+﻿Product Code,Product Group,LOB,PRD_ID
+P01,Checking / Current Account,Retail,PRD-01
+P02,Savings / Money Market,Retail,PRD-02
+P03,Term Deposit / GIC,Retail,PRD-03
+P04,Credit Card,Retail,PRD-04
+P05,Residential Mortgage,Retail,PRD-05
+P06,HELOC / Home Equity,Retail,PRD-06
+P07,Personal / Auto / Student Loan,Retail,PRD-07
+P08,Retail Line of Credit,Retail,PRD-08
+P09,Wealth: Brokerage & Advisory,Retail,PRD-09
+P10,Mutual Funds / ETFs / Retirement Accounts,Retail,PRD-10
+P11,Private Banking / Trust,Retail,PRD-11
+P12,Bancassurance & Safe Deposit,Retail,PRD-12
+P13,Business Operating & Cash Management,Commercial,PRD-13
+P14,Term Loan / CRE / Construction,Commercial,PRD-14
+P15,Revolver / ABL / Syndicated / Leveraged,Commercial,PRD-15
+P16,Equipment Finance & Leasing,Commercial,PRD-16
+P17,Factoring / Supply Chain Finance,Commercial,PRD-17
+P18,Trade Finance,Commercial,PRD-18
+P19,Merchant Acquiring & Corporate Cards,Commercial,PRD-19
+P20,Custody / Escrow / Corporate Trust,Commercial,PRD-20
+P21,FX,Capital Markets,PRD-21
+P22,Interest Rate / Credit / Equity / Commodity Derivatives,Capital Markets,PRD-22
+P23,Fixed Income / Repo / Securities Finance,Capital Markets,PRD-23
+P24,ECM / DCM / M&A / Prime Brokerage,Capital Markets,PRD-24
+P25,Treasury / ALM,Treasury/Corporate,PRD-25
+P26,Finance & Cross-product Events,Cross-product,PRD-26
+P99,Not applicable / corporate,Cross-product,

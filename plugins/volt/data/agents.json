@@ -4162,5 +4162,28 @@
    "52-112"
   ],
   "skills": []
+ },
+ {
+  "id": "databricks-workspace",
+  "name": "Databricks Workspace Agent",
+  "layer": "Data Engineering",
+  "description": "Operates the Databricks Unity Catalog workspace: GSIB registry ingest, dedupe validation, DBSQL queries and lakehouse pipelines.",
+  "keywords": [
+   "databricks",
+   "unity catalog",
+   "uc",
+   "registry",
+   "lakehouse",
+   "notebook",
+   "warehouse",
+   "dbsql",
+   "pipeline",
+   "ingest",
+   "duplicates",
+   "volume",
+   "spark",
+   "workspace"
+  ],
+  "skills": []
  }
 ]

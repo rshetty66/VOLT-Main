@@ -1,0 +1,13 @@
+﻿KEY_ID,Key Concept,Temenos Key,SAP Key,TSYS Key,Murex Key,Master Join Key,Cardinality,Known Pitfall
+KEY-01,Account / contract,arrangementId (AA arrangement) / account ID,FPSL financial contract ID; SAP TB account,Account number (+ card token),Trade / deal number,SRC_SYS + SRC_ACCT_ID,1 contract : n events,Temenos arrangement vs ACCOUNT ID differ; keep both
+KEY-02,Transaction / business event,transactionReference (Stmt No; 15-digit prefix + sequence),Business transaction ID (FPSL),Transaction sequence / reference,Lifecycle event ID,SRC_SYS + SRC_TXN_REF,1 event : n postings,TRANS.REFERENCE not consistent across STMT / CATEG / SPEC; use prefix
+KEY-03,GL posting line,STMT.ENTRY / CATEG.ENTRY / RE.CONSOL.SPEC.ENTRY id,ACDOCA: RCLNT + RLDNR + RBUKRS + GJAHR + BELNR + DOCLN,GL interface line / batch,Accounting ledger entry ID,GL_UKEY = ledger+entity+year+doc+line,1 event : n lines (per ledger),BELNR alone repeats across company codes / years / ledgers
+KEY-04,Customer / counterparty,Customer ID,Business Partner (BP),Customer / cardholder ID,Counterparty / legal entity,PARTY_ID (golden record),n contracts : 1 party,Customer vs counterparty keys differ
+KEY-05,Product (COA dim 3),Product / property class,FPSL product / instrument class,Product / plan,Family / group / type,PRD_ID / Product Code,1 product : n contracts,Hierarchies differ
+KEY-06,Legal entity (COA dim 1),accountingCompany,Company code (RBUKRS),Bank / org ID,Entity,Entity Code,1 entity : n ledgers,Keep company code + ledger together
+KEY-07,Cost centre (COA dim 5),departmentId,RCNTR,n/a,Book,Cost Centre,n:1,Mapping table required
+KEY-08,Intercompany partner (COA dim 7),INTERNAL account counterpart,VBUND,n/a,Internal counterparty,IC Partner Code,n:1,Both legs must carry partner
+KEY-09,Posting rule / accounting event,eventTypeId + allocationRuleId,FPSL posting rule,GL mapping table,Accounting scheme,ARC_ID,1 ARC : n rules,ARC_ID is system-neutral
+KEY-10,Reversal / correction,Reversal flag + ref,Reverse document,Reversal indicator,Cancel / amend event,REV_OF_REF,1:1,Pairs retain original reference
+KEY-11,Batch / run,COB / batch ID,Posting run / DLL run,GL interface batch,Accounting export batch,BATCH_ID,1 batch : n lines,Control totals per batch
+KEY-12,Fixed asset,n/a,"Asset number (ANLN1 / ANLN2), WBS element",n/a,n/a,FAL_ID + asset no,1 asset : n postings,Operational vs valuating documents per ledger

@@ -1,0 +1,10 @@
+﻿Ledger / Attribute,Use
+IFRS,Group IFRS ledger (parallel accounting principle)
+US GAAP,Group / US regulatory ledger
+Local statutory,Entity statutory GAAP
+Management,FTP / allocations; non-GAAP
+Regulatory adjustments,CET1 deductions / prudential filters
+Tax,Tax adjustments
+Currency: transaction / functional / group,WSL / HSL / KSL equivalents
+Scenario,Actual / Budget / Forecast / Stress
+Period,Fiscal year / period / daily

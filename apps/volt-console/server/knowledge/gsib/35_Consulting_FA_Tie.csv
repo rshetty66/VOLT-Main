@@ -1,0 +1,13 @@
+﻿CSC_ID,Scenario,IFRS Outcome,US GAAP Outcome,Linked FAL_IDs,Fixed Asset Path,Resulting Asset,Journal
+CSC-01,Core / platform implementation (bank controls software),"Dev & configuration capitalised; planning, training, data conversion expensed",Same split (ASC 350-40),"FAL-02, FAL-03, FAL-04",Acquire / accumulate CWIP (AuC) > Capitalise / settle to asset > Depreciate / amortise,Intangible WIP -> software,Dr Intangible WIP; Cr AP
+CSC-02,Cloud / SaaS implementation,Expense unless bank controls software (IFRIC SaaS agenda decision),Capitalise as hosting implementation cost over hosting term (ASU 2018-15),"FAL-02, FAL-04",Acquire / accumulate CWIP (AuC) > Depreciate / amortise,Prepaid (GAAP) / expense (IFRS),Dr Prepaid/Expense; Cr AP
+CSC-03,Regulatory remediation advisory,Expense,Expense (ASC 450 for fines),,Not capitalised,None,Dr Expense; Cr AP
+CSC-04,M&A / transaction advisory,Expense (IFRS 3),Expense (ASC 805),,Not capitalised,None,Dr Expense; Cr AP
+CSC-05,Debt / equity issuance advisory,Debt: EIR; equity: against equity,Debt discount (ASU 2015-03); APIC,,Not capitalised,Contra-liability,Dr Debt discount/Equity; Cr AP
+CSC-06,Restructuring consulting,Provision when constructive obligation,ASC 420 when incurred,"FAL-08, FAL-09",Held for sale > Disposal / retirement,Provision; impairment of closed-branch assets,Dr Expense; Cr Provision
+CSC-07,Branch / data-centre construction advisory,Capitalise directly attributable (IAS 16),Capitalise (ASC 360),"FAL-01, FAL-02, FAL-03",Request & approval > Acquire / accumulate CWIP (AuC) > Capitalise / settle to asset,CWIP -> building / leasehold improvement,Dr CWIP; Cr AP
+CSC-08,Hardware / ATM roll-out project management,Capitalise directly attributable,Same,"FAL-01, FAL-02, FAL-03",Request & approval > Acquire / accumulate CWIP (AuC) > Capitalise / settle to asset,CWIP -> equipment,Dr CWIP; Cr AP
+CSC-09,Pricing / FTP / profitability studies,Expense,Expense,,Not capitalised,None,Dr Expense; Cr AP
+CSC-10,Audit / tax / legal fees,Expense,Expense,,Not capitalised,None,Dr Expense; Cr AP
+CSC-11,Success-fee / contingent consulting,Accrue when service received,Same,,Not capitalised,None,Dr Expense; Cr Accrual
+CSC-12,Consulting provided by bank (advisory revenue),Revenue over time / milestone (IFRS 15),ASC 606,,Not capitalised,None,Dr Receivable; Cr Fee income

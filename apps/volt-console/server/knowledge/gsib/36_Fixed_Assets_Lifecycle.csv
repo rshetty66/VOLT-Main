@@ -1,0 +1,12 @@
+﻿FAL_ID,Lifecycle Step,IFRS,US GAAP,References,SAP Object Path,FPR_ID
+FAL-01,Request & approval,Capex approval vs plan,Same,Memo only,n/a,FPR-N023
+FAL-02,Acquire / accumulate CWIP (AuC),Dr CWIP; Cr AP / accrual (GRNI),Same,IAS 16 15-16; IAS 38; ASC 360-10-30,SAP: AP invoice -> WBS/internal order -> AuC; or integrated acquisition F-90 (technical clearing account),FPR-N024
+FAL-03,Capitalise / settle to asset,Dr PPE/Intangible; Cr CWIP,Same,IAS 16; IAS 38; ASC 350-40; 360,SAP: settle AuC to completed asset(s); asset class assigned,FPR-N025
+FAL-04,Depreciate / amortise,Component approach required; reviewed annually,Component optional,IAS 16 43; ASC 360-10-35,SAP: depreciation run by depreciation area per ledger,FPR-N028
+FAL-05,Revalue,Revaluation model allowed,Not allowed,IAS 16 31,Parallel ledgers if IFRS-only,FPR-A049
+FAL-06,Impairment,IAS 36 recoverable amount; reversible except goodwill,ASC 360 two-step; no reversal,IAS 36; ASC 360-10-35,Impairment postings per ledger,FPR-N030
+FAL-07,Transfer between entities,Dr Asset B; Cr Gain/ICO; eliminate on consol,Same,IFRS 10 B86,ICO matching; Group Reporting,FPR-N022
+FAL-08,Held for sale,Lower of CA and FV less costs; stop depreciation,Same,IFRS 5; ASC 360-10-45,Reclass asset class,FPR-N033
+FAL-09,Disposal / retirement,Gain / loss to P&L,Same,IAS 16 67; ASC 360,Retirement transaction type,FPR-N034
+FAL-10,Lease (ROU) for premises,Single lessee model,Operating vs finance,IFRS 16; ASC 842,Lease accounting,FPR-A059
+FAL-11,ARO,Provision + asset,ARO,IAS 37; ASC 410-20,Provision ledger,FPR-N032

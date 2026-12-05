@@ -1,0 +1,6 @@
+﻿Notes
+"Master workbook: 394 events, 43 transient states, 49 inter-product/LOB/entity events, 152 finance processes, 75 archetypes, 204-account COA with 9 dimensions, 40 unified fields, 84 FP&A drivers."
+"Nine COA dimensions: Legal Entity, Natural Account, Product, Business Unit / LOB, Cost Centre, Project / Programme, Intercompany Partner, Geography, Customer / Counterparty Segment (design assumption). Ledger, currency, scenario and period are ledger attributes."
+The ZIP holds this workbook plus one CSV per sheet in the csv folder (prefix = sheet order). Shared keys join across sheets / files (see Key Registry).
+"Systems: Temenos, SAP (S/4HANA, FPSL, TB), TSYS, Murex. Temenos API fields and SAP ACDOCA keys from vendor docs; TSYS and Murex indicative."
+Posting accounts and entities are illustrative. IFRS / US GAAP positions not verified against standards text.

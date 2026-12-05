@@ -1,0 +1,34 @@
+﻿Cost Centre,Name,Function Type
+CC0001,Retail Branch Network,Front office
+CC0002,Retail Contact Centre,Front office
+CC0003,Card Operations,Front office
+CC0004,Payments Operations,Front office
+CC0005,Mortgage Servicing,Front office
+CC0006,Collections & Recoveries,Front office
+CC0007,Credit Underwriting,Front office
+CC0008,Commercial RM Coverage,Front office
+CC0009,Trade Operations,Front office
+CC0010,Custody Operations,Front office
+CC0011,FX Trading Desk,Front office
+CC0012,Rates Trading Desk,Front office
+CC0013,Credit Trading Desk,Front office
+CC0014,Equities Trading Desk,Front office
+CC0015,Prime Services,Front office
+CC0016,Capital Markets Origination,Front office
+CC0017,Treasury & Liquidity,Control / support
+CC0018,Finance & Controllership,Control / support
+CC0019,FP&A,Control / support
+CC0020,Tax,Control / support
+CC0021,Regulatory Reporting,Control / support
+CC0022,Risk Management,Control / support
+CC0023,Compliance & AML,Control / support
+CC0024,Legal,Control / support
+CC0025,Internal Audit,Control / support
+CC0026,Technology - Run,Control / support
+CC0027,Technology - Change,Control / support
+CC0028,Data & Analytics,Control / support
+CC0029,Human Resources,Control / support
+CC0030,Facilities & Real Estate,Control / support
+CC0031,Procurement,Control / support
+CC0032,Marketing,Control / support
+CC0033,Executive Office,Control / support

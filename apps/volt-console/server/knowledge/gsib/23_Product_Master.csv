@@ -1,0 +1,27 @@
+﻿PRD_ID,Product Code,LOB_ID,Line of Business,Product Group,Default BU,Events,Temenos Transact,SAP (S/4HANA / FPSL / TB),TSYS,Murex MX.3
+PRD-01,P01,LOB-RET,Retail,Checking / Current Account,BU01,44,Primary system of record,Subledger / GL,Interface,Not applicable
+PRD-02,P02,LOB-RET,Retail,Savings / Money Market,BU01,11,Primary system of record,Subledger / GL,Not applicable,Not applicable
+PRD-03,P03,LOB-RET,Retail,Term Deposit / GIC,BU01,9,Primary system of record,Subledger / GL,Not applicable,Not applicable
+PRD-04,P04,LOB-RET,Retail,Credit Card,BU02,36,Interface,Subledger / GL,Primary system of record,Not applicable
+PRD-05,P05,LOB-RET,Retail,Residential Mortgage,BU03,28,Primary system of record,Subledger / GL,Not applicable,Interface
+PRD-06,P06,LOB-RET,Retail,HELOC / Home Equity,BU03,9,Primary system of record,Subledger / GL,Not applicable,Not applicable
+PRD-07,P07,LOB-RET,Retail,Personal / Auto / Student Loan,BU03,18,Primary system of record,Subledger / GL,Not applicable,Not applicable
+PRD-08,P08,LOB-RET,Retail,Retail Line of Credit,BU03,7,Primary system of record,Subledger / GL,Not applicable,Not applicable
+PRD-09,P09,LOB-RET,Retail,Wealth: Brokerage & Advisory,BU04,16,Alternative / partial,Subledger / GL,Not applicable,Alternative / partial
+PRD-10,P10,LOB-RET,Retail,Mutual Funds / ETFs / Retirement Accounts,BU04,11,Alternative / partial,Subledger / GL,Not applicable,Not applicable
+PRD-11,P11,LOB-RET,Retail,Private Banking / Trust,BU05,6,Alternative / partial,Subledger / GL,Not applicable,Not applicable
+PRD-12,P12,LOB-RET,Retail,Bancassurance & Safe Deposit,BU05,6,Alternative / partial,Subledger / GL,Not applicable,Not applicable
+PRD-13,P13,LOB-COM,Commercial,Business Operating & Cash Management,BU07,20,Primary system of record,Subledger / GL,Not applicable,Not applicable
+PRD-14,P14,LOB-COM,Commercial,Term Loan / CRE / Construction,BU06,21,Primary system of record,Subledger / GL,Not applicable,Not applicable
+PRD-15,P15,LOB-COM,Commercial,Revolver / ABL / Syndicated / Leveraged,BU06,14,Alternative / partial,Subledger / GL,Not applicable,Not applicable
+PRD-16,P16,LOB-COM,Commercial,Equipment Finance & Leasing,BU06,7,Alternative / partial,Subledger / GL,Not applicable,Not applicable
+PRD-17,P17,LOB-COM,Commercial,Factoring / Supply Chain Finance,BU08,6,Alternative / partial,Subledger / GL,Not applicable,Not applicable
+PRD-18,P18,LOB-COM,Commercial,Trade Finance,BU08,14,Alternative / partial,Subledger / GL,Not applicable,Not applicable
+PRD-19,P19,LOB-COM,Commercial,Merchant Acquiring & Corporate Cards,BU09,10,Not applicable,Subledger / GL,Primary system of record,Not applicable
+PRD-20,P20,LOB-COM,Commercial,Custody / Escrow / Corporate Trust,BU10,11,Alternative / partial,Subledger / GL,Not applicable,Not applicable
+PRD-21,P21,LOB-CMK,Capital Markets,FX,BU11,9,Not applicable,Subledger / GL,Not applicable,Primary system of record
+PRD-22,P22,LOB-CMK,Capital Markets,Interest Rate / Credit / Equity / Commodity Derivatives,BU11,15,Not applicable,Subledger / GL,Not applicable,Primary system of record
+PRD-23,P23,LOB-CMK,Capital Markets,Fixed Income / Repo / Securities Finance,BU11,20,Not applicable,Subledger / GL,Not applicable,Primary system of record
+PRD-24,P24,LOB-CMK,Capital Markets,ECM / DCM / M&A / Prime Brokerage,BU13,9,Not applicable,Subledger / GL,Not applicable,Primary system of record
+PRD-25,P25,LOB-TRS,Treasury/Corporate,Treasury / ALM,BU14,20,Alternative / partial,Subledger / GL,Not applicable,Primary system of record
+PRD-26,P26,LOB-XPR,Cross-product,Finance & Cross-product Events,BU15,17,Not applicable,Primary system of record,Not applicable,Not applicable

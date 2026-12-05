@@ -1,0 +1,41 @@
+﻿UTF_ID,Canonical Field,Data Type,Temenos Transact,SAP (S/4HANA / FPSL),TSYS,Murex MX.3,Conf. Temenos,Conf. SAP,Conf. TSYS,Conf. Murex
+UTF-01,Source system code,Constant per feed,sourceSystem / systemId,Source system in Data Load Layer / FPSL,Constant,Constant,High,Medium,Low,Low
+UTF-02,Source transaction reference,String,transactionReference; Stmt No (15-digit prefix + sequence),FPSL business transaction ID; ACDOCA AWREF,Transaction sequence / reference,Event ID,High,Medium,Low,Low
+UTF-03,Contract / arrangement / account ID,String,arrangementId; contractId; account number,FPSL financial contract ID; SAP TB account,Account number,Trade / deal number,High,Medium,Low,Low
+UTF-04,Customer / counterparty ID,String,customer ID,Business Partner (BP); ACDOCA KUNNR / LIFNR,Customer / cardholder ID,Counterparty ID,Medium,High,Low,Low
+UTF-05,Product / product group,Code,Product / product line / property class,FPSL product / instrument class,Product / plan / BIN,Family / group / type,Medium,Medium,Low,Low
+UTF-06,Business event type,Code,"API event (accounts.credit.transactionExecuted, lending.disburse.transactionExecuted)",FPSL business transaction type,Transaction type,Trade event type,High,Medium,Low,Low
+UTF-07,Accounting event type,Code,eventTypeId,FPSL posting rule,n/a,Accounting event,High,Medium,Low,Low
+UTF-08,Posting / allocation rule ID,Code,allocationRuleId,FPSL account determination,GL mapping table,Accounting scheme,High,Medium,Low,Low
+UTF-09,Journal entry type,Code,journalEntryType: STMT / CATEG / SPEC,n/a,n/a,Journal type,High,Low,Low,Low
+UTF-10,Transaction code,Code,transactionCode,Business transaction type / posting key,Transaction code,Event type,High,Low,Low,Low
+UTF-11,Booking / posting date,YYYYMMDD,bookingDate,ACDOCA BUDAT / POPER,Posting date,Accounting date,High,Medium,Low,Low
+UTF-12,Value / effective date,YYYYMMDD,valueDate / effectiveDate,Value date,Transaction date,Value date,High,Low,Low,Low
+UTF-13,Transaction amount (signed),Decimal,Entry amount signed by position,ACDOCA WSL / HSL / KSL (signed),Transaction amount,Cashflow / MTM amount,Medium,High,Low,Low
+UTF-14,Transaction currency,ISO 4217,currency / contractCurrency,ACDOCA currency fields,Transaction currency,Currency,High,Medium,Low,Low
+UTF-15,Debit / credit indicator,D/C,positionType,ACDOCA DRCRK,D/C indicator,Sign of ledger entry,Medium,High,Low,Low
+UTF-16,DIM 2 - Natural account,Code,CATEG PL category / allocation rule account,ACDOCA RACCT,GL account (interface),Ledger account,Medium,High,Low,Low
+UTF-17,DIM 1 - Legal entity,Code,accountingCompany,ACDOCA RBUKRS,Bank / org ID,Entity,High,High,Low,Low
+UTF-18,DIM 5 - Cost centre,Code,departmentId,ACDOCA RCNTR,n/a,Book,High,High,Low,Low
+UTF-19,DIM 4 - Business unit / profit centre,Code,Category / department mapping (client),ACDOCA PRCTR / SEGMENT,n/a,Portfolio,Low,Medium,Low,Low
+UTF-20,DIM 3 - Product,Code,Product / property class,FPSL product,Product / plan,Family / group / type,Medium,Medium,Low,Low
+UTF-21,DIM 6 - Project,Code,n/a,WBS element / internal order,n/a,n/a,Low,Medium,Low,Low
+UTF-22,DIM 7 - Intercompany partner,Code,INTERNAL account counterpart,ACDOCA VBUND,n/a,Internal counterparty,Low,Medium,Low,Low
+UTF-23,DIM 8 - Geography,Code,Branch / company country,Company / customer country,Org country,Entity country,Low,Low,Low,Low
+UTF-24,DIM 9 - Customer segment,Code,Customer sector / segment,BP / customer group,Customer type,Counterparty type,Low,Medium,Low,Low
+UTF-25,Ledger / accounting principle,Code,n/a (GAAP handled downstream),ACDOCA RLDNR,n/a,Accounting engine profile,Low,High,Low,Low
+UTF-26,Fiscal year / period,YYYY / nn,Derived from bookingDate,ACDOCA GJAHR / POPER,Posting date,Accounting period,Low,High,Low,Low
+UTF-27,Balance type,Code,"balanceType (e.g. CURBALANCE, AASUSPENSE)",FPSL key figure / account,Balance bucket,Position / cashflow type,High,Low,Low,Low
+UTF-28,Reversal indicator / reference,Flag + ref,Reversal flag / ref,Reverse document,Reversal indicator,Cancel / amend event,Low,Medium,Low,Low
+UTF-29,Status (pending / posted / settled),Code,Entry status; directAccounting,Document / open-item status,Auth / posted / billed,Trade / settlement status,Medium,Medium,Low,Low
+UTF-30,Batch / file ID,String,COB / batch ID,DLL run / posting run,GL interface batch,Accounting export batch,Low,Medium,Low,Low
+UTF-31,Interest rate / EIR,Decimal,Interest property rate,FPSL EIR,APR / rate plan,Rate / curve,Medium,Medium,Low,Low
+UTF-32,Accrued amount,Decimal,SPEC accrual balance,FPSL accrual result,Accrued interest,Accrual,High,Medium,Low,Low
+UTF-33,ECL stage / impairment class,Code,Classification flag (client),FPSL stage / allowance,Delinquency bucket,Credit reserve / CVA,Low,Medium,Low,Low
+UTF-34,FX rate,Decimal,exchangeRate / currencyMarket,ACDOCA exchange rate type,Billing FX rate,Market data rate,Medium,Medium,Low,Low
+UTF-35,Trade / deal number,String,Wealth trade ref (if used),FPSL contract ID,n/a,Trade number,Low,Medium,Low,High
+UTF-36,Merchant / counterparty,String,Counterparty on payment,BP / customer,Merchant ID / MCC,Counterparty,Low,Medium,Low,Low
+UTF-37,Collateral ID,String,Collateral right / limit ID,FPSL collateral object,n/a,Collateral / CSA ID,Low,Low,Low,Low
+UTF-38,Asset number,String,n/a,ACDOCA ANLN1 / ANLN2 (FI-AA),n/a,n/a,Low,Medium,Low,Low
+UTF-39,GL document reference,String,Entry ID in GL export,ACDOCA RCLNT+RLDNR+RBUKRS+GJAHR+BELNR+DOCLN,GL interface line,Ledger entry ID,Medium,High,Low,Low
+UTF-40,Master keys (added),"ARC_ID, FPR_ID, EVT_ID",Extended attributes,Extended attributes / mapping table,Mapping layer,Extended attributes,High,High,High,High

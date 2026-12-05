@@ -1,0 +1,85 @@
+﻿DRV_ID,PRD_ID,Product Group,Driver,Formula / Logic,P&L / BS Line,Source ARC_IDs,Frequency
+DRV-001,PRD-01,Checking / Current Account,Average balance,Avg daily balance by segment x growth,Deposits,"DEP_IN,DEP_OUT",Monthly
+DRV-002,PRD-01,Checking / Current Account,Deposit beta,Change in deposit rate / change in policy rate,Interest expense,INT_EXP,Monthly
+DRV-003,PRD-01,Checking / Current Account,Fee income per account,Fee events x tariff - waivers,Fee income,"FEE_REV,FEE_REVERSE",Monthly
+DRV-004,PRD-01,Checking / Current Account,Overdraft usage & loss rate,Overdraft balance x charge-off rate,Provision,"ECL_BUILD,WRITEOFF",Monthly
+DRV-005,PRD-01,Checking / Current Account,Cost to serve,Servicing cost / active accounts,Opex,GL_ACCR,Quarterly
+DRV-006,PRD-02,Savings / Money Market,Balance mix (core vs term),Savings vs term share,Deposits,"DEP_IN,DEP_XFER",Monthly
+DRV-007,PRD-02,Savings / Money Market,Promotional rate cost,Promo balance x spread,Interest expense,INT_EXP,Monthly
+DRV-008,PRD-02,Savings / Money Market,Rollover / retention rate,Rolled / maturing,Deposits,DEP_XFER,Monthly
+DRV-009,PRD-02,Savings / Money Market,Early redemption rate,Early redemptions / balances,Fee & NII,DEP_OUT,Quarterly
+DRV-010,PRD-04,Credit Card,Active accounts & spend,Accounts x spend,Interchange,"CARD_PUR,CARD_INT",Monthly
+DRV-011,PRD-04,Credit Card,Revolve rate & APR,Revolving / total x APR,Interest income,INT_INC,Monthly
+DRV-012,PRD-04,Credit Card,Interchange rate,Interchange / purchase volume,Fee income,CARD_INT,Monthly
+DRV-013,PRD-04,Credit Card,Rewards cost rate,Rewards expense / spend,Contra-revenue,RWD,Monthly
+DRV-014,PRD-04,Credit Card,Delinquency roll rates & charge-off,Roll matrices x balances,Provision,"ECL_STAGE,WRITEOFF",Monthly
+DRV-015,PRD-04,Credit Card,Fraud loss rate,Fraud losses / spend,Op loss,"CHGBACK,OPLOSS",Monthly
+DRV-016,PRD-05,Residential Mortgage,Originations & pull-through,Applications x approval x close,Loans,LN_ORIG,Monthly
+DRV-017,PRD-05,Residential Mortgage,Prepayment speed (CPR),Prepaid principal / balance,Interest income,LN_PREPAY,Monthly
+DRV-018,PRD-05,Residential Mortgage,Spread over FTP,Customer rate - FTP rate,NII,"INT_INC,INT_TFR",Monthly
+DRV-019,PRD-05,Residential Mortgage,HPI / LTV drift,HPI scenario x LTV,ECL,ECL_BUILD,Quarterly
+DRV-020,PRD-05,Residential Mortgage,Servicing & REO costs,Cost per loan; REO volume,Opex,"REPO_ASSET,MSR",Quarterly
+DRV-021,PRD-07,Personal / Auto / Student Loan,Volume by vintage,Originations by channel,Loans,LN_ORIG,Monthly
+DRV-022,PRD-07,Personal / Auto / Student Loan,Yield & fee amortisation,EIR schedule,Interest income,LN_FEEDEF,Monthly
+DRV-023,PRD-07,Personal / Auto / Student Loan,Roll rates & LGD,Vintage curves,Provision,ECL_BUILD,Monthly
+DRV-024,PRD-07,Personal / Auto / Student Loan,Collections & recovery rate,Recoveries / charge-offs,Provision,RECOVERY,Monthly
+DRV-025,PRD-09,Wealth: Brokerage & Advisory,AUA / AUM,Opening + net flows + market return,Fee income,"BROK_COM,CUST_AUC",Monthly
+DRV-026,PRD-09,Wealth: Brokerage & Advisory,Fee rate,Fees / average AUM,Fee income,BROK_COM,Monthly
+DRV-027,PRD-09,Wealth: Brokerage & Advisory,Trading volume & commission,Trades x commission,Fee income,BROK_COM,Monthly
+DRV-028,PRD-09,Wealth: Brokerage & Advisory,Margin balances & spread,Margin balance x spread,NII,MARGIN,Monthly
+DRV-029,PRD-09,Wealth: Brokerage & Advisory,Advisor comp ratio,Comp / revenue,Opex,GL_ACCR,Quarterly
+DRV-030,PRD-11,Private Banking / Trust,Client assets & mix,AUM by segment,Fee income,BROK_COM,Quarterly
+DRV-031,PRD-11,Private Banking / Trust,SBL utilisation,Drawn / committed,NII,LN_DISB,Monthly
+DRV-032,PRD-11,Private Banking / Trust,Referral & commission income,Referrals x commission,Fee income,INSUR,Quarterly
+DRV-033,PRD-11,Private Banking / Trust,RM productivity,Revenue / RM,Opex,GL_ACCR,Quarterly
+DRV-034,PRD-13,Business Operating & Cash Management,Operating balances & float,Balances x ECR offset,Deposits & fees,"DEP_IN,FEE_REV",Monthly
+DRV-035,PRD-13,Business Operating & Cash Management,Payment volumes & price,Volume x price,Fee income,PMT_CLR,Monthly
+DRV-036,PRD-13,Business Operating & Cash Management,ECR / analysis credit,Balances x ECR,Contra-fee,FEE_REVERSE,Monthly
+DRV-037,PRD-13,Business Operating & Cash Management,Intraday liquidity cost,Peak usage x FTP,Opex,PMT_CLR,Monthly
+DRV-038,PRD-13,Business Operating & Cash Management,Sweep balances,Sweep volume x spread,Deposits,DEP_XFER,Monthly
+DRV-039,PRD-14,Term Loan / CRE / Construction,New lending & pipeline,Pipeline x pull-through,Loans,LN_ORIG,Monthly
+DRV-040,PRD-14,Term Loan / CRE / Construction,Utilisation,Drawn / committed,Loans,LN_DISB,Monthly
+DRV-041,PRD-14,Term Loan / CRE / Construction,Spread & fees,Margin + fees,NII,"INT_INC,LN_FEEDEF",Monthly
+DRV-042,PRD-14,Term Loan / CRE / Construction,PD / LGD migration,Rating migration x LGD,Provision,ECL_STAGE,Quarterly
+DRV-043,PRD-14,Term Loan / CRE / Construction,Criticised & NPL formation,Flow into NPL,Provision,NONACC,Quarterly
+DRV-044,PRD-15,Revolver / ABL / Syndicated / Leveraged,Syndication hold level,Underwritten x retained %,Loans,LN_SALE,Quarterly
+DRV-045,PRD-15,Revolver / ABL / Syndicated / Leveraged,Agency & arrangement fees,Deals x fee,Fee income,BROK_COM,Quarterly
+DRV-046,PRD-15,Revolver / ABL / Syndicated / Leveraged,Undrawn fee,Undrawn x fee,Fee income,LN_FEEDEF,Monthly
+DRV-047,PRD-15,Revolver / ABL / Syndicated / Leveraged,Leveraged exposure,Exposure x rating,ECL,ECL_BUILD,Quarterly
+DRV-048,PRD-16,Equipment Finance & Leasing,New business volume,Bookings,Receivables,"LEASE_FIN,LN_ORIG",Monthly
+DRV-049,PRD-16,Equipment Finance & Leasing,Residual value & depreciation,RV curve,Depreciation,LEASE_OP,Quarterly
+DRV-050,PRD-16,Equipment Finance & Leasing,Dilution rate,Credit notes / invoices,Provision,GL_ADJ,Monthly
+DRV-051,PRD-16,Equipment Finance & Leasing,Yield,Net investment x rate,NII,LEASE_FIN,Monthly
+DRV-052,PRD-18,Trade Finance,LC / guarantee volumes,Issued x fee,Fee income,OFF_GUAR,Monthly
+DRV-053,PRD-18,Trade Finance,Draw / call rate,Draws / issued,Provision,OFF_CALL,Quarterly
+DRV-054,PRD-18,Trade Finance,Trade loan utilisation,Drawn balances,NII,LN_DISB,Monthly
+DRV-055,PRD-18,Trade Finance,Commission rate,Fees / volume,Fee income,FEE_REV,Monthly
+DRV-056,PRD-19,Merchant Acquiring & Corporate Cards,Total payment volume,Merchant sales,MDR,MERCH,Monthly
+DRV-057,PRD-19,Merchant Acquiring & Corporate Cards,Take rate,MDR - interchange - scheme,Net revenue,"MERCH,CARD_INT",Monthly
+DRV-058,PRD-19,Merchant Acquiring & Corporate Cards,Chargeback rate,Chargebacks / TPV,Loss,CHGBACK,Monthly
+DRV-059,PRD-19,Merchant Acquiring & Corporate Cards,Corporate card spend & rebate,Spend x rebate,Net revenue,"CARD_PUR,RWD",Monthly
+DRV-060,PRD-20,Custody / Escrow / Corporate Trust,AUC / AUA,Assets under custody,Fee income,CUST_AUC,Monthly
+DRV-061,PRD-20,Custody / Escrow / Corporate Trust,Safekeeping bps,Fees / AUC,Fee income,BROK_COM,Monthly
+DRV-062,PRD-20,Custody / Escrow / Corporate Trust,Transaction volumes,Settlements,Fee income,CUST_AUC,Monthly
+DRV-063,PRD-20,Custody / Escrow / Corporate Trust,Fails & penalties,Fail rate,Opex,GL_SUSP,Monthly
+DRV-064,PRD-21,FX,Client flow & spread,Notional x bid-ask,Trading revenue,DER_INIT,Daily
+DRV-065,PRD-21,FX,XVA charge,CVA/DVA/FVA,Trading revenue,DER_MTM,Daily
+DRV-066,PRD-21,FX,Margin & collateral cost,IM/VM x funding spread,Funding cost,COLL,Daily
+DRV-067,PRD-21,FX,Hedge ineffectiveness,OCI vs P&L,Trading revenue,"HDG_FV,HDG_CF",Monthly
+DRV-068,PRD-23,Fixed Income / Repo / Securities Finance,Inventory & carry,Positions x carry,Trading revenue,"SEC_FVTPL,SEC_INC",Daily
+DRV-069,PRD-23,Fixed Income / Repo / Securities Finance,Repo spread & matched book,Reverse vs repo rate,NII,"REPO,RREPO",Daily
+DRV-070,PRD-23,Fixed Income / Repo / Securities Finance,Bond portfolio yield & duration,Book yield,NII,"SEC_AC,SEC_FVOCI",Monthly
+DRV-071,PRD-23,Fixed Income / Repo / Securities Finance,AOCI sensitivity,DV01 x rate shock,OCI / CET1,FV_OCI,Monthly
+DRV-072,PRD-24,ECM / DCM / M&A / Prime Brokerage,Pipeline & mandate conversion,Mandates x conversion,Fee income,FEE_REV,Quarterly
+DRV-073,PRD-24,ECM / DCM / M&A / Prime Brokerage,Underwriting fee rate,Fees / deal size,Fee income,FEE_REV,Quarterly
+DRV-074,PRD-24,ECM / DCM / M&A / Prime Brokerage,Prime balances & spread,Balances x spread,NII,MARGIN,Daily
+DRV-075,PRD-24,ECM / DCM / M&A / Prime Brokerage,Underwritten position risk,Hold x VaR,Capital,FV_PL,Daily
+DRV-076,PRD-25,Treasury / ALM,Funding plan & cost,Issuance x spread,Interest expense,"DEBT_ISS,INT_EXP",Monthly
+DRV-077,PRD-25,Treasury / ALM,HQLA size & carry,HQLA x yield - funding,NII,SEC_FVOCI,Monthly
+DRV-078,PRD-25,Treasury / ALM,FTP curve & liquidity premium,Curve inputs,FTP,INT_TFR,Monthly
+DRV-079,PRD-25,Treasury / ALM,IRRBB / NII sensitivity,Repricing gap x shock,NII,"INT_INC,INT_EXP",Monthly
+DRV-080,PRD-26,Finance & Cross-product Events,Headcount & comp,FTE x loaded cost,Opex,GL_ACCR,Monthly
+DRV-081,PRD-26,Finance & Cross-product Events,Technology run / change,Programme costs,Opex & Capex,"GL_ACCR,CLOSE",Monthly
+DRV-082,PRD-26,Finance & Cross-product Events,Effective tax rate,Taxes / PBT,Tax,TAX_CUR,Quarterly
+DRV-083,PRD-26,Finance & Cross-product Events,Regulatory & conduct costs,Programme spend + provisions,Opex,PROV_CONT,Quarterly
+DRV-084,PRD-26,Finance & Cross-product Events,CET1 / RWA plan,Capital / RWA,Capital,EQ_DIV,Quarterly

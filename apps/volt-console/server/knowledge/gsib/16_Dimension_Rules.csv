@@ -1,0 +1,7 @@
+﻿Account Profile,Legal Entity,Natural Account,Product,Business Unit / LOB,Cost Centre,Project / Programme,Intercompany Partner,Geography,Customer / Counterparty Segment,Legend
+BS,R,R,R,O,N,N,C,R,R,"R required, C conditional, O optional, N not used"
+EQ,R,R,N,N,N,N,C,N,N,"R required, C conditional, O optional, N not used"
+OCI,R,R,O,O,N,N,N,R,N,"R required, C conditional, O optional, N not used"
+PL,R,R,R,R,C,C,C,R,R,"R required, C conditional, O optional, N not used"
+MEMO,R,R,R,R,N,N,N,R,R,"R required, C conditional, O optional, N not used"
+STAT,R,R,O,R,O,N,N,R,O,"R required, C conditional, O optional, N not used"

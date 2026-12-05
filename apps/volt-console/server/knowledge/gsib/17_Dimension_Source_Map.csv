@@ -1,0 +1,10 @@
+﻿Dimension,Temenos Source,SAP Source,TSYS Source,Murex Source,Downstream Consumers,Confidence
+Legal Entity,accountingCompany,Company code RBUKRS,Bank / org ID,Entity / book,"GL, Consol, Stat, Reg","Temenos High, SAP High"
+Natural Account,CATEG PL category / allocation rule target account,RACCT,GL interface account,Ledger account,"GL, Reg, Mgt","Temenos Medium, SAP High"
+Product,Product / product line,FPSL product,Product / plan,Family / group / type,"Mgt, FP&A, Analytics",Medium
+Business Unit / LOB,Department / category mapping,PRCTR / SEGMENT,Portfolio mapping,Portfolio,"Mgt, Reg (segments)",Low
+Cost Centre,departmentId,RCNTR,n/a,Book,"Mgt, FP&A","Temenos High, SAP High"
+Project / Programme,n/a,WBS element / internal order,n/a,n/a,"FP&A, capex",Low (SAP Medium)
+Intercompany Partner,INTERNAL account counterpart,VBUND (trading partner),n/a,Internal counterparty,Consol,Low (SAP Medium)
+Geography,Branch / company country,Company / customer country,Org country,Entity country,"Reg, Stat, Tax",Low
+Customer / Counterparty Segment,Customer sector / segment,BP / customer group,Customer type,Counterparty type,"Reg, Mgt, Analytics",Low
