@@ -12,13 +12,18 @@ Steps: verify auth -> create catalog/schema/volume -> upload the 39 CSVs ->
 upload 01_ingest_registry + 02_validate_registry as notebooks under the
 workspace folder -> run them as a job (serverless first, a minimal cluster as
 fallback) -> smoke-test the rebuilt tables over the SQL Statement Execution
-API. Credentials come from the environment only.
+API -> publish a machine-readable run snapshot (row counts, FK checks,
+per-stage event counts) to the UC Volume and a local mirror the wireframe and
+the console display. Credentials come from the environment only.
 """
 
 import argparse
+import io
+import json
 import os
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -162,25 +167,55 @@ def scalar(client, warehouse_id: str, statement: str):
     return int(result.data_array[0][0])
 
 
-def smoke(client, warehouse_id: str, catalog: str, schema: str) -> None:
+def smoke(client, warehouse_id: str, catalog: str, schema: str) -> list[dict]:
+    """Run every registry check and return them as records for the run snapshot."""
     from smoke_test import EXPECTED, FK_CHECKS
 
-    failures = []
+    checks: list[dict] = []
     for table, expected in sorted(EXPECTED.items()):
         actual = scalar(client, warehouse_id, f"SELECT count(*) FROM {catalog}.{schema}.{table}")
-        log(f"{'ok  ' if actual == expected else 'FAIL'} {table} = {actual} (expected {expected})")
-        if actual != expected:
-            failures.append(table)
+        ok = actual == expected
+        log(f"{'ok  ' if ok else 'FAIL'} {table} = {actual} (expected {expected})")
+        checks.append({"kind": "rows", "name": table, "passed": ok, "detail": f"{actual} rows (expected {expected})"})
     for child, key, parent in FK_CHECKS:
         orphans = scalar(
             client, warehouse_id,
             f"SELECT count(*) FROM {catalog}.{schema}.{child} c LEFT ANTI JOIN {catalog}.{schema}.{parent} p ON c.{key} = p.{key}")
-        log(f"{'ok  ' if orphans == 0 else 'FAIL'} fk {child}.{key} -> {parent} ({orphans} orphans)")
-        if orphans:
-            failures.append(f"{child}.{key}")
-    if failures:
-        raise SystemExit(f"smoke test FAILED: {failures}")
-    log("smoke test PASSED")
+        ok = orphans == 0
+        log(f"{'ok  ' if ok else 'FAIL'} fk {child}.{key} -> {parent} ({orphans} orphans)")
+        checks.append({"kind": "fk", "name": f"{child}.{key} -> {parent}", "passed": ok, "detail": f"{orphans} orphan rows"})
+    return checks
+
+
+def publish(client, warehouse_id: str, catalog: str, schema: str, volume: str, checks: list[dict], started: datetime) -> dict:
+    """Publish the run snapshot the wireframe and the console display: per-table
+    counts, FK checks and per-stage event counts, into the UC Volume (so every
+    reader sees the same file) and a local mirror beside the wireframe."""
+    stage_result = sql_statement(
+        client, warehouse_id,
+        f"SELECT STG_ID, COUNT(*) FROM {catalog}.{schema}.evt_event_catalogue GROUP BY STG_ID ORDER BY STG_ID").result
+    per_stage = {row[0]: int(row[1]) for row in (stage_result.data_array or [])}
+    event_count = sum(per_stage.values())
+    failed = [c["name"] for c in checks if not c["passed"]]
+    snapshot = {
+        "runId": time.strftime("run-%Y%m%dT%H%M%SZ", time.gmtime()),
+        "startedAt": started.astimezone(timezone.utc).isoformat(timespec="seconds"),
+        "finishedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "catalog": catalog,
+        "schema": schema,
+        "events": event_count,
+        "perStage": per_stage,
+        "checks": checks,
+        "passed": len(checks) - len(failed),
+        "failed": failed,
+    }
+    volume_path = f"/Volumes/{catalog}/{schema}/{volume}/pipeline_runs/latest.json"
+    client.files.upload(volume_path, io.BytesIO(json.dumps(snapshot, indent=2).encode("utf-8")), overwrite=True)
+    mirror = REPO_ROOT / "databricks" / "wireframes" / "pipeline-run.json"
+    mirror.parent.mkdir(parents=True, exist_ok=True)
+    mirror.write_text(json.dumps(snapshot, indent=2), encoding="utf-8")
+    log(f"published run snapshot -> {volume_path} and {mirror.relative_to(REPO_ROOT)} ({snapshot['passed']}/{len(checks)} checks passed)")
+    return snapshot
 
 
 def main() -> int:
@@ -198,6 +233,7 @@ def main() -> int:
         return 2
 
     client, me = connect(host, token)
+    started = datetime.now(timezone.utc)
     workspace_dir = args.workspace_dir or f"/Workspace/Users/{me.user_name}/VOLT_Banking"
     # Git Bash on Windows rewrites a leading /Workspace into the Git install dir; undo that.
     mangled = "C:/Program Files/Git/Workspace/"
@@ -211,8 +247,11 @@ def main() -> int:
     upload_notebooks(client, workspace_dir)
     warehouse_id, _ = pick_warehouse(client)
     run_job(client, workspace_dir, args.catalog, args.schema)
-    smoke(client, warehouse_id, args.catalog, args.schema)
-
+    checks = smoke(client, warehouse_id, args.catalog, args.schema)
+    publish(client, warehouse_id, args.catalog, args.schema, volume, checks, started)
+    failures = [c["name"] for c in checks if not c["passed"]]
+    if failures:
+        raise SystemExit(f"smoke test FAILED: {failures}")
     log(f"registry rebuilt and validated: {args.catalog}.{args.schema} ({len(list(CSV_DIR.glob('*.csv')))} CSVs, {len(NOTEBOOKS)} notebooks in {workspace_dir})")
     return 0
 

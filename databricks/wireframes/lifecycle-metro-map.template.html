@@ -3,320 +3,1363 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GSIB Lifecycle Explorer - Metro Map wireframe W1</title>
+<meta name="color-scheme" content="dark">
+<title>GSIB Lifecycle Explorer - Product Lifecycle Overview wireframe</title>
 <style>
   :root{
-    --ink:#1c1c1a; --ink-2:#5c5c58; --ink-3:#8f8f89; --line:#d6d6d0; --panel:#ffffff; --bg:#f7f7f3;
-    --accent:#0a7d4f; --accent-soft:#e3efe8; --amber:#b45309; --amber-soft:#fdf1e0;
-    --lob-retail:#0a7d4f; --lob-commercial:#2456a6; --lob-markets:#6b4fa6; --lob-treasury:#b45309; --lob-cross:#64748b;
+    --bg:#0B0E14; --panel:#111622; --panel-2:#0E1320; --panel-3:#151B2B;
+    --hairline:#1E2638; --hairline-2:#2A3550;
+    --ink:#E7ECF5; --ink-2:#9AA6BC; --ink-3:#5F6B84;
+    --lob-ret:#4A8B7C; --lob-com:#56779A; --lob-cmk:#7C658E; --lob-trs:#9A7B56; --lob-xpr:#64748B;
+    --gold:#B8894A; --gold-soft:rgba(184,137,74,.13); --gold-line:rgba(184,137,74,.45);
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:18px 22px 40px}
-  .mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
-  .wireframe-tag{display:inline-block;border:1px dashed var(--ink-3);color:var(--ink-2);padding:2px 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
-  /* header */
-  header{display:flex;align-items:center;gap:16px;border:1px solid var(--line);background:var(--panel);padding:10px 14px}
-  header .logo{width:34px;height:34px;border:1px solid var(--ink-2);display:grid;place-items:center;font-weight:700;font-size:11px}
-  header h1{font-size:16px;font-weight:600}
-  header .sub{color:var(--ink-3);font-size:12px}
-  header .search{margin-left:auto;border:1px solid var(--line);padding:6px 10px;width:280px;color:var(--ink-3);font-size:12px;background:var(--bg)}
-  .tabs{display:flex;gap:0;border:1px solid var(--line);border-top:none;background:var(--panel);width:fit-content}
-  .tabs span{padding:7px 16px;font-size:12px;color:var(--ink-3);border-right:1px solid var(--line)}
-  .tabs span:first-child{color:var(--ink);border-bottom:2px solid var(--accent);font-weight:600}
-  .tabs span.ph::after{content:"phase 2";font-size:9px;margin-left:6px;border:1px dashed var(--ink-3);padding:0 4px;color:var(--ink-3)}
-  .tabs span.ph3::after{content:"phase 3"}
-  /* kpi ribbon */
-  .kpis{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:10px}
-  .kpi{border:1px solid var(--line);background:var(--panel);padding:8px 10px}
-  .kpi b{display:block;font-size:18px;font-weight:650}
-  .kpi span{font-size:11px;color:var(--ink-2)}
-  /* line selector */
-  .selector{margin-top:10px;border:1px solid var(--line);background:var(--panel);padding:10px 12px}
-  .selector .row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
-  .selector .lob{font-size:11px;color:var(--ink-2);width:110px;padding-top:5px;flex:none;text-transform:uppercase;letter-spacing:.05em}
-  .chip{border:1px solid var(--line);padding:4px 9px;font-size:12px;color:var(--ink-2);cursor:pointer;background:var(--bg);display:inline-flex;gap:6px;align-items:center}
-  .chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
-  .chip.active{border-color:currentColor;color:var(--ink);font-weight:600;background:#fff}
-  .chip.ghostline{opacity:.55}
-  /* map */
-  .mapwrap{margin-top:10px;border:1px solid var(--line);background:var(--panel);padding:8px 8px 2px;position:relative}
-  .mapwrap .cap{position:absolute;top:8px;right:12px;font-size:11px;color:var(--ink-3)}
-  svg text{font-family:"Segoe UI",system-ui,sans-serif}
-  svg .stgname{font-size:11px;fill:var(--ink-2)}
-  svg .stgid{font-family:Consolas,monospace;font-size:10px;fill:var(--ink-3)}
-  svg .badge{font-family:Consolas,monospace;font-size:10px;fill:var(--ink-2)}
-  .station{cursor:pointer}
-  /* event strip */
-  .strip{margin-top:0;border:1px solid var(--line);border-top:none;background:var(--panel);padding:10px 14px;min-height:64px}
-  .strip h3{font-size:12px;color:var(--ink-2);font-weight:600;margin-bottom:6px}
-  .strip .evts{display:flex;flex-wrap:wrap;gap:6px}
-  .evt{border:1px solid var(--line);padding:4px 8px;font-size:12px;background:var(--bg);cursor:pointer;display:inline-flex;gap:7px;align-items:center}
-  .evt .dot{width:7px;height:7px;border-radius:50%;background:var(--amber);flex:none}
-  .evt.sel{border-color:var(--accent);background:var(--accent-soft)}
-  .evt .cls{font-family:Consolas,monospace;font-size:10px;color:var(--ink-3)}
-  /* station card */
-  .layout{display:grid;grid-template-columns:1fr 396px;gap:10px;margin-top:10px;align-items:start}
-  .card{border:1px solid var(--line);background:var(--panel);padding:0;position:sticky;top:12px}
-  .card .hd{padding:10px 14px;border-bottom:1px dashed var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-  .card .hd b{font-size:14px}
-  .card section{padding:10px 14px;border-bottom:1px dashed var(--line)}
-  .card section:last-child{border-bottom:none}
-  .card h4{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-3);margin-bottom:6px}
-  .kv{display:grid;grid-template-columns:120px 1fr;gap:3px 10px;font-size:12px}
+  html{color-scheme:dark}
+  body{font:14px/1.5 Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:12px 16px 28px}
+  .mono{font-family:Consolas,"Cascadia Mono",ui-monospace,monospace}
+  .wireframe-tag{display:inline-block;border:1px dashed var(--ink-3);color:var(--ink-2);padding:1px 7px;font-size:10px;letter-spacing:.09em;text-transform:uppercase;border-radius:4px;vertical-align:2px}
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+  ::selection{background:rgba(184,137,74,.28)}
+
+  /* ---------- top executive header ---------- */
+  header.topbar{display:flex;align-items:center;gap:14px;border:1px solid var(--hairline);background:var(--panel);border-radius:10px;padding:9px 14px}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand .mark{width:36px;height:36px;border:1px solid var(--hairline-2);border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px;color:var(--gold);background:var(--panel-2);flex:none}
+  .brand h1{font-size:15.5px;font-weight:650;letter-spacing:.01em;white-space:nowrap}
+  .registry-pill{margin-top:3px;display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-2)}
+  .registry-pill i{width:6px;height:6px;border-radius:50%;background:var(--lob-ret);flex:none}
+  .live-chip{margin-top:3px;margin-left:10px;display:inline-flex;align-items:center;gap:6px;font-size:10.5px;color:var(--ink-3);border:1px dashed var(--hairline-2);border-radius:999px;padding:2px 9px;background:var(--panel-2)}
+  .kpi-ribbon{display:flex;gap:16px;align-items:baseline;margin-left:auto;flex-wrap:wrap}
+  .kpi-ribbon .cell{display:flex;gap:5px;align-items:baseline}
+  .kpi-ribbon .cap{font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+  .kpi-ribbon .val{font-size:12.5px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .kpi-ribbon .val small{font-size:9.5px;color:var(--ink-3);font-weight:500;margin-left:2px}
+  .kpi-ribbon .val.gold{color:var(--gold)}
+  .live-chip i{width:6px;height:6px;border-radius:50%;background:var(--ink-3);flex:none}
+  .live-chip:hover{color:var(--ink-2);border-color:var(--ink-3)}
+  .live-chip.connecting{color:var(--gold);border-color:var(--gold-line)}
+  .live-chip.connecting i{background:var(--gold);animation:livePulse 1.2s ease-in-out infinite}
+  .live-chip.live{color:var(--lob-ret);border-color:var(--lob-ret);border-style:solid}
+  .live-chip.live i{background:var(--lob-ret);animation:livePulse 2.4s ease-in-out infinite}
+  .live-chip.error{color:#B0684F;border-color:#B0684F}
+  @keyframes livePulse{0%,100%{opacity:1}50%{opacity:.35}}
+  @media (prefers-reduced-motion:reduce){.live-chip i{animation:none}}
+  .cmdk-open{margin-left:auto;flex:none;width:330px;display:flex;align-items:center;gap:10px;border:1px solid var(--hairline);background:var(--panel-2);border-radius:8px;padding:7px 11px;color:var(--ink-3);font-size:12px;text-align:left}
+  .cmdk-open:hover{border-color:var(--hairline-2);color:var(--ink-2)}
+  .cmdk-open kbd{margin-left:auto;font-family:Consolas,monospace;font-size:10px;color:var(--ink-3);border:1px solid var(--hairline);border-radius:4px;padding:1px 5px;background:var(--panel)}
+  .phase-tabs{display:flex;gap:4px;border:1px solid var(--hairline);background:var(--panel-2);border-radius:8px;padding:3px;flex:none}
+  .phase-tabs .tab{padding:6px 13px;border-radius:6px;font-size:12px;color:var(--ink-3);display:inline-flex;gap:7px;align-items:center}
+  .phase-tabs .tab:hover{color:var(--ink-2)}
+  .phase-tabs .tab.active{background:var(--panel-3);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--hairline-2)}
+  .phase-tabs .ph-tag{font-size:9px;border:1px dashed var(--ink-3);border-radius:3px;padding:0 4px;color:var(--ink-3);letter-spacing:.06em}
+
+  /* ---------- selector bar ---------- */
+  .selector{margin-top:8px;border:1px solid var(--hairline);background:var(--panel);border-radius:10px;padding:7px 12px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+  .selector .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-right:2px}
+  .lob-pills{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .lob-pill{border:1px solid var(--hairline);border-radius:999px;padding:4px 11px;font-size:12px;color:var(--ink-2);display:inline-flex;gap:7px;align-items:center;background:var(--panel-2)}
+  .lob-pill i{width:7px;height:7px;border-radius:50%;flex:none}
+  .lob-pill .n{font-family:Consolas,monospace;font-size:10px;color:var(--ink-3)}
+  .lob-pill.active{border-color:currentColor;background:var(--panel-3);color:var(--ink)}
+  .product-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .product-select{border:1px solid var(--hairline);background:var(--panel-2);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;min-width:330px}
+  .product-select:focus{outline:none;border-color:var(--hairline-2)}
+  .compare-pills{display:flex;gap:6px;align-items:center}
+  .cmp-pill{border:1px dashed var(--hairline-2);border-radius:999px;padding:4px 11px;font-size:12px;color:var(--ink-3);background:transparent}
+  .cmp-pill.on{color:var(--ink-2);border-color:var(--ink-3);background:var(--panel-2)}
+  .cmp-pill:disabled{opacity:.45;cursor:not-allowed}
+
+  /* ---------- product lifecycle overview ---------- */
+  .lifecycle-card{margin-top:8px;border:1px solid var(--hairline);background:var(--panel);border-radius:10px;padding:8px 10px 4px}
+  .lifecycle-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .lifecycle-head h2{font-size:13px;font-weight:600;color:var(--ink)}
+  .legend{font-size:11px;color:var(--ink-3)}
+  .legend b{color:var(--ink-2);font-weight:600}
+  .legend .goldswatch{display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid var(--gold);vertical-align:-1px;margin:0 3px}
+  svg#lifecycle{display:block;width:100%;margin-top:2px}
+  svg text{font-family:Inter,"Segoe UI",system-ui,sans-serif}
+  svg .stg{cursor:pointer}
+  svg .stg .outer{fill:var(--panel-2);stroke:var(--hairline-2);stroke-width:1.5;transition:stroke .15s}
+  svg .stg:hover .outer{stroke:var(--ink-3)}
+  svg .stg.bypassed .outer{fill:none;stroke:var(--hairline);stroke-dasharray:3 4}
+  svg .stg.sel .outer{stroke:var(--ink-2)}
+  svg .selring{fill:none;stroke:var(--ink-2);stroke-dasharray:3 4;opacity:.8}
+  svg .halo{fill:none;stroke:var(--gold);transform-box:fill-box;transform-origin:center;animation:haloPulse 2.8s ease-in-out infinite}
+  svg .halo-static{fill:none;stroke:var(--gold);opacity:.22}
+  @keyframes haloPulse{0%{opacity:.5;transform:scale(1)}50%{opacity:.08;transform:scale(1.17)}100%{opacity:.5;transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){svg .halo{animation:none;opacity:.3}}
+  svg .ratio{font-family:Consolas,monospace;font-size:11.5px;font-weight:600}
+  svg .stgname{font-size:10.5px;fill:var(--ink-2)}
+  svg .stg.sel .stgname{fill:var(--ink);font-weight:600}
+  svg .ghostlbl{font-family:Consolas,monospace;font-size:10px;fill:var(--ink-3)}
+  .phase-ph{border:1px dashed var(--hairline-2);border-radius:8px;background:var(--panel-2);padding:22px 28px;margin-top:8px;min-height:170px}
+  .phase-ph h3{font-size:14px;font-weight:600;color:var(--ink-2)}
+  .phase-ph .ph-stage{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--gold);border:1px dashed var(--gold-line);border-radius:4px;padding:1px 7px;display:inline-block;margin-bottom:10px}
+  .phase-ph p{font-size:12.5px;color:var(--ink-3);max-width:70ch;margin-top:6px}
+  .phase-ph ul{margin:10px 0 0 18px;color:var(--ink-2);font-size:12.5px}
+  .phase-ph li{margin:4px 0}
+  .phase-ph li b{color:var(--ink);font-weight:600}
+
+  /* ---------- flow & rails: the process is the screen, association lives in the rail ---------- */
+  .hidden{display:none}
+  .main{margin:8px auto 0;max-width:1800px;display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:10px;align-items:start}
+  .rail{border:1px solid var(--hairline);background:var(--panel);border-radius:10px;display:flex;flex-direction:column;position:sticky;top:10px;max-height:calc(100vh - 20px)}
+  .rail-tabs{display:flex;border-bottom:1px solid var(--hairline);flex:none}
+  .rtab{flex:1;background:none;border:none;border-bottom:2px solid transparent;padding:7px 8px 6px;font:inherit;font-size:11.5px;font-weight:600;color:var(--ink-3);letter-spacing:.02em;cursor:pointer}
+  .rtab:hover{color:var(--ink-2)}
+  .rtab.active{color:var(--ink);border-bottom-color:var(--active-lob,var(--lob-ret))}
+  .rtab .rtag{font-family:Consolas,monospace;font-size:9.5px;color:var(--ink-3);margin-left:5px;font-weight:500}
+  .rail-body{overflow:auto;min-height:0;flex:1}
+  .rail .panel-hd{position:static}
+  /* data lanes under the flow: systems, posts and feeds per lifecycle stage */
+  .lanes{margin-top:6px;display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+  .lane{border:1px solid var(--hairline);border-radius:8px;background:var(--panel-2);padding:5px 6px;cursor:pointer;text-align:left;font:inherit;display:flex;flex-direction:column;gap:3px;min-height:56px;transition:border-color .15s,opacity .15s}
+  .lane:hover{border-color:var(--hairline-2)}
+  .lane.active{border-color:var(--lane-col,var(--lob-ret));background:var(--panel-3)}
+  .lane.dim{opacity:.26}
+  .lane-h{font-family:Consolas,monospace;font-size:9.5px;color:var(--ink-3);letter-spacing:.05em}
+  .pdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:5px;vertical-align:0}
+  .pdot.ok{background:var(--lob-ret)}
+  .pdot.drift{background:var(--gold)}
+  .lane.active .lane-h{color:var(--ink)}
+  .lane-sys{display:flex;gap:3px;flex-wrap:wrap}
+  .sys-chip{font-family:Consolas,monospace;font-size:8.5px;border:1px solid var(--hairline-2);border-radius:4px;padding:1px 5px;color:var(--ink-3);background:var(--panel)}
+  .sys-chip.hot{color:var(--ink);border-color:var(--ink-3)}
+  .lane-m{font-size:9px;color:var(--ink-3);line-height:1.4}
+  .lane-m .gold{color:var(--gold);font-style:normal}
+  #lifecycle .stg{cursor:pointer;transition:opacity .15s}
+  #lifecycle .stg.tracedim{opacity:.2}
+  /* follow-the-data trace bar */
+  .tracebar{margin-top:6px;border:1px solid var(--gold-line);background:var(--gold-soft);border-radius:8px;padding:4px 10px;display:flex;gap:10px;align-items:center;font-size:11.5px;color:var(--ink-2)}
+  .tracebar .tlab{font-size:9.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--gold);font-weight:600}
+  .tracebar .tchip{font-family:Consolas,monospace;color:var(--gold)}
+  .tracebar .tstat{color:var(--ink-3)}
+  .tracebar .tclear{margin-left:auto;background:none;border:1px solid var(--gold-line);border-radius:999px;color:var(--gold);font:inherit;font-size:10.5px;padding:2px 10px;cursor:pointer}
+  /* the dossier lives in the 392px rail: stack journal rows and lineage tiers */
+  .rail .jtable{grid-template-columns:1fr}
+  .rail .lineage{flex-direction:column}
+  .rail .tier-arrow{width:auto;padding:1px 0 1px 16px;justify-items:start}
+  .rail .posting{grid-template-columns:1fr}
+  .rail .kv{grid-template-columns:118px 1fr}
+  .panel-hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 12px;border-bottom:1px solid var(--hairline);position:sticky;top:0;background:var(--panel);z-index:2}
+  .panel-hd h3{font-size:13px;font-weight:650}
+  .panel-hd .sub{font-size:11px;color:var(--ink-3)}
+  .dossier section{padding:10px 12px;border-bottom:1px solid var(--hairline)}
+  .dossier section:last-child{border-bottom:none}
+  .dossier h4{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-3);margin-bottom:8px;font-weight:600}
+  .evt-title{font-size:15px;font-weight:650;letter-spacing:.01em}
+  .evt-id{font-family:Consolas,monospace;font-size:11px;color:var(--gold);letter-spacing:.03em}
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+  .badge{font-family:Consolas,monospace;font-size:10.5px;border:1px solid var(--hairline-2);border-radius:5px;padding:2px 8px;color:var(--ink-2);background:var(--panel-2)}
+  .badge b{color:var(--ink-3);font-weight:600;margin-right:5px}
+  .badge.mat{border-color:var(--gold-line);background:var(--gold-soft);color:var(--gold)}
+  .badge.min{border-color:var(--hairline-2);color:var(--ink-2)}
+  .badge.cls{color:var(--ink)}
+  .kv{display:grid;grid-template-columns:130px 1fr;gap:4px 12px;font-size:12.5px}
   .kv dt{color:var(--ink-3)}
-  .kv dd{color:var(--ink)}
-  .material{border:1px solid var(--amber);background:var(--amber-soft);padding:8px 10px;font-size:12px}
-  .material b{color:var(--amber)}
-  .jentry{border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:6px 0;font-size:12px}
-  .jentry.ifrs{border-color:var(--accent)}
-  .jentry.usgaap{border-color:#2456a6}
-  .jentry .ref{color:var(--ink-3);font-size:11px}
-  .handoff{display:flex;gap:0;align-items:stretch;font-size:11px}
-  .handoff .sys{flex:1;border:1px solid var(--line);padding:6px 8px;background:var(--bg)}
-  .handoff .arr{width:26px;display:grid;place-items:center;color:var(--ink-3);flex:none}
-  .handoff b{display:block;font-size:12px}
-  .handoff .role{color:var(--ink-3)}
-  .flags{display:flex;flex-wrap:wrap;gap:5px}
-  .flag{border:1px solid var(--line);font-size:10px;font-family:Consolas,monospace;padding:2px 6px;color:var(--ink-3)}
-  .flag.on{color:var(--ink);border-color:var(--ink-2);background:#fff}
-  .drCr{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px}
-  .drCr .t{border:1px dashed var(--line);padding:6px 8px}
-  .drCr .t b{display:block;font-size:11px;color:var(--ink-3);margin-bottom:2px}
-  /* notes */
-  .notes{margin-top:12px;border:1px dashed var(--ink-3);background:transparent;padding:10px 14px;display:grid;grid-template-columns:1fr 1fr;gap:4px 22px}
-  .notes h3{grid-column:1/-1;font-size:12px;color:var(--ink-2)}
-  .notes p{font-size:12px;color:var(--ink-2)}
-  .notes b{color:var(--ink)}
-  .n{font-family:Consolas,monospace;font-size:10px;border:1px solid var(--ink-3);color:var(--ink-2);padding:0 4px;margin-right:6px}
+  .kv dd{color:var(--ink-2)}
+  .kv dd b{color:var(--ink);font-weight:600}
+  .lpath{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  .lpath span{font-family:Consolas,monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:1px 6px;color:var(--ink-2);background:var(--panel-2)}
+  .lpath i{color:var(--ink-3);font-style:normal;font-size:10px}
+  .jtable{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--hairline);border:1px solid var(--hairline);border-radius:8px;overflow:hidden}
+  .jcell{background:var(--panel-2);padding:10px 12px}
+  .jcell .jh{font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+  .jcell.ifrs .jh{color:var(--lob-ret)}
+  .jcell.usgaap .jh{color:var(--lob-com)}
+  .jcell .ref{font-family:Consolas,monospace;font-size:10px;color:var(--ink-3);margin-top:6px}
+  .jcell .entry{font-size:12.5px;color:var(--ink);line-height:1.5}
+  .diff-note{margin-top:8px;border:1px solid var(--hairline);border-left:2px solid var(--ink-3);border-radius:6px;padding:7px 11px;font-size:12px;color:var(--ink-2);background:var(--panel-2)}
+  .diff-note.mat{border-left-color:var(--gold);background:var(--gold-soft)}
+  .diff-note b{color:var(--gold);font-weight:600}
+  .diff-note:not(.mat) b{color:var(--ink)}
+  .lineage{display:flex;gap:0;align-items:stretch}
+  .tier{flex:1;border:1px solid var(--hairline-2);border-radius:8px;background:var(--panel-2);padding:9px 11px;min-width:0}
+  .tier .tn{font-family:Consolas,monospace;font-size:9.5px;color:var(--gold);letter-spacing:.06em}
+  .tier b{display:block;font-size:12.5px;font-weight:650;margin:2px 0 1px}
+  .tier .role{font-size:10px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em}
+  .tier p{font-size:11px;color:var(--ink-2);margin-top:5px;line-height:1.45}
+  .tier-arrow{width:26px;display:grid;place-items:center;color:var(--ink-3);flex:none;font-size:14px}
+  .secondary-sors{margin-top:7px;font-size:11px;color:var(--ink-3)}
+  .joinkeys{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  .joinkey{font-family:Consolas,monospace;font-size:10.5px;border:1px solid var(--hairline-2);border-radius:999px;padding:3px 10px;color:var(--ink-2);background:var(--panel-2)}
+  .joinkey:hover{border-color:var(--ink-3);color:var(--ink)}
+  .joinkey.master{border-style:dashed;color:var(--gold)}
+  .joinhint{font-size:10.5px;color:var(--ink-3)}
+  .pitfall{margin-top:8px;border:1px dashed var(--gold-line);background:var(--gold-soft);border-radius:6px;padding:7px 11px;font-size:11.5px;color:var(--ink-2)}
+  .pitfall b{color:var(--gold);font-family:Consolas,monospace;font-size:10.5px;margin-right:6px}
+  .regtags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  .regtag{font-family:Consolas,monospace;font-size:10.5px;border:1px solid var(--hairline-2);border-radius:5px;padding:2px 8px;color:var(--ink-2);background:var(--panel-3)}
+  .posting{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .post-t{border:1px dashed var(--hairline);border-radius:7px;padding:8px 11px;background:var(--panel-2)}
+  .post-t b{display:block;font-family:Consolas,monospace;font-size:11px;color:var(--gold);margin-bottom:2px}
+  .post-t span{font-size:12px;color:var(--ink-2)}
+  .coa{margin-top:8px;font-family:Consolas,monospace;font-size:10.5px;color:var(--ink-3);line-height:1.7;word-break:break-all}
+  .coa b{color:var(--ink-2);font-weight:600}
+  /* full S/4HANA COA stringing */
+  .coa-strip{display:grid;grid-template-columns:34px repeat(9,1fr);gap:1px;background:var(--hairline);border:1px solid var(--hairline);border-radius:8px;overflow:hidden;margin-top:4px}
+  .coa-side{background:var(--panel-3);display:grid;place-items:center;font-family:Consolas,monospace;font-size:10.5px;font-weight:600}
+  .coa-side.dr{color:var(--gold)}
+  .coa-side.cr{color:var(--lob-com)}
+  .coa-cell{background:var(--panel-2);padding:7px 8px;min-width:0;cursor:help}
+  .coa-cell .cd{display:block;font-size:8.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .coa-cell b{display:block;font-family:Consolas,monospace;font-size:12px;color:var(--gold);letter-spacing:.02em;margin:2px 0 1px}
+  .coa-cell.cr-side b{color:var(--ink)}
+  .coa-cell .cs{display:block;font-family:Consolas,monospace;font-size:8.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .coa-rulebar{display:grid;grid-template-columns:34px repeat(9,1fr);gap:1px;background:var(--hairline);border:1px solid var(--hairline);border-top:none;border-radius:0 0 8px 8px;overflow:hidden}
+  .coa-rulebar .rh{background:var(--panel-3);display:grid;place-items:center;font-size:8.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-3)}
+  .rule-chip{background:var(--panel-2);display:grid;place-items:center;font-family:Consolas,monospace;font-size:10px;padding:4px 0}
+  .rule-chip.R{color:var(--gold)}
+  .rule-chip.C{color:var(--ink-2)}
+  .rule-chip.O{color:var(--ink-3)}
+  .rule-chip.N{color:var(--hairline-2)}
+  .coa-caption{margin-top:7px;font-size:10.5px;color:var(--ink-3)}
+  .coa-caption b{color:var(--ink-2);font-weight:600;font-family:Consolas,monospace;font-size:9.5px}
+  .coa-note{margin-top:5px;font-size:10.5px;color:var(--ink-3)}
+  .consumption{display:flex;gap:6px;flex-wrap:wrap}
+  .con{font-family:Consolas,monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:2px 7px;color:var(--ink-3)}
+  .con.on{color:var(--ink);border-color:var(--hairline-2);background:var(--panel-3)}
+  /* shimmer */
+  .sk{border-radius:6px;background:linear-gradient(100deg,var(--panel-2) 40%,var(--panel-3) 50%,var(--panel-2) 60%);background-size:200% 100%;animation:shimmer 1.1s linear infinite}
+  @keyframes shimmer{to{background-position:-200% 0}}
+  @media (prefers-reduced-motion:reduce){.sk{animation:none}}
+  .sk-line{height:12px;margin-bottom:9px}
+  .sk-block{height:64px;margin-bottom:10px}
+  .dossier-prompt{padding:26px 20px;color:var(--ink-3);font-size:12.5px;text-align:center}
+
+  /* events in the rail */
+  .rail .events-list{max-height:330px;border-top:1px solid var(--hairline)}
+  .events-list{overflow:auto}
+  .evt-row{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;padding:9px 14px;border-bottom:1px solid var(--hairline);border-left:2px solid transparent}
+  .evt-row:hover{background:var(--panel-2)}
+  .evt-row.active{background:var(--panel-3);border-left-color:var(--active-lob,var(--lob-ret))}
+  .evt-row .dot{width:7px;height:7px;border-radius:50%;flex:none;align-self:center}
+  .evt-row .dot.mat{background:var(--gold)}
+  .evt-row .dot.min{border:1px solid var(--ink-3)}
+  .evt-row .eid{font-family:Consolas,monospace;font-size:10.5px;color:var(--ink-3);flex:none;width:62px}
+  .evt-row.active .eid{color:var(--gold)}
+  .evt-row .et{font-size:12.5px;color:var(--ink);flex:1;min-width:0}
+  .evt-row .et small{display:block;font-size:10.5px;color:var(--ink-3)}
+  .evt-row .arc{font-family:Consolas,monospace;font-size:9.5px;color:var(--ink-3);border:1px solid var(--hairline);border-radius:4px;padding:1px 5px;flex:none}
+  .evt-empty{padding:22px 18px;color:var(--ink-3);font-size:12.5px}
+  .evt-empty b{color:var(--ink-2)}
+
+  /* command search modal */
+  .cmdk-overlay{position:fixed;inset:0;background:rgba(5,7,12,.72);display:grid;place-items:start center;padding-top:12vh;z-index:50}
+  .cmdk-overlay.hidden{display:none}
+  .cmdk{width:640px;max-width:92vw;border:1px solid var(--hairline-2);background:var(--panel);border-radius:12px;box-shadow:0 24px 70px rgba(0,0,0,.55);overflow:hidden}
+  .cmdk input{width:100%;border:none;outline:none;background:var(--panel-2);color:var(--ink);font:inherit;font-size:14px;padding:13px 16px;border-bottom:1px solid var(--hairline)}
+  .cmdk input::placeholder{color:var(--ink-3)}
+  .cmdk-results{max-height:52vh;overflow:auto;padding:6px 0}
+  .cmdk-group{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-3);padding:9px 16px 4px}
+  .cmdk-item{display:flex;gap:10px;align-items:baseline;width:100%;text-align:left;padding:7px 16px;font-size:12.5px;color:var(--ink-2)}
+  .cmdk-item .cid{font-family:Consolas,monospace;font-size:10.5px;color:var(--ink-3);width:74px;flex:none}
+  .cmdk-item .cl{flex:1;min-width:0}
+  .cmdk-item .cl small{color:var(--ink-3);font-size:10.5px;margin-left:7px}
+  .cmdk-item .jump{font-family:Consolas,monospace;font-size:9px;color:var(--ink-3);border:1px solid var(--hairline);border-radius:3px;padding:0 4px;flex:none}
+  .cmdk-item.active{background:var(--panel-3);color:var(--ink)}
+  .cmdk-item.active .cid{color:var(--gold)}
+  .cmdk-none{padding:18px 16px;color:var(--ink-3);font-size:12.5px}
+  .cmdk-foot{border-top:1px solid var(--hairline);padding:7px 14px;font-size:10.5px;color:var(--ink-3);display:flex;gap:14px}
+  .cmdk-foot kbd{font-family:Consolas,monospace;border:1px solid var(--hairline);border-radius:3px;padding:0 4px;margin-right:4px}
+  /* live Unity Catalog connection modal */
+  .live-modal{width:520px;max-width:92vw}
+  .live-body{padding:14px 16px 16px}
+  .live-body .fld{margin-bottom:11px}
+  .live-body label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);margin-bottom:4px}
+  .live-body input{width:100%;border:1px solid var(--hairline);background:var(--panel-2);color:var(--ink);border-radius:7px;padding:8px 11px;font:inherit;font-size:13px;outline:none}
+  .live-body input:focus{border-color:var(--hairline-2)}
+  .live-body .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .live-actions{display:flex;gap:10px;align-items:center;margin-top:14px}
+  .live-go{border:1px solid var(--lob-ret);color:var(--lob-ret);border-radius:7px;padding:7px 16px;font-size:13px;font-weight:600}
+  .live-go:hover{background:rgba(74,139,124,.12)}
+  .live-go:disabled{opacity:.5;cursor:wait}
+  .live-cancel{color:var(--ink-3);font-size:12.5px}
+  .live-status{margin-top:11px;font-size:11.5px;color:var(--ink-3);min-height:16px;line-height:1.5}
+  .live-status.ok{color:var(--lob-ret)}
+  .live-status.err{color:#B0684F}
+  .live-note{border-top:1px solid var(--hairline);padding:8px 16px;font-size:10.5px;color:var(--ink-3);line-height:1.5}
+  .live-note b{color:var(--ink-2)}
+
+  /* wireframe notes */
+  .notes{margin-top:10px;border:1px dashed var(--hairline-2);border-radius:10px}
+  .notes summary{cursor:pointer;list-style:none;padding:8px 14px;font-size:11px;color:var(--ink-3)}
+  .notes summary::-webkit-details-marker{display:none}
+  .notes summary b{color:var(--ink-2);font-weight:600}
+  .notes[open] summary{border-bottom:1px dashed var(--hairline-2)}
+  .notes-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 26px;padding:11px 18px 13px}
+  .notes p{font-size:11.5px;color:var(--ink-3);line-height:1.5}
+  .notes b{color:var(--ink-2);font-weight:600}
+  .notes .n{font-family:Consolas,monospace;font-size:9.5px;border:1px solid var(--hairline-2);color:var(--gold);border-radius:3px;padding:0 4px;margin-right:6px}
 </style>
 </head>
 <body>
 
-<header>
-  <div class="logo">GS</div>
-  <div>
-    <h1>GSIB Lifecycle Explorer <span class="wireframe-tag" style="margin-left:8px">wireframe W1</span></h1>
-    <div class="sub">One trunk line, ten lifecycle stations, one transit line per product. Counts in this wireframe are read from the registry, not the concept prose.</div>
-  </div>
-  <div class="search">Search GL / FIM entity, EVT- , ARC- , IFRS ref... <span class="mono">[Ctrl-K]</span></div>
-</header>
-<div class="tabs"><span>Metro map</span><span class="ph">Dual-GAAP simulator</span><span class="ph ph3">Audit heat-map</span></div>
-
-<div class="kpis" id="kpis"></div>
-
-<div class="selector">
-  <div style="font-size:12px;color:var(--ink-2);margin-bottom:2px">Transit lines - 26 products from the product master; select a line to trace its route.</div>
-  <div id="selector"></div>
-</div>
-
-<div class="mapwrap">
-  <div class="cap">station size = events at this stage across all lines &middot; ring = interchange &middot; amber pulse = material divergence on the selected line</div>
-  <svg id="map" viewBox="0 0 1200 470" width="100%" style="display:block"></svg>
-</div>
-
-<div class="strip">
-  <h3 id="stripTitle">Events at station - click a station</h3>
-  <div class="evts" id="strip"></div>
-</div>
-
-<div class="layout">
-  <div>
-    <div style="border:1px dashed var(--line);background:var(--panel);padding:12px 14px;color:var(--ink-3);font-size:12px">
-      <b style="color:var(--ink)">Left canvas reserved (phase 1 build):</b>
-      the metro map above becomes the primary navigation; this area hosts the selected line's
-      detail ribbon - transient queues (43 TRN states), inter-LOB dominoes (49 XPL events) and the
-      FP&amp;A driver links (84 DRV) that hang off the selected station. Out of scope for W1.
+<header class="topbar">
+  <div class="brand">
+    <div class="mark">GS</div>
+    <div>
+      <h1>GSIB Lifecycle Explorer <span class="wireframe-tag" style="margin-left:6px">wireframe</span></h1>
+      <div style="display:flex;align-items:center;gap:4px">
+        <div class="registry-pill" id="registryPill"><i></i><span>Registry Validated</span></div>
+        <button class="live-chip" id="liveChip" type="button" title="Read the registry live from Databricks Unity Catalog"><i></i><span>Snapshot &middot; registry CSVs</span></button>
+      </div>
     </div>
   </div>
+  <button class="cmdk-open" id="cmdkOpen" type="button">Search GL / FIM entity, EVT-, ARC-, IFRS ref... <kbd id="cmdkKbd">Ctrl+K</kbd></button>
+  <nav class="phase-tabs" id="phaseTabs">
+    <button class="tab active" data-phase="overview" type="button">Lifecycle Overview</button>
+    <button class="tab" data-phase="gaap" type="button">Dual-GAAP Comparator <span class="ph-tag">phase 2</span></button>
+    <button class="tab" data-phase="audit" type="button">Control &amp; Audit Lens <span class="ph-tag">phase 3</span></button>
+  </nav>
+</header>
 
-  <aside class="card" id="card"><!-- filled by script --></aside>
+<section class="selector">
+  <div class="lob-pills" id="lobPills"><span class="lbl">LOB family</span></div>
+  <div class="product-row">
+    <span class="lbl">Active product line</span>
+    <select class="product-select" id="productSelect" aria-label="Active product line"></select>
+    <div class="compare-pills" id="comparePills"><span class="lbl">Benchmark</span></div>
+  </div>
+  <section class="kpi-ribbon" id="kpiRibbon" aria-label="Validated registry metrics"></section>
+</section>
+
+<div class="tracebar hidden" id="traceBar"></div>
+
+<div class="main">
+  <div class="flowcol">
+    <section class="lifecycle-card">
+      <div class="lifecycle-head">
+        <h2 id="lifecycleTitle">Lifecycle Overview</h2>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div id="hero"></div>
+      <div class="lanes" id="lanes" aria-label="Data association lanes: systems of record, posting archetypes and regulatory feeds per lifecycle stage"></div>
+    </section>
+  </div>
+
+  <aside class="rail" aria-label="Data association rail">
+    <div class="rail-tabs">
+      <button class="rtab active" data-rtab="stage" type="button">Stage Association <span class="rtag" id="railStageTag"></span></button>
+      <button class="rtab" data-rtab="event" type="button">Accounting &amp; Lineage Dossier</button>
+    </div>
+    <div class="rail-body">
+      <div class="rail-stage" id="railStage">
+        <div class="panel-hd">
+          <h3 id="stageTitle">Lifecycle Stage</h3>
+          <span class="sub mono" id="stageCount"></span>
+        </div>
+        <div id="stagePanel"></div>
+        <div class="panel-hd">
+          <h3 id="eventsTitle">Lifecycle Events</h3>
+          <span class="sub mono" id="eventsCount"></span>
+        </div>
+        <div class="events-list" id="eventList"></div>
+      </div>
+      <div class="rail-event hidden" id="railEvent">
+        <div class="panel-hd">
+          <h3>Accounting &amp; Lineage Dossier</h3>
+          <span class="sub mono" id="dossierSub"></span>
+        </div>
+        <div id="dossier"></div>
+      </div>
+    </div>
+  </aside>
 </div>
 
-<div class="notes">
-  <h3>Wireframe notes</h3>
-  <p><span class="n">N1</span><b>Geometry is data.</b> Station order is the registry's STG-01..STG-10. The size of each station is that stage's event count across all 26 lines (11 / 13 / 32 / 28 / 161 / 32 / 55 / 15 / 43 / 4 = 394).</p>
-  <p><span class="n">N2</span><b>A line is a product route.</b> PRD-05 Residential Mortgage is selected: 28 events across 9 stations. It has no STG-10 events in the registry, so the line terminates at STG-09 - the station is shown skipped, never hidden.</p>
-  <p><span class="n">N3</span><b>Material divergence pulses.</b> A station pulses amber when the selected line has an event whose IFRS vs US GAAP difference is Material (28 of the registry's 49 differences).</p>
-  <p><span class="n">N4</span><b>Click path.</b> Click a station to list that line's events there; click an event to open the station card: archetype, Dr/Cr posting, dual-GAAP entries, and the Temenos to FPSL to ACDOCA handoff. All 26 routes ship in the client; a card's long text loads from <span class="mono">/api/gsib/events/:id/card</span>.</p>
-  <p><span class="n">N5</span><b>Ghost lines.</b> Two of the other 25 lines (PRD-01, PRD-04) are drawn dashed to show the trunk is shared. The chip row toggles any line; the map is a filter, not a separate screen.</p>
-  <p><span class="n">N6</span><b>Phase tabs.</b> The Dual-GAAP simulator and the audit heat-map are later phases over the same registry; the metro map is the navigation spine.</p>
-  <p><span class="n">N7</span><b>Stale-prose guard.</b> The concept prose said 343 events and PRD-04 = mortgage. The data says 394 events and PRD-05 = Residential Mortgage. Every count here is computed from the loaded CSVs / Unity Catalog tables.</p>
-  <p><span class="n">N8</span><b>Visual treatment.</b> This is a wireframe: grayscale, one accent, dashed borders. Line colors follow the LOB families (Retail green, Commercial blue, Markets purple, Treasury orange) so 26 lines stay distinguishable without a rainbow.</p>
+<details class="notes">
+  <summary><b>Wireframe notes</b> &mdash; 13 annotations on geometry, data paths and vocabulary (click to expand)</summary>
+  <div class="notes-grid">
+  <p><span class="n">N1</span><b>Geometry is data.</b> The lifecycle overview runs STG-01..STG-10 from the registry. Each outer ring's diameter is that stage's event count across all 26 product lines; every number on screen is computed by <span class="mono">computeRegistryMetrics()</span> from the embedded registry extract - no hardcoded counts.</p>
+  <p><span class="n">N2</span><b>A product line is a trajectory.</b> PRD-05 Residential Mortgage carries 28 events over 9 stages and terminates at STG-09 - drawn with the vertical terminal maturity bar. STG-10 (Period-end &amp; Reporting) stays visible downstream as a dimmed hollow bypassed node; a stage is never hidden.</p>
+  <p><span class="n">N3</span><b>Halos are computed, not listed.</b> A warm gold halo pulses wherever the selected product line has at least one Material IFRS 9 vs US GAAP divergence. The concept prose listed STG-03..STG-09; the registry adds STG-02 (commitment ECL horizon is Material there) - the registry wins.</p>
+  <p><span class="n">N4</span><b>Default dossier.</b> The prose cited "EVT-0106: Interest Accrual (EIR) at STG-05"; the registry's interest accrual (EIR) event at STG-05 is <span class="mono">EVT-0111</span> (INT_INC, FPR-A009, PL) - EVT-0106 is the STG-03 fee deferral. The opening dossier is the registry's INT_INC event, selected by archetype, not by prose.</p>
+  <p><span class="n">N5</span><b>Async dossier hook.</b> Switching events runs <span class="mono">useEventDossier(eventId)</span> - the wireframe stand-in for <span class="mono">GET /api/gsib/events/:id/card</span> (event, archetype, posting rule, GAAP diff) with a loading shimmer. Here every card resolves from the embedded registry extract; in the app it resolves from the endpoint with the same shape.</p>
+  <p><span class="n">N6</span><b>Full S/4HANA COA stringing.</b> Every dossier carries the complete 9-dimension ACDOCA coding block: the sample Dr and Cr strings split into Entity, Natural Account, Product, BU/LOB, Cost Centre, Project, Intercompany Partner, Geography and Segment, each with its SAP field (RACCT, RBUKRS, PRCTR/SEGMENT, RCNTR, VBUND...), the per-system source map on hover, and the R/C/O/N required-rule bar for the event's account profile. Ledger, currency, scenario and period stay ledger attributes - never segments.</p>
+  <p><span class="n">N7</span><b>Command search.</b> Ctrl+K (Cmd+K) opens the palette: Product Lines, Lifecycle Stages, Events (all 394) and Archetypes, with arrow-key navigation and Enter-to-jump. A jump re-points product, stage and dossier in one action.</p>
+  <p><span class="n">N8</span><b>Benchmarks.</b> PRD-01 and PRD-04 render as dashed benchmark trajectories offset from the main trajectory; the pills toggle them. They share the same lifecycle - the point is that all 26 product lines hang off one lifecycle, not one view per product.</p>
+  <p><span class="n">N9</span><b>Phases 2 and 3.</b> The Dual-GAAP Comparator and Control &amp; Audit Lens tabs show scoped placeholders over the same registry; the dossier's journal table and L1-L6 path preview both. The lifecycle overview remains the navigation surface.</p>
+  <p><span class="n">N10</span><b>Vocabulary.</b> This rebuild replaces W1's transit metaphor (stations, lines, interchanges) with the institutional vocabulary: lifecycle stages, product lines, accounting archetypes, dossier, system-to-ledger lineage. Same registry, same geometry, new language.</p>
+  <p><span class="n">N11</span><b>Source of truth.</b> The shipped HTML embeds <span class="mono">wireframe-data.json</span>, built by <span class="mono">build_wireframe_data.py</span> from the 39 registry CSVs (same source as finance_lab.registry and the console's in-memory loader). Rebuild after any workbook refresh.</p>
+  <p><span class="n">N12</span><b>Two data paths, one shape.</b> The header's Live chip re-reads the Unity Catalog registry directly - prd_product_master, stg_lifecycle_stage, evt_event_catalogue, arc_*, trn/xpl/drv, key_cross_system_matrix and the COA tables - over the SQL Statement Execution API, the same API the pipeline's smoke test uses. Rows map into the snapshot's exact shape, the smoke test's invariants re-run client-side, and the overview repaints from live data. Any failure keeps the snapshot on screen.</p>
+  <p><span class="n">N13</span><b>Process first, data attached.</b> The lifecycle flow owns the screen; the lanes under each stage show the systems posting there (from each event's system lineage), its posting archetypes and its regulatory feeds - for the whole process at once, not one event. The 392px rail carries the detail: stage association on one tab, the full accounting &amp; lineage dossier on the other. Follow-the-data tracing (click a COA segment, regulatory feed or lineage tier) dims every stage the traced datum never touches and filters the event list; Esc clears it.</p>
+  </div>
+</details>
+
+<div class="cmdk-overlay hidden" id="cmdkOverlay" role="dialog" aria-modal="true" aria-label="Command search">
+  <div class="cmdk">
+    <input id="cmdkInput" type="text" placeholder="Search GL / FIM entity, EVT-, ARC-, IFRS ref..." autocomplete="off" spellcheck="false">
+    <div class="cmdk-results" id="cmdkResults"></div>
+    <div class="cmdk-foot"><span><kbd>&uarr;&darr;</kbd> navigate</span><span><kbd>Enter</kbd> jump</span><span><kbd>Esc</kbd> close</span><span style="margin-left:auto" id="cmdkScope"></span></div>
+  </div>
+</div>
+
+<div class="cmdk-overlay hidden" id="liveOverlay" role="dialog" aria-modal="true" aria-label="Connect to Unity Catalog">
+  <div class="cmdk live-modal">
+    <input id="liveInput0" type="text" hidden>
+    <div class="live-body">
+      <div class="fld">
+        <label for="liveHost">Workspace host</label>
+        <input id="liveHost" type="text" placeholder="https://adb-xxxxxxxx.azuredatabricks.net" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="row2">
+        <div class="fld">
+          <label for="livePath">SQL warehouse HTTP path</label>
+          <input id="livePath" type="text" placeholder="/sql/1.0/warehouses/abcd1234" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="fld">
+          <label for="liveNs">catalog.schema</label>
+          <input id="liveNs" type="text" placeholder="finance_lab.registry" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <div class="fld">
+        <label for="liveToken">Personal access token</label>
+        <input id="liveToken" type="password" placeholder="dapi..." autocomplete="off">
+      </div>
+      <div class="live-actions">
+        <button class="live-go" id="liveGo" type="button">Connect &amp; re-read registry</button>
+        <button class="live-cancel" id="liveCancel" type="button">Cancel</button>
+        <span style="margin-left:auto;font-size:10.5px;color:var(--ink-3)">SQL Statement Execution API</span>
+      </div>
+      <div class="live-status" id="liveStatus">The wireframe boots from the embedded snapshot - the same CSVs the pipeline ingests. Connecting re-reads prd_product_master, stg_lifecycle_stage, evt_event_catalogue, arc_*, key_cross_system_matrix and the COA tables straight from Unity Catalog.</div>
+    </div>
+    <div class="live-note">Token is held in memory for this session only - never written to disk or the URL. Host and warehouse path can be prefilled with <b>?dbHost=...&amp;dbPath=...&amp;dbNs=...</b> for deep-linking from the pipeline run.</div>
+  </div>
 </div>
 
 <script>
-const DATA = __DATA__;
-const STAGES = DATA.stages;
-const LOBCOLOR = {"Retail":"var(--lob-retail)","Commercial":"var(--lob-commercial)","Capital Markets":"var(--lob-markets)","Treasury/Corporate":"var(--lob-treasury)","Cross-product":"var(--lob-cross)"};
-const selected = { prd: "PRD-05", stg: null, evt: "EVT-0102" };
-const X0 = 78, DX = 114.7, Y = 210;
-const sx = i => X0 + i * DX;
+'use strict';
+/* Two data paths, one shape:
+   1. SNAPSHOT - the embedded extract built by build_wireframe_data.py from the
+      same registry CSVs the Databricks pipeline ingests (finance_lab.registry).
+   2. LIVE - the "Live" chip re-reads those Unity Catalog tables directly over
+      the SQL Statement Execution API and swaps REGISTRY at runtime.
+   Everything below renders from REGISTRY only. */
+const SNAPSHOT = __DATA__;
+let REGISTRY = SNAPSHOT;
+let M, lineById, stageById;
+let PIPELINE_RUN = null;
+let chipMode = 'snapshot';
 
-/* kpis */
-const C = DATA.counts;
-document.getElementById("kpis").innerHTML = [
-  [C.products, "product lines (PRD)"], [C.events, "events (EVT)"], [C.archetypes, "archetypes (ARC)"],
-  [C.materialDiffs + " / " + C.diffs, "material / all GAAP diffs"], [C.transients, "transient queues (TRN)"],
-  [C.interProduct, "inter-LOB events (XPL)"], [C.drivers, "FP&A drivers (DRV)"],
-].map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
-
-/* line selector */
-const lobs = {};
-for (const p of DATA.lines) (lobs[p.lob] ??= []).push(p);
-document.getElementById("selector").innerHTML = Object.entries(lobs).map(([lob, lines]) =>
-  `<div class="row"><div class="lob">${lob}</div>` + lines.map(p => {
-    const cls = p.id === selected.prd ? "chip active" : (["PRD-01","PRD-04"].includes(p.id) ? "chip ghostline" : "chip");
-    return `<span class="${cls}" data-prd="${p.id}" style="color:${LOBCOLOR[p.lob]}"><i style="background:${LOBCOLOR[p.lob]}"></i><span style="color:inherit">${p.id} ${p.name}</span></span>`;
-  }).join("") + "</div>").join("");
-document.getElementById("selector").addEventListener("click", e => {
-  const chip = e.target.closest("[data-prd]"); if (!chip) return;
-  selected.prd = chip.dataset.prd; selected.stg = null; selected.evt = null;
-  draw(); strip(); renderCard();
-  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.prd === selected.prd));
-});
-
-/* map */
-const stageTotal = stg => DATA.stageTotals[stg].total;
-const stageLines = stg => DATA.stageTotals[stg].lines;
-const routeStages = prd => (DATA.routes[prd] || []).map(r => r.stg);
-const lineColor = prd => { const p = DATA.lines.find(x => x.id === prd); return LOBCOLOR[p.lob] || "var(--ink-2)"; };
-const hasMaterial = (prd, stg) => (DATA.routes[prd] || []).find(r => r.stg === stg)?.evts.some(e => e[3]) || false;
-
-function draw() {
-  const svg = document.getElementById("map");
-  const route = routeStages(selected.prd);
-  const col = lineColor(selected.prd);
-  const ghosts = [["PRD-01", Y - 16, "4 5"], ["PRD-04", Y + 16, "2 4"]];
-  let s = "";
-  /* ghost lines */
-  for (const [g, gy, dash] of ghosts) {
-    const stops = routeStages(g).map(stg => sx(STAGES.findIndex(t => t.id === stg)));
-    if (stops.length < 2) continue;
-    s += `<path d="M ${stops[0]} ${gy} L ${stops[stops.length-1]} ${gy}" fill="none" stroke="#b9b9b2" stroke-width="2" stroke-dasharray="${dash}"/>`;
-    for (const x of stops) s += `<circle cx="${x}" cy="${gy}" r="3" fill="#b9b9b2"/>`;
+/* ---------------- registry metrics (the app's computeRegistryMetrics) ---------------- */
+function computeRegistryMetrics(events, products, stages){
+  const stageOrder = stages.map(s => s.id);
+  const stageTotals = new Map(stageOrder.map(id => [id, { total: 0, productLines: new Set() }]));
+  const byProduct = new Map(products.map(p => [p.id, new Map()]));
+  const productTotals = new Map(products.map(p => [p.id, 0]));
+  const materialStages = new Map();
+  const arcCounts = new Map();
+  const byId = new Map();
+  const eventsByProductStage = new Map();
+  for (const e of events) {
+    byId.set(e.evtId, e);
+    const t = stageTotals.get(e.stgId);
+    if (t) { t.total++; t.productLines.add(e.prdId); }
+    const pm = byProduct.get(e.prdId);
+    if (pm) pm.set(e.stgId, (pm.get(e.stgId) || 0) + 1);
+    productTotals.set(e.prdId, (productTotals.get(e.prdId) || 0) + 1);
+    if (e.gaapDifference === 'Material') {
+      let ms = materialStages.get(e.prdId);
+      if (!ms) { ms = new Set(); materialStages.set(e.prdId, ms); }
+      ms.add(e.stgId);
+    }
+    arcCounts.set(e.arcId, (arcCounts.get(e.arcId) || 0) + 1);
+    const psKey = e.prdId + '|' + e.stgId;
+    let list = eventsByProductStage.get(psKey);
+    if (!list) { list = []; eventsByProductStage.set(psKey, list); }
+    list.push(e);
   }
-  /* trunk */
-  s += `<line x1="${sx(0)}" y1="${Y}" x2="${sx(STAGES.length-1)}" y2="${Y}" stroke="var(--line)" stroke-width="10" stroke-linecap="round"/>`;
-  /* selected line: only across its own span, terminating at its last station */
-  if (route.length > 1) {
-    const a = STAGES.findIndex(t => t.id === route[0]), b = STAGES.findIndex(t => t.id === route[route.length-1]);
-    s += `<line x1="${sx(a)}" y1="${Y}" x2="${sx(b)}" y2="${Y}" stroke="${col}" stroke-width="7" stroke-linecap="butt"/>`;
-  }
-  /* stations */
-  STAGES.forEach((t, i) => {
-    const x = sx(i);
-    const onRoute = route.includes(t.id);
-    const r = Math.min(8 + Math.sqrt(stageTotal(t.id)) * 1.7, 24);
-    const inter = stageLines(t.id) >= 2;
-    s += `<g class="station" data-stg="${t.id}">`;
-    s += `<line x1="${x}" y1="${Y - r - 8}" x2="${x}" y2="${Y - r - 2}" stroke="var(--ink-3)" stroke-width="1"/>`;
-    if (onRoute) s += `<circle cx="${x}" cy="${Y}" r="${r + 5}" fill="none" stroke="${col}" stroke-width="1.5" opacity=".5"/>`;
-    s += `<circle cx="${x}" cy="${Y}" r="${r}" fill="${onRoute ? "#fff" : "var(--bg)"}" stroke="${onRoute ? col : "var(--ink-3)"}" stroke-width="${onRoute ? 3 : 1.5}"/>`;
-    if (inter) s += `<circle cx="${x}" cy="${Y}" r="${r - 5}" fill="none" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="2 2"/>`;
-    if (hasMaterial(selected.prd, t.id)) s += `<circle cx="${x + r * .72}" cy="${Y - r * .72}" r="5" fill="var(--amber)" stroke="#fff" stroke-width="1.5"/>`;
-    const above = i % 2 === 0;
-    const ty = above ? Y - r - 16 : Y + r + 20;
-    s += `<text x="${x}" y="${ty}" text-anchor="middle" class="stgname">${esc(t.name)}</text>`;
-    s += `<text x="${x}" y="${ty + 14}" text-anchor="middle" class="stgid">${t.id} - ${stageTotal(t.id)} evt / ${stageLines(t.id)} lines</text>`;
-    if (!onRoute && route.length) s += `<text x="${x}" y="${Y + 4}" text-anchor="middle" class="stgid" style="fill:var(--ink-3)">no ${selected.prd} evt</text>`;
-    s += `</g>`;
-  });
-  svg.innerHTML = s;
-  svg.querySelectorAll(".station").forEach(n => n.addEventListener("click", () => {
-    selected.stg = n.dataset.stg; selected.evt = null; strip(); renderCard();
-  }));
+  const productStages = new Map();
+  for (const [prd, pm] of byProduct) productStages.set(prd, stageOrder.filter(id => (pm.get(id) || 0) > 0));
+  for (const list of eventsByProductStage.values()) list.sort((a, b) => a.evtId < b.evtId ? -1 : 1);
+  return { stageOrder, stageTotals, byProduct, productTotals, productStages, materialStages, arcCounts, byId, eventsByProductStage, totalEvents: events.length, productCount: products.length };
 }
-function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+const LOBCOLOR = { 'LOB-RET': 'var(--lob-ret)', 'LOB-COM': 'var(--lob-com)', 'LOB-CMK': 'var(--lob-cmk)', 'LOB-TRS': 'var(--lob-trs)', 'LOB-XPR': 'var(--lob-xpr)' };
+const BENCHMARKS = ['PRD-01', 'PRD-04'];
 
-/* event strip */
-function strip() {
-  const el = document.getElementById("strip"), title = document.getElementById("stripTitle");
-  const stg = STAGES.find(t => t.id === selected.stg);
-  const stops = (DATA.routes[selected.prd] || []).find(r => r.stg === selected.stg);
-  if (!stg) { title.textContent = "Events at station - click a station"; el.innerHTML = `<span style="color:var(--ink-3);font-size:12px">No station selected. The strip lists the selected line's events at that stage; click one for its card.</span>`; return; }
-  title.textContent = `Events at ${stg.id} ${stg.name} - line ${selected.prd}`;
-  if (!stops) { el.innerHTML = `<span style="color:var(--ink-3);font-size:12px">Line ${selected.prd} has no events at this station (terminates earlier). Other lines do pass here - switch lines, or open the stage's cross-line view later.</span>`; return; }
-  el.innerHTML = stops.evts.map(([id, name, klass, mat]) =>
-    `<span class="evt ${id === selected.evt ? "sel" : ""}" data-evt="${id}" data-stg="${selected.stg}">${mat ? '<span class="dot" title="Material IFRS/US GAAP divergence"></span>' : ""}<span>${id}</span> ${esc(name)} <span class="cls">${klass}</span></span>`).join("");
-  el.querySelectorAll(".evt").forEach(n => n.addEventListener("click", () => { selected.evt = n.dataset.evt; strip(); renderCard(); }));
+/* ---------------- state ---------------- */
+/* Opening selection is registry-derived: the spec's default dossier is the
+   Interest Accrual (EIR) event at STG-05 (arc INT_INC) of the default product
+   line PRD-05 - looked up, not hardcoded (the prose's EVT-0106 is stale). */
+const DEFAULT_PRD = 'PRD-05';
+function openingEvent(prd, stg){
+  const at = M.eventsByProductStage.get(prd + '|' + stg) || [];
+  return (at.find(e => e.arcId === 'INT_INC') || at[0] || null);
+}
+const selected = { lob: 'ALL', prd: DEFAULT_PRD, stg: 'STG-05', evt: null, phase: 'overview', compare: new Set(BENCHMARKS), trace: null };
+
+function applyOpeningSelection(){
+  selected.lob = 'ALL';
+  selected.prd = DEFAULT_PRD;
+  selected.stg = 'STG-05';
+  selected.evt = (openingEvent(selected.prd, selected.stg) || {}).evtId || null;
 }
 
-/* station card */
-function renderCard() {
-  const el = document.getElementById("card");
-  const full = selected.evt === "EVT-0102";
-  const p = DATA.lines.find(x => x.id === selected.prd);
-  const stg = STAGES.find(t => t.id === (selected.stg || "STG-02"));
-  if (!selected.evt) {
-    el.innerHTML = `<div class="hd"><b>Station card</b><span class="mono" style="color:var(--ink-3)">click an event</span></div>
-    <section><p style="font-size:12px;color:var(--ink-3)">Pick an event in the strip. The card shows: the event, its accounting archetype and Dr/Cr posting rule, the IFRS vs US GAAP divergence, and the system handoff.</p></section>`;
-    return;
+/* (re)build every derived index and repaint - called on boot and on a live swap */
+function boot(registry){
+  REGISTRY = registry;
+  M = computeRegistryMetrics(REGISTRY.events, REGISTRY.lines, REGISTRY.stages);
+  lineById = new Map(REGISTRY.lines.map(p => [p.id, p]));
+  stageById = new Map(REGISTRY.stages.map(s => [s.id, s]));
+  COA_DIMS = REGISTRY.coa.structure;
+  COA_SOURCES = new Map(REGISTRY.coa.sourceMap.map(r => [r.dimension, r]));
+  M.eventsByStage = new Map();
+  for (const e of REGISTRY.events){
+    const list = M.eventsByStage.get(e.stgId) || [];
+    list.push(e);
+    M.eventsByStage.set(e.stgId, list);
   }
-  const evt = selected.evt, m = full ? evtData0102() : placeholder(evt);
-  el.innerHTML = `
-  <div class="hd"><b>${evt}</b><span class="mono" style="color:var(--ink-3)">${selected.prd} / ${stg ? stg.id : ""}</span></div>
-  <section><dl class="kv">
-    <dt>Transaction event</dt><dd>${esc(m.name)}</dd>
-    <dt>Accounting event</dt><dd>${esc(m.acct)}</dd>
-    <dt>Archetype</dt><dd class="mono">${m.arc} <span style="color:var(--ink-3)">class ${m.klass}</span></dd>
-    <dt>Finance process</dt><dd class="mono">${m.fpr} / ${m.l3}</dd>
-    <dt>Initiator</dt><dd>${m.initiator}</dd>
-  </dl></section>
-  <section class="material"><b>IFRS vs US GAAP - ${m.sev}</b><br>${esc(m.diff)}<br><span style="color:var(--ink-3)">ifrsVsGaap flag: ${m.flag}</span></section>
+  traceSet = selected.trace ? traceMatches() : null;
+  buildCmdkIndex();
+  if (!lineById.has(selected.prd) || !(M.productStages.get(selected.prd) || []).length) applyOpeningSelection();
+  else {
+    const path = M.productStages.get(selected.prd);
+    if (!path.includes(selected.stg)) selected.stg = path[0] || null;
+    const at = selected.stg ? (M.eventsByProductStage.get(selected.prd + '|' + selected.stg) || []) : [];
+    if (!at.some(e => e.evtId === selected.evt)) selected.evt = (openingEvent(selected.prd, selected.stg) || at[0] || {}).evtId || null;
+    if (!visibleProducts().some(p => p.id === selected.prd)) selected.lob = 'ALL';
+  }
+  renderChrome(); renderLobPills(); renderProductSelect(); renderComparePills();
+  renderHero(); renderLanes(); renderRailStage();
+  if (selected.evt) useEventDossier(selected.evt, { switch: false }); else renderDossierPrompt();
+  renderTraceChip();
+  if (!document.body.dataset.railWired){
+    document.body.dataset.railWired = '1';
+    document.querySelectorAll('.rtab').forEach(b => b.addEventListener('click', () => setRailTab(b.dataset.rtab)));
+    $('dossier').addEventListener('click', ev => {
+      const t = ev.target.closest('[data-trace]');
+      if (t) setTrace(t.dataset.trace, t.dataset.token);
+    });
+  }
+}
+
+/* ---------------- right rail: stage association | event dossier ---------------- */
+function setRailTab(tab){
+  document.querySelectorAll('.rtab').forEach(b => b.classList.toggle('active', b.dataset.rtab === tab));
+  $('railStage').classList.toggle('hidden', tab !== 'stage');
+  $('railEvent').classList.toggle('hidden', tab !== 'event');
+}
+
+function renderRailStage(){
+  renderStageSummary();
+  renderEventsPanel();
+}
+
+function renderStageSummary(){
+  const stg = selected.stg ? stageById.get(selected.stg) : null;
+  if (!stg){ $('stageTitle').textContent = 'Lifecycle Stage'; $('stageCount').textContent = ''; $('stagePanel').innerHTML = ''; $('railStageTag').textContent = ''; return; }
+  const all = M.eventsByStage.get(stg.id) || [];
+  const here = M.eventsByProductStage.get(selected.prd + '|' + stg.id) || [];
+  const totals = M.stageTotals.get(stg.id);
+  const col = colorOf(selected.prd);
+  const sysOf = e => ['temenos', 'sapFpsl', 'tsys', 'murex'].filter(k => (e.systemLineage[k] || '').trim());
+  const sysAll = [...new Set(all.flatMap(sysOf))];
+  const sysHot = new Set(here.flatMap(sysOf));
+  const SYSNAME = { temenos: 'Temenos', sapFpsl: 'SAP FPSL', tsys: 'TSYS', murex: 'Murex' };
+  const arcs = [...new Set(all.map(e => e.arcId))];
+  const arcHot = new Set(here.map(e => e.arcId));
+  const matArcs = new Set(here.filter(e => e.gaapDifference === 'Material').map(e => e.arcId));
+  const feeds = [...new Set(all.flatMap(e => (e.regReports || '').split(';').map(t => t.trim())).filter(Boolean))];
+  const fimNodes = [...new Set(all.map(e => e.fprId))];
+  $('stageTitle').innerHTML = `${esc(stg.id)} <span style="color:var(--ink-3);font-weight:500">&middot; ${esc(stg.name)}</span>`;
+  $('stageCount').textContent = `${here.length} of ${all.length} events in scope`;
+  $('railStageTag').textContent = stg.id;
+  $('stagePanel').innerHTML = `
   <section>
-    <h4>Dual-GAAP entries</h4>
-    <div class="jentry ifrs"><b>IFRS</b> ${esc(m.ifrs)}<div class="ref mono">${m.ifrsRef}</div></div>
-    <div class="jentry usgaap"><b>US GAAP</b> ${esc(m.usgaap)}<div class="ref mono">${m.usgaapRef}</div></div>
-  </section>
-  <section>
-    <h4>Posting (illustrative default)</h4>
-    <div class="drCr"><div class="t"><b>DR ${m.dr}</b>${esc(m.drName)}</div><div class="t"><b>CR ${m.cr}</b>${esc(m.crName)}</div></div>
-    <p class="mono" style="margin-top:6px;color:var(--ink-3);font-size:11px">9-dim COA: ${m.coa}</p>
-    <p style="font-size:11px;color:var(--ink-3);margin-top:4px">${esc(m.note)}</p>
-  </section>
-  <section>
-    <h4>System handoff</h4>
-    <div class="handoff">
-      <div class="sys"><b>Temenos</b><span class="role">primary SoR</span><br>${esc(m.temenos)}</div>
-      <div class="arr">&rarr;</div>
-      <div class="sys"><b>SAP FPSL</b><span class="role">subledger</span><br>${esc(m.sap)}</div>
-      <div class="arr">&rarr;</div>
-      <div class="sys"><b>S/4 ACDOCA</b><span class="role">universal journal</span><br>GL posting + reg feed</div>
+    <div class="badges" style="margin-top:0">
+      <span class="badge"><b>Registry</b>${all.length} events &middot; ${totals.productLines.size} product lines</span>
+      <span class="badge" style="color:${col}"><b>Product</b>${here.length} of ${M.productTotals.get(selected.prd) || 0}</span>
+      ${matArcs.size ? `<span class="badge mat"><b>Material</b>${matArcs.size} archetype${matArcs.size > 1 ? 's' : ''}</span>` : ''}
     </div>
-    <dl class="kv" style="margin-top:6px"><dt>Other systems</dt><dd>TSYS: ${esc(m.tsys)} &middot; Murex: ${esc(m.murex)}</dd></dl>
-  </section>
-  <section>
-    <h4>Downstream consumption</h4>
-    <div class="flags">${Object.entries(m.consumption).map(([k, v]) => `<span class="flag ${v ? "on" : ""}">${k.toUpperCase()}</span>`).join("")}</div>
-    <dl class="kv" style="margin-top:6px"><dt>Reg reports</dt><dd>${esc(m.regReports)}</dd></dl>
+    <dl class="kv" style="margin-top:10px">
+      <dt>Systems posting here</dt><dd><span class="lane-sys">${sysAll.map(s => `<span class="sys-chip${sysHot.has(s) ? ' hot' : ''}" title="${SYSNAME[s] || s} - posts for ${sysHot.has(s) ? 'the selected product line' : 'other product lines'} at this stage">${SYSNAME[s] || esc(s)}</span>`).join('') || '<span class="sys-chip">no system of record</span>'}</span></dd>
+      <dt>Accounting archetypes</dt><dd>${arcs.map(a => `<span class="badge" style="margin:0 3px 3px 0;${arcHot.has(a) ? `color:${arcHot.has(a) && matArcs.has(a) ? 'var(--gold)' : 'var(--ink)'}` : 'opacity:.55'}">${esc(a)}</span>`).join('')}</dd>
+      <dt>FIM nodes touched</dt><dd>${fimNodes.map(f => `<span class="badge" style="margin:0 3px 3px 0">${esc(f)}</span>`).join('')}</dd>
+      <dt>Regulatory feeds</dt><dd>${feeds.length ? feeds.map(f => `<span class="regtag" style="margin:0 3px 3px 0">${esc(f)}</span>`).join('') : '<span style="color:var(--ink-3)">none at this stage</span>'}</dd>
+    </dl>
   </section>`;
 }
-function evtData0102(){return{
-  name:"Approval / commitment", acct:"Loan commitment / undrawn facility", arc:"ARC COMMIT", klass:"OBS",
-  fpr:"FPR-A016", l3:"L3-04 Guarantees, Commitments & Custody", initiator:"Bank",
-  sev:"MATERIAL", diff:"12m / lifetime ECL on commitments (IFRS 9) vs contractual period (ASC 326-20)", flag:"Yes",
-  ifrs:"Off-BS; ECL liability; fee deferred", ifrsRef:"IFRS 9 2.3; 5.5.20",
-  usgaap:"Off-BS; ASC 326 liability for off-BS credit exposures", usgaapRef:"ASC 326-20-30-11",
-  dr:"710100", drName:"Undrawn loan commitments", cr:"710100", crName:"Undrawn loan commitments (memo pair)",
-  coa:"E002-710100-P05-BU03-CC0001-PJ000-EXT-US-S01",
-  note:"Illustrative default; override by product / sub-account.",
-  temenos:"Contingent / commitment entries (SPEC)", sap:"FPSL off-BS contracts; GL memo",
-  tsys:"n/a", murex:"collateral / margin interface (if markets)",
-  consumption:{GL:false,CONSOL:false,STAT:false,MGT:true,REG:true,"FP&A":true,ANALYTICS:true,OPS:true},
-  regReports:"Undrawn (RC-L; CCF)",
-}}
-function placeholder(id){return{
-  name:"(event name)", acct:"(accounting event)", arc:"(ARC from /api/gsib/events/"+id+"/card)", klass:"-",
-  fpr:"(FPR)", l3:"(L3)", initiator:"-", sev:"severity from registry", diff:"(difference note)",
-  flag:"-", ifrs:"(IFRS entry text)", ifrsRef:"(IFRS ref)", usgaap:"(US GAAP entry text)", usgaapRef:"(US GAAP ref)",
-  dr:"----", drName:"(debit account name)", cr:"----", crName:"(credit account name)", coa:"(9-dim COA string)",
-  note:"Card skeleton is fixed; every field loads from the API - nothing is invented in the UI.",
-  temenos:"(role + objects)", sap:"(role + objects)", tsys:"-", murex:"-",
-  consumption:{GL:false,CONSOL:false,STAT:false,MGT:false,REG:false,"FP&A":false,ANALYTICS:false,OPS:false},
-  regReports:"(reg reports / feeds)",
-}}
 
-draw(); strip(); renderCard();
+const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const $ = id => document.getElementById(id);
+const colorOf = prd => LOBCOLOR[(lineById.get(prd) || {}).lobId] || 'var(--ink-2)';
+
+/* ---------------- header pill + legend + inline registry metrics ---------------- */
+function renderChrome(){
+  const c = REGISTRY.counts;
+  const warn = (REGISTRY.meta && REGISTRY.meta.warnings && REGISTRY.meta.warnings.length) ? ` (${REGISTRY.meta.warnings.length} warnings)` : '';
+  $('registryPill').innerHTML = `<i></i><span>Registry Validated${esc(warn)}: ${M.totalEvents} Events &middot; ${M.productCount} Product Lines</span>`;
+  const cells = [
+    ['Events', M.totalEvents],
+    ['Product Lines', M.productCount],
+    ['Accounting Archetypes', c.archetypes],
+    ['Material GAAP Divergences', `<span class="gold">${c.materialDiffs}</span><small>/ ${c.diffs} total</small>`],
+    ['TRN In-Flight Queues', c.transients],
+    ['XPL Cross-LOB Flows', c.interProduct],
+    ['DRV FP&amp;A Drivers', c.drivers],
+  ];
+  $('kpiRibbon').innerHTML = cells.map(([cap, val]) =>
+    `<div class="cell"><span class="cap">${cap}</span><span class="val">${val}</span></div>`).join('');
+  $('cmdkKbd').textContent = /Mac|iPhone|iPad/.test(navigator.platform || '') ? 'Cmd+K' : 'Ctrl+K';
+  if (chipMode === 'snapshot') setChip('snapshot', chipSnapshotText());
+}
+
+/* ---------------- LOB pills + product select + compare pills ---------------- */
+const LOBLABEL = { 'ALL': 'All LOBs' };
+function renderLobPills(){
+  const lobList = ['ALL'].concat([...new Set(REGISTRY.lines.map(p => p.lobId))]);
+  $('lobPills').innerHTML = '<span class="lbl">LOB family</span>' + lobList.map(id => {
+    const n = id === 'ALL' ? M.productCount : REGISTRY.lines.filter(p => p.lobId === id).length;
+    const col = id === 'ALL' ? 'var(--ink-3)' : LOBCOLOR[id];
+    const name = id === 'ALL' ? LOBLABEL[id] : REGISTRY.lines.find(p => p.lobId === id).lob;
+    return `<button type="button" class="lob-pill ${selected.lob === id ? 'active' : ''}" data-lob="${id}" style="color:${selected.lob === id ? col : 'var(--ink-2)'}"><i style="background:${col}"></i>${esc(name || id)} <span class="n">${n}</span></button>`;
+  }).join('');
+}
+function visibleProducts(){
+  return REGISTRY.lines.filter(p => selected.lob === 'ALL' || p.lobId === selected.lob);
+}
+function renderProductSelect(){
+  const groups = new Map();
+  for (const p of visibleProducts()){
+    let arr = groups.get(p.lobId);
+    if (!arr){ arr = []; groups.set(p.lobId, arr); }
+    arr.push(p);
+  }
+  $('productSelect').innerHTML = [...groups].map(([lob, ps]) =>
+    `<optgroup label="${esc(ps[0].lob)}">${ps.map(p =>
+      `<option value="${p.id}" ${p.id === selected.prd ? 'selected' : ''}>${p.id} &middot; ${esc(p.name)} (${M.productTotals.get(p.id) || 0} events)</option>`).join('')}</optgroup>`
+  ).join('');
+}
+function renderComparePills(){
+  $('comparePills').innerHTML = '<span class="lbl">Benchmark</span>' + BENCHMARKS.map(id => {
+    const p = lineById.get(id);
+    const isSelf = id === selected.prd;
+    return `<button type="button" class="cmp-pill ${selected.compare.has(id) ? 'on' : ''}" data-cmp="${id}" ${isSelf ? 'disabled title="active product line"' : ''}>${id} ${esc(p.name)}</button>`;
+  }).join('');
+}
+$('lobPills').addEventListener('click', e => {
+  const b = e.target.closest('[data-lob]'); if (!b) return;
+  selected.lob = b.dataset.lob;
+  if (!visibleProducts().some(p => p.id === selected.prd)) selectProduct(visibleProducts()[0].id, { keepStage: false });
+  else { renderLobPills(); renderProductSelect(); }
+});
+$('productSelect').addEventListener('change', e => selectProduct(e.target.value, { keepStage: false }));
+$('comparePills').addEventListener('click', e => {
+  const b = e.target.closest('[data-cmp]'); if (!b || b.disabled) return;
+  const id = b.dataset.cmp;
+  selected.compare.has(id) ? selected.compare.delete(id) : selected.compare.add(id);
+  renderComparePills(); renderHero();
+});
+
+function selectProduct(prd, { keepStage } = {}){
+  selected.prd = prd;
+  const path = M.productStages.get(prd) || [];
+  if (!keepStage || !path.includes(selected.stg)) selected.stg = path[0] || null;
+  const at = selected.stg ? (M.eventsByProductStage.get(prd + '|' + selected.stg) || []) : [];
+  selected.evt = at.length ? at[0].evtId : null;
+  renderLobPills(); renderProductSelect(); renderComparePills(); renderHero(); renderLanes(); renderRailStage();
+  if (selected.evt) useEventDossier(selected.evt, { switch: false }); else renderDossierPrompt();
+}
+
+/* ---------------- product lifecycle overview ---------------- */
+const LIFECYCLE = { x0: 84, x1: 1356, y: 122, ghostTop: 46, ghostBottom: 224, h: 240 };
+const sx = i => LIFECYCLE.x0 + i * ((LIFECYCLE.x1 - LIFECYCLE.x0) / (REGISTRY.stages.length - 1));
+const rOuter = total => Math.min(11 + Math.sqrt(total) * 1.55, 34);
+const rCore = (count, outer) => Math.min(7 + Math.min(count, 20) * 0.9, outer - 6);
+
+function wrapName(name){
+  const words = String(name).split(' ');
+  const lines = [''];
+  for (const w of words){
+    const cur = lines[lines.length - 1];
+    if (cur && (cur + ' ' + w).length > 21) { if (lines.length === 3) { lines[2] += ' ' + w; } else lines.push(w); }
+    else lines[lines.length - 1] = cur ? cur + ' ' + w : w;
+  }
+  return lines.slice(0, 3);
+}
+
+function renderHero(){
+  if (selected.phase === 'overview') { renderOverview(); return; }
+  const p = lineById.get(selected.prd);
+  const n = M.productTotals.get(selected.prd) || 0;
+  const c = REGISTRY.counts;
+  $('lifecycleTitle').textContent = selected.phase === 'gaap' ? 'Dual-GAAP Comparator' : 'Control & Audit Lens';
+  $('legend').textContent = '';
+  $('hero').innerHTML = selected.phase === 'gaap' ? `
+    <div class="phase-ph">
+      <span class="ph-stage">phase 2</span>
+      <h3>Dual-GAAP Comparator</h3>
+      <p>Side-by-side IFRS 9 vs US GAAP journal and variance view across all ${n} events of ${esc(p.id)} ${esc(p.name)}, over the same registry extract.</p>
+      <ul>
+        <li><b>Variance grid</b> - one row per accounting archetype, IFRS 9 entry beside its US GAAP counterpart, difference note in between.</li>
+        <li><b>Severity filters</b> - Material (${c.materialDiffs} of ${c.diffs} registry divergences) pinned first, Minor collapsed.</li>
+        <li><b>Reference deep-links</b> - IFRS 9 and ASC citations resolve to the source paragraph.</li>
+      </ul>
+      <p>The Dossier's Journal Treatment table previews this view for a single event.</p>
+    </div>` : `
+    <div class="phase-ph">
+      <span class="ph-stage">phase 3</span>
+      <h3>Control &amp; Audit Lens</h3>
+      <p>Manual adjustments, SOX / BCBS 239 control checkpoints and L1-L6 taxonomy coverage over the ${M.totalEvents} registry events.</p>
+      <ul>
+        <li><b>Adjustment ledger</b> - manual journal touches flagged against the automated archetype postings.</li>
+        <li><b>Control checkpoints</b> - SOX and BCBS 239 key controls mapped to the lineage join keys they certify.</li>
+        <li><b>Taxonomy coverage</b> - L1-L6 fill rate per product line and stage; untagged events surface first.</li>
+      </ul>
+      <p>The Dossier's L1-L6 path and lineage strip preview this lens for a single event.</p>
+    </div>`;
+}
+
+function renderOverview(){
+  $('lifecycleTitle').textContent = 'Product Lifecycle Overview - STG-01 to STG-10';
+  $('legend').innerHTML = 'outer ring = registry total (<b>' + M.totalEvents + '</b>) &middot; inner core = selected product line (<b>' + M.productTotals.get(selected.prd) + '</b>) &middot; <span class="goldswatch"></span> = material GAAP divergence &middot; labels: selected / registry';
+  const prd = selected.prd;
+  const col = colorOf(prd);
+  const path = M.productStages.get(prd) || [];
+  const matStages = M.materialStages.get(prd) || new Set();
+  const lastStg = path[path.length - 1];
+  let s = '';
+
+  /* benchmark trajectories */
+  const ghostY = { top: LIFECYCLE.ghostTop, bottom: LIFECYCLE.ghostBottom };
+  [...selected.compare].forEach((g, gi) => {
+    if (g === prd) return;
+    const stages = M.productStages.get(g) || [];
+    if (stages.length < 2) return;
+    const y = gi % 2 === 0 ? ghostY.top : ghostY.bottom;
+    const gcol = colorOf(g);
+    const xs = stages.map(id => sx(M.stageOrder.indexOf(id)));
+    s += `<line x1="${xs[0]}" y1="${y}" x2="${xs[xs.length - 1]}" y2="${y}" stroke="${gcol}" stroke-width="1.5" stroke-dasharray="5 7" opacity=".45"/>`;
+    for (const x of xs) s += `<circle cx="${x}" cy="${y}" r="2.5" fill="${gcol}" opacity=".55"/>`;
+    const lp = lineById.get(g);
+    s += `<text class="ghostlbl" x="${LIFECYCLE.x0 - 74}" y="${y + 3}" text-anchor="start">${g} ${esc(lp.name)} &middot; ${M.productTotals.get(g) || 0} events</text>`;
+  });
+
+  /* baseline */
+  s += `<line x1="${LIFECYCLE.x0 - 44}" y1="${LIFECYCLE.y}" x2="${LIFECYCLE.x1 + 44}" y2="${LIFECYCLE.y}" stroke="var(--hairline)" stroke-width="1"/>`;
+
+  /* selected product trajectory + terminal maturity bar */
+  if (path.length > 1){
+    const a = sx(M.stageOrder.indexOf(path[0])), b = sx(M.stageOrder.indexOf(lastStg));
+    s += `<line x1="${a}" y1="${LIFECYCLE.y}" x2="${b}" y2="${LIFECYCLE.y}" stroke="${col}" stroke-width="8" opacity=".16" stroke-linecap="round"/>`;
+    s += `<line x1="${a}" y1="${LIFECYCLE.y}" x2="${b}" y2="${LIFECYCLE.y}" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
+  }
+  if (lastStg){
+    const li = M.stageOrder.indexOf(lastStg);
+    const r = rOuter(M.stageTotals.get(lastStg).total);
+    const x = sx(li);
+    s += `<rect x="${x - 2.5}" y="${LIFECYCLE.y - r - 12}" width="5" height="${2 * (r + 12)}" rx="2.5" fill="${col}" opacity=".95"/>`;
+    s += `<text class="ghostlbl" x="${x}" y="${LIFECYCLE.y - r - 20}" text-anchor="middle" fill="${col}">final stage</text>`;
+  }
+
+  /* stage nodes */
+  REGISTRY.stages.forEach((stg, i) => {
+    const x = sx(i);
+    const totals = M.stageTotals.get(stg.id);
+    const total = totals.total;
+    const r = rOuter(total);
+    const count = (M.byProduct.get(prd).get(stg.id) || 0);
+    const onPath = count > 0;
+    const isMat = matStages.has(stg.id);
+    const isLast = stg.id === lastStg;
+    const selCls = selected.stg === stg.id ? 'sel' : '';
+    const tHit = !traceSet || (M.eventsByStage.get(stg.id) || []).some(e => traceSet.has(e.evtId));
+    s += `<g class="stg ${onPath ? '' : 'bypassed'} ${selCls} ${tHit ? '' : 'tracedim'}" data-stg="${stg.id}">`;
+    s += `<title>${esc(stg.id)} ${esc(stg.name)} - ${total} events across ${totals.productLines.size} product lines; selected product line: ${count}${isMat && onPath ? '; material GAAP divergence present' : ''}</title>`;
+    if (isMat && onPath){
+      s += `<circle class="halo-static" cx="${x}" cy="${LIFECYCLE.y}" r="${r + 7}"/>`;
+      s += `<circle class="halo" cx="${x}" cy="${LIFECYCLE.y}" r="${r + 7}" stroke-width="2"/>`;
+    }
+    s += `<circle class="outer" cx="${x}" cy="${LIFECYCLE.y}" r="${r}"/>`;
+    if (onPath) s += `<circle cx="${x}" cy="${LIFECYCLE.y}" r="${rCore(count, r)}" fill="${col}" opacity=".92"/>`;
+    if (selected.stg === stg.id) s += `<circle class="selring" cx="${x}" cy="${LIFECYCLE.y}" r="${r + 4}"/>`;
+    /* labels below the node */
+    const y1 = LIFECYCLE.y + r + 20;
+    s += `<text class="ratio" x="${x}" y="${y1}" text-anchor="middle" fill="${onPath ? col : 'var(--ink-3)'}">${count} / ${total}</text>`;
+    wrapName(stg.name).forEach((ln, k) => {
+      s += `<text class="stgname" x="${x}" y="${y1 + 14 + k * 12}" text-anchor="middle">${esc(ln)}</text>`;
+    });
+    s += `</g>`;
+  });
+
+  $('hero').innerHTML = `<svg id="lifecycle" viewBox="0 0 1440 ${LIFECYCLE.h}" role="img" aria-label="Product lifecycle overview, STG-01 to STG-10">${s}</svg>`;
+  if (traceSet){
+    const stagesHit = [...M.eventsByStage].filter(([, list]) => list.some(e => traceSet.has(e.evtId))).map(([id]) => id).length;
+    $('legend').innerHTML += ` &middot; <span style="color:var(--gold)">follow-the-data: &ldquo;${esc(selected.trace.token)}&rdquo; &mdash; ${traceSet.size} events across ${stagesHit} stages, dimmed stages have no match</span>`;
+  }
+  document.querySelectorAll('#lifecycle .stg').forEach(node => node.addEventListener('click', () => selectStage(node.dataset.stg)));
+}
+
+/* ---------------- stage selection (shared by flow nodes, lanes, command search) ---------------- */
+function selectStage(stg){
+  if (!stageById.has(stg)) return;
+  selected.stg = stg;
+  const at = M.eventsByProductStage.get(selected.prd + '|' + selected.stg) || [];
+  selected.evt = at.length ? at[0].evtId : null;
+  renderOverview(); renderLanes(); renderRailStage();
+  setRailTab('stage');
+  if (selected.evt) useEventDossier(selected.evt, { switch: false }); else renderDossierPrompt();
+}
+
+/* ---------------- data lanes: systems, posts and feeds under each stage ---------------- */
+const SYSNAME = { temenos: 'Temenos', sapFpsl: 'SAP FPSL', tsys: 'TSYS', murex: 'Murex' };
+/* published pipeline run vs the snapshot this wireframe embeds: dot per stage lane */
+function laneHealth(stgId, snapshotCount){
+  if (!PIPELINE_RUN || !PIPELINE_RUN.perStage) return '';
+  const pub = PIPELINE_RUN.perStage[stgId];
+  if (pub === undefined) return '';
+  const ok = pub === snapshotCount;
+  return ` <span class="pdot ${ok ? 'ok' : 'drift'}" title="published pipeline run ${esc(PIPELINE_RUN.runId)}: ${pub} events at this stage (snapshot: ${snapshotCount})${ok ? '' : ' - drift, re-run the pipeline or the Live chip'}"></span>`;
+}
+function renderLanes(){
+  $('lanes').innerHTML = REGISTRY.stages.map(stg => {
+    const all = M.eventsByStage.get(stg.id) || [];
+    const here = M.eventsByProductStage.get(selected.prd + '|' + stg.id) || [];
+    const sysOf = e => ['temenos', 'sapFpsl', 'tsys', 'murex'].filter(k => (e.systemLineage[k] || '').trim());
+    const sysAll = [...new Set(all.flatMap(sysOf))];
+    const sysHot = new Set(here.flatMap(sysOf));
+    const arcs = new Set(all.map(e => e.arcId));
+    const feeds = new Set(all.flatMap(e => (e.regReports || '').split(';').map(t => t.trim())).filter(Boolean));
+    const mat = here.filter(e => e.gaapDifference === 'Material').length;
+    const dim = traceSet && !all.some(e => traceSet.has(e.evtId)) ? ' dim' : '';
+    return `<button type="button" class="lane${selected.stg === stg.id ? ' active' : ''}${dim}" data-lane="${stg.id}" style="--lane-col:${colorOf(selected.prd)}" title="${esc(stg.id)} ${esc(stg.name)} - ${all.length} registry events, ${arcs.size} archetypes, ${feeds.size} regulatory feeds; click to focus the stage">
+      <span class="lane-h">${stg.id}${laneHealth(stg.id, all.length)}</span>
+      <span class="lane-sys">${sysAll.length ? sysAll.map(s => `<span class="sys-chip${sysHot.has(s) ? ' hot' : ''}">${SYSNAME[s] || esc(s)}</span>`).join('') : '<span class="sys-chip">-</span>'}</span>
+      <span class="lane-m">${arcs.size} ARC &middot; ${feeds.size} feeds${mat ? ` &middot; <i class="gold">${mat} material</i>` : ''}</span>
+    </button>`;
+  }).join('');
+  $('lanes').querySelectorAll('.lane').forEach(b => b.addEventListener('click', () => selectStage(b.dataset.lane)));
+}
+
+/* ---------------- follow-the-data tracing ---------------- */
+let traceSet = null;
+function traceMatches(){
+  if (!selected.trace) return null;
+  const t = selected.trace.token.toLowerCase();
+  const evts = REGISTRY.events.filter(e => {
+    if (selected.trace.kind === 'coa') return ((e.posting.debitCoa || '') + ' ' + (e.posting.creditCoa || '')).toLowerCase().includes(t);
+    if (selected.trace.kind === 'reg') return (e.regReports || '').toLowerCase().includes(t);
+    return [e.primarySystem, e.systemLineage.temenos, e.systemLineage.sapFpsl, e.systemLineage.tsys, e.systemLineage.murex].join(' ').toLowerCase().includes(t);
+  });
+  return new Set(evts.map(e => e.evtId));
+}
+function setTrace(kind, token){
+  if (!token) return;
+  selected.trace = { kind, token: String(token).trim() };
+  traceSet = traceMatches();
+  renderTraceChip(); renderOverview(); renderLanes(); renderRailStage();
+}
+function clearTrace(){
+  if (!selected.trace) return;
+  selected.trace = null; traceSet = null;
+  renderTraceChip(); renderOverview(); renderLanes(); renderRailStage();
+}
+function renderTraceChip(){
+  const el = $('traceBar');
+  if (!selected.trace){ el.classList.add('hidden'); el.innerHTML = ''; return; }
+  const stagesHit = [...M.eventsByStage].filter(([, list]) => list.some(e => traceSet.has(e.evtId))).length;
+  const kindLabel = { coa: 'COA segment', reg: 'Regulatory report', sys: 'System / join key' }[selected.trace.kind] || 'Data';
+  el.classList.remove('hidden');
+  el.innerHTML = `<span class="tlab">Follow the data</span><span class="tchip">${kindLabel}: &ldquo;${esc(selected.trace.token)}&rdquo;</span><span class="tstat">${traceSet.size} events &middot; ${stagesHit} stages highlighted</span><button type="button" class="tclear" id="traceClear">clear</button>`;
+  $('traceClear').addEventListener('click', clearTrace);
+}
+
+/* ---------------- events panel (right 40%) ---------------- */
+function renderEventsPanel(){
+  const p = lineById.get(selected.prd);
+  const stg = selected.stg ? stageById.get(selected.stg) : null;
+  const at = (selected.prd && selected.stg) ? (M.eventsByProductStage.get(selected.prd + '|' + selected.stg) || []) : [];
+  const shown = traceSet ? at.filter(e => traceSet.has(e.evtId)) : at;
+  $('eventsTitle').innerHTML = stg ? `Lifecycle Events at ${esc(stg.id)} <span style="color:var(--ink-3);font-weight:500">&middot; ${esc(stg.name)}</span>` : 'Lifecycle Events';
+  $('eventsCount').textContent = shown.length !== at.length ? `${shown.length} of ${at.length} match the trace` : (at.length ? `${at.length} of ${M.productTotals.get(selected.prd) || 0} events · ${selected.prd}` : '');
+  document.documentElement.style.setProperty('--active-lob', colorOf(selected.prd));
+  if (!stg){ $('eventList').innerHTML = `<div class="evt-empty">Select a lifecycle stage in the product lifecycle overview.</div>`; return; }
+  if (!at.length){
+    const path = M.productStages.get(selected.prd) || [];
+    const last = path[path.length - 1];
+    $('eventList').innerHTML = `<div class="evt-empty"><b>${esc(selected.prd)} ${esc(p.name)}</b> has no events at ${esc(stg.id)} ${esc(stg.name)}.` +
+      (last && last !== selected.stg ? ` Its trajectory terminates at <b>${esc(last)} ${esc(stageById.get(last).name)}</b> - the stage stays visible in the lifecycle overview as bypassed.</div>` : '</div>');
+    return;
+  }
+  if (!shown.length){
+    $('eventList').innerHTML = `<div class="evt-empty">No event at ${esc(stg.id)} matches the trace &ldquo;${esc(selected.trace ? selected.trace.token : '')}&rdquo;. <button type="button" class="tclear" id="traceClearList" style="margin-left:8px">clear trace</button></div>`;
+    $('traceClearList').addEventListener('click', clearTrace);
+    return;
+  }
+  $('eventList').innerHTML = shown.map(e => {
+    const dot = e.gaapDifference === 'Material' ? 'mat' : (e.gaapDifference === 'Minor' ? 'min' : '');
+    return `<button type="button" class="evt-row ${e.evtId === selected.evt ? 'active' : ''}" data-evt="${e.evtId}">
+      <span class="dot ${dot}" ${dot === 'mat' ? 'title="Material IFRS 9 vs US GAAP divergence"' : ''}></span>
+      <span class="eid">${e.evtId}</span>
+      <span class="et">${esc(e.title)}<small>${esc(e.accountingEvent)}</small></span>
+      <span class="arc">${esc(e.arcId)}</span>
+      <span class="arc">${esc(e.balanceSheetClass)}</span>
+    </button>`;
+  }).join('');
+  $('eventList').querySelectorAll('.evt-row').forEach(row => row.addEventListener('click', () => {
+    selected.evt = row.dataset.evt;
+    renderEventsPanel(); useEventDossier(selected.evt);
+  }));
+}
+
+/* ---------------- dossier (left 60%) ----------------
+   useEventDossier stands in for GET /api/gsib/events/:id/card - same payload
+   idea as the console endpoint (event, archetype, posting rule, GAAP diff) -
+   with a shimmer while "in flight". Here it resolves from the embedded
+   registry extract; the production hook swaps the setTimeout for a fetch. */
+let dossierToken = 0;
+function useEventDossier(eventId, { switch: switchTab = true } = {}){
+  const token = ++dossierToken;
+  const e = M.byId.get(eventId);
+  if (switchTab) setRailTab('event');
+  $('dossierSub').textContent = eventId;
+  $('dossier').innerHTML = `
+    <section>
+      <div class="sk sk-line" style="width:38%"></div>
+      <div class="sk sk-line" style="width:62%"></div>
+      <div class="sk sk-block" style="width:100%"></div>
+      <div class="sk sk-block" style="width:100%"></div>
+    </section>`;
+  setTimeout(() => { if (token === dossierToken && e) renderDossier(e); }, 260);
+}
+function renderDossierPrompt(){
+  dossierToken++;
+  setRailTab('stage');
+  $('dossierSub').textContent = '';
+  $('dossier').innerHTML = `<div class="dossier-prompt">Select an event from <b style="color:var(--ink-2)">Lifecycle Events</b> - the dossier loads its archetype, journal treatment and system-to-ledger lineage here.</div>`;
+}
+function diffPill(e){
+  if (e.gaapDifference === 'Material') return `<span class="badge mat">Material GAAP Divergence</span>`;
+  if (e.gaapDifference === 'Minor') return `<span class="badge min">Minor GAAP Difference</span>`;
+  return '';
+}
+function cleanNote(e){
+  return (e.differenceNote || '').replace(/^(Yes|Minor|No|Same)\s*:\s*/i, '').trim();
+}
+const CLASS_TINT = { 'BS-A': 'var(--lob-ret)', 'BS-L': 'var(--lob-com)', 'PL': 'var(--lob-cmk)', 'OCI': 'var(--lob-trs)', 'OBS': 'var(--lob-xpr)' };
+
+/* Full S/4HANA COA stringing: the sample ACDOCA coding block split into its
+   9 registry dimensions (04_COA_Structure_9_Dim), each segment tooltiped with
+   the per-system source map (17_Dimension_Source_Map), plus the R/C/O/N
+   required-rule bar for the event's account profile (16_Dimension_Rules). */
+let COA_DIMS = [];
+let COA_SOURCES = new Map();
+const COA_SHORT = { 'Legal Entity': 'Entity', 'Natural Account': 'Account', 'Product': 'Product', 'Business Unit / LOB': 'BU / LOB', 'Cost Centre': 'Cost Ctr', 'Project / Programme': 'Project', 'Intercompany Partner': 'IC Ptnr', 'Geography': 'Geo', 'Customer / Counterparty Segment': 'Segment' };
+function coaTooltip(dimName){
+  const s = COA_SOURCES.get(dimName);
+  if (!s) return esc(dimName);
+  return `${dimName} - Temenos: ${s.temenos} | SAP: ${s.sap} | TSYS: ${s.tsys} | Murex: ${s.murex} | consumers: ${s.consumers} | confidence: ${s.confidence}`;
+}
+function coaStrip(coaString, side, label){
+  const parts = String(coaString || '').split('-');
+  const crCls = side === 'cr' ? ' cr-side' : '';
+  const cells = COA_DIMS.map((d, i) => {
+    const v = parts.length === 9 ? parts[i] : '-';
+    return `<div class="coa-cell${crCls}" title="${coaTooltip(d.name)}"${v && v !== '-' ? ` data-trace="coa" data-token="${esc(v)}" style="cursor:pointer"` : ''}>
+      <span class="cd">${d.dim} &middot; ${esc(COA_SHORT[d.name] || d.name)}</span>
+      <b>${esc(v)}</b>
+      <span class="cs">${esc(d.sapField)}</span>
+    </div>`;
+  }).join('');
+  return `<div class="coa-strip"><div class="coa-side ${side}">${label}</div>${cells}</div>`;
+}
+function coaRules(balanceSheetClass){
+  /* rule rows exist for BS, PL, OCI and MEMO profiles; BS-A / BS-L post with
+     the BS row. OBS and NONE have no declared profile row - no bar, no invention. */
+  const profile = { 'BS-A': 'BS', 'BS-L': 'BS' }[balanceSheetClass]
+    || (['PL', 'OCI', 'MEMO'].includes(balanceSheetClass) ? balanceSheetClass : null);
+  if (!profile || !REGISTRY.coa.rules[profile]) return '';
+  const ruleRow = REGISTRY.coa.rules[profile];
+  const chips = ruleRow.map((r, i) => {
+    const d = COA_DIMS[i];
+    return `<div class="rule-chip ${esc(r)}" title="${esc(d.name)}: ${esc(d.rule)}">${esc(r)}</div>`;
+  }).join('');
+  return `<div class="coa-rulebar"><div class="rh">${esc(profile)} rule</div>${chips}</div>
+  <div class="coa-note">${esc(REGISTRY.coa.ruleLegend)} &middot; row = required rule per segment for the ${esc(profile)} account profile</div>`;
+}
+
+function renderDossier(e){
+  const p = lineById.get(e.prdId);
+  const stg = stageById.get(e.stgId);
+  const lin = e.systemLineage;
+  const post = e.posting;
+  const keys = REGISTRY.keyMatrix.filter(k => ['KEY-01', 'KEY-02'].includes(k.keyId));
+  const regTags = (e.regReports || '').split(';').map(t => t.trim()).filter(Boolean);
+  const note = cleanNote(e);
+  const mat = e.gaapDifference === 'Material';
+  const consumptionOrder = ['gl', 'consol', 'stat', 'mgt', 'reg', 'fpa', 'analytics', 'ops'];
+  const conLabel = { gl: 'GL', consol: 'CONSOL', stat: 'STAT', mgt: 'MGT', reg: 'REG', fpa: 'FP&A', analytics: 'ANALYTICS', ops: 'OPS' };
+  $('dossierSub').textContent = `${e.evtId} · ${e.prdId} · ${e.stgId}`;
+  $('dossier').innerHTML = `
+  <section>
+    <div class="evt-id">${e.evtId}</div>
+    <div class="evt-title">${esc(e.title)}</div>
+    <div class="badges">
+      <span class="badge"><b>ARC</b>${esc(e.arcId)}</span>
+      <span class="badge"><b>FPR</b>${esc(e.fprId)}</span>
+      <span class="badge cls" style="${CLASS_TINT[e.balanceSheetClass] ? `color:${CLASS_TINT[e.balanceSheetClass]}` : ''}"><b>Class</b>${esc(e.balanceSheetClass)}</span>
+      ${diffPill(e)}
+    </div>
+  </section>
+  <section>
+    <dl class="kv">
+      <dt>Product line</dt><dd><b>${esc(e.prdId)}</b> ${esc(p.name)} &middot; ${esc(p.lob)}</dd>
+      <dt>Lifecycle stage</dt><dd><b>${esc(e.stgId)}</b> ${esc(stg.name)}</dd>
+      <dt>Accounting event</dt><dd>${esc(e.accountingEvent)}</dd>
+      <dt>Initiator</dt><dd>${esc(e.initiator)}</dd>
+      <dt>L1-L6 path</dt><dd><span class="lpath">${e.l1ToL6Path.filter(Boolean).map((t, i, a) => `<span>${esc(t)}</span>${i < a.length - 1 ? '<i>&rarr;</i>' : ''}`).join('')}</span></dd>
+    </dl>
+  </section>
+  <section>
+    <h4>Journal Treatment - IFRS 9 vs US GAAP</h4>
+    <div class="jtable">
+      <div class="jcell ifrs"><div class="jh"><span>IFRS 9 Entry</span></div><div class="entry">${esc(e.ifrsEntry)}</div><div class="ref">${esc(e.ifrsRef)}</div></div>
+      <div class="jcell usgaap"><div class="jh"><span>US GAAP Entry</span></div><div class="entry">${esc(e.usGaapEntry)}</div><div class="ref">${esc(e.usGaapRef)}</div></div>
+    </div>
+    <div class="diff-note ${mat ? 'mat' : ''}">${mat ? '<b>Material divergence.</b> ' : `<b>${esc(e.gaapDifference)}.</b> `}${note ? esc(note) : 'Same accounting treatment under both frameworks.'}</div>
+  </section>
+  <section>
+    <h4>System-to-Ledger Lineage</h4>
+    <div class="lineage">
+      <div class="tier" data-trace="sys" data-token="Temenos" style="cursor:pointer" title="Trace every stage this system feeds"><span class="tn">01 &middot; SOURCE</span><b>Temenos Transact - AA Lending</b><span class="role">system of record</span><p>${esc(lin.temenos)}</p></div>
+      <div class="tier-arrow">&rarr;</div>
+      <div class="tier" data-trace="sys" data-token="SAP" style="cursor:pointer" title="Trace every stage this subledger feeds"><span class="tn">02 &middot; SUBLEDGER</span><b>SAP FPSL (EIR / ECL)</b><span class="role">finance subledger</span><p>${esc(lin.sapFpsl)}</p></div>
+      <div class="tier-arrow">&rarr;</div>
+      <div class="tier" data-trace="sys" data-token="ACDOCA" style="cursor:pointer" title="Trace the universal journal"><span class="tn">03 &middot; GL</span><b>S/4HANA ACDOCA</b><span class="role">universal journal</span><p>GL posting and regulatory feed extraction; the 9-dimension COA string is assigned here.</p></div>
+    </div>
+    <div class="secondary-sors">Secondary interfaces - TSYS: ${esc(lin.tsys) || 'n/a'} &middot; Murex MX.3: ${esc(lin.murex) || 'n/a'}</div>
+    <div class="joinkeys" id="joinKeys">
+      ${keys.map(k => `<button type="button" class="joinkey" data-key="${k.keyId}" title="${esc(k.pitfall)}">${esc(k.temenosKey.split(';')[0].trim())}</button>
+      <button type="button" class="joinkey" data-key="${k.keyId}" title="${esc(k.pitfall)}">${esc(k.sapKey.split(';')[0].trim())}</button>`).join('')}
+      <span class="joinhint">join keys - click for the known pitfall</span>
+    </div>
+    <div id="pitfall"></div>
+    <div class="regtags">${regTags.map(t => `<span class="regtag" data-trace="reg" data-token="${esc(t)}" style="cursor:pointer" title="Trace every stage and event feeding this report">${esc(t)}</span>`).join('')}<span class="joinhint">regulatory reports / feeds - click one to trace it</span></div>
+  </section>
+  <section>
+    <h4>Posting Rule (illustrative default)</h4>
+    <div class="posting">
+      <div class="post-t"><b>DR ${esc(post.debitAccount)}</b><span>${esc(post.debitAccountName)}</span></div>
+      <div class="post-t"><b>CR ${esc(post.creditAccount)}</b><span>${esc(post.creditAccountName)}</span></div>
+    </div>
+  </section>
+  <section>
+    <h4>S/4HANA COA String - 9 Dimensions (ACDOCA coding block)</h4>
+    ${post.debitCoa || post.creditCoa ? coaStrip(post.debitCoa, 'dr', 'Dr') + coaStrip(post.creditCoa, 'cr', 'Cr') + coaRules(e.balanceSheetClass) + `
+    <div class="coa-caption">Ledger, currency, scenario and period are <b>ledger attributes</b>, not COA segments &middot; hover a segment for its system sources &middot; <b>click a segment value to trace it across the lifecycle</b></div>` : `
+    <div class="coa-note" style="margin-top:0">No COA coding - non-financial lifecycle event (class ${esc(e.balanceSheetClass)}); nothing posts to ACDOCA.</div>`}
+  </section>
+  <section>
+    <h4>Downstream Consumption</h4>
+    <div class="consumption">${consumptionOrder.map(k => `<span class="con ${e.consumption[k] ? 'on' : ''}">${conLabel[k]}</span>`).join('')}</div>
+  </section>`;
+
+  $('joinKeys').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-key]'); if (!b) return;
+    const k = REGISTRY.keyMatrix.find(x => x.keyId === b.dataset.key);
+    $('pitfall').innerHTML = `<div class="pitfall"><b>${k.keyId}</b>${esc(k.pitfall)} <span class="mono" style="color:var(--ink-3)">&middot; master join key ${esc(k.masterJoinKey)} &middot; ${esc(k.cardinality)}</span></div>`;
+  });
+}
+
+/* ---------------- command search (Ctrl+K) ---------------- */
+let cmdkIndex = [];
+function buildCmdkIndex(){
+  const items = [];
+  for (const p of REGISTRY.lines) items.push({ kind: 'Product Lines', id: p.id, label: p.name, sub: `${p.lob} · ${M.productTotals.get(p.id) || 0} events`, jump: { prd: p.id } });
+  for (const s of REGISTRY.stages) items.push({ kind: 'Lifecycle Stages', id: s.id, label: s.name, sub: `${M.stageTotals.get(s.id).total} events · ${M.stageTotals.get(s.id).productLines.size} product lines`, jump: { stg: s.id } });
+  for (const e of REGISTRY.events) items.push({ kind: 'Events', id: e.evtId, label: e.title, sub: `${e.prdId} · ${e.stgId} · ${e.arcId}`, jump: { prd: e.prdId, stg: e.stgId, evt: e.evtId } });
+  for (const [arc, n] of [...M.arcCounts].sort()){
+    const first = REGISTRY.events.find(e => e.arcId === arc);
+    items.push({ kind: 'Archetypes', id: arc, label: first ? first.accountingEvent : '', sub: `${n} events`, jump: first ? { prd: first.prdId, stg: first.stgId, evt: first.evtId } : {} });
+  }
+  cmdkIndex = items;
+}
+let cmdkActive = 0, cmdkHits = [];
+
+function cmdkFilter(q){
+  const query = q.trim().toLowerCase();
+  if (!query){
+    /* balanced default view: a few of each category, events need a query */
+    const byKind = kind => cmdkIndex.filter(it => it.kind === kind);
+    return [...byKind('Product Lines').slice(0, 5), ...byKind('Lifecycle Stages'), ...byKind('Archetypes').slice(0, 5)];
+  }
+  return cmdkIndex.filter(it => it.id.toLowerCase().includes(query) || (it.label || '').toLowerCase().includes(query)).slice(0, 24);
+}
+function renderCmdk(){
+  const groups = new Map();
+  for (const it of cmdkHits){
+    let arr = groups.get(it.kind);
+    if (!arr){ arr = []; groups.set(it.kind, arr); }
+    arr.push(it);
+  }
+  let html = '', flat = [];
+  for (const [kind, items] of groups){
+    html += `<div class="cmdk-group">${kind}</div>`;
+    for (const it of items){
+      const idx = flat.length;
+      html += `<button type="button" class="cmdk-item ${idx === cmdkActive ? 'active' : ''}" data-idx="${idx}"><span class="cid">${esc(it.id)}</span><span class="cl">${esc(it.label)}<small>${esc(it.sub)}</small></span><span class="jump">jump</span></button>`;
+      flat.push(it);
+    }
+  }
+  cmdkHitsFlat = flat;
+  $('cmdkResults').innerHTML = html || `<div class="cmdk-none">No registry entity matches. Search by EVT-, ARC-, PRD-, STG- ids, IFRS / ASC references in titles, or product names.</div>`;
+  $('cmdkScope').textContent = cmdkHits.length ? `${cmdkHits.length} hits` : '';
+}
+let cmdkHitsFlat = [];
+function cmdkSetActive(i){
+  cmdkActive = Math.max(0, Math.min(i, cmdkHitsFlat.length - 1));
+  renderCmdk();
+  const el = $('cmdkResults').querySelector('.cmdk-item.active');
+  if (el) el.scrollIntoView({ block: 'nearest' });
+}
+function cmdkJump(it){
+  closeCmdk();
+  if (it.jump.prd && it.jump.prd !== selected.prd) selectProduct(it.jump.prd, { keepStage: false });
+  if (it.jump.evt){
+    const e = REGISTRY.events.find(x => x.evtId === it.jump.evt);
+    if (e) selected.stg = e.stgId;
+    selected.evt = it.jump.evt;
+    renderOverview(); renderLanes(); renderRailStage();
+    useEventDossier(selected.evt);
+  } else if (it.jump.stg){
+    selectStage(it.jump.stg);
+  } else {
+    renderOverview(); renderLanes(); renderRailStage();
+  }
+}
+function openCmdk(){ $('cmdkOverlay').classList.remove('hidden'); $('cmdkInput').value = ''; cmdkHits = cmdkFilter(''); cmdkActive = 0; renderCmdk(); $('cmdkInput').focus(); }
+function closeCmdk(){ $('cmdkOverlay').classList.add('hidden'); }
+$('cmdkOpen').addEventListener('click', openCmdk);
+$('cmdkInput').addEventListener('input', e => { cmdkHits = cmdkFilter(e.target.value); cmdkActive = 0; renderCmdk(); });
+$('cmdkInput').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown'){ e.preventDefault(); cmdkSetActive(cmdkActive + 1); }
+  else if (e.key === 'ArrowUp'){ e.preventDefault(); cmdkSetActive(cmdkActive - 1); }
+  else if (e.key === 'Enter'){ e.preventDefault(); if (cmdkHitsFlat[cmdkActive]) cmdkJump(cmdkHitsFlat[cmdkActive]); }
+});
+$('cmdkResults').addEventListener('click', e => {
+  const b = e.target.closest('[data-idx]');
+  if (b && cmdkHitsFlat[+b.dataset.idx]) cmdkJump(cmdkHitsFlat[+b.dataset.idx]);
+});
+$('cmdkOverlay').addEventListener('mousedown', e => { if (e.target === $('cmdkOverlay')) closeCmdk(); });
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')){ e.preventDefault(); $('cmdkOverlay').classList.contains('hidden') ? openCmdk() : closeCmdk(); }
+  else if (e.key === 'Escape'){
+    if (!$('cmdkOverlay').classList.contains('hidden')) closeCmdk();
+    if (!$('liveOverlay').classList.contains('hidden')){ connectSeq++; closeLive(); }
+    else if (selected.trace) clearTrace();
+  }
+});
+
+/* ---------------- phase tabs ---------------- */
+$('phaseTabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-phase]'); if (!b) return;
+  selected.phase = b.dataset.phase;
+  document.querySelectorAll('#phaseTabs .tab').forEach(t => t.classList.toggle('active', t === b));
+  renderHero();
+});
+
+/* ---------------- live Unity Catalog read ----------------
+   Re-reads finance_lab.registry (or the catalog.schema given) straight from
+   Databricks over the SQL Statement Execution API - the same API and the same
+   tables the pipeline's smoke test verifies (20_run_pipeline.py: execute ->
+   poll -> data_array). Success swaps REGISTRY and repaints; any failure keeps
+   the snapshot on screen. */
+function objectsOf(cols, rows){
+  return rows.map(r => { const o = {}; cols.forEach((c, i) => { o[c] = r[i]; }); return o; });
+}
+async function jsonOf(res){
+  let body = null;
+  try { body = await res.json(); } catch (e) { /* non-JSON error page */ }
+  if (!res.ok) throw new Error((body && (body.message || body.error)) || 'HTTP ' + res.status);
+  return body;
+}
+async function runStatement(conn, token, statement){
+  const base = conn.host;
+  const res = await fetch(base + '/api/2.0/sql/statements', {
+    method: 'POST',
+    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ warehouse_id: conn.path, statement, wait_timeout: '10s', format: 'JSON_ARRAY', disposition: 'INLINE' }),
+  });
+  let st = await jsonOf(res);
+  const id = st.statement_id;
+  let guard = 80;
+  while (st.status && (st.status.state === 'PENDING' || st.status.state === 'RUNNING') && guard-- > 0){
+    await new Promise(r => setTimeout(r, 1500));
+    const r2 = await fetch(base + '/api/2.0/sql/statements/' + id, { headers: { 'Authorization': 'Bearer ' + token } });
+    st = await jsonOf(r2);
+  }
+  if (!st.status || st.status.state !== 'SUCCEEDED') throw new Error((st.status && st.status.error && st.status.error.message) || 'statement ended in state ' + (st.status ? st.status.state : '?'));
+  const manifest = (st.result || {}).manifest || {};
+  const cols = (manifest.columns || []).map(c => c.name);
+  let rows = (st.result && st.result.data_array) || [];
+  const chunkCount = (st.result && st.result.chunk_count) || 1;
+  for (let i = 1; i < chunkCount; i++){
+    const rc = await fetch(base + '/api/2.0/sql/statements/' + id + '/result/chunks/' + i, { headers: { 'Authorization': 'Bearer ' + token } });
+    const cj = await jsonOf(rc);
+    rows = rows.concat(cj.data_array || []);
+  }
+  return { cols, rows };
+}
+function liveQueries(cat, sch){
+  const q = t => '`' + cat + '`.`' + sch + '`.`' + t + '`';
+  const E = q('evt_event_catalogue'), P = q('prd_product_master'), S = q('stg_lifecycle_stage'), K = q('key_cross_system_matrix');
+  const C4 = q('coa_structure_9_dim'), C17 = q('coa_dimension_source_map'), C16 = q('coa_dimension_rules');
+  const A = q('arc_accounting_archetype'), D = q('arc_gaap_diff'), TRN = q('trn_transient_movement'), X = q('xpl_inter_product'), DRV = q('drv_fpa_driver');
+  return {
+    stages: `SELECT stg_id, stage FROM ${S} ORDER BY stg_id`,
+    lines: `SELECT prd_id, product_group, lob_id, line_of_business, events FROM ${P} ORDER BY prd_id`,
+    events: `SELECT evt_id, prd_id, lob_id, stg_id, arc_id, fpr_id, l3_id, transaction_event, accounting_event, initiator, class, ifrs_entry, us_gaap_entry, ifrs_ref, us_gaap_ref, ifrs_vs_gaap, difference_note, l1, l2, l3, l4, l5, l6, debit_account, debit_account_name, credit_account, credit_account_name, sample_dr_coa_string_9_dims, sample_cr_coa_string_9_dims, gl, consol, stat, mgt, reg, fp_a, analytics, ops, reg_reports_feeds, temenos_transact, sap_s_4hana_fpsl_tb, tsys_issuer_card, murex_mx_3, primary_system FROM ${E} ORDER BY evt_id`,
+    keyMatrix: `SELECT key_id, key_concept, temenos_key, sap_key, tsys_key, murex_key, master_join_key, cardinality, known_pitfall FROM ${K} ORDER BY key_id`,
+    coaStructure: `SELECT dim_, dimension, code_format, typical_sap_field, required_rule, example FROM ${C4} ORDER BY dim_`,
+    coaSourceMap: `SELECT dimension, temenos_source, sap_source, tsys_source, murex_source, downstream_consumers, confidence FROM ${C17} ORDER BY dimension`,
+    coaRules: `SELECT account_profile, legal_entity, natural_account, product, business_unit_lob, cost_centre, project_programme, intercompany_partner, geography, customer_counterparty_segment, legend FROM ${C16}`,
+    counts: `SELECT (SELECT count(*) FROM ${A}) AS archetypes, (SELECT count(*) FROM ${D}) AS diffs, (SELECT count(*) FROM ${D} WHERE severity = 'Material') AS material_diffs, (SELECT count(*) FROM ${TRN}) AS transients, (SELECT count(*) FROM ${X}) AS inter_product, (SELECT count(*) FROM ${DRV}) AS drivers`,
+  };
+}
+const GAAP_MAP = { Yes: 'Material', Minor: 'Minor', No: 'Same' };
+function mapLive(raw){
+  const stages = raw.stages.map(r => ({ id: r.stg_id, name: r.stage }));
+  const lines = raw.lines.map(r => ({ id: r.prd_id, name: r.product_group, lobId: r.lob_id, lob: r.line_of_business, events: Number(r.events) || 0 }));
+  const events = raw.events.map(r => ({
+    evtId: r.evt_id, prdId: r.prd_id, lobId: r.lob_id, stgId: r.stg_id, arcId: r.arc_id, fprId: r.fpr_id, l3Id: r.l3_id,
+    title: r.transaction_event, accountingEvent: r.accounting_event, initiator: r.initiator, balanceSheetClass: r.class,
+    ifrsEntry: r.ifrs_entry, usGaapEntry: r.us_gaap_entry, ifrsRef: r.ifrs_ref, usGaapRef: r.us_gaap_ref,
+    gaapDifference: GAAP_MAP[r.ifrs_vs_gaap] || 'Same',
+    differenceNote: r.difference_note,
+    l1ToL6Path: [r.l1, r.l2, r.l3, r.l4, r.l5, r.l6],
+    regReports: r.reg_reports_feeds,
+    systemLineage: { temenos: r.temenos_transact, sapFpsl: r.sap_s_4hana_fpsl_tb, tsys: r.tsys_issuer_card, murex: r.murex_mx_3, primary: r.primary_system },
+    posting: { debitAccount: r.debit_account, debitAccountName: r.debit_account_name, creditAccount: r.credit_account, creditAccountName: r.credit_account_name, debitCoa: r.sample_dr_coa_string_9_dims, creditCoa: r.sample_cr_coa_string_9_dims },
+    consumption: { gl: r.gl === 'Y', consol: r.consol === 'Y', stat: r.stat === 'Y', mgt: r.mgt === 'Y', reg: r.reg === 'Y', fpa: r.fp_a === 'Y', analytics: r.analytics === 'Y', ops: r.ops === 'Y' },
+  }));
+  events.sort((a, b) => (a.evtId < b.evtId ? -1 : 1));
+  const coa = {
+    structure: raw.coaStructure.map(r => ({ dim: Number(r.dim_), name: r.dimension, codeFormat: r.code_format, sapField: r.typical_sap_field, rule: r.required_rule, example: r.example })),
+    sourceMap: raw.coaSourceMap.map(r => ({ dimension: r.dimension, temenos: r.temenos_source, sap: r.sap_source, tsys: r.tsys_source, murex: r.murex_source, consumers: r.downstream_consumers, confidence: r.confidence })),
+    rules: raw.coaRules.reduce((acc, r) => { acc[r.account_profile] = [r.legal_entity, r.natural_account, r.product, r.business_unit_lob, r.cost_centre, r.project_programme, r.intercompany_partner, r.geography, r.customer_counterparty_segment]; return acc; }, {}),
+    ruleLegend: raw.coaRules.length ? (raw.coaRules[0].legend || '') : '',
+  };
+  const keyMatrix = raw.keyMatrix.map(r => ({ keyId: r.key_id, concept: r.key_concept, temenosKey: r.temenos_key, sapKey: r.sap_key, tsysKey: r.tsys_key, murexKey: r.murex_key, masterJoinKey: r.master_join_key, cardinality: r.cardinality, pitfall: r.known_pitfall }));
+  const c = raw.counts[0] || {};
+  const counts = { products: lines.length, events: events.length, archetypes: Number(c.archetypes) || 0, diffs: Number(c.diffs) || 0, materialDiffs: Number(c.material_diffs) || 0, transients: Number(c.transients) || 0, interProduct: Number(c.inter_product) || 0, drivers: Number(c.drivers) || 0 };
+  return { meta: { source: 'live' }, stages, lines, events, keyMatrix, coa, counts };
+}
+/* the smoke test's invariants, re-run client-side on whatever was loaded */
+function validateRegistry(reg, metrics){
+  const warns = [];
+  const sum = [...metrics.stageTotals.values()].reduce((a, t) => a + t.total, 0);
+  if (sum !== reg.events.length) warns.push('stage totals sum ' + sum + ' != ' + reg.events.length + ' events');
+  if (!reg.lines.length || !reg.events.length) warns.push('product or event table came back empty');
+  if (reg.coa.structure.length !== 9) warns.push('COA structure has ' + reg.coa.structure.length + ' dimensions (expected 9)');
+  const lineIds = new Set(reg.lines.map(p => p.id));
+  const stageIds = new Set(reg.stages.map(s => s.id));
+  let orphans = 0;
+  for (const e of reg.events) { if (!lineIds.has(e.prdId) || !stageIds.has(e.stgId)) orphans++; }
+  if (orphans) warns.push(orphans + ' events with unknown product/stage (FK anti-join)');
+  return warns;
+}
+let connectSeq = 0;
+function setChip(cls, text){
+  const chip = $('liveChip');
+  chipMode = cls || 'snapshot';
+  chip.className = 'live-chip' + (cls && cls !== 'snapshot' ? ' ' + cls : '');
+  chip.querySelector('span').textContent = text;
+}
+function chipSnapshotText(){
+  if (PIPELINE_RUN){
+    const n = PIPELINE_RUN.checks.length;
+    return `Snapshot · pipeline run ${PIPELINE_RUN.runId} · ${PIPELINE_RUN.passed}/${n} checks · ${humanAge(PIPELINE_RUN.finishedAt)}`;
+  }
+  return 'Snapshot · registry CSVs';
+}
+function setLiveStatus(kind, text){
+  const el = $('liveStatus');
+  el.className = 'live-status' + (kind ? ' ' + kind : '');
+  el.innerHTML = text;
+}
+function openLive(){
+  $('liveOverlay').classList.remove('hidden');
+  setLiveStatus('', 'The wireframe boots from the embedded snapshot - the same CSVs the pipeline ingests. Connecting re-reads prd_product_master, stg_lifecycle_stage, evt_event_catalogue, arc_*, key_cross_system_matrix and the COA tables straight from Unity Catalog.');
+  (!$('liveHost').value.trim() ? $('liveHost') : $('liveToken')).focus();
+}
+function closeLive(){ $('liveOverlay').classList.add('hidden'); }
+async function connectLive(){
+  const token = $('liveToken').value.trim();
+  const host = $('liveHost').value.trim().replace(/\/+$/, '');
+  const path = $('livePath').value.trim();
+  const ns = ($('liveNs').value.trim() || 'finance_lab.registry').split('.');
+  if (!host.startsWith('https://') || !path || !token || ns.length !== 2){
+    setLiveStatus('err', 'Need an https:// workspace host, the warehouse HTTP path, catalog.schema (one dot) and a PAT token.');
+    return;
+  }
+  const seq = ++connectSeq;
+  $('liveGo').disabled = true;
+  setChip('connecting', 'Connecting to Unity Catalog...');
+  try {
+    const qs = liveQueries(ns[0], ns[1]);
+    const raw = {};
+    for (const [name, sql] of Object.entries(qs)){
+      if (seq !== connectSeq) return;
+      setLiveStatus('', 'reading ' + esc(name) + ' from ' + esc(ns[0] + '.' + ns[1]) + '...');
+      const { cols, rows } = await runStatement({ host, path }, token, sql);
+      raw[name] = objectsOf(cols, rows);
+    }
+    if (seq !== connectSeq) return;
+    const reg = mapLive(raw);
+    boot(reg);
+    const warns = validateRegistry(reg, M);
+    reg.meta.warnings = warns;
+    renderChrome();
+    closeLive();
+    setChip('live', 'Live · ' + ns[0] + '.' + ns[1]);
+    setLiveStatus('ok', 'Live from ' + esc(ns[0] + '.' + ns[1]) + ': ' + M.totalEvents + ' events over ' + M.productCount + ' product lines.' + (warns.length ? ' Warnings: ' + esc(warns.join('; ')) : ' All invariants hold.'));
+  } catch (err){
+    if (seq !== connectSeq) return;
+    setChip('error', 'Live read failed · snapshot kept');
+    setLiveStatus('err', esc(String((err && err.message) || err)) + '<br>The snapshot view stays active. If the workspace blocks cross-origin browser calls, serve this file from the workspace or verify the registry with the pipeline smoke test.');
+  } finally {
+    if (seq === connectSeq) $('liveGo').disabled = false;
+  }
+}
+$('liveChip').addEventListener('click', openLive);
+$('liveGo').addEventListener('click', connectLive);
+$('liveCancel').addEventListener('click', closeLive);
+$('liveOverlay').addEventListener('mousedown', e => { if (e.target === $('liveOverlay')) closeLive(); });
+/* deep-link prefill from the pipeline run: ?dbHost=...&dbPath=...&dbNs=... */
+(function prefillLive(){
+  const qp = new URLSearchParams(location.search);
+  const h = qp.get('dbHost'), p = qp.get('dbPath'), n = qp.get('dbNs');
+  if (h) $('liveHost').value = h;
+  if (p) $('livePath').value = p;
+  if (n) $('liveNs').value = n;
+  if (h || p) openLive();
+})();
+
+/* ---------------- first paint ---------------- */
+boot(SNAPSHOT);
+
+/* ---------------- published pipeline run: freshness + per-stage health ---------------- */
+function humanAge(iso){
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!isFinite(ms) || ms < 0) return 'just now';
+  const m = Math.round(ms / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60);
+  if (h < 24) return h + 'h ago';
+  return Math.round(h / 24) + 'd ago';
+}
+function loadPipelineRun(){
+  fetch('pipeline-run.json', { cache: 'no-store' })
+    .then(r => (r.ok ? r.json() : Promise.reject(new Error('no published run'))))
+    .then(run => {
+      if (!run || !run.runId || !run.checks) return;
+      PIPELINE_RUN = run;
+      renderChrome(); renderLanes(); renderOverview();
+    })
+    .catch(() => { /* no published run beside the wireframe - snapshot stays */ });
+}
+loadPipelineRun();
 </script>
 </body>
 </html>

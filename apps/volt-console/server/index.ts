@@ -27,7 +27,12 @@
  *   GET  /api/gsib/stages          the 10 lifecycle stages
  *   GET  /api/gsib/products/:id/route   one product's lifecycle route: stations and their events
  *   GET  /api/gsib/events/:id/card      one event's station card: event, archetype, posting rule, GAAP diff
- *   GET  /api/gsib/search?q=       search events by name, ids and references
+ *   GET  /api/gsib/fim             the finance information model: all 152 L1-L6 taxonomy nodes by domain
+ *   GET  /api/gsib/fim/:id         one FIM node: treatment, references, key control, posting rule and its events
+ *   GET  /api/gsib/pipeline        the latest published pipeline run (run id, checks, per-stage counts)
+ *   GET  /lifecycle                the lifecycle explorer wireframe, hosted by the console
+ *   GET  /pipeline-run.json        the published run snapshot beside /lifecycle (drives its health dots)
+ *   GET  /api/gsib/search?q=       search events and FIM nodes by name, ids and references
  *
  * In production it also serves the built React app from dist/.
  */
@@ -70,7 +75,7 @@ import { assertSafeToListen, limitCostly, loginHandler, loginPostHandler, logout
 import { bootstrapUsers, hasAccounts } from "./accounts.js";
 import { studioRouter } from "./studio.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
-import { gsibExplorer, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
+import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
 import { analyticsReport, type BookSeries } from "./quantAnalytics.js";
 import { scopeSchema } from "../shared/scope.js";
 import { MAX_PRIOR_ANSWER_CHARS, MAX_PRIOR_TURNS } from "../shared/followUp.js";
@@ -584,6 +589,39 @@ app.get("/api/gsib/events/:id/card", (req, res) => {
   const card = stationCard(gsibExplorer(), String(req.params.id).toUpperCase());
   if (!card) return void res.status(404).json({ error: `no event ${req.params.id} in the registry` });
   res.json(card);
+});
+
+app.get("/api/gsib/fim", (_req, res) => {
+  res.json(fimCatalogue(gsibExplorer()));
+});
+
+app.get("/api/gsib/fim/:id", (req, res) => {
+  const node = fimNode(gsibExplorer(), String(req.params.id).toUpperCase());
+  if (!node) return void res.status(404).json({ error: `no FIM node ${req.params.id} in the registry` });
+  res.json(node);
+});
+
+app.get("/api/gsib/pipeline", (_req, res) => {
+  const run = pipelineSnapshot();
+  if (!run) return void res.status(404).json({ error: "no published pipeline run yet - run: python databricks/20_run_pipeline.py" });
+  res.json(run);
+});
+
+/* The GSIB lifecycle explorer, the pipeline's published wireframe deliverable.
+   /lifecycle serves the built HTML; /pipeline-run.json sits beside it so the
+   page's relative fetch picks up the published run (freshness + per-stage
+   health dots) with no token and no manual Unity Catalog connection. */
+app.get("/lifecycle", (_req, res) => {
+  const file = path.join(WIREFRAME_DIR, "lifecycle-metro-map.html");
+  if (!fs.existsSync(file)) return void res.status(404).send("Lifecycle explorer not built yet - run: python databricks/wireframes/build_wireframe_data.py");
+  // dotfiles: the repo can live under a dotted folder (for example ~/.vibe/worktrees), which send would otherwise refuse.
+  res.sendFile(file, { dotfiles: "allow" });
+});
+
+app.get("/pipeline-run.json", (_req, res) => {
+  const file = path.join(WIREFRAME_DIR, "pipeline-run.json");
+  if (!fs.existsSync(file)) return void res.status(404).json({ error: "no published pipeline run yet - run: python databricks/20_run_pipeline.py" });
+  res.sendFile(file, { dotfiles: "allow" });
 });
 
 app.get("/api/gsib/search", (req, res) => {
