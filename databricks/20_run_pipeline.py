@@ -28,7 +28,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CSV_DIR = REPO_ROOT / "apps" / "volt-console" / "server" / "knowledge" / "gsib"
-NOTEBOOKS = ["01_ingest_registry.py", "02_validate_registry.py"]
+NOTEBOOKS = ["01_ingest_registry.py", "02_validate_registry.py", "03_build_facts.py"]
 
 
 def log(msg: str) -> None:
@@ -120,11 +120,15 @@ def pick_warehouse(client) -> tuple[str, str]:
 def run_job(client, workspace_dir: str, catalog: str, schema: str) -> None:
     from databricks.sdk.service.jobs import NotebookTask, RunResultState, Task, TaskDependency
 
-    ingest, validate = (f"{workspace_dir}/{name.removesuffix('.py')}" for name in NOTEBOOKS)
-    tasks = [
-        Task(task_key="ingest", notebook_task=NotebookTask(notebook_path=ingest, base_parameters={"CATALOG": catalog, "SCHEMA": schema})),
-        Task(task_key="validate", notebook_task=NotebookTask(notebook_path=validate, base_parameters={"CATALOG": catalog, "SCHEMA": schema}), depends_on=[TaskDependency(task_key="ingest")]),
-    ]
+    keys = ["ingest", "validate", "facts"]
+    tasks, previous = [], None
+    for key, name in zip(keys, NOTEBOOKS):
+        path = f"{workspace_dir}/{name.removesuffix('.py')}"
+        task = Task(task_key=key, notebook_task=NotebookTask(notebook_path=path, base_parameters={"CATALOG": catalog, "SCHEMA": schema}))
+        if previous:
+            task.depends_on = [TaskDependency(task_key=previous)]
+        tasks.append(task)
+        previous = key
     job_name = f"gsib-registry-{catalog}-{schema}"
     job = next((j for j in client.jobs.list() if j.settings and j.settings.name == job_name), None)
     if job:
@@ -187,7 +191,29 @@ def smoke(client, warehouse_id: str, catalog: str, schema: str) -> list[dict]:
     return checks
 
 
-def publish(client, warehouse_id: str, catalog: str, schema: str, volume: str, checks: list[dict], started: datetime) -> dict:
+def fact_checks(client, warehouse_id: str, catalog: str, schema: str) -> tuple[list[dict], dict]:
+    """Reads the fact tables and ops_gate_results, the gates 03_build_facts.py wrote."""
+    checks: list[dict] = []
+    counts = {}
+    for table in ("fact_instrument", "fact_event", "fact_journal_line"):
+        try:
+            n = scalar(client, warehouse_id, f"SELECT count(*) FROM {catalog}.{schema}.{table}")
+        except SystemExit:
+            n = 0
+        counts[table] = n
+        checks.append({"kind": "fact_rows", "name": table, "passed": n > 0, "detail": f"{n} rows"})
+        log(f"{'ok  ' if n else 'FAIL'} {table} = {n}")
+    result = sql_statement(
+        client, warehouse_id,
+        f"SELECT gate, status, detail FROM {catalog}.{schema}.ops_gate_results ORDER BY gate").result
+    for gate, status, detail in (result.data_array or []):
+        ok = status == "PASS"
+        checks.append({"kind": "fact_gate", "name": gate, "passed": ok, "detail": f"{status} ({detail})"})
+        log(f"{'ok  ' if ok else 'FAIL'} gate {gate}: {status} ({detail})")
+    return checks, counts
+
+
+def publish(client, warehouse_id: str, catalog: str, schema: str, volume: str, checks: list[dict], started: datetime, facts: dict | None = None) -> dict:
     """Publish the run snapshot the wireframe and the console display: per-table
     counts, FK checks and per-stage event counts, into the UC Volume (so every
     reader sees the same file) and a local mirror beside the wireframe."""
@@ -208,6 +234,7 @@ def publish(client, warehouse_id: str, catalog: str, schema: str, volume: str, c
         "checks": checks,
         "passed": len(checks) - len(failed),
         "failed": failed,
+        "facts": facts or {},
     }
     volume_path = f"/Volumes/{catalog}/{schema}/{volume}/pipeline_runs/latest.json"
     client.files.upload(volume_path, io.BytesIO(json.dumps(snapshot, indent=2).encode("utf-8")), overwrite=True)
@@ -248,7 +275,9 @@ def main() -> int:
     warehouse_id, _ = pick_warehouse(client)
     run_job(client, workspace_dir, args.catalog, args.schema)
     checks = smoke(client, warehouse_id, args.catalog, args.schema)
-    publish(client, warehouse_id, args.catalog, args.schema, volume, checks, started)
+    fact_result, fact_counts = fact_checks(client, warehouse_id, args.catalog, args.schema)
+    checks.extend(fact_result)
+    publish(client, warehouse_id, args.catalog, args.schema, volume, checks, started, fact_counts)
     failures = [c["name"] for c in checks if not c["passed"]]
     if failures:
         raise SystemExit(f"smoke test FAILED: {failures}")
