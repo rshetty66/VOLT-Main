@@ -22,7 +22,7 @@ type Overview = {
   gates: { passed: number; total: number; byArea: Record<string, number>; failures: Gate[] };
   exceptions: { arc: string; type: string; journals: number; products: number; reason: string }[];
   close: { latest: null | { period: string; entities: number; pre: number; elim: number; post: number; cta: number; status: string }; tasks: { stage: string; tasks: number; complete: number }[] };
-  gaap: { rules: number; material_rules: number };
+  gaap: { rules: number; material_rules: number; error?: string };
 };
 type CoverageRow = {
   product: string; group: string; lob: string; events: number; sources: string;

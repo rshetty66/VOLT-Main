@@ -99,9 +99,12 @@ GROUP BY 1 ORDER BY 1
 """
 CLOSE_GATES = "SELECT gate, status, detail FROM workspace.registry_close.ops_close_gate_results ORDER BY gate"
 GAAP_GATES = "SELECT gate, status, detail FROM workspace.registry_gaap.ops_gaap_gate_results ORDER BY gate"
+# The rule summary comes from the delta fact, because there is no rule dimension: dim_gaap_ledger
+# holds the two ledgers, and the rules that differ are the arc_ids that produced a delta.
 GAAP_TOTALS = """
-SELECT count(*) AS rules, sum(material_flag) AS material_rules
-FROM workspace.registry_gaap.dim_gaap_rule
+SELECT count(DISTINCT arc_id) AS rules,
+       count(DISTINCT CASE WHEN upper(severity) = 'MATERIAL' THEN arc_id END) AS material_rules
+FROM workspace.registry_gaap.fact_gaap_delta
 """
 R2R_GATES = "SELECT gate, status, detail FROM workspace.registry_r2r.ops_r2r_gate_results ORDER BY gate"
 
@@ -179,8 +182,9 @@ def build(q):
     try:
         gaap_totals = q(GAAP_TOTALS)[0]
         gaap = {"rules": i(gaap_totals[0]), "material_rules": i(gaap_totals[1])}
-    except Exception:
-        gaap = {"rules": 0, "material_rules": 0}
+    except Exception as failure:
+        # A stale table name used to read as a clean ledger with no rules. Say what went wrong instead.
+        gaap = {"rules": 0, "material_rules": 0, "error": str(failure)[:200]}
 
     return {
         "generated": time.strftime("%Y-%m-%d %H:%M"),

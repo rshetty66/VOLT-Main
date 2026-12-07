@@ -60,7 +60,7 @@ export type FinanceSnapshot = {
     residual: number; by_currency: any[]; by_entity: any[]; gates: Gate[];
   };
   close: { runs: any[]; tasks: { stage: string; tasks: number; complete: number }[]; gates: Gate[] };
-  gaap: { totals: { rules: number; material_rules: number }; gates: Gate[] };
+  gaap: { totals: { rules: number; material_rules: number; error?: string }; gates: Gate[] };
   r2r: { gates: Gate[] };
 };
 
