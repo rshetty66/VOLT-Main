@@ -7,6 +7,16 @@ export interface PromptIdeaGroup {
 
 export const PROMPT_IDEAS: PromptIdeaGroup[] = [
   {
+    // The finance model the console renders: these ask for the lineage, the treatment and the close arithmetic
+    // by name, so an answer that invents a rule id or skips the refusal path stands out.
+    group: "Finance model and close",
+    ideas: [
+      "Walk a Canadian mortgage from origination to IFRS 9 stage transfer to the OSFI return: event, rule, accounts, FIM line, statement line.",
+      "A rule debits 110140 and credits 130110 on a loan modification. Which treatment justifies it under IFRS and US GAAP, and when refuse?",
+      "Group closes in CAD, subsidiary in USD: show the consolidation bridge, the translation reserve arithmetic, and rate versus population.",
+    ],
+  },
+  {
     group: "Check and challenge",
     ideas: [
       "Fact-check this claim against its source. Quote the exact lines that support it and rate it supported, contradicted or not enough information: ",
