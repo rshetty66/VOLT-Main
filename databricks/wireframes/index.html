@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOLT - what is built</title>
+<style>
+:root{--bg:#000;--panel:#07080C;--panel2:#0B0D12;--hair:#1E2638;--hair2:#2A3550;
+--ink:#E7ECF5;--ink2:#9AA6BC;--ink3:#5F6B84;--gold:#B8894A;--goldSoft:rgba(184,137,74,.10);--goldLine:rgba(184,137,74,.45);
+--ok:#7FA6FF;--warn:#C77A1A;--bad:#B4544C;--mono:"JetBrains Mono",Consolas,ui-monospace,monospace;--ui:Inter,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:12.5px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.top{display:flex;align-items:center;gap:12px;padding:9px 16px;border-bottom:1px solid var(--hair);background:var(--panel);position:sticky;top:0;z-index:20}
+.mk{width:20px;height:20px;border-radius:5px;background:linear-gradient(135deg,var(--gold),#8A6030);display:grid;place-items:center;color:#0B0E14;font:700 9px var(--mono)}
+.brand{font-weight:650}
+.sp{flex:1}
+.pill{border:1px solid var(--hair2);border-radius:20px;padding:2px 9px;font-size:10px;color:var(--ink2)}
+.pill.gold{border-color:var(--goldLine);color:var(--gold);background:var(--goldSoft)}
+.nav{display:flex;gap:6px;flex-wrap:wrap}
+.nav a{border:1px solid var(--hair2);border-radius:20px;padding:2px 10px;font-size:10.5px;color:var(--ink2);text-decoration:none}
+.nav a:hover{border-color:var(--goldLine);color:var(--gold)}
+.wrap{max-width:1240px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:16px;margin:0 0 2px}
+.sub{color:var(--ink2);font-size:11.5px;margin:0 0 14px}
+.strip{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:18px}
+.tile{border:1px solid var(--hair);border-radius:9px;background:var(--panel);padding:9px 11px}
+.tk{font-size:9px;letter-spacing:.07em;color:var(--ink3);font-family:var(--mono)}
+.tv{font-size:19px;font-weight:650;margin:3px 0 1px;font-family:var(--mono)}
+.tn{font-size:9.5px;color:var(--ink3)}
+h2{font-size:12px;letter-spacing:.08em;color:var(--gold);text-transform:uppercase;margin:20px 0 8px;font-family:var(--mono);font-weight:600}
+.card{border:1px solid var(--hair);border-radius:10px;background:var(--panel);padding:10px 12px;margin-bottom:8px}
+.ch{display:flex;align-items:center;gap:8px;margin-bottom:3px}
+.sn{color:var(--gold);font-size:12.5px;font-weight:600}
+.blurb{color:var(--ink2);font-size:10.5px;margin:0 0 7px;max-width:900px}
+table{width:100%;border-collapse:collapse}
+td{padding:2px 0;border-top:1px solid #12161F;vertical-align:top;font-size:10.5px}
+.mono{font-family:var(--mono)}
+.num{text-align:right;color:var(--ink);width:78px;padding-right:12px}
+.bl{color:var(--ink3)}
+.page{display:block;border:1px solid var(--hair);border-left:3px solid var(--gold);border-radius:9px;background:var(--panel);padding:9px 12px;margin-bottom:7px;text-decoration:none;color:inherit}
+.page:hover{background:var(--panel2);border-color:var(--goldLine)}
+.ph{display:flex;align-items:baseline;gap:9px}
+.pn{font-weight:650;font-size:12.5px;color:var(--ink)}
+.pf{color:var(--ink3);font-size:9.5px}
+.pd{color:var(--ink2);font-size:10.5px;margin:3px 0 4px;max-width:980px}
+.ps{font-size:9px;color:var(--ok);letter-spacing:.04em}
+.gap{border:1px solid var(--hair);border-radius:9px;background:var(--panel);padding:8px 11px;margin-bottom:6px}
+.gh{display:flex;align-items:baseline;gap:9px}
+.gn{font-weight:600;font-size:12px}
+.gt{margin-left:auto;font-size:9px;color:var(--warn)}
+.gd{color:var(--ink2);font-size:10.5px;margin-top:3px;max-width:980px}
+.foot{color:var(--ink3);font-size:9.5px;margin-top:18px;font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="mk">V</div>
+  <div class="brand">VOLT - Finance Transformation</div>
+  <span class="pill gold">what is built</span>
+  <div class="sp"></div>
+  <div class="nav">
+    <a href="close-board.html">Close</a>
+    <a href="fx-reconciliation.html">FX recon</a>
+    <a href="product-line-view.html">Product</a>
+    <a href="fim-lineage.html">FIM lineage</a>
+    <a href="r2r-layers.html">R2R layers</a>
+    <a href="finance-one-board.html">One board</a>
+    <a href="process-views.html">Processes</a>
+    <a href="orchestration-finance.html">Orchestration</a>
+    <a href="prototype/prototype.html">Prototype</a>
+  </div>
+</div>
+<div class="wrap">
+  <h1>Everything built so far, against what is actually in Databricks</h1>
+  <p class="sub">Every number on this page is read from Unity Catalog when the page is generated. If a table is empty, it says so.</p>
+
+  <div class="strip"><div class="tile"><div class="tk">TABLES IN UNITY CATALOG</div><div class="tv">107</div><div class="tn">7 schemas: osfi_banks, registry, registry_close, registry_fx, registry_gaap, registry_p2p, registry_r2r</div></div><div class="tile"><div class="tk">JOURNALS TIED TO EVENTS</div><div class="tv">8,729</div><div class="tn">8,326 events, 0 breaks</div></div><div class="tile"><div class="tk">TRIAL BALANCE</div><div class="tv">$815,307,954</div><div class="tn">Dr = Cr, 15,476 lines</div></div><div class="tile"><div class="tk">R2R GATES</div><div class="tv">14/14</div><div class="tn">every line to a cost and profit centre</div></div><div class="tile"><div class="tk">OSFI COVERAGE</div><div class="tv">5 / 5 returns</div><div class="tn">0 of 927 cells - the open gap</div></div></div>
+
+  <h2>The data layer - 107 tables, 7 schemas</h2>
+
+    <div class="card">
+      <div class="ch"><span class="mono sn">registry</span><span class="pill">52 tables</span></div>
+      <p class="blurb">The semantics layer: instruments, business events, posting rules, the 204-account chart with nine dimensions, FP&amp;A drivers. This is what defines what a product does to the ledger.</p>
+      <table><tr><td class="mono">fact_instrument</td><td class="num">2,160</td><td class="bl">Instruments, stage, EIR, risk grade</td></tr><tr><td class="mono">fact_event</td><td class="num">8,326</td><td class="bl">Business events from source systems</td></tr><tr><td class="mono">fact_journal_line</td><td class="num">15,476</td><td class="bl">Generated postings</td></tr><tr><td class="mono">coa_account</td><td class="num">204</td><td class="bl">204-account chart, 9 dimensions</td></tr><tr><td class="mono">evt_event_catalogue</td><td class="num">394</td><td class="bl">Event taxonomy</td></tr><tr><td class="mono">arc_posting_rule</td><td class="num">75</td><td class="bl">Dr/Cr rules</td></tr><tr><td class="mono">fpr_finance_taxonomy</td><td class="num">152</td><td class="bl">FPR finance taxonomy</td></tr><tr><td class="mono">drv_fpa_driver</td><td class="num">84</td><td class="bl">FP&A cost and revenue drivers</td></tr><tr><td class="mono">dim_entity</td><td class="num">22</td><td class="bl">Legal entities</td></tr></table>
+    </div>
+    <div class="card">
+      <div class="ch"><span class="mono sn">registry_r2r</span><span class="pill">14 tables</span></div>
+      <p class="blurb">The ECM ledger domain: legal entities, chart of accounts, GL, journals, trial balance, subledgers. This is the record-to-report core, built to the Databricks banking ECM model.</p>
+      <table><tr><td class="mono">journal_entry</td><td class="num">8,729</td><td class="bl">ECM journal headers</td></tr><tr><td class="mono">journal_entry_line</td><td class="num">16,313</td><td class="bl">ECM journal lines with full segments</td></tr><tr><td class="mono">trial_balance</td><td class="num">262</td><td class="bl">Period trial balance</td></tr><tr><td class="mono">chart_of_accounts</td><td class="num">204</td><td class="bl">ECM chart with FS + reg categories</td></tr><tr><td class="mono">gl_account</td><td class="num">204</td><td class="bl">GL accounts per legal entity</td></tr><tr><td class="mono">legal_entity</td><td class="num">22</td><td class="bl">Legal entities</td></tr><tr><td class="mono">cost_center</td><td class="num">33</td><td class="bl">Cost centres</td></tr><tr><td class="mono">profit_center</td><td class="num">18</td><td class="bl">Profit centres</td></tr><tr><td class="mono">subledger</td><td class="num">9</td><td class="bl">Subledger families</td></tr></table>
+    </div>
+    <div class="card">
+      <div class="ch"><span class="mono sn">osfi_banks</span><span class="pill">12 tables</span></div>
+      <p class="blurb">Published OSFI returns, 1996 to 2026, 112 institutions including the Big Six. Peer benchmark and reportability test - not the bank's own ledger.</p>
+      <table><tr><td class="mono">fact_return_value</td><td class="num">2,394,048</td><td class="bl">Published OSFI return cells</td></tr><tr><td class="mono">dim_data_point</td><td class="num">927</td><td class="bl">927 return cells</td></tr><tr><td class="mono">dim_institution</td><td class="num">112</td><td class="bl">112 institutions, peers included</td></tr><tr><td class="mono">map_osfi_to_fsdm</td><td class="num">5</td><td class="bl">Return to chart mapping (5 rows)</td></tr></table>
+    </div>
+    <div class="card">
+      <div class="ch"><span class="mono sn">registry_fx</span><span class="pill">8 tables</span></div>
+      <p class="blurb">Rate register with two versions, IAS 21 translation rules, translated books and the CTA. The Controller reconciliation reads from here.</p>
+      <table><tr><td class="mono">fact_exchange_rate</td><td class="num">120</td><td class="bl">Closing, average, historical; two versions</td></tr><tr><td class="mono">fact_translation</td><td class="num">5,565</td><td class="bl">Translated books with a CTA per entity</td></tr></table>
+    </div>
+    <div class="card">
+      <div class="ch"><span class="mono sn">registry_close</span><span class="pill">10 tables</span></div>
+      <p class="blurb">BD0 to BD7: stages, tasks whose status is derived from data, instrument-level adjustments, eliminations and the consolidation run.</p>
+      <table><tr><td class="mono">fact_close_task</td><td class="num">63</td><td class="bl">BD0-BD7 tasks, status derived from data</td></tr><tr><td class="mono">fact_consolidation_run</td><td class="num">3</td><td class="bl">Pre, eliminations, post, CTA</td></tr><tr><td class="mono">fact_instrument_adjustment</td><td class="num">7</td><td class="bl">Adjustments with approval and reversal</td></tr></table>
+    </div>
+    <div class="card">
+      <div class="ch"><span class="mono sn">registry_gaap</span><span class="pill">4 tables</span></div>
+      <p class="blurb">A primary IFRS ledger plus a US GAAP delta for the 28 material rules, so US GAAP is a delta rather than a second book.</p>
+      <table><tr><td class="mono">fact_gaap_delta</td><td class="num">168</td><td class="bl">US GAAP delta over the IFRS book</td></tr></table>
+    </div>
+    <div class="card">
+      <div class="ch"><span class="mono sn">registry_p2p</span><span class="pill">7 tables</span></div>
+      <p class="blurb">Procure to pay documents and the three-way match. Exceptions carry reasons; only matched invoices post.</p>
+      <table><tr><td class="mono">fact_match_result</td><td class="num">40</td><td class="bl">Three-way match with reasons</td></tr></table>
+    </div>
+
+  <h2>The views</h2>
+
+    <a class="page" href="close-board.html">
+      <div class="ph"><span class="pn">Close and consolidation</span><span class="pf mono">close-board.html</span></div>
+      <p class="pd">BD0 to BD7 as a banking-day plan, the completion curve against forecast, the consolidation bridge from pre-consolidation to post, instrument-level adjustments with approval and reversal links, and the 15 gates.</p>
+      <div class="ps mono">LIVE - registry_close, status derived from the data</div>
+    </a>
+    <a class="page" href="fx-reconciliation.html">
+      <div class="ph"><span class="pn">FX reconciliation</span><span class="pf mono">fx-reconciliation.html</span></div>
+      <p class="pd">The Controller view: certified functional balance, VOLT's expected translation, the consolidation actual, the explained rate-version difference and the unexplained residual, per entity, account, currency and period.</p>
+      <div class="ps mono">LIVE - registry_fx.v_fx_reconciliation, 9 gates</div>
+    </a>
+    <a class="page" href="product-line-view.html">
+      <div class="ph"><span class="pn">Business line and product</span><span class="pf mono">product-line-view.html</span></div>
+      <p class="pd">The same ledger cut by owner: P&L and book by product, rolled up to lines of business and business units, with a segment matrix.</p>
+      <div class="ps mono">LIVE - journal lines plus the instrument book</div>
+    </a>
+    <a class="page" href="fim-lineage.html">
+      <div class="ph"><span class="pn">FIM data lineage</span><span class="pf mono">fim-lineage.html</span></div>
+      <p class="pd">Source system to business event to posting rule to FIM line to ledger account to statement line and OSFI return cell. 108 traced flows, 181 nodes, hover to walk a path, click to keep it.</p>
+      <div class="ps mono">LIVE - every hop is a join against Unity Catalog</div>
+    </a>
+    <a class="page" href="r2r-layers.html">
+      <div class="ph"><span class="pn">R2R layers</span><span class="pf mono">r2r-layers.html</span></div>
+      <p class="pd">Seven layers, L0 sources to L6 disclosure. Each layer shows its ECM tables, the columns it carries, the SQL that builds it, and the gate that guards it.</p>
+      <div class="ps mono">LIVE - counts and 14 gates injected from Unity Catalog</div>
+    </a>
+    <a class="page" href="finance-one-board.html">
+      <div class="ph"><span class="pn">Finance one board</span><span class="pf mono">finance-one-board.html</span></div>
+      <p class="pd">The whole platform on one canvas: agents and use cases, sources, the Databricks platform in eight lanes, teams, consumers and writeback, cloud services.</p>
+      <div class="ps mono">STATIC - reference-architecture shape</div>
+    </a>
+    <a class="page" href="process-views.html">
+      <div class="ph"><span class="pn">Process views</span><span class="pf mono">process-views.html</span></div>
+      <p class="pd">R2R, P2P, close, consolidation and reporting as separate chains, each with its events, its tables and its controls.</p>
+      <div class="ps mono">STATIC - process chains defined, not yet built</div>
+    </a>
+    <a class="page" href="orchestration-finance.html">
+      <div class="ph"><span class="pn">Orchestration layer</span><span class="pf mono">orchestration-finance.html</span></div>
+      <p class="pd">The orchestration spine recut to ECM: six layers, nine finance processes, showing where agents act and where a human approves.</p>
+      <div class="ps mono">STATIC - design view</div>
+    </a>
+    <a class="page" href="prototype/prototype.html">
+      <div class="ph"><span class="pn">Studio prototype</span><span class="pf mono">prototype/prototype.html</span></div>
+      <p class="pd">The drill-down prototype: ledger, event to journal to source document, with breadcrumb-to-truth navigation and the Ask panel.</p>
+      <div class="ps mono">BUILT - 745 KB self-contained, embeds its own dataset</div>
+    </a>
+
+  <h2>What is not built</h2>
+<div class="gap"><div class="gh"><span class="gn">OSFI cell crosswalk</span><span class="gt mono">blocking the reg tie-out</span></div><div class="gd">927 cells to account. Currently 5 rows at return level, 0 at cell level. The return codes on the chart (HC-C, HI 1) are sections; OSFI cells are addresses (0864, calcBA00022) - the bridge has to be authored.</div></div><div class="gap"><div class="gh"><span class="gn">Close and consolidation</span><span class="gt mono">next after the crosswalk</span></div><div class="gd">No close calendar, no consolidation run, no elimination entries built yet. The tables exist in ECM, the data does not.</div></div><div class="gap"><div class="gh"><span class="gn">P2P</span><span class="gt mono">not started</span></div><div class="gd">Coupa, procurement and supplier flows are designed but not landed.</div></div><div class="gap"><div class="gh"><span class="gn">Account 310100 has no postings</span><span class="gt mono">data gap</span></div><div class="gd">Share capital is empty, so the BA and LR returns anchor on an account with no activity.</div></div><div class="gap"><div class="gh"><span class="gn">Console Explorer</span><span class="gt mono">not started</span></div><div class="gd">Nothing is exposed to the VOLT console yet. No dashboard, no Genie space, no app.</div></div>
+
+  <div class="foot">generated 2026-12-06 22:07 &middot; profile dbc-9e390eae-b448 &middot; warehouse ca6aaf8c361c1ea6</div>
+</div>
+</body>
+</html>
