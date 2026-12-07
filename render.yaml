@@ -70,6 +70,18 @@ services:
         generateValue: true
       - key: PORT
         value: "8790"
+      # A release is the only thing that writes to the warehouse, and it needs a credential. A container has no
+      # ~/.databrickscfg to mount, so the SDK's own auth is used: the workspace URL and a personal access token
+      # with CAN_USE on the SQL warehouse. Leave these unset and release is refused, which is the safe default.
+      - key: DATABRICKS_HOST
+        sync: false
+      - key: DATABRICKS_TOKEN
+        sync: false
+      - key: VOLT_DATABRICKS_WAREHOUSE
+        sync: false
+      # The legal entity the batched trial-balance rebuild attributes balances to.
+      - key: VOLT_RECONCILE_ENTITY_ID
+        value: "1"
 
   # Intelligence Studio backend (apps/ftstudio): synthetic bank data, metrics, rules preview, specialist agents.
   # A private service with no public URL; the console reaches it with a shared token. No disk: the demo data is
