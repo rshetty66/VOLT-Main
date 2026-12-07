@@ -24,6 +24,7 @@ import { ReferenceNav, isReferenceView, referenceDefault, type ReferenceView } f
 import { Services } from "./components/Services";
 import { Analytics } from "./components/Analytics";
 import { FinancialAnalytics } from "./components/FinancialAnalytics";
+import { FinanceStudio } from "./components/FinanceStudio";
 import { LifecycleExplorer } from "./components/LifecycleExplorer";
 import { Health } from "./components/Health";
 import { Templates } from "./components/Templates";
@@ -35,7 +36,7 @@ import { setupProgress, setupSteps } from "./setup";
 import { kpiScorecard } from "./charts/results";
 import { errText } from "./netGuard";
 
-export type View = "console" | "workflows" | ReferenceView | "services" | "templates" | "analytics" | "quant" | "explorer" | "health" | "history" | "usage" | "uploads" | "ledger" | "projects" | "studio" | "architect";
+export type View = "console" | "workflows" | ReferenceView | "services" | "templates" | "analytics" | "quant" | "explorer" | "finance" | "health" | "history" | "usage" | "uploads" | "ledger" | "projects" | "studio" | "architect";
 type RailView = Exclude<View, ReferenceView> | "reference";
 
 export function App() {
@@ -286,6 +287,7 @@ export function App() {
     ["analytics", "Analytics", "Analytics", catalog.benchmarks.length],
     ["quant", "Quant", "Financial Analytics", ""],
     ["explorer", "Explorer", "GSIB Lifecycle Explorer", ""],
+    ["finance", "Finance", "Finance Studio", ""],
     ["projects", "Memory", "Project memory", memoryCount || ""],
     ["history", "Chats", "Chats", history.length || ""],
     ["uploads", "Knowledge", "Knowledge base", uploadCount || ""],
@@ -473,6 +475,7 @@ export function App() {
         {view === "analytics" && <Analytics catalog={catalog} />}
         {view === "quant" && <FinancialAnalytics />}
         {view === "explorer" && <LifecycleExplorer />}
+        {view === "finance" && <FinanceStudio />}
         {view === "history" && (
           <History
             projectId={projectId}

@@ -1,0 +1,240 @@
+/**
+ * Finance Studio: the console side of the Databricks finance model.
+ *
+ * Reads the snapshot that `databricks/wireframes/build_console_snapshot.py`
+ * writes from Unity Catalog (coverage, product events, FIM lineage, FX
+ * reconciliation, close, GAAP delta and the R2R gate evidence in force). The
+ * console computes nothing: every figure here was a query result when the
+ * snapshot was generated, and the snapshot's own timestamp is shown beside
+ * them so nobody mistakes it for a live read.
+ *
+ * Read-only by design. Posting an adjustment needs a write path with its own
+ * credentials and approval trail, which belongs in a service with a token, not
+ * in a UI server that also holds the chat keys.
+ *
+ *   GET /api/finance/overview            counts and every gate set
+ *   GET /api/finance/coverage            product master against the book
+ *   GET /api/finance/lineage?product=    flows, filtered, with facets
+ *   GET /api/finance/fx                  rate-version reconciliation
+ *   GET /api/finance/close               BD0-BD7 and the consolidation bridge
+ *   GET /api/finance/gaap                IFRS primary against US GAAP delta
+ */
+import fs from "node:fs";
+import path from "node:path";
+import express from "express";
+import { fileURLToPath } from "node:url";
+import { z } from "zod";
+
+const DATA_FILE = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "knowledge/finance/finance.json",
+);
+
+type Gate = { gate: string; status: string; detail: string };
+type Flow = {
+  src: string; arc: string; event: string; rule_dr: string; rule_cr: string;
+  fpr: string; domain: string; line: string; line4: string; account: string;
+  account_name: string; fs_line: string; segment: string; product: string;
+  journals: number; dr: number;
+};
+export type FinanceSnapshot = {
+  generated: string;
+  catalog: string;
+  coverage: {
+    products_total: number; posted: number; uninstantiated: number;
+    instruments: number; journal_pairs: number;
+    rows: {
+      product: string; group: string; lob: string; events: number; sources: string;
+      instruments: number; journals: number; accounts: number; fim_lines: number;
+      status: string; note: string;
+    }[];
+    gates: Gate[];
+  };
+  events: { gates: Gate[]; gaps: { arc: string; type: string; journals: number; products: number; reason: string }[] };
+  lineage: {
+    journals: number; lines: number; rules: number; fprs: number; taxonomy: number;
+    accounts: number; journals_outside_lineage: number; domains: string[]; flows: Flow[];
+  };
+  fx: {
+    lines: number; currencies: number; difference: number; explained: number;
+    residual: number; by_currency: any[]; by_entity: any[]; gates: Gate[];
+  };
+  close: { runs: any[]; tasks: { stage: string; tasks: number; complete: number }[]; gates: Gate[] };
+  gaap: { totals: { rules: number; material_rules: number }; gates: Gate[] };
+  r2r: { gates: Gate[] };
+};
+
+let snapshot: FinanceSnapshot | null = null;
+let loadError = "";
+
+try {
+  snapshot = JSON.parse(fs.readFileSync(DATA_FILE, "utf8")) as FinanceSnapshot;
+} catch (failure) {
+  loadError = (failure as Error).message;
+  console.warn(
+    `[finance] snapshot not loaded (${loadError}). Run databricks/wireframes/build_console_snapshot.py to write ${DATA_FILE}.`,
+  );
+}
+
+export const financeReady = () => snapshot !== null;
+
+/** The whole snapshot, for the overview and for tests. */
+export const financeSnapshot = (): FinanceSnapshot | null => snapshot;
+
+export const financeRouter = () => {
+  const router = express.Router();
+
+  // Every route answers with the snapshot's own timestamp, so a stale file is
+  // visible on screen rather than discovered in a meeting.
+  const requireSnapshot = (_req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (!snapshot) {
+      res.status(503).json({
+        error: "Finance snapshot not built",
+        detail: "Run databricks/wireframes/build_console_snapshot.py to write server/knowledge/finance/finance.json.",
+        reason: loadError,
+      });
+      return;
+    }
+    next();
+  };
+
+  router.get("/overview", requireSnapshot, (_req, res) => {
+    const s = snapshot!;
+    const all = [
+      ...s.r2r.gates,
+      ...s.coverage.gates,
+      ...s.events.gates,
+      ...s.fx.gates,
+      ...s.close.gates,
+      ...s.gaap.gates,
+    ];
+    res.json({
+      generated: s.generated,
+      catalog: s.catalog,
+      products: {
+        total: s.coverage.products_total,
+        posted: s.coverage.posted,
+        uninstantiated: s.coverage.uninstantiated,
+        instruments: s.coverage.instruments,
+      },
+      journals: {
+        count: s.lineage.journals,
+        lines: s.lineage.lines,
+        outside_lineage: s.lineage.journals_outside_lineage,
+      },
+      taxonomy: {
+        fim_lines: s.lineage.taxonomy,
+        fim_lines_in_use: s.lineage.fprs,
+        rules: s.lineage.rules,
+        domains: s.lineage.domains,
+      },
+      fx: {
+        lines: s.fx.lines, currencies: s.fx.currencies,
+        difference: s.fx.difference, explained: s.fx.explained, residual: s.fx.residual,
+      },
+      gates: {
+        passed: all.filter((g) => g.status === "PASS").length,
+        total: all.length,
+        byArea: {
+          r2r: s.r2r.gates.length,
+          coverage: s.coverage.gates.length,
+          events: s.events.gates.length,
+          fx: s.fx.gates.length,
+          close: s.close.gates.length,
+          gaap: s.gaap.gates.length,
+        },
+        failures: all.filter((g) => g.status !== "PASS"),
+      },
+      exceptions: s.events.gaps,
+      close: {
+        latest: s.close.runs[s.close.runs.length - 1] ?? null,
+        tasks: s.close.tasks,
+      },
+      gaap: s.gaap.totals,
+    });
+  });
+
+  router.get("/coverage", requireSnapshot, (_req, res) => {
+    const c = snapshot!.coverage;
+    res.json({ generated: snapshot!.generated, ...c });
+  });
+
+  const LineageQuery = z.object({
+    product: z.string().regex(/^(PRD-\d{2}|unassigned|all)$/).optional(),
+    segment: z.string().regex(/^[a-z_]{3,20}$/).optional(),
+    domain: z.string().max(60).optional(),
+    q: z.string().max(60).optional(),
+    limit: z.coerce.number().int().min(1).max(1000).default(400),
+  });
+
+  router.get("/lineage", requireSnapshot, (req, res) => {
+    const parsed = LineageQuery.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Bad lineage filter", detail: parsed.error.issues });
+      return;
+    }
+    const { product, segment, domain, q, limit } = parsed.data;
+    const flows = snapshot!.lineage.flows;
+    const needle = q?.trim().toLowerCase();
+
+    const keep = (f: Flow) => {
+      if (product && product !== "all" && f.product !== product) return false;
+      if (segment && f.segment !== segment) return false;
+      if (domain && f.domain !== domain) return false;
+      if (needle) {
+        const hay = `${f.src} ${f.arc} ${f.event} ${f.fpr} ${f.line4} ${f.account} ${f.account_name} ${f.fs_line} ${f.domain}`.toLowerCase();
+        if (!hay.includes(needle)) return false;
+      }
+      return true;
+    };
+
+    const kept = flows.filter(keep);
+    const sum = (fn: (f: Flow) => number) => kept.reduce((t, f) => t + fn(f), 0);
+    const count = (fn: (f: Flow) => string) => {
+      const m = new Map<string, number>();
+      kept.forEach((f) => m.set(fn(f), (m.get(fn(f)) ?? 0) + f.journals));
+      return [...m.entries()]
+        .map(([key, journals]) => ({ key, journals }))
+        .sort((a, b) => b.journals - a.journals);
+    };
+
+    res.json({
+      generated: snapshot!.generated,
+      filter: { product: product ?? "all", segment: segment ?? null, domain: domain ?? null, q: q ?? null },
+      totals: {
+        flows: kept.length,
+        of_flows: flows.length,
+        journals: sum((f) => f.journals),
+        journals_all: snapshot!.lineage.journals,
+        debit: sum((f) => f.dr),
+        fim_lines: new Set(kept.map((f) => f.fpr)).size,
+        accounts: new Set(kept.map((f) => f.account)).size,
+        events: new Set(kept.map((f) => f.arc)).size,
+      },
+      facets: {
+        products: count((f) => f.product),
+        segments: count((f) => f.segment),
+        domains: count((f) => f.domain),
+      },
+      flows: kept.slice(0, limit),
+      truncated: kept.length > limit,
+    });
+  });
+
+  router.get("/fx", requireSnapshot, (_req, res) => {
+    const fx = snapshot!.fx;
+    res.json({ generated: snapshot!.generated, ...fx });
+  });
+
+  router.get("/close", requireSnapshot, (_req, res) => {
+    const close = snapshot!.close;
+    res.json({ generated: snapshot!.generated, ...close });
+  });
+
+  router.get("/gaap", requireSnapshot, (_req, res) => {
+    const gaap = snapshot!.gaap;
+    res.json({ generated: snapshot!.generated, ...gaap, r2r: snapshot!.r2r });
+  });
+
+  return router;
+};
