@@ -116,6 +116,11 @@ SCHEMA_STATEMENTS = (
   CHECK ((debit_minor > 0) <> (credit_minor > 0)),
   PRIMARY KEY (adj_id, line_no)
 );""",
+    """CREATE TABLE IF NOT EXISTS adj_rebuild_pending (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT,
+  adj_id TEXT NOT NULL,
+  at TEXT NOT NULL
+);""",
     """CREATE TABLE IF NOT EXISTS adj_transition (
   seq INTEGER PRIMARY KEY AUTOINCREMENT,
   adj_id TEXT NOT NULL,
@@ -186,6 +191,20 @@ def _load(cur: sqlite3.Cursor, adj_id: str) -> AdjRequest:
 
 def get(cur, adj_id: str) -> AdjRequest:
     return _load(_cursor(cur), adj_id)
+
+
+def pending_rebuilds(cur) -> list[dict]:
+    """Releases that changed the ledger since the last reconcile."""
+    cur = _cursor(cur)
+    return [{"adj_id": r[0], "at": r[1]} for r in cur.execute(
+        "SELECT adj_id, at FROM adj_rebuild_pending ORDER BY seq")]
+
+
+def clear_rebuilds(cur) -> int:
+    cur = _cursor(cur)
+    pending = cur.execute("SELECT count(*) FROM adj_rebuild_pending").fetchone()[0]
+    cur.execute("DELETE FROM adj_rebuild_pending")
+    return int(pending)
 
 
 def list_requests(cur, status: str | None = None) -> list[dict]:
@@ -327,8 +346,10 @@ def release(cur, adj_id: str, actor: str,
     reference = publish(request)
     if not reference:
         raise AdjustError("no_reference", "the writer returned no journal reference; nothing is released")
+    now = _now()
     cur.execute("UPDATE adj_request SET status='RELEASED', journal_ref=?, updated_at=? WHERE adj_id=?",
-                (reference, _now(), adj_id))
+                (reference, now, adj_id))
+    cur.execute("INSERT INTO adj_rebuild_pending (adj_id, at) VALUES (?, ?)", (adj_id, now))
     _transition(cur, adj_id, "APPROVED", "RELEASED", actor, reference)
     return _load(cur, adj_id)
 

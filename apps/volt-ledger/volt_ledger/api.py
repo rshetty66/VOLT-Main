@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field
 from . import adjustments as adj_chain
 from .adjustments import AdjLine as ChainLine, AdjustError
 from .databricks import make_executor as make_databricks_executor
-from .release import ReleaseError, release_to_databricks
+from .release import ReleaseError, reconcile_ledger, release_to_databricks
 from .allocation import AllocationError, AllocationRule, propose_allocation_rule, run_allocation
 from .coa import (CoaError, check_design, coverage as coa_coverage, design_status, diagnose_coa, export as coa_export,
                   posting_accounts, propose_design, propose_mapping)
@@ -925,6 +925,32 @@ def create_app(db_path: str | None = None) -> FastAPI:
                        "product": l.product, "debit_minor": l.debit_minor,
                        "credit_minor": l.credit_minor} for l in request.lines],
         }
+
+    @app.post("/v1/people/ledger/reconcile", dependencies=[Depends(auth)])
+    def reconcile(x_volt_user: str = Header(default="")) -> dict:
+        """One rebuild for however many releases are owed. Fast releases, explicit reconcile."""
+        _person(x_volt_user)
+        executor = make_databricks_executor()
+        if executor is None:
+            return refused("no_publisher", "no Databricks writer is configured, so nothing can be reconciled")
+        with locked() as s:
+            adj_chain.ensure_schema(s)
+            owed = adj_chain.pending_rebuilds(s)
+            if not owed:
+                return ok(None, {"reconciled": 0, "note": "no release is owed a rebuild"})
+            try:
+                reconcile_ledger(executor, entity_id=int(os.environ.get("VOLT_RECONCILE_ENTITY_ID", "5")))
+            except ReleaseError as e:
+                return refused(e.code, str(e))
+            cleared = adj_chain.clear_rebuilds(s)
+        return ok(None, {"reconciled": cleared, "releases": [o["adj_id"] for o in owed]})
+
+    @app.get("/v1/people/ledger/pending_rebuild", dependencies=[Depends(auth)])
+    def pending_rebuild() -> dict:
+        with locked() as s:
+            adj_chain.ensure_schema(s)
+            owed = adj_chain.pending_rebuilds(s)
+            return ok(None, {"count": len(owed), "releases": [o["adj_id"] for o in owed]})
 
     @app.get("/v1/people/adjustments", dependencies=[Depends(auth)])
     def adjustments(status: str | None = None) -> dict:

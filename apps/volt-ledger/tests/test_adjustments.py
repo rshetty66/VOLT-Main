@@ -10,7 +10,7 @@ import pytest
 
 from volt_ledger import adjustments as adj
 from volt_ledger.adjustments import AdjLine, AdjustError
-from volt_ledger.release import Statement, plan, release_to_databricks
+from volt_ledger.release import ReleaseError, Statement, plan, release_to_databricks
 from volt_ledger.store import Store
 
 
@@ -172,13 +172,35 @@ def test_the_plan_carries_the_adjustment_id_and_rebuilds_the_trial_balance(cur):
     request = adj.get(cur, request.adj_id)
 
     statements = plan(request, period_id=3, period_end="2026-03-31", entity_ids={"E001": 5},
+                      account_ids={"150210": 41, "510100": 87},
+                      centres_of={"150210": (1, 1), "510100": (1, 6)},
                       journal_id=9001, first_line_id=18001)
-    journal_insert, line_a, line_b, fact_insert, rebuild = statements
+    journal_insert, line_a, line_b, fact_insert = statements
     assert "journal_entry" in journal_insert.sql
     assert request.adj_id in journal_insert.params  # idempotency key rides on the entry
     assert request.approved_by in fact_insert.params
-    assert line_a.params[3] == "150210" and line_b.params[3] == "510100"
-    assert "trial_balance" in rebuild.sql
+    assert line_a.params[3] == 41 and line_b.params[3] == 87  # resolved ids, not codes
+    assert (line_a.params[5], line_a.params[6]) == (1, 1)     # inherited cost and profit centre
+    assert (line_b.params[5], line_b.params[6]) == (1, 6)
+    # A release does not rebuild the trial balance: that is a reconcile step.
+    assert all("trial_balance" not in s.sql for s in statements)
+
+
+def test_the_plan_contains_no_subquery_where_a_value_belongs(cur):
+    """Databricks refuses a scalar subquery in a VALUES clause; account ids are looked up instead."""
+    request = draft(cur)
+    adj.submit(cur, request.adj_id, PREPARER)
+    adj.approve(cur, request.adj_id, APPROVER)
+    request = adj.get(cur, request.adj_id)
+
+    statements = plan(request, period_id=3, period_end="2026-03-31", entity_ids={"E001": 5},
+                      account_ids={"150210": 41, "510100": 87},
+                      centres_of={"150210": (1, 1), "510100": (1, 6)},
+                      journal_id=9001, first_line_id=18001)
+    for statement in statements:
+        assert "VALUES" in statement.sql
+        assert "(SELECT" not in statement.sql.upper()
+        assert len(statement.params) == statement.sql.count("?")
 
 
 def test_the_writer_is_idempotent_on_a_second_call(cur):
@@ -197,16 +219,22 @@ def test_the_writer_is_idempotent_on_a_second_call(cur):
             return [("2026-03", 3, "2026-03-31")]
         if "legal_entity WHERE legal_entity_code" in statement.sql:
             return [("E001", 5)]
+        if "FROM " in statement.sql and "gl_account WHERE account_code" in statement.sql:
+            return [("150210", 41), ("510100", 87)]
+        if "cost_center_id IS NOT NULL" in statement.sql:
+            return [("150210", 1, 1), ("510100", 1, 6)]
         if "max(journal_entry_id)" in statement.sql:
             return [(4840,)]
         if "max(journal_entry_line_id)" in statement.sql:
             return [(17200,)]
+        if "SELECT count(*) FROM" in statement.sql and "journal_entry_line WHERE journal_entry_id" in statement.sql:
+            return [(2,)]
         return []
 
     reference = release_to_databricks(request, executor)
     assert reference == "JE-4841"
     assert any("INSERT INTO" in s.sql and "journal_entry " in s.sql for s in executed)
-    assert any("trial_balance" in s.sql for s in executed)
+    assert not any("trial_balance" in s.sql for s in executed)
 
     # Second call finds the entry it already wrote and writes nothing else.
     writes_before = len([s for s in executed if s.sql.strip().startswith("INSERT")])
@@ -214,3 +242,61 @@ def test_the_writer_is_idempotent_on_a_second_call(cur):
     writes_after = len([s for s in executed if s.sql.strip().startswith("INSERT")])
     assert again == "JE-4821"
     assert writes_after == writes_before
+
+
+def test_a_line_with_no_dimension_to_inherit_is_refused(cur):
+    """A posted line with no cost centre drops out of management reporting."""
+    request = draft(cur)
+    adj.submit(cur, request.adj_id, PREPARER)
+    adj.approve(cur, request.adj_id, APPROVER)
+    request = adj.get(cur, request.adj_id)
+
+    executed: list[Statement] = []
+
+    def executor(statement: Statement):
+        executed.append(statement)
+        if "WHERE subledger_transaction_reference" in statement.sql:
+            return []
+        if "accounting_period WHERE period_name" in statement.sql:
+            return [("2026-03", 3, "2026-03-31")]
+        if "legal_entity WHERE legal_entity_code" in statement.sql:
+            return [("E001", 5)]
+        if "gl_account WHERE account_code" in statement.sql:
+            return [("150210", 41), ("510100", 87)]
+        if "cost_center_id IS NOT NULL" in statement.sql:
+            return [("150210", 1, 1)]  # 510100 has nothing to inherit from
+        return []
+
+    with pytest.raises(ReleaseError) as error:
+        release_to_databricks(request, executor)
+    assert error.value.code == "no_dimension"
+    assert "510100" in str(error.value)
+    assert not [s for s in executed if s.sql.strip().startswith("INSERT")]
+
+
+def test_a_release_owes_a_reconcile_until_one_runs(cur):
+    request = draft(cur)
+    adj.submit(cur, request.adj_id, PREPARER)
+    adj.approve(cur, request.adj_id, APPROVER)
+    assert adj.pending_rebuilds(cur) == []
+    adj.release(cur, request.adj_id, APPROVER, publish=lambda r: "JE-1")
+    owed = adj.pending_rebuilds(cur)
+    assert [o["adj_id"] for o in owed] == [request.adj_id]
+    assert adj.clear_rebuilds(cur) == 1
+    assert adj.pending_rebuilds(cur) == []
+
+
+def test_the_reconcile_also_rebuilds_the_source_system_cut():
+    from volt_ledger.release import subledger
+    statement = subledger()
+    assert "CREATE OR REPLACE TABLE" in statement.sql
+    assert "subledger" in statement.sql
+    assert "source_system_code" in statement.sql
+
+
+def test_the_reconcile_statement_rebuilds_the_trial_balance():
+    from volt_ledger.release import reconcile
+    statement = reconcile(entity_id=5)
+    assert "CREATE OR REPLACE TABLE" in statement.sql
+    assert "trial_balance" in statement.sql
+    assert "5 AS legal_entity_id" in statement.sql

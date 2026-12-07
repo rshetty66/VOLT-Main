@@ -49,7 +49,7 @@ export function adjustmentsRouter(userOf: (req: express.Request) => string | nul
     req: express.Request,
     res: express.Response,
     path: string,
-    init: { method: "GET" | "POST"; body?: unknown },
+    init: { method: "GET" | "POST"; body?: unknown; timeout_ms?: number },
   ) => {
     const user = userOf(req);
     if (!user) {
@@ -74,7 +74,7 @@ export function adjustmentsRouter(userOf: (req: express.Request) => string | nul
           ...(init.body ? { "content-type": "application/json" } : {}),
         },
         ...(init.body ? { body: JSON.stringify(init.body) } : {}),
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(init.timeout_ms ?? 20_000),
       });
       const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
       // The service answers 200 with status "refused" for a control that fired;
@@ -93,6 +93,22 @@ export function adjustmentsRouter(userOf: (req: express.Request) => string | nul
       ? `?status=${req.query.status}`
       : "";
     await forward(req, res, `/v1/people/adjustments${status}`, { method: "GET" });
+  });
+
+  // The trial-balance rebuild a release owes. Declared before /:id so a release
+  // count can never be read as an adjustment id.
+  router.get("/ledger/pending-rebuild", async (req, res) => {
+    await forward(req, res, "/v1/people/ledger/pending_rebuild", { method: "GET" });
+  });
+
+  router.post("/ledger/reconcile", express.json({ limit: "4kb" }), async (req, res) => {
+    // One rebuild for every release that is owed one: releases stay fast, and a
+    // reviewer can see that the rebuild is owed before it has happened.
+    await forward(req, res, "/v1/people/ledger/reconcile", {
+      method: "POST",
+      body: NoteBody.safeParse(req.body ?? {}).success ? req.body : {},
+      timeout_ms: 180_000,
+    });
   });
 
   router.get("/:id", async (req, res) => {
@@ -123,9 +139,12 @@ export function adjustmentsRouter(userOf: (req: express.Request) => string | nul
         res.status(400).json({ error: "That note is too long.", detail: parsed.error.issues });
         return;
       }
+      // A release or a reversal talks to the warehouse; give it room.
+      const slow = action === "release" || action === "reverse";
       await forward(req, res, `/v1/people/adjustments/${req.params.id}/${action}`, {
         method: "POST",
         body: parsed.data,
+        timeout_ms: slow ? 180_000 : 20_000,
       });
     });
   }
