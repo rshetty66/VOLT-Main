@@ -9,6 +9,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -
 WORKDIR /app
 COPY plugins/volt ./plugins/volt
 COPY apps/volt-console ./apps/volt-console
+# The design artefacts served at /design (apps/volt-console/server/designDocs.ts) resolve to <repo>/docs/design.
+COPY docs/design ./docs/design
 
 WORKDIR /app/apps/volt-console
 RUN npm ci --ignore-scripts && npm run build && npm prune --omit=dev --ignore-scripts
