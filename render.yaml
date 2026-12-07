@@ -18,8 +18,19 @@ services:
     envVars:
       - key: ANTHROPIC_API_KEY
         sync: false
+      # Password sign-in, because the approval chain needs a named person and a shared token has no name:
+      # every /api/adjustments route answers 403 in token mode, so four-eyes cannot be exercised. Set this back
+      # to "token" (and drop the two below) to return to a single shared secret.
       - key: VOLT_ACCESS_TOKEN
         generateValue: true
+      - key: VOLT_AUTH_MODE
+        value: password
+      - key: VOLT_SESSION_SECRET
+        generateValue: true
+      # "name:password,..." adds only accounts that do not exist yet, then logs that they were added.
+      # Paste two names so a preparer and an approver can be different people, then clear this variable.
+      - key: VOLT_BOOTSTRAP_USERS
+        sync: false
       - key: VOLT_MODE
         value: live
       - key: VOLT_FALLBACKS
