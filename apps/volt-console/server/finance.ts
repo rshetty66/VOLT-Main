@@ -25,6 +25,8 @@ import express from "express";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
+import { ledgerBaseUrl, ledgerEnabled } from "./ledger.js";
+
 const DATA_FILE = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "knowledge/finance/finance.json",
@@ -39,6 +41,11 @@ type Flow = {
 };
 export type FinanceSnapshot = {
   generated: string;
+  /** "warehouse" when read live, "snapshot" when it came off disk. */
+  source?: "warehouse" | "snapshot";
+  generated_at?: string;
+  build_seconds?: number;
+  cached?: boolean;
   catalog: string;
   coverage: {
     products_total: number; posted: number; uninstantiated: number;
@@ -67,6 +74,35 @@ export type FinanceSnapshot = {
 let snapshot: FinanceSnapshot | null = null;
 let loadError = "";
 let attempted = false;
+/** The last live read from the ledger service, and why it failed if it did. */
+let liveAt = 0;
+let liveError = "";
+const LIVE_TTL_MS = Math.max(0, Number(process.env.VOLT_FINANCE_TTL_SECONDS ?? "30")) * 1000;
+
+/**
+ * Ask the ledger service for the dashboard, which runs the queries now.
+ *
+ * The console never holds a warehouse credential, so this is the only way it can
+ * show live numbers. When it cannot, the snapshot on disk stays readable and the
+ * payload says which of the two the reader is looking at.
+ */
+async function refreshLive(force = false): Promise<void> {
+  const base = ledgerBaseUrl();
+  const token = process.env.VOLT_LEDGER_TOKEN?.trim();
+  if (!base || !token) return;
+  // The ledger caches too; a forced read has to say so, or it answers from its cache.
+  const response = await fetch(`${base}/v1/people/dashboard${force ? "?refresh=1" : ""}`, {
+    headers: { authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(25_000),
+  });
+  if (!response.ok) throw new Error(`the ledger answered ${response.status}`);
+  const body = (await response.json()) as { data?: FinanceSnapshot };
+  const data = body.data;
+  if (!data || !data.coverage) throw new Error("the ledger returned no dashboard");
+  snapshot = { ...data, source: "warehouse" };
+  liveAt = Date.now();
+  liveError = "";
+}
 
 /**
  * Read once, on the first request that needs the snapshot.
@@ -81,7 +117,7 @@ function loadSnapshot(): void {
   if (attempted) return;
   attempted = true;
   try {
-    snapshot = JSON.parse(fs.readFileSync(DATA_FILE, "utf8")) as FinanceSnapshot;
+    snapshot = { ...(JSON.parse(fs.readFileSync(DATA_FILE, "utf8")) as FinanceSnapshot), source: "snapshot" };
   } catch (failure) {
     loadError = (failure as Error).message;
     console.warn(
@@ -106,8 +142,17 @@ export const financeRouter = () => {
 
   // Every route answers with the snapshot's own timestamp, so a stale file is
   // visible on screen rather than discovered in a meeting.
-  const requireSnapshot = (_req: express.Request, res: express.Response, next: express.NextFunction) => {
+  const requireSnapshot = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    // File first, so it is the fallback rather than an overwrite of the live read.
     loadSnapshot();
+    const due = Date.now() - liveAt >= LIVE_TTL_MS;
+    if (ledgerEnabled() && (due || req.query.refresh === "1")) {
+      try {
+        await refreshLive(req.query.refresh === "1");
+      } catch (failure) {
+        liveError = (failure as Error).message;
+      }
+    }
     if (!snapshot) {
       res.status(503).json({
         error: "Finance snapshot not built",
@@ -118,6 +163,18 @@ export const financeRouter = () => {
     }
     next();
   };
+
+  // What the reader is looking at, and if not the warehouse, why not.
+  router.get("/status", (_req, res) => {
+    res.json({
+      live: snapshot?.source === "warehouse",
+      source: snapshot?.source ?? "none",
+      generated: snapshot?.generated ?? null,
+      live_error: liveError || null,
+      ttl_seconds: LIVE_TTL_MS / 1000,
+      configured: ledgerEnabled(),
+    });
+  });
 
   router.get("/overview", requireSnapshot, (_req, res) => {
     const s = snapshot!;
@@ -131,6 +188,9 @@ export const financeRouter = () => {
     ];
     res.json({
       generated: s.generated,
+      generated_at: s.generated_at,
+      source: s.source,
+      build_seconds: s.build_seconds,
       catalog: s.catalog,
       products: {
         total: s.coverage.products_total,

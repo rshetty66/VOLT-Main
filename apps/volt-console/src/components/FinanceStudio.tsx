@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getJSON } from "../api";
 import { errText } from "../netGuard";
+import { LineageView, type LineageFlow } from "./FinanceLineageFlow";
 
 /**
  * Finance Studio: the Databricks finance model, read-only.
@@ -15,6 +16,8 @@ import { errText } from "../netGuard";
 type Gate = { gate: string; status: string; detail: string };
 type Overview = {
   generated: string;
+  source?: "warehouse" | "snapshot";
+  build_seconds?: number;
   products: { total: number; posted: number; uninstantiated: number; instruments: number };
   journals: { count: number; lines: number; outside_lineage: number };
   taxonomy: { fim_lines: number; fim_lines_in_use: number; rules: number; domains: string[] };
@@ -30,10 +33,7 @@ type CoverageRow = {
   status: string; note: string;
 };
 type Coverage = { generated: string; rows: CoverageRow[]; products_total: number; posted: number; uninstantiated: number };
-type Flow = {
-  src: string; arc: string; event: string; fpr: string; domain: string; line4: string;
-  account: string; account_name: string; fs_line: string; segment: string; product: string; journals: number; dr: number;
-};
+type Flow = LineageFlow;
 type Lineage = {
   generated: string;
   totals: { flows: number; of_flows: number; journals: number; journals_all: number; debit: number; fim_lines: number; accounts: number; events: number };
@@ -65,45 +65,52 @@ export function FinanceStudio() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let live = true;
+  const load = (refresh = false) => {
     setLoading(true);
-    getJSON<Overview>("/api/finance/overview")
+    return getJSON<Overview>(`/api/finance/overview${refresh ? "?refresh=1" : ""}`)
       .then((data) => {
-        if (!live) return;
         setOverview(data);
         setError("");
       })
-      .catch((failure) => {
-        if (live) setError(errText(failure));
-      })
-      .finally(() => live && setLoading(false));
-    return () => {
-      live = false;
-    };
+      .catch((failure) => setError(errText(failure)))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    void load();
   }, []);
 
   return (
-    <div className="stack">
+    <div className="stack fin-canvas">
       <header className="row" style={{ justifyContent: "space-between" }}>
         <div>
           <h1>Finance Studio</h1>
           <p className="muted" style={{ margin: 0 }}>
             The Databricks finance model: product coverage, FIM lineage, rate-version reconciliation and the close.
-            Read-only, generated {overview?.generated ?? "…"} from Unity Catalog.
+            Read-only, {overview?.source === "warehouse" ? "read live from Unity Catalog" : "from the snapshot on disk"}{" "}
+            {overview ? `at ${overview.generated}` : "…"}
+            {overview?.build_seconds ? ` (${overview.build_seconds}s, every query in that read)` : ""}.
           </p>
+        </div>
+        <div className="row">
+          <span className="muted" style={{ fontSize: "var(--fs-3)" }}>
+            {overview?.source === "warehouse" ? "live" : "snapshot"}
+          </span>
+          <button className="btn" disabled={loading} onClick={() => void load(true)}>
+            {loading ? "Reading…" : "Read again"}
+          </button>
         </div>
       </header>
 
       <div className="pills">
-        {(["overview", "coverage", "lineage", "fx", "close", "adjustments"] as Tab[]).map((id) => (
+        {(["overview", "lineage", "coverage", "fx", "close", "adjustments"] as Tab[]).map((id) => (
           <button
             key={id}
             className={`pill${tab === id ? " active" : ""}`}
             onClick={() => setTab(id)}
             aria-pressed={tab === id}
           >
-            {id === "fx" ? "FX reconciliation" : id.charAt(0).toUpperCase() + id.slice(1)}
+            {id === "fx" ? "FX reconciliation" : id === "lineage" ? "Lineage & FIM" : id.charAt(0).toUpperCase() + id.slice(1)}
           </button>
         ))}
       </div>
@@ -271,7 +278,8 @@ function LineagePanel() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const params = new URLSearchParams({ product });
+    // The graph reads every flow in the filter, not the first page of them.
+    const params = new URLSearchParams({ product, limit: "1000" });
     if (segment) params.set("segment", segment);
     if (query.trim()) params.set("q", query.trim());
     setError("");
@@ -316,6 +324,7 @@ function LineagePanel() {
           ["Debit", money(data.totals.debit), "posted to the accounts in view"],
         ]} />
       )}
+      {data && <LineageView flows={data.flows} viewTotals={data.totals} />}
       {data && (
         <div className="table-wrap">
           <table className="table">
