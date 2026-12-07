@@ -112,8 +112,8 @@
   .rail-body{overflow:auto;min-height:0;flex:1}
   .rail .panel-hd{position:static}
   /* data lanes under the flow: systems, posts and feeds per lifecycle stage */
-  .lanes{margin-top:6px;display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
-  .lane{border:1px solid var(--hairline);border-radius:8px;background:var(--panel-2);padding:5px 6px;cursor:pointer;text-align:left;font:inherit;display:flex;flex-direction:column;gap:3px;min-height:56px;transition:border-color .15s,opacity .15s}
+  .lanes{margin-top:6px;display:grid;grid-template-columns:150px repeat(10,1fr);gap:4px}
+  .lane{border:1px solid var(--hairline);border-radius:8px;background:var(--panel-2);padding:4px 6px;cursor:pointer;text-align:left;font:inherit;display:flex;flex-direction:column;gap:2px;transition:border-color .15s,opacity .15s}
   .lane:hover{border-color:var(--hairline-2)}
   .lane.active{border-color:var(--lane-col,var(--lob-ret));background:var(--panel-3)}
   .lane.dim{opacity:.26}
@@ -127,6 +127,18 @@
   .sys-chip.hot{color:var(--ink);border-color:var(--ink-3)}
   .lane-m{font-size:9px;color:var(--ink-3);line-height:1.4}
   .lane-m .gold{color:var(--gold);font-style:normal}
+  .corner{display:flex;align-items:flex-end;padding:2px 4px;font-size:8.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);line-height:1.35}
+  .amx-lab{display:flex;flex-direction:column;justify-content:center;gap:1px;padding:3px 7px;border:1px solid var(--hairline);border-radius:6px;background:var(--panel-2);min-width:0}
+  .amx-lab b{font-size:8.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .amx-lab span{font-size:8px;color:var(--ink-3);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .amx-cell{display:flex;gap:3px;align-items:center;flex-wrap:wrap;border:1px solid var(--hairline);border-radius:6px;padding:2px 4px;min-height:24px;background:var(--panel-2);min-width:0}
+  .amx-cell.dim{opacity:.26}
+  .amx-chip{font-family:Consolas,monospace;font-size:8.5px;border:1px solid var(--hairline-2);border-radius:4px;padding:1px 5px;color:var(--ink-3);background:var(--panel);cursor:pointer;white-space:nowrap}
+  .amx-chip:hover{border-color:var(--ink-3);color:var(--ink-2)}
+  .amx-chip.hot{color:var(--ink);border-color:var(--ink-3)}
+  .amx-chip.sor{color:var(--ink);border-color:var(--ink-3);background:var(--panel-3)}
+  .amx-feed{font-size:8.5px;border:1px dashed var(--gold-line);border-radius:4px;padding:1px 5px;color:var(--gold);background:var(--gold-soft);cursor:pointer;white-space:nowrap}
+  .amx-more{font-size:8.5px;color:var(--ink-3)}
   #lifecycle .stg{cursor:pointer;transition:opacity .15s}
   #lifecycle .stg.tracedim{opacity:.2}
   /* follow-the-data trace bar */
@@ -180,7 +192,6 @@
   .tier .role{font-size:10px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em}
   .tier p{font-size:11px;color:var(--ink-2);margin-top:5px;line-height:1.45}
   .tier-arrow{width:26px;display:grid;place-items:center;color:var(--ink-3);flex:none;font-size:14px}
-  .secondary-sors{margin-top:7px;font-size:11px;color:var(--ink-3)}
   .joinkeys{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
   .joinkey{font-family:Consolas,monospace;font-size:10.5px;border:1px solid var(--hairline-2);border-radius:999px;padding:3px 10px;color:var(--ink-2);background:var(--panel-2)}
   .joinkey:hover{border-color:var(--ink-3);color:var(--ink)}
@@ -334,7 +345,7 @@
         <div class="legend" id="legend"></div>
       </div>
       <div id="hero"></div>
-      <div class="lanes" id="lanes" aria-label="Data association lanes: systems of record, posting archetypes and regulatory feeds per lifecycle stage"></div>
+      <div class="lanes" id="lanes" aria-label="End-state architecture matrix: source, sub-ledger, analytics and reporting layers per lifecycle stage"></div>
     </section>
   </div>
 
@@ -368,21 +379,22 @@
 </div>
 
 <details class="notes">
-  <summary><b>Wireframe notes</b> &mdash; 13 annotations on geometry, data paths and vocabulary (click to expand)</summary>
+  <summary><b>Wireframe notes</b> &mdash; 14 annotations on geometry, data paths and vocabulary (click to expand)</summary>
   <div class="notes-grid">
   <p><span class="n">N1</span><b>Geometry is data.</b> The lifecycle overview runs STG-01..STG-10 from the registry. Each outer ring's diameter is that stage's event count across all 26 product lines; every number on screen is computed by <span class="mono">computeRegistryMetrics()</span> from the embedded registry extract - no hardcoded counts.</p>
   <p><span class="n">N2</span><b>A product line is a trajectory.</b> PRD-05 Residential Mortgage carries 28 events over 9 stages and terminates at STG-09 - drawn with the vertical terminal maturity bar. STG-10 (Period-end &amp; Reporting) stays visible downstream as a dimmed hollow bypassed node; a stage is never hidden.</p>
   <p><span class="n">N3</span><b>Halos are computed, not listed.</b> A warm gold halo pulses wherever the selected product line has at least one Material IFRS 9 vs US GAAP divergence. The concept prose listed STG-03..STG-09; the registry adds STG-02 (commitment ECL horizon is Material there) - the registry wins.</p>
   <p><span class="n">N4</span><b>Default dossier.</b> The prose cited "EVT-0106: Interest Accrual (EIR) at STG-05"; the registry's interest accrual (EIR) event at STG-05 is <span class="mono">EVT-0111</span> (INT_INC, FPR-A009, PL) - EVT-0106 is the STG-03 fee deferral. The opening dossier is the registry's INT_INC event, selected by archetype, not by prose.</p>
   <p><span class="n">N5</span><b>Async dossier hook.</b> Switching events runs <span class="mono">useEventDossier(eventId)</span> - the wireframe stand-in for <span class="mono">GET /api/gsib/events/:id/card</span> (event, archetype, posting rule, GAAP diff) with a loading shimmer. Here every card resolves from the embedded registry extract; in the app it resolves from the endpoint with the same shape.</p>
-  <p><span class="n">N6</span><b>Full S/4HANA COA stringing.</b> Every dossier carries the complete 9-dimension ACDOCA coding block: the sample Dr and Cr strings split into Entity, Natural Account, Product, BU/LOB, Cost Centre, Project, Intercompany Partner, Geography and Segment, each with its SAP field (RACCT, RBUKRS, PRCTR/SEGMENT, RCNTR, VBUND...), the per-system source map on hover, and the R/C/O/N required-rule bar for the event's account profile. Ledger, currency, scenario and period stay ledger attributes - never segments.</p>
+  <p><span class="n">N6</span><b>Universal-journal COA stringing.</b> Every dossier carries the complete 9-dimension coding block: the sample Dr and Cr strings split into Entity, Natural Account, Product, BU/LOB, Cost Centre, Project, Intercompany Partner, Geography and Segment, each with its target ledger field from the registry, the per-system source map on hover, and the R/C/O/N required-rule bar for the event's account profile. Ledger, currency, scenario and period stay ledger attributes - never segments.</p>
   <p><span class="n">N7</span><b>Command search.</b> Ctrl+K (Cmd+K) opens the palette: Product Lines, Lifecycle Stages, Events (all 394) and Archetypes, with arrow-key navigation and Enter-to-jump. A jump re-points product, stage and dossier in one action.</p>
   <p><span class="n">N8</span><b>Benchmarks.</b> PRD-01 and PRD-04 render as dashed benchmark trajectories offset from the main trajectory; the pills toggle them. They share the same lifecycle - the point is that all 26 product lines hang off one lifecycle, not one view per product.</p>
   <p><span class="n">N9</span><b>Phases 2 and 3.</b> The Dual-GAAP Comparator and Control &amp; Audit Lens tabs show scoped placeholders over the same registry; the dossier's journal table and L1-L6 path preview both. The lifecycle overview remains the navigation surface.</p>
   <p><span class="n">N10</span><b>Vocabulary.</b> This rebuild replaces W1's transit metaphor (stations, lines, interchanges) with the institutional vocabulary: lifecycle stages, product lines, accounting archetypes, dossier, system-to-ledger lineage. Same registry, same geometry, new language.</p>
   <p><span class="n">N11</span><b>Source of truth.</b> The shipped HTML embeds <span class="mono">wireframe-data.json</span>, built by <span class="mono">build_wireframe_data.py</span> from the 39 registry CSVs (same source as finance_lab.registry and the console's in-memory loader). Rebuild after any workbook refresh.</p>
   <p><span class="n">N12</span><b>Two data paths, one shape.</b> The header's Live chip re-reads the Unity Catalog registry directly - prd_product_master, stg_lifecycle_stage, evt_event_catalogue, arc_*, trn/xpl/drv, key_cross_system_matrix and the COA tables - over the SQL Statement Execution API, the same API the pipeline's smoke test uses. Rows map into the snapshot's exact shape, the smoke test's invariants re-run client-side, and the overview repaints from live data. Any failure keeps the snapshot on screen.</p>
-  <p><span class="n">N13</span><b>Process first, data attached.</b> The lifecycle flow owns the screen; the lanes under each stage show the systems posting there (from each event's system lineage), its posting archetypes and its regulatory feeds - for the whole process at once, not one event. The 392px rail carries the detail: stage association on one tab, the full accounting &amp; lineage dossier on the other. Follow-the-data tracing (click a COA segment, regulatory feed or lineage tier) dims every stage the traced datum never touches and filters the event list; Esc clears it.</p>
+  <p><span class="n">N13</span><b>Process first, data attached.</b> The lifecycle flow owns the screen; the matrix under each stage renders the end-state architecture - source systems, sub-ledger &amp; universal journal, processing &amp; analytics, report &amp; consume - lighting up where each layer engages the stage (from each event's system lineage), next to its posting archetypes and regulatory feeds - for the whole process at once, not one event. The rail carries the detail: stage association on one tab, the full accounting &amp; lineage dossier on the other. Follow-the-data tracing (click a COA segment, regulatory feed, architecture chip or lineage tier) dims every stage the traced datum never touches and filters the event list; Esc clears it.</p>
+  <p><span class="n">N14</span><b>End-state architecture, zero vendor hardcoding.</b> The system registry (names, short names, layers, kinds) is derived from the registry workbook headers - the Field Mapping system columns and the Cross-System Key Matrix - and the four layers mirror the reference end-state architecture used by the architecture diagrams, so the wireframe and the diagrams tell one story instead of two. The UI renders whatever the registry says; no system name appears in the wireframe source.</p>
   </div>
 </details>
 
@@ -498,6 +510,8 @@ function applyOpeningSelection(){
 /* (re)build every derived index and repaint - called on boot and on a live swap */
 function boot(registry){
   REGISTRY = registry;
+  REGISTRY.systems = REGISTRY.systems || [];
+  REGISTRY.architecture = REGISTRY.architecture || { layers: [] };
   M = computeRegistryMetrics(REGISTRY.events, REGISTRY.lines, REGISTRY.stages);
   lineById = new Map(REGISTRY.lines.map(p => [p.id, p]));
   stageById = new Map(REGISTRY.stages.map(s => [s.id, s]));
@@ -526,6 +540,10 @@ function boot(registry){
   if (!document.body.dataset.railWired){
     document.body.dataset.railWired = '1';
     document.querySelectorAll('.rtab').forEach(b => b.addEventListener('click', () => setRailTab(b.dataset.rtab)));
+    $('lanes').addEventListener('click', ev => {
+      const t = ev.target.closest('[data-trace]');
+      if (t) setTrace(t.dataset.trace, t.dataset.token);
+    });
     $('dossier').addEventListener('click', ev => {
       const t = ev.target.closest('[data-trace]');
       if (t) setTrace(t.dataset.trace, t.dataset.token);
@@ -552,10 +570,9 @@ function renderStageSummary(){
   const here = M.eventsByProductStage.get(selected.prd + '|' + stg.id) || [];
   const totals = M.stageTotals.get(stg.id);
   const col = colorOf(selected.prd);
-  const sysOf = e => ['temenos', 'sapFpsl', 'tsys', 'murex'].filter(k => (e.systemLineage[k] || '').trim());
-  const sysAll = [...new Set(all.flatMap(sysOf))];
-  const sysHot = new Set(here.flatMap(sysOf));
-  const SYSNAME = { temenos: 'Temenos', sapFpsl: 'SAP FPSL', tsys: 'TSYS', murex: 'Murex' };
+  const sysEng = new Map();
+  for (const e of all) for (const s of sysEngaged(e)) sysEng.set(s.id, s);
+  const sysHot = new Set(here.flatMap(sysEngaged).map(s => s.id));
   const arcs = [...new Set(all.map(e => e.arcId))];
   const arcHot = new Set(here.map(e => e.arcId));
   const matArcs = new Set(here.filter(e => e.gaapDifference === 'Material').map(e => e.arcId));
@@ -572,7 +589,7 @@ function renderStageSummary(){
       ${matArcs.size ? `<span class="badge mat"><b>Material</b>${matArcs.size} archetype${matArcs.size > 1 ? 's' : ''}</span>` : ''}
     </div>
     <dl class="kv" style="margin-top:10px">
-      <dt>Systems posting here</dt><dd><span class="lane-sys">${sysAll.map(s => `<span class="sys-chip${sysHot.has(s) ? ' hot' : ''}" title="${SYSNAME[s] || s} - posts for ${sysHot.has(s) ? 'the selected product line' : 'other product lines'} at this stage">${SYSNAME[s] || esc(s)}</span>`).join('') || '<span class="sys-chip">no system of record</span>'}</span></dd>
+      <dt>Systems posting here</dt><dd><span class="lane-sys">${[...sysEng.values()].map(s => `<span class="sys-chip${sysHot.has(s.id) ? ' hot' : ''}" title="${esc(s.name)} - ${esc(s.kind)} (${esc(s.layer)}) - posts for ${sysHot.has(s.id) ? 'the selected product line' : 'other product lines'} at this stage">${esc(s.short || s.name)}</span>`).join('') || '<span class="sys-chip">no system of record</span>'}</span></dd>
       <dt>Accounting archetypes</dt><dd>${arcs.map(a => `<span class="badge" style="margin:0 3px 3px 0;${arcHot.has(a) ? `color:${arcHot.has(a) && matArcs.has(a) ? 'var(--gold)' : 'var(--ink)'}` : 'opacity:.55'}">${esc(a)}</span>`).join('')}</dd>
       <dt>FIM nodes touched</dt><dd>${fimNodes.map(f => `<span class="badge" style="margin:0 3px 3px 0">${esc(f)}</span>`).join('')}</dd>
       <dt>Regulatory feeds</dt><dd>${feeds.length ? feeds.map(f => `<span class="regtag" style="margin:0 3px 3px 0">${esc(f)}</span>`).join('') : '<span style="color:var(--ink-3)">none at this stage</span>'}</dd>
@@ -802,7 +819,11 @@ function selectStage(stg){
 }
 
 /* ---------------- data lanes: systems, posts and feeds under each stage ---------------- */
-const SYSNAME = { temenos: 'Temenos', sapFpsl: 'SAP FPSL', tsys: 'TSYS', murex: 'Murex' };
+/* system registry + end-state architecture layers, both read from the extract - never hardcoded here */
+const SYSREG = () => REGISTRY.systems || [];
+const LAYERS = () => (REGISTRY.architecture && REGISTRY.architecture.layers) || [];
+const sysIdOf = name => { const m = String(name || '').toLowerCase().match(/[a-z0-9]+/); return m ? m[0] : ''; };
+const sysEngaged = e => SYSREG().filter(s => { const v = (e.systemLineage[s.id] || '').trim(); return !!v && v.toLowerCase() !== 'n/a'; });
 /* published pipeline run vs the snapshot this wireframe embeds: dot per stage lane */
 function laneHealth(stgId, snapshotCount){
   if (!PIPELINE_RUN || !PIPELINE_RUN.perStage) return '';
@@ -812,22 +833,48 @@ function laneHealth(stgId, snapshotCount){
   return ` <span class="pdot ${ok ? 'ok' : 'drift'}" title="published pipeline run ${esc(PIPELINE_RUN.runId)}: ${pub} events at this stage (snapshot: ${snapshotCount})${ok ? '' : ' - drift, re-run the pipeline or the Live chip'}"></span>`;
 }
 function renderLanes(){
-  $('lanes').innerHTML = REGISTRY.stages.map(stg => {
+  const order = {};
+  LAYERS().forEach((l, i) => order[l.id] = i);
+  const lit = all => !traceSet || all.some(e => traceSet.has(e.evtId));
+  let html = `<div class="corner">End-state architecture<br>lifecycle stage &rarr;</div>`;
+  html += REGISTRY.stages.map(stg => {
     const all = M.eventsByStage.get(stg.id) || [];
     const here = M.eventsByProductStage.get(selected.prd + '|' + stg.id) || [];
-    const sysOf = e => ['temenos', 'sapFpsl', 'tsys', 'murex'].filter(k => (e.systemLineage[k] || '').trim());
-    const sysAll = [...new Set(all.flatMap(sysOf))];
-    const sysHot = new Set(here.flatMap(sysOf));
     const arcs = new Set(all.map(e => e.arcId));
     const feeds = new Set(all.flatMap(e => (e.regReports || '').split(';').map(t => t.trim())).filter(Boolean));
     const mat = here.filter(e => e.gaapDifference === 'Material').length;
-    const dim = traceSet && !all.some(e => traceSet.has(e.evtId)) ? ' dim' : '';
-    return `<button type="button" class="lane${selected.stg === stg.id ? ' active' : ''}${dim}" data-lane="${stg.id}" style="--lane-col:${colorOf(selected.prd)}" title="${esc(stg.id)} ${esc(stg.name)} - ${all.length} registry events, ${arcs.size} archetypes, ${feeds.size} regulatory feeds; click to focus the stage">
+    return `<button type="button" class="lane${selected.stg === stg.id ? ' active' : ''}${lit(all) ? '' : ' dim'}" data-lane="${stg.id}" style="--lane-col:${colorOf(selected.prd)}" title="${esc(stg.id)} ${esc(stg.name)} - ${all.length} registry events, ${arcs.size} archetypes, ${feeds.size} regulatory feeds; click to focus the stage">
       <span class="lane-h">${stg.id}${laneHealth(stg.id, all.length)}</span>
-      <span class="lane-sys">${sysAll.length ? sysAll.map(s => `<span class="sys-chip${sysHot.has(s) ? ' hot' : ''}">${SYSNAME[s] || esc(s)}</span>`).join('') : '<span class="sys-chip">-</span>'}</span>
-      <span class="lane-m">${arcs.size} ARC &middot; ${feeds.size} feeds${mat ? ` &middot; <i class="gold">${mat} material</i>` : ''}</span>
+      <span class="lane-m">${all.length} evt &middot; ${arcs.size} ARC &middot; ${feeds.size} feeds${mat ? ` &middot; <i class="gold">${mat} material</i>` : ''}</span>
     </button>`;
   }).join('');
+  for (const layer of LAYERS()){
+    const layerSys = SYSREG().filter(s => s.layer === layer.id);
+    html += `<div class="amx-lab" title="${esc(layer.desc || layer.name)}"><b>${esc(layer.id)} &middot; ${esc(layer.name)}</b><span>${esc(layerSys.map(s => s.short || s.name).join(' &middot; ')) || '&nbsp;'}</span></div>`;
+    html += REGISTRY.stages.map(stg => {
+      const all = M.eventsByStage.get(stg.id) || [];
+      const here = M.eventsByProductStage.get(selected.prd + '|' + stg.id) || [];
+      const cellCls = `amx-cell${lit(all) ? '' : ' dim'}`;
+      if (layer.id === 'L4'){
+        const feeds = [...new Set(all.flatMap(e => (e.regReports || '').split(';').map(t => t.trim())).filter(Boolean))];
+        return `<div class="${cellCls}">${feeds.slice(0, 3).map(f => `<span class="amx-feed" data-trace="reg" data-token="${esc(f)}" title="${esc(f)} - trace every stage and event feeding this report">${esc(f)}</span>`).join('')}${feeds.length > 3 ? `<span class="amx-more">+${feeds.length - 3}</span>` : ''}</div>`;
+      }
+      if (layer.id === 'L3'){
+        const cons = [];
+        if (all.some(e => e.consumption.fpa)) cons.push('FP&A');
+        if (all.some(e => e.consumption.analytics)) cons.push('Analytics');
+        return `<div class="${cellCls}">${cons.map(c => `<span class="amx-chip" title="posted results feed ${esc(c)} engines at this stage">${esc(c)}</span>`).join('')}</div>`;
+      }
+      const pris = new Set(all.map(e => sysIdOf(e.systemLineage.primary)));
+      const hot = new Set(here.flatMap(sysEngaged).map(s => s.id));
+      return `<div class="${cellCls}">${layerSys.map(s => {
+        const evs = all.filter(e => { const v = (e.systemLineage[s.id] || '').trim(); return !!v && v.toLowerCase() !== 'n/a'; });
+        if (!evs.length) return '';
+        return `<span class="amx-chip${pris.has(s.id) ? ' sor' : ''}${hot.has(s.id) ? ' hot' : ''}" data-trace="sys" data-token="${esc(s.name)}" title="${esc(s.name)} - ${esc(s.kind)} - ${evs.length} events at this stage; click to trace every stage it feeds">${esc(s.short || s.name)}</span>`;
+      }).join('')}</div>`;
+    }).join('');
+  }
+  $('lanes').innerHTML = html;
   $('lanes').querySelectorAll('.lane').forEach(b => b.addEventListener('click', () => selectStage(b.dataset.lane)));
 }
 
@@ -839,7 +886,11 @@ function traceMatches(){
   const evts = REGISTRY.events.filter(e => {
     if (selected.trace.kind === 'coa') return ((e.posting.debitCoa || '') + ' ' + (e.posting.creditCoa || '')).toLowerCase().includes(t);
     if (selected.trace.kind === 'reg') return (e.regReports || '').toLowerCase().includes(t);
-    return [e.primarySystem, e.systemLineage.temenos, e.systemLineage.sapFpsl, e.systemLineage.tsys, e.systemLineage.murex].join(' ').toLowerCase().includes(t);
+    if (selected.trace.kind === 'sys'){
+      const sys = SYSREG().find(s => s.id === t || String(s.short || '').toLowerCase() === t || s.name.toLowerCase().includes(t));
+      if (sys){ const v = (e.systemLineage[sys.id] || '').trim().toLowerCase(); return !!v && v !== 'n/a'; }
+    }
+    return SYSREG().map(s => e.systemLineage[s.id] || '').concat([e.systemLineage.primary || '']).join(' ').toLowerCase().includes(t);
   });
   return new Set(evts.map(e => e.evtId));
 }
@@ -938,7 +989,7 @@ function cleanNote(e){
 }
 const CLASS_TINT = { 'BS-A': 'var(--lob-ret)', 'BS-L': 'var(--lob-com)', 'PL': 'var(--lob-cmk)', 'OCI': 'var(--lob-trs)', 'OBS': 'var(--lob-xpr)' };
 
-/* Full S/4HANA COA stringing: the sample ACDOCA coding block split into its
+/* Full universal-journal COA stringing: the sample coding block split into its
    9 registry dimensions (04_COA_Structure_9_Dim), each segment tooltiped with
    the per-system source map (17_Dimension_Source_Map), plus the R/C/O/N
    required-rule bar for the event's account profile (16_Dimension_Rules). */
@@ -948,7 +999,7 @@ const COA_SHORT = { 'Legal Entity': 'Entity', 'Natural Account': 'Account', 'Pro
 function coaTooltip(dimName){
   const s = COA_SOURCES.get(dimName);
   if (!s) return esc(dimName);
-  return `${dimName} - Temenos: ${s.temenos} | SAP: ${s.sap} | TSYS: ${s.tsys} | Murex: ${s.murex} | consumers: ${s.consumers} | confidence: ${s.confidence}`;
+  return `${dimName} - ` + SYSREG().map(sys => `${sys.name}: ${(s.sources || {})[sys.id] || 'n/a'}`).join(' | ') + ` | consumers: ${s.consumers} | confidence: ${s.confidence}`;
 }
 function coaStrip(coaString, side, label){
   const parts = String(coaString || '').split('-');
@@ -983,7 +1034,7 @@ function renderDossier(e){
   const stg = stageById.get(e.stgId);
   const lin = e.systemLineage;
   const post = e.posting;
-  const keys = REGISTRY.keyMatrix.filter(k => ['KEY-01', 'KEY-02'].includes(k.keyId));
+  const keys = REGISTRY.keyMatrix;
   const regTags = (e.regReports || '').split(';').map(t => t.trim()).filter(Boolean);
   const note = cleanNote(e);
   const mat = e.gaapDifference === 'Material';
@@ -1021,17 +1072,21 @@ function renderDossier(e){
   <section>
     <h4>System-to-Ledger Lineage</h4>
     <div class="lineage">
-      <div class="tier" data-trace="sys" data-token="Temenos" style="cursor:pointer" title="Trace every stage this system feeds"><span class="tn">01 &middot; SOURCE</span><b>Temenos Transact - AA Lending</b><span class="role">system of record</span><p>${esc(lin.temenos)}</p></div>
-      <div class="tier-arrow">&rarr;</div>
-      <div class="tier" data-trace="sys" data-token="SAP" style="cursor:pointer" title="Trace every stage this subledger feeds"><span class="tn">02 &middot; SUBLEDGER</span><b>SAP FPSL (EIR / ECL)</b><span class="role">finance subledger</span><p>${esc(lin.sapFpsl)}</p></div>
-      <div class="tier-arrow">&rarr;</div>
-      <div class="tier" data-trace="sys" data-token="ACDOCA" style="cursor:pointer" title="Trace the universal journal"><span class="tn">03 &middot; GL</span><b>S/4HANA ACDOCA</b><span class="role">universal journal</span><p>GL posting and regulatory feed extraction; the 9-dimension COA string is assigned here.</p></div>
+      ${(() => {
+        const order = {};
+        LAYERS().forEach((l, i) => order[l.id] = i);
+        const flow = sysEngaged(e).sort((a, b) => (order[a.layer] ?? 9) - (order[b.layer] ?? 9));
+        const pri = sysIdOf(lin.primary);
+        if (!flow.length) return `<div class="tier"><span class="tn">00 &middot; LINEAGE</span><b>No system lineage recorded</b><span class="role">registry gap</span><p>This event carries no system-to-ledger lineage in the registry.</p></div>`;
+        return flow.map((s, i) => `${i ? '<div class="tier-arrow">&rarr;</div>' : ''}<div class="tier" data-trace="sys" data-token="${esc(s.name)}" style="cursor:pointer" title="Trace every stage ${esc(s.name)} feeds"><span class="tn">${String(i + 1).padStart(2, '0')} &middot; ${esc(s.kind)}</span><b>${esc(s.name)}</b><span class="role">${esc(s.layer)}${s.id === pri ? ' &middot; primary' : ''}</span><p>${esc((lin[s.id] || '').trim())}</p></div>`).join('');
+      })()}
     </div>
-    <div class="secondary-sors">Secondary interfaces - TSYS: ${esc(lin.tsys) || 'n/a'} &middot; Murex MX.3: ${esc(lin.murex) || 'n/a'}</div>
     <div class="joinkeys" id="joinKeys">
-      ${keys.map(k => `<button type="button" class="joinkey" data-key="${k.keyId}" title="${esc(k.pitfall)}">${esc(k.temenosKey.split(';')[0].trim())}</button>
-      <button type="button" class="joinkey" data-key="${k.keyId}" title="${esc(k.pitfall)}">${esc(k.sapKey.split(';')[0].trim())}</button>`).join('')}
-      <span class="joinhint">join keys - click for the known pitfall</span>
+      ${keys.map(k => {
+        const per = SYSREG().map(s => `${s.name}: ${(k.keys || {})[s.id] || 'n/a'}`).join(' | ');
+        return `<button type="button" class="joinkey" data-key="${k.keyId}" title="${esc(k.concept)} &mdash; ${esc(per)} &mdash; pitfall: ${esc(k.pitfall)}">${esc(k.masterJoinKey)}</button>`;
+      }).join('')}
+      <span class="joinhint">master join keys - click for the per-system keys and the known pitfall</span>
     </div>
     <div id="pitfall"></div>
     <div class="regtags">${regTags.map(t => `<span class="regtag" data-trace="reg" data-token="${esc(t)}" style="cursor:pointer" title="Trace every stage and event feeding this report">${esc(t)}</span>`).join('')}<span class="joinhint">regulatory reports / feeds - click one to trace it</span></div>
@@ -1044,10 +1099,10 @@ function renderDossier(e){
     </div>
   </section>
   <section>
-    <h4>S/4HANA COA String - 9 Dimensions (ACDOCA coding block)</h4>
+    <h4>Universal Journal COA String - 9 Dimensions</h4>
     ${post.debitCoa || post.creditCoa ? coaStrip(post.debitCoa, 'dr', 'Dr') + coaStrip(post.creditCoa, 'cr', 'Cr') + coaRules(e.balanceSheetClass) + `
     <div class="coa-caption">Ledger, currency, scenario and period are <b>ledger attributes</b>, not COA segments &middot; hover a segment for its system sources &middot; <b>click a segment value to trace it across the lifecycle</b></div>` : `
-    <div class="coa-note" style="margin-top:0">No COA coding - non-financial lifecycle event (class ${esc(e.balanceSheetClass)}); nothing posts to ACDOCA.</div>`}
+    <div class="coa-note" style="margin-top:0">No COA coding - non-financial lifecycle event (class ${esc(e.balanceSheetClass)}); nothing posts to the universal journal.</div>`}
   </section>
   <section>
     <h4>Downstream Consumption</h4>
@@ -1228,21 +1283,21 @@ function mapLive(raw){
     differenceNote: r.difference_note,
     l1ToL6Path: [r.l1, r.l2, r.l3, r.l4, r.l5, r.l6],
     regReports: r.reg_reports_feeds,
-    systemLineage: { temenos: r.temenos_transact, sapFpsl: r.sap_s_4hana_fpsl_tb, tsys: r.tsys_issuer_card, murex: r.murex_mx_3, primary: r.primary_system },
+    systemLineage: { temenos: r.temenos_transact, sap: r.sap_s_4hana_fpsl_tb, tsys: r.tsys_issuer_card, murex: r.murex_mx_3, primary: r.primary_system },
     posting: { debitAccount: r.debit_account, debitAccountName: r.debit_account_name, creditAccount: r.credit_account, creditAccountName: r.credit_account_name, debitCoa: r.sample_dr_coa_string_9_dims, creditCoa: r.sample_cr_coa_string_9_dims },
     consumption: { gl: r.gl === 'Y', consol: r.consol === 'Y', stat: r.stat === 'Y', mgt: r.mgt === 'Y', reg: r.reg === 'Y', fpa: r.fp_a === 'Y', analytics: r.analytics === 'Y', ops: r.ops === 'Y' },
   }));
   events.sort((a, b) => (a.evtId < b.evtId ? -1 : 1));
   const coa = {
     structure: raw.coaStructure.map(r => ({ dim: Number(r.dim_), name: r.dimension, codeFormat: r.code_format, sapField: r.typical_sap_field, rule: r.required_rule, example: r.example })),
-    sourceMap: raw.coaSourceMap.map(r => ({ dimension: r.dimension, temenos: r.temenos_source, sap: r.sap_source, tsys: r.tsys_source, murex: r.murex_source, consumers: r.downstream_consumers, confidence: r.confidence })),
+    sourceMap: raw.coaSourceMap.map(r => ({ dimension: r.dimension, sources: Object.fromEntries(Object.entries(r).filter(([k, v]) => k.endsWith('_source') && v).map(([k, v]) => [k.slice(0, -'_source'.length), v])), consumers: r.downstream_consumers, confidence: r.confidence })),
     rules: raw.coaRules.reduce((acc, r) => { acc[r.account_profile] = [r.legal_entity, r.natural_account, r.product, r.business_unit_lob, r.cost_centre, r.project_programme, r.intercompany_partner, r.geography, r.customer_counterparty_segment]; return acc; }, {}),
     ruleLegend: raw.coaRules.length ? (raw.coaRules[0].legend || '') : '',
   };
-  const keyMatrix = raw.keyMatrix.map(r => ({ keyId: r.key_id, concept: r.key_concept, temenosKey: r.temenos_key, sapKey: r.sap_key, tsysKey: r.tsys_key, murexKey: r.murex_key, masterJoinKey: r.master_join_key, cardinality: r.cardinality, pitfall: r.known_pitfall }));
+  const keyMatrix = raw.keyMatrix.map(r => ({ keyId: r.key_id, concept: r.key_concept, masterJoinKey: r.master_join_key, cardinality: r.cardinality, pitfall: r.known_pitfall, keys: Object.fromEntries(Object.entries(r).filter(([k, v]) => k.endsWith('_key') && !k.startsWith('master') && v).map(([k, v]) => [k.slice(0, -'_key'.length), v])) }));
   const c = raw.counts[0] || {};
   const counts = { products: lines.length, events: events.length, archetypes: Number(c.archetypes) || 0, diffs: Number(c.diffs) || 0, materialDiffs: Number(c.material_diffs) || 0, transients: Number(c.transients) || 0, interProduct: Number(c.inter_product) || 0, drivers: Number(c.drivers) || 0 };
-  return { meta: { source: 'live' }, stages, lines, events, keyMatrix, coa, counts };
+  return { meta: { source: 'live' }, stages, lines, events, systems: REGISTRY.systems || [], architecture: REGISTRY.architecture || { layers: [] }, keyMatrix, coa, counts };
 }
 /* the smoke test's invariants, re-run client-side on whatever was loaded */
 function validateRegistry(reg, metrics){

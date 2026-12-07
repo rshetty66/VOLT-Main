@@ -22,6 +22,7 @@ from __future__ import annotations
 import csv
 import json
 import pathlib
+import re
 import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
@@ -69,6 +70,33 @@ def clean(value: str | None) -> str:
     return (value or "").strip()
 
 
+def first_token(header: str) -> str:
+    m = re.match(r"[A-Za-z0-9]+", header or "")
+    return m.group(0).lower() if m else ""
+
+
+# The registry's own role vocabulary -> end-state architecture layer. The
+# per-system role text in the event catalogue ("Primary system of record: ...",
+# "Subledger / GL: ...", "Interface: ...") decides where each system sits; the
+# four layers mirror the reference end-state architecture (source systems ->
+# data provisioning & subledger -> processing & analytics -> report & consume).
+ROLE_LAYER = (
+    ("primary system of record", "L1", "source of record"),
+    ("interface", "L1", "source interface"),
+    ("subledger", "L2", "sub-ledger / general ledger"),
+)
+
+
+def role_kind(text: str) -> tuple[str, str] | None:
+    t = clean(text).lower()
+    if not t or t == "n/a":
+        return None
+    for prefix, layer, kind in ROLE_LAYER:
+        if t.startswith(prefix):
+            return (layer, kind)
+    return ("L1", "source interface")
+
+
 def main() -> None:
     stages_rows = read("24_Lifecycle_Stages.csv")
     products_rows = read("23_Product_Master.csv")
@@ -85,6 +113,24 @@ def main() -> None:
 
     stages = [{"id": clean(r["STG_ID"]), "name": clean(r["Stage"])} for r in stages_rows]
     stage_ids = [s["id"] for s in stages]
+
+    # System registry, derived from the Field Mapping workbook: the system
+    # columns sit between "Data Type" and the confidence block, so a workbook
+    # that adds, renames or drops a system flows through without code changes.
+    with open(GSIB / "21_Field_Mapping.csv", encoding="utf-8-sig", newline="") as fh:
+        fm_fields = next(csv.reader(fh))
+    fm_start = fm_fields.index("Data Type") + 1
+    fm_end = next(i for i, h in enumerate(fm_fields) if h.startswith("Conf."))
+    fm_by_id = {first_token(h): h for h in fm_fields[fm_start:fm_end]}
+    require(len(fm_by_id) >= 1, "Field Mapping workbook exposes no system columns")
+    ev_fields = list(events_rows[0].keys())
+    ev_col = {}
+    for sid in fm_by_id:
+        hits = [h for h in ev_fields if first_token(h) == sid]
+        require(len(hits) == 1, f"event catalogue: expected exactly one {sid} system column, found {hits}")
+        ev_col[sid] = hits[0]
+    key_cols = {first_token(h): h for h in keys_rows[0].keys() if h.endswith(" Key") and h != "Master Join Key"}
+    src_cols = {first_token(h): h for h in srcmap_rows[0].keys() if h.endswith(" Source")}
 
     lines = [
         {
@@ -123,10 +169,7 @@ def main() -> None:
                 "l1ToL6Path": [clean(r[f"L{i}"]) for i in range(1, 7)],
                 "regReports": clean(r["Reg Reports / Feeds"]),
                 "systemLineage": {
-                    "temenos": clean(r["Temenos Transact"]),
-                    "sapFpsl": clean(r["SAP (S/4HANA / FPSL / TB)"]),
-                    "tsys": clean(r["TSYS (issuer/card)"]),
-                    "murex": clean(r["Murex MX.3"]),
+                    **{sid: clean(r[ev_col[sid]]) for sid in fm_by_id},
                     "primary": clean(r["Primary System"]),
                 },
                 "posting": {
@@ -142,14 +185,40 @@ def main() -> None:
         )
     events.sort(key=lambda e: int(e["evtId"].split("-")[1]))
 
+    # Per-system architecture placement: the modal role the registry assigns
+    # each system across the catalogue decides its end-state layer.
+    systems = []
+    for sid, fm_name in fm_by_id.items():
+        tally: dict[tuple[str, str], int] = {}
+        for r in events_rows:
+            rk = role_kind(clean(r[ev_col[sid]]))
+            if rk:
+                tally[rk] = tally.get(rk, 0) + 1
+        require(tally, f"system {sid}: no engaged rows in the event catalogue")
+        layer, kind = max(tally.items(), key=lambda kv: kv[1])[0]
+        systems.append(
+            {
+                "id": sid,
+                "name": fm_name,
+                "short": re.split(r"[\s(]", fm_name)[0],
+                "layer": layer,
+                "kind": kind,
+            }
+        )
+    architecture = {
+        "layers": [
+            {"id": "L1", "name": "Source Systems", "desc": "Systems of record and source interfaces that originate lifecycle events"},
+            {"id": "L2", "name": "Sub-ledger & Universal Journal", "desc": "Finance sub-ledgers, valuation and the universal journal where the COA string is assigned"},
+            {"id": "L3", "name": "Processing & Analytics", "desc": "Engines and analytics consuming posted results"},
+            {"id": "L4", "name": "Report & Consume", "desc": "Regulatory returns, management reporting and disclosure"},
+        ]
+    }
+
     key_matrix = [
         {
             "keyId": clean(r["KEY_ID"]),
             "concept": clean(r["Key Concept"]),
-            "temenosKey": clean(r["Temenos Key"]),
-            "sapKey": clean(r["SAP Key"]),
-            "tsysKey": clean(r["TSYS Key"]),
-            "murexKey": clean(r["Murex Key"]),
+            "keys": {sid: clean(r[key_cols[sid]]) for sid in fm_by_id if sid in key_cols},
             "masterJoinKey": clean(r["Master Join Key"]),
             "cardinality": clean(r["Cardinality"]),
             "pitfall": clean(r["Known Pitfall"]),
@@ -176,10 +245,7 @@ def main() -> None:
         "sourceMap": [
             {
                 "dimension": clean(r["Dimension"]),
-                "temenos": clean(r["Temenos Source"]),
-                "sap": clean(r["SAP Source"]),
-                "tsys": clean(r["TSYS Source"]),
-                "murex": clean(r["Murex Source"]),
+                "sources": {sid: clean(r[src_cols[sid]]) for sid in fm_by_id if sid in src_cols},
                 "consumers": clean(r["Downstream Consumers"]),
                 "confidence": clean(r["Confidence"]),
             }
@@ -236,6 +302,8 @@ def main() -> None:
         "stages": stages,
         "lines": lines,
         "events": events,
+        "systems": systems,
+        "architecture": architecture,
         "keyMatrix": key_matrix,
         "coa": coa,
         "counts": counts,
