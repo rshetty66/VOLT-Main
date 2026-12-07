@@ -105,7 +105,10 @@ SELECT
   (SELECT count(DISTINCT p.fpr_id) FROM workspace.registry.arc_posting_rule p
      JOIN workspace.registry_r2r.journal_entry j ON j.journal_category = p.arc_id) AS fprs_posted,
   (SELECT count(*) FROM workspace.registry.prd_product_master) AS products_total,
-  (SELECT count(DISTINCT product_code) FROM workspace.registry_r2r.journal_entry_line) AS products_posting
+  (SELECT count(DISTINCT product_code) FROM workspace.registry_r2r.journal_entry_line) AS products_posting,
+  (SELECT count(DISTINCT j.journal_entry_id) FROM workspace.registry_r2r.journal_entry j
+     LEFT ANTI JOIN workspace.registry.arc_posting_rule p ON p.arc_id = j.journal_category)
+    AS journals_outside_lineage
 """
 
 DOMAIN_ICON = {
@@ -205,6 +208,7 @@ def build_payload(q):
             "accounts": int(cov[6]), "accounts_in_returns": int(cov[7]),
             "fprs_posted": int(cov[8]),
             "products_total": int(cov[9]), "products_posting": int(cov[10]),
+            "journals_outside_lineage": int(cov[11]),
         },
         "generated": time.strftime("%Y-%m-%d %H:%M"),
     }
@@ -810,7 +814,10 @@ function renderDetail(n){
 // ---- kpis & legend -----------------------------------------------------
 const kp = DATA.coverage;
 document.getElementById("kpis").innerHTML = [
-  ["JOURNALS TRACED", kp.journals.toLocaleString(), "every one resolves to a FIM line"],
+  ["JOURNALS TRACED", kp.journals.toLocaleString(),
+   (kp.journals - kp.journals_outside_lineage).toLocaleString()
+     + " resolve to a FIM line · " + kp.journals_outside_lineage
+     + " is the go-live book seed"],
   ["LEDGER LINES", kp.lines.toLocaleString(), "with account and segment"],
   ["POSTING RULES", kp.rules, "event to Dr/Cr"],
   ["FIM LINES USED", kp.fprs_posted + " / " + kp.taxonomy, kp.fprs + " referenced by a rule"],

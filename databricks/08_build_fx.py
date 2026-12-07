@@ -264,14 +264,20 @@ cta_account = spark.sql(f"""
   WHERE financial_statement_line_item = 'Other comprehensive income'
     AND upper(account_name) LIKE '%TRANSLATION%' LIMIT 1""").collect()
 cta_code = cta_account[0][0] if cta_account else "320120"
+# The plug sits on an OCI line, so it is translated on that line's basis. Taking
+# the closing rate here would put two bases on one account and make the account
+# look like it had a rate-version difference of its own.
+oci_basis = (basis_by_line.get(("balance_sheet", "Other comprehensive income"))
+             or basis_by_cat.get("balance_sheet") or "HISTORICAL")
 for (period, ent), total in cta.items():
     plug = round(-total, 2)
     if abs(plug) < 0.01:
         continue
     ccy = next(r[2] for r in trans_rows if r[0] == period and r[1] == ent)
-    rate = rate_map.get((period, ccy, "CLOSING", "TREASURY-V1"), 1.0)
+    rate = rate_map.get((period, ccy, oci_basis, "TREASURY-V1"),
+                        rate_map.get((period, ccy, "CLOSING", "TREASURY-V1"), 1.0))
     trans_rows.append((period, ent, ccy, cta_code, "balance_sheet", "Other comprehensive income",
-                       "CLOSING", "TREASURY-V1", round(plug / (rate or 1), 2), rate, plug, True))
+                       oci_basis, "TREASURY-V1", round(plug / (rate or 1), 2), rate, plug, True))
 print("cta rows:", len(trans_rows) - len(source))
 
 tr_schema = ("period_name STRING, legal_entity_id BIGINT, currency STRING, account_code STRING, "
