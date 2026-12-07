@@ -5,11 +5,16 @@ rendered here: strings quoted and escaped, numbers left bare, booleans spelled.
 Only values the caller produced (account codes, amounts, period names) travel
 this way, and every one of them is quoted rather than interpolated blindly.
 
-Configuration, all optional:
-    VOLT_DATABRICKS_PROFILE    the CLI profile holding the credential
+Configuration, all optional. The warehouse is always required; the credential
+takes one of two shapes, because a laptop and a container hold it differently:
+
     VOLT_DATABRICKS_WAREHOUSE  the SQL warehouse id
-When either is missing the executor is not configured, releases are refused by
-the chain, and nothing pretends to have been posted.
+    VOLT_DATABRICKS_PROFILE    a CLI profile name in ~/.databrickscfg (a laptop)
+    DATABRICKS_HOST            the workspace URL, with DATABRICKS_TOKEN (a container:
+    DATABRICKS_TOKEN           the SDK's own auth, no config file to mount)
+
+When the warehouse or the credential is missing the executor is not configured,
+releases are refused by the chain, and nothing pretends to have been posted.
 """
 from __future__ import annotations
 
@@ -48,8 +53,21 @@ def _literal(value: Any) -> str:
     return "'" + str(value).replace("\\", "\\\\").replace("'", "''") + "'"
 
 
+def _profile() -> str | None:
+    return os.environ.get("VOLT_DATABRICKS_PROFILE") or None
+
+
+def _host_and_token() -> tuple[str, str] | None:
+    host = os.environ.get("DATABRICKS_HOST")
+    token = os.environ.get("DATABRICKS_TOKEN")
+    return (host, token) if host and token else None
+
+
 def configured() -> bool:
-    return bool(os.environ.get("VOLT_DATABRICKS_PROFILE") and os.environ.get("VOLT_DATABRICKS_WAREHOUSE"))
+    """A warehouse, and a credential of either shape, is all a release needs."""
+    if not os.environ.get("VOLT_DATABRICKS_WAREHOUSE"):
+        return False
+    return bool(_profile() or _host_and_token())
 
 
 def make_executor() -> Executor | None:
@@ -57,16 +75,22 @@ def make_executor() -> Executor | None:
     if not configured():
         return None
 
-    profile = os.environ["VOLT_DATABRICKS_PROFILE"]
     warehouse = os.environ["VOLT_DATABRICKS_WAREHOUSE"]
 
     try:
         from databricks.sdk import WorkspaceClient
         from databricks.sdk.service.sql import StatementState
     except ImportError as failure:  # pragma: no cover - depends on the install
-        raise ReleaseError("no_sdk", f"databricks-sdk is not installed: {failure}") from failure
+        raise ReleaseError(
+            "no_sdk", f"databricks-sdk is not installed: {failure} (pip install databricks-sdk)"
+        ) from failure
 
-    client = WorkspaceClient(profile=profile)
+    profile = _profile()
+    if profile:
+        client = WorkspaceClient(profile=profile)
+    else:
+        host, token = _host_and_token()  # keyword-only on the SDK client
+        client = WorkspaceClient(host=host, token=token)
 
     def execute(statement: Statement) -> list[tuple]:
         response = client.statement_execution.execute_statement(
