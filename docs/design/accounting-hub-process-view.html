@@ -1,0 +1,1596 @@
+<!doctype html>
+<html lang="en" data-view="blueprint">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOLT · Banking Accounting Hub &amp; Record-to-Report Process View</title>
+<style>
+/* Palette convention: blue, coral, amber, violet, cyan. No green.
+   View 1 is the dark blueprint; views 2-4 are the clean executive light surface. */
+:root{
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  --r:10px; --r-sm:6px;
+}
+html[data-view="blueprint"]{
+  color-scheme:dark;
+  --bg:#060a13; --panel:#0c1424; --panel2:#101a2e; --ink:#e8edf8; --muted:#8c9ab7;
+  --line:#22304d; --line2:#31446b; --acc:#7FA6FF; --acc2:#E8C068; --warn:#E0705A;
+  --violet:#A78BFA; --cyan:#5FC3E4; --pink:#E58FC0; --glow:rgba(127,166,255,.45);
+  --card-hover:#142141;
+}
+html[data-view="flow"],html[data-view="close"],html[data-view="engine"]{
+  color-scheme:light;
+  --bg:#f3f5fb; --panel:#ffffff; --panel2:#edf1fa; --ink:#0f1424; --muted:#5a6784;
+  --line:#d6ddec; --line2:#b8c4da; --acc:#1f5fd0; --acc2:#8a5a00; --warn:#b83c1c;
+  --violet:#6b46c1; --cyan:#0b6e85; --pink:#a5306f; --glow:rgba(31,95,208,.18);
+  --card-hover:#f7f9ff;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.5 var(--font);-webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,h4,p{margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.mono{font-family:var(--mono)}
+.label{font:600 10.5px/1.4 var(--font);letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.skip:focus{position:fixed;top:8px;left:8px;width:auto;height:auto;clip-path:none;z-index:60;
+  background:var(--panel);border:1px solid var(--acc);padding:8px 12px;border-radius:var(--r-sm)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+/* ---------- top bar ---------- */
+.topbar{
+  position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+  padding:10px 18px;border-bottom:1px solid var(--line);
+  background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(8px);
+}
+.brand{display:flex;align-items:baseline;gap:8px;font-weight:750;letter-spacing:.06em;font-size:15px}
+.brand b{color:var(--acc)}
+.brand span{font:500 11px/1 var(--mono);color:var(--muted);letter-spacing:.08em}
+.views{display:flex;gap:4px;flex-wrap:wrap}
+.views button{
+  background:transparent;border:1px solid transparent;border-radius:999px;
+  padding:6px 12px;color:var(--muted);font-size:12.5px;white-space:nowrap;
+}
+.views button:hover{color:var(--ink);border-color:var(--line)}
+.views button[aria-selected="true"]{
+  color:var(--ink);border-color:var(--line2);background:var(--panel2);
+  box-shadow:inset 0 0 0 1px var(--glow);
+}
+.filters{display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap}
+.filters label{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+.filters select,.filters button{
+  background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);
+  padding:5px 9px;font-size:12px;
+}
+.filters select:hover,.filters button:hover{border-color:var(--line2)}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+  border-radius:999px;padding:4px 10px;font:600 11px/1.3 var(--mono);color:var(--acc2);
+  background:color-mix(in srgb,var(--acc2) 10%,transparent);
+}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:var(--acc2)}
+.chip.lock{color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.chip.lock .dot{background:var(--warn)}
+.btn-primary{
+  background:var(--acc)!important;color:#06101f!important;border-color:var(--acc)!important;
+  font-weight:650;
+}
+html[data-view="flow"] .btn-primary,html[data-view="close"] .btn-primary,html[data-view="engine"] .btn-primary{color:#fff!important}
+
+/* ---------- shell ---------- */
+.shell{display:grid;grid-template-columns:minmax(0,1fr) 372px;height:calc(100vh - 53px)}
+.shell.collapsed{grid-template-columns:minmax(0,1fr) 0px}
+main{overflow:auto;padding:18px 20px 40px;min-width:0}
+.drawer{
+  border-left:1px solid var(--line);background:var(--panel);overflow:auto;
+  display:flex;flex-direction:column;min-width:0;
+}
+.shell.collapsed .drawer{display:none}
+.drawer-head{
+  display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;background:var(--panel);z-index:2;
+}
+.drawer-head .label{flex:1}
+.drawer-body{padding:14px;display:flex;flex-direction:column;gap:16px}
+.drawer-close{
+  background:transparent;border:1px solid var(--line);border-radius:var(--r-sm);
+  padding:2px 8px;color:var(--muted);font-size:13px;
+}
+.drawer-toggle{
+  position:fixed;right:14px;bottom:14px;z-index:25;display:none;
+}
+.shell.collapsed ~ .drawer-toggle{display:block}
+
+/* ---------- view 1: blueprint ---------- */
+.bp-head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+.bp-head h1{font-size:19px;letter-spacing:-.02em}
+.bp-head p{color:var(--muted);font-size:12.5px;max-width:92ch}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin:10px 0 14px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.blueprint{position:relative;min-width:1180px}
+#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;position:relative;z-index:1}
+.col-h{margin-bottom:8px}
+.col-h .n{font:700 10px/1 var(--mono);color:var(--muted)}
+.col-h h3{font-size:12.5px;letter-spacing:.01em;margin-top:4px}
+.col-h .cap{font-size:10.5px;color:var(--muted)}
+.col-body{display:flex;flex-direction:column;gap:10px}
+.node{
+  position:relative;text-align:left;width:100%;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--r);padding:10px 11px;color:inherit;transition:border-color .15s,transform .15s,opacity .2s,box-shadow .2s;
+}
+.node:hover{border-color:var(--line2);transform:translateY(-1px);background:var(--card-hover)}
+.node[data-tone="build"]{border-left:3px solid var(--acc)}
+.node[data-tone="buy"]{border-left:3px solid var(--warn)}
+.node[data-tone="source"]{border-left:3px solid var(--cyan)}
+.node[data-tone="consume"]{border-left:3px solid var(--violet)}
+.node.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc),0 6px 22px -12px var(--glow)}
+.node.dim{opacity:.3}
+.node.pulse{animation:pulse 900ms ease-out}
+@keyframes pulse{0%{box-shadow:0 0 0 0 var(--glow)}60%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.node h4{font-size:12.5px;line-height:1.3;margin-bottom:6px}
+.node ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.node li{font-size:10.5px;line-height:1.35;color:var(--muted)}
+.node .tables{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.node .tables code{
+  font:500 9.5px/1 var(--mono);color:var(--cyan);border:1px solid var(--line);
+  border-radius:3px;padding:3px 4px;background:color-mix(in srgb,var(--cyan) 8%,transparent);
+}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.chips span{
+  font:600 8.5px/1 var(--mono);letter-spacing:.05em;color:var(--acc2);
+  border:1px solid color-mix(in srgb,var(--acc2) 40%,transparent);border-radius:3px;padding:3px 4px;
+}
+.node[data-tone="buy"] .chips span{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.node[data-tone="source"] .chips span{color:var(--cyan);border-color:color-mix(in srgb,var(--cyan) 40%,transparent)}
+.node[data-tone="consume"] .chips span{color:var(--violet);border-color:color-mix(in srgb,var(--violet) 40%,transparent)}
+.boundary{
+  margin-top:18px;border:1px dashed var(--line2);border-radius:var(--r);padding:11px 14px;
+  display:flex;gap:14px;align-items:flex-start;font-size:12px;color:var(--muted);
+}
+.boundary b{color:var(--ink);font-size:12.5px}
+.boundary .rule{font:600 10px/1.4 var(--mono);color:var(--warn);letter-spacing:.06em;white-space:nowrap;padding-top:2px}
+
+/* ---------- view 2: breadcrumb flow ---------- */
+.fv-head{margin-bottom:12px}
+.fv-head h1{font-size:20px;letter-spacing:-.02em;margin-bottom:4px}
+.fv-head p{color:var(--muted);font-size:12.5px;max-width:96ch}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0 16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.kpi .label{font-size:10px}
+.kpi b{display:block;font:650 24px/1.15 var(--mono);margin:7px 0 3px;letter-spacing:-.02em}
+.kpi small{font-size:11px;color:var(--muted)}
+.kpi .up{color:var(--warn)}
+.sankey-wrap{
+  position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  padding:6px 8px 4px;overflow:hidden;
+}
+#sankey{display:block;width:100%;height:auto}
+.sk-node{cursor:pointer}
+.sk-node rect{transition:opacity .15s,stroke-width .15s}
+.sk-node text{font-family:var(--font);pointer-events:none}
+.sk-node.dim{opacity:.26}
+.sk-node.sel rect{stroke-width:2.4}
+.sk-link{transition:opacity .15s}
+.sk-link.dim{opacity:.05}
+.sk-axis{fill:var(--muted);font:600 10px var(--font);letter-spacing:.1em;text-transform:uppercase}
+.sk-sub{fill:var(--muted);font:400 9.5px var(--font)}
+.flow-foot{display:flex;gap:16px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  margin-top:8px;font-size:11.5px;color:var(--muted)}
+.walk{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font:500 11px/1 var(--mono);color:var(--muted)}
+.walk b{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:4px 7px;color:var(--ink);font-weight:500}
+
+/* ---------- view 3: close timeline ---------- */
+.gantt{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.gantt-head{display:grid;grid-template-columns:190px repeat(6,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.gantt-head div{padding:9px 10px;font:600 10px/1.4 var(--font);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.gantt-head div:first-child{padding-left:14px}
+.gantt-row{display:grid;grid-template-columns:190px repeat(6,minmax(0,1fr));border-bottom:1px solid var(--line);min-height:58px}
+.gantt-row:last-child{border-bottom:0}
+.lane-name{padding:11px 10px 11px 14px;font-size:11.5px;color:var(--muted);border-right:1px solid var(--line)}
+.lane-name b{display:block;color:var(--ink);font-size:12px;margin-bottom:2px}
+.lane-cell{border-right:1px solid var(--line);padding:5px;display:flex;align-items:center}
+.lane-cell:last-child{border-right:0}
+.step{
+  width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);
+  border-left:3px solid var(--acc);border-radius:var(--r-sm);padding:6px 8px;font-size:11px;line-height:1.3;
+  transition:border-color .15s,box-shadow .15s;
+}
+.step:hover{border-color:var(--line2);box-shadow:0 3px 14px -8px rgba(15,20,36,.5)}
+.step.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.step b{display:block;font-weight:600;margin-bottom:3px}
+.step .tags{display:flex;gap:4px;flex-wrap:wrap}
+.step[data-badge="gate"]{border-left-color:var(--acc2)}
+.step[data-badge="human"]{border-left-color:var(--warn)}
+.step[data-badge="new"]{border-left-color:var(--violet)}
+.step[data-badge="auto"]{border-left-color:var(--cyan)}
+.badge{font:600 8.5px/1 var(--mono);letter-spacing:.05em;border:1px solid var(--line);border-radius:3px;padding:3px 4px;color:var(--muted)}
+.badge.auto{color:var(--cyan);border-color:color-mix(in srgb,var(--cyan) 40%,transparent)}
+.badge.new{color:var(--violet);border-color:color-mix(in srgb,var(--violet) 40%,transparent)}
+.badge.gate{color:var(--acc2);border-color:color-mix(in srgb,var(--acc2) 40%,transparent)}
+.badge.human{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.badge.done{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.gantt-foot{padding:10px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}
+.lane-swatch{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+
+/* ---------- view 4: engine deep dive ---------- */
+.ed-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:12px 0 14px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.ed-tabs button{background:transparent;border:1px solid transparent;border-radius:999px;padding:5px 11px;font-size:12px;color:var(--muted)}
+.ed-tabs button[aria-selected="true"]{background:var(--panel2);border-color:var(--line2);color:var(--ink)}
+.ed-panel{display:grid;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.panel h3{font-size:13px;margin-bottom:4px}
+.panel p{font-size:12px;color:var(--muted)}
+.pipe{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;align-items:stretch;margin-top:12px}
+.pipe-step{position:relative;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);padding:9px 10px;margin-right:12px}
+.pipe-step:last-child{margin-right:0}
+.pipe-step::after{
+  content:"";position:absolute;right:-9px;top:50%;width:6px;height:6px;border-top:1px solid var(--line2);
+  border-right:1px solid var(--line2);transform:translateY(-50%) rotate(45deg);
+}
+.pipe-step:last-child::after{display:none}
+.pipe-step .n{font:700 9.5px/1 var(--mono);color:var(--acc)}
+.pipe-step b{display:block;font-size:11.5px;margin:5px 0 3px}
+.pipe-step small{font-size:10.5px;color:var(--muted);display:block;line-height:1.35}
+.tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:10px}
+.tbl th{text-align:left;font:600 9.5px/1.4 var(--font);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);
+  border-bottom:1px solid var(--line);padding:7px 8px;white-space:nowrap}
+.tbl td{border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.mono,.tbl th.mono{font-family:var(--mono);font-size:11px}
+.tbl code{font:500 10.5px var(--mono);color:var(--cyan)}
+.tbl tr:hover td{background:var(--card-hover)}
+.scroll{overflow:auto;max-width:100%}
+.pill{display:inline-block;font:600 9px/1 var(--mono);letter-spacing:.05em;border-radius:3px;padding:3px 5px;
+  border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.req{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+.pill.gl{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.pill.an{color:var(--cyan);border-color:color-mix(in srgb,var(--cyan) 40%,transparent)}
+.pill.rk{color:var(--violet);border-color:color-mix(in srgb,var(--violet) 40%,transparent)}
+.two{display:grid;grid-template-columns:1.15fr .85fr;gap:14px}
+
+/* ---------- inspector ---------- */
+.insp-empty{color:var(--muted);font-size:12px;line-height:1.6}
+.insp-title{font-size:14px;line-height:1.35;margin-bottom:2px}
+.insp-sub{font-size:11.5px;color:var(--muted);margin-bottom:10px}
+.insp-block{border-top:1px solid var(--line);padding-top:10px}
+.insp-block:first-of-type{border-top:0;padding-top:0}
+.insp-block h4{font:600 9.5px/1.4 var(--font);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.insp-block p{font-size:12px;color:var(--ink)}
+.insp-block p.muted{color:var(--muted)}
+.kv{display:grid;grid-template-columns:112px minmax(0,1fr);gap:4px 10px;font-size:11.5px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;word-break:break-word}
+.dims{display:grid;grid-template-columns:1fr;gap:2px;font-size:11px}
+.dims div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;padding:2px 0;border-bottom:1px dotted var(--line)}
+.dims span:first-child{color:var(--muted)}
+.dims span:last-child{font-family:var(--mono);font-size:10.5px}
+.je{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:10.5px}
+.je td{padding:3px 0;border-bottom:1px dotted var(--line)}
+.je td:last-child{text-align:right;white-space:nowrap}
+.je .dr{color:var(--acc)}
+.je .cr{color:var(--warn)}
+.hash{font-family:var(--mono);font-size:10.5px;color:var(--cyan);word-break:break-all}
+.trail{display:flex;flex-direction:column;gap:6px;font-size:11px}
+.trail div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px}
+.trail time{font-family:var(--mono);color:var(--muted);font-size:10px;padding-top:2px}
+.gates{display:flex;flex-direction:column;gap:3px;font-size:11px}
+.gates div{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dotted var(--line)}
+.gates .ok{color:var(--acc)}
+
+/* ---------- simulator ---------- */
+.modal{
+  position:fixed;z-index:50;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(4,8,16,.62);padding:20px;
+}
+.modal[hidden]{display:none}
+.modal.running{background:transparent;pointer-events:none;align-items:flex-end;justify-content:flex-end;padding:0}
+.sim{
+  width:min(720px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:14px;
+  box-shadow:0 30px 80px -40px rgba(0,0,0,.8);overflow:hidden;pointer-events:auto;
+}
+.modal.running .sim{width:min(420px,calc(100% - 24px));margin:0 12px 12px 0;border-color:var(--acc)}
+.sim-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.sim-head h3{font-size:13px;flex:1}
+.sim-close{background:transparent;border:1px solid var(--line);border-radius:var(--r-sm);padding:2px 8px;color:var(--muted)}
+.sim-body{padding:14px;display:flex;flex-direction:column;gap:12px;max-height:min(70vh,620px);overflow:auto}
+.scen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.scen button{
+  text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r-sm);
+  padding:10px;font-size:11.5px;line-height:1.35;
+}
+.scen button:hover{border-color:var(--acc)}
+.scen b{display:block;font-size:12px;margin-bottom:3px}
+.scen small{color:var(--muted);font-size:10.5px}
+.runlog{display:flex;flex-direction:column;gap:5px;font:11px/1.4 var(--mono)}
+.runlog div{display:grid;grid-template-columns:16px minmax(0,1fr);gap:6px;color:var(--muted)}
+.runlog div.on{color:var(--ink)}
+.runlog .tick{color:var(--acc)}
+.result{display:grid;gap:8px}
+.result .panel{padding:10px 12px}
+.result table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:10.5px}
+.result td{padding:3px 0;border-bottom:1px dotted var(--line)}
+.result td:last-child{text-align:right}
+.footnote{font-size:11px;color:var(--muted);line-height:1.5}
+.banner{
+  display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);
+  border-left:3px solid var(--acc2);border-radius:var(--r-sm);padding:9px 12px;
+  font-size:12px;color:var(--muted);background:var(--panel2);margin-bottom:14px;
+}
+.banner b{color:var(--ink)}
+
+@media(max-width:1280px){
+  .shell{grid-template-columns:minmax(0,1fr) 330px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1080px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .drawer{position:fixed;right:0;top:53px;bottom:0;width:min(380px,92vw);z-index:40;box-shadow:-20px 0 50px -30px #000}
+  .shell.collapsed .drawer{display:none}
+  .drawer-toggle{display:block}
+  .cols{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .blueprint{min-width:0}
+  .two{grid-template-columns:1fr}
+  .pipe{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pipe-step{margin-bottom:8px}
+  .gantt-head,.gantt-row{grid-template-columns:140px repeat(6,minmax(0,1fr))}
+}
+@media(max-width:720px){
+  .kpis{grid-template-columns:1fr}
+  .cols{grid-template-columns:1fr}
+  .scen{grid-template-columns:1fr}
+  .gantt-head,.gantt-row{grid-template-columns:110px repeat(6,minmax(0,1fr))}
+  .step{font-size:10px;padding:4px 5px}
+  .str,.filters label span{display:none}
+}
+</style>
+</head>
+<body>
+<a class="sr skip" href="#main">Skip to the process view</a>
+
+<header class="topbar">
+  <div class="brand"><b>VOLT</b><span>/ accounting hub</span></div>
+  <nav class="views" role="tablist" aria-label="Process views" id="views">
+    <button role="tab" data-view="blueprint" aria-selected="true">1 · Architecture &amp; lineage</button>
+    <button role="tab" data-view="flow" aria-selected="false">2 · Breadcrumb of truth</button>
+    <button role="tab" data-view="close" aria-selected="false">3 · R2R 5-day close</button>
+    <button role="tab" data-view="engine" aria-selected="false">4 · Engine deep dive</button>
+  </nav>
+  <div class="filters">
+    <label><span>Portfolio</span>
+      <select id="f-portfolio" aria-label="Portfolio filter">
+        <option value="all">All products</option>
+        <option value="mortgages">Mortgages</option>
+        <option value="cards">Cards</option>
+        <option value="treasury">Treasury</option>
+      </select>
+    </label>
+    <label><span>Period</span>
+      <select id="f-period" aria-label="Period filter">
+        <option value="FY2026 M03">FY2026 M03</option>
+        <option value="FY2026 M02">FY2026 M02</option>
+      </select>
+    </label>
+    <span class="chip" id="f-status"><span class="dot"></span>3 agents running</span>
+    <button class="btn-primary" id="btn-sim">Simulate business event</button>
+  </div>
+</header>
+
+<div class="shell" id="shell">
+  <main id="main" tabindex="-1">
+
+    <!-- ================= VIEW 1 ================= -->
+    <section id="view-blueprint" aria-labelledby="bp-title">
+      <div class="bp-head">
+        <div>
+          <h1 id="bp-title">Banking accounting hub &amp; record-to-report</h1>
+          <p>Build the accounting on Databricks; keep a thin statutory general ledger. Click any card to see its upstream and
+             downstream lineage, what it owns, and the evidence a controller or auditor would ask for.</p>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--cyan)"></i>Source system</span>
+        <span><i style="background:var(--acc)"></i>Built on Databricks</span>
+        <span><i style="background:var(--warn)"></i>Buy / retain (statutory)</span>
+        <span><i style="background:var(--violet)"></i>Consumer &amp; agent</span>
+        <span>Wire = a real hand-off, drawn left to right</span>
+      </div>
+      <div class="blueprint" id="blueprint">
+        <svg id="wires" aria-hidden="true"></svg>
+        <div class="cols" id="cols"></div>
+      </div>
+      <div class="boundary">
+        <span class="rule">THE BOUNDARY</span>
+        <p><b>Summarised, hash-linked journals cross into the ERP; transaction detail does not.</b>
+           The hub keeps the event store and thick balances, so any GL balance walks back to a source event and its
+           provenance hash. The ERP keeps the period lock, journal segregation of duties, certified IFRS measurement and the
+           statutory filings — the controls an auditor already knows how to test.</p>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 2 ================= -->
+    <section id="view-flow" aria-labelledby="fv-title" hidden>
+      <div class="fv-head">
+        <h1 id="fv-title">Breadcrumb of truth</h1>
+        <p>Start with a number a CFO already knows, then click any ribbon to walk backwards to the source event, its rule
+           version and its provenance hash. Every figure below is the model's month-to-date position for FY2026 M03.</p>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="sankey-wrap">
+        <svg id="sankey" viewBox="0 0 1180 520" role="img" aria-label="Money flow from source systems through events and sub-ledger accounts to consumers"></svg>
+      </div>
+      <div class="flow-foot">
+        <div class="walk" id="walk"></div>
+        <div id="flow-total"></div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 3 ================= -->
+    <section id="view-close" aria-labelledby="cl-title" hidden>
+      <div class="fv-head">
+        <h1 id="cl-title">Record-to-report: the 5-day close</h1>
+        <p>Thirteen steps across five swimlanes, mapped to APQC PCF v8.0. The hub removes the reconciliation queue that made
+           a 9-day close necessary; what remains is review, sign-off and filing.</p>
+      </div>
+      <div id="close-banner"></div>
+      <div class="gantt" id="gantt"></div>
+      <div class="gantt-foot" id="gantt-foot"></div>
+    </section>
+
+    <!-- ================= VIEW 4 ================= -->
+    <section id="view-engine" aria-labelledby="ed-title" hidden>
+      <div class="fv-head">
+        <h1 id="ed-title">Accounting engine deep dive</h1>
+        <p>What the engine actually does, what it is allowed to do, and the attributes that leave it. Process, rules, data
+           contracts, integration and the payload the statutory GL and every downstream consumer receives.</p>
+      </div>
+      <div class="ed-tabs" role="tablist" aria-label="Deep dive sections" id="ed-tabs">
+        <button role="tab" data-ed="process" aria-selected="true">Process</button>
+        <button role="tab" data-ed="rules" aria-selected="false">Rules</button>
+        <button role="tab" data-ed="data" aria-selected="false">Data contract</button>
+        <button role="tab" data-ed="integration" aria-selected="false">Integration</button>
+        <button role="tab" data-ed="attributes" aria-selected="false">GL &amp; consumption attributes</button>
+      </div>
+      <div class="ed-panel" id="ed-panel"></div>
+    </section>
+  </main>
+
+  <aside class="drawer" id="drawer" aria-label="Inspector and audit trail">
+    <div class="drawer-head">
+      <span class="label" id="drawer-label">Inspector</span>
+      <button class="drawer-close" id="drawer-close" aria-label="Collapse inspector">✕</button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+</div>
+<button class="drawer-toggle btn-primary" id="drawer-toggle">Inspector</button>
+
+<div class="modal" id="sim" hidden>
+  <div class="sim" role="dialog" aria-modal="true" aria-labelledby="sim-title">
+    <div class="sim-head">
+      <h3 id="sim-title">Simulate a business event</h3>
+      <button class="sim-close" id="sim-close" aria-label="Close simulator">✕</button>
+    </div>
+    <div class="sim-body" id="sim-body"></div>
+  </div>
+</div>
+
+<div class="sr" id="notice" aria-live="polite"></div>
+<script>
+"use strict";
+/* ---------------------------------------------------------------------------
+   A single offline file. No fetches, no fonts, no CDN: every figure, rule,
+   dimension and hash below is data in this file, from the FY2026 M03 model.
+   The interface never invents a number; it arranges and labels these.
+--------------------------------------------------------------------------- */
+const PAL = {
+  blue:"#7FA6FF", coral:"#E0705A", amber:"#E8C068", violet:"#A78BFA", cyan:"#5FC3E4", pink:"#E58FC0",
+  blueInk:"#1f5fd0", coralInk:"#b83c1c", amberInk:"#8a5a00", violetInk:"#6b46c1", cyanInk:"#0b6e85"
+};
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const $ = (id) => document.getElementById(id);
+const money = (v) => "$" + v.toLocaleString("en-US", { maximumFractionDigits: 0 });
+const millions = (v) => "$" + v.toFixed(1) + "M";
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* ============================ BLUEPRINT DATA ============================ */
+const COLUMNS = [
+  { id:"src", title:"Source systems", cap:"where the bank already writes", nodes:[
+    { id:"temenos", tone:"source", name:"Temenos Transact", chips:["ORIGINATION","REPAYMENT"],
+      lines:["Loans, deposits, current accounts","Contract and position of record for 42,190 instruments"],
+      tables:["fsd_d_contract","fct_position","fct_event"],
+      owns:"Contract, position and repayment events for lending and deposits.",
+      not:"No accounting judgement and no statutory balances.",
+      control:"Contract-to-position reconciliation per entity, every run. Source-to-hub control totals on every feed." },
+    { id:"tsys", tone:"source", name:"TSYS", chips:["AUTH","CLEARING","INTERCHANGE"],
+      lines:["Card authorisations, statements, interchange","High volume, low value; 3 of the 394 event types"],
+      tables:["fct_auth","fct_clearing","fct_interchange"],
+      owns:"Authorisation, clearing and interchange files at card-network grain.",
+      not:"Does not net settlement or decide fee recognition.",
+      control:"Authorisation-to-clearing match by network reference; unmatched age into exception triage." },
+    { id:"murex", tone:"source", name:"Murex", chips:["MTM","FX_REVAL","HEDGE"],
+      lines:["Trades, valuations, hedge relationships","Revaluation and hedge-accounting evidence"],
+      tables:["fct_trade","fct_valuation","lnk_hedge"],
+      owns:"Trade economics, independent valuations and hedge designations.",
+      not:"Holds no posting rule; hedge effectiveness test output is a parameter.",
+      control:"Valuation variance against the model; stale-price and missing-curve gates before the run." },
+    { id:"pay", tone:"source", name:"Payments & Treasury", chips:["ISO 20022","SWIFT MT","FTP INPUT"],
+      lines:["Payment messages, ALM funding, FTP inputs","Rates that the allocation and FTP step consumes"],
+      tables:["fct_payment","fct_funding_curve"],
+      owns:"Payment message semantics and the funding curve used for FTP.",
+      not:"Does not compute product profitability.",
+      control:"Message-type coverage and duplicate suppression by end-to-end reference." }
+  ]},
+  { id:"land", title:"Landing & provisioning", cap:"built on Databricks", nodes:[
+    { id:"contracts", tone:"build", name:"Typed event contracts & CDC", chips:["EXPRESSROUTE","SCHEMA ENFORCED","IDEMPOTENT REPLAY"],
+      lines:["Private path from each source, landed as typed events","Reject quarantine; replay is a keyed re-drive, not a reload","Provenance hash stamped once at landing and carried forward"],
+      tables:["land_event_raw","quarantine_event","map_provenance"],
+      owns:"The only door into the hub. Every event is typed, keyed and hash-stamped here.",
+      not:"Does not interpret accounting meaning and never edits a landed event.",
+      control:"Schema-on-write; reject quarantine with reason codes; idempotent replay proven by a repeated key producing one event." },
+    { id:"dims", tone:"build", name:"Enterprise dimensions (9-dim COA)", chips:["204 × 22 × 26","≈2.5M COMBINATIONS"],
+      lines:["204 natural accounts, 22 entities, 26 products, plus segment, org unit, channel, credit stage, currency, book","Effective-dated and bi-temporal: a change never rewrites history","Hierarchy lint blocks a change that would orphan a roll-up"],
+      tables:["dim_product","dim_org_unit","dim_gl_account","dim_channel"],
+      owns:"The joined chart of accounts the engine posts against, and the hierarchies reports roll up on.",
+      not:"Is not the statutory chart of accounts. A governed crosswalk maps to the ERP.",
+      control:"Referential integrity and no-overlap checks on effective dates before publish." },
+    { id:"quality", tone:"build", name:"Verification & quality gates", chips:["5 GATES","CONTROL TOTALS"],
+      lines:["Completeness, referential integrity, sign convention, control totals","Source-to-hub totals reconciled per feed, per entity","A failing gate blocks the run; it does not warn and continue"],
+      tables:["ops_dq_gate","ops_control_total"],
+      owns:"The right to proceed. Nothing reaches the rules engine ungated.",
+      not:"Does not fix data. Exceptions route to an owner with an age and a reason.",
+      control:"1,284 automated checks pass; a gate cannot be signed off by its own operator." }
+  ]},
+  { id:"eng", title:"Accounting engine", cap:"built on Databricks", nodes:[
+    { id:"rules", tone:"build", name:"Rules engine & event store", chips:["394 EVENT TYPES","EFFECTIVE-DATED","SIMULATION"],
+      lines:["Append-only event store: nothing is edited in place, everything is re-derived","394 event types, effective-dated rule versions, rule version stamped on every journal","Simulate against a closed period before a rule change is approved"],
+      tables:["fsdm_d_acct_rule","fct_journal","fct_journal_line"],
+      owns:"Accounting derivation: business event to balanced journal, with the rule version used.",
+      not:"Does not decide policy. A rule enters only with a controller-approved reference.",
+      control:"Debits equal credits per journal, per batch; simulation output compared to the live run before promotion." },
+    { id:"balances", tone:"build", name:"Thick balances (bi-temporal)", chips:["9-DIM GRAIN","REBUILDABLE"],
+      lines:["Full contract and dimension grain, not pre-aggregated summaries","As-was and as-at: any period rebuilds from the event store","Summarisation happens at the boundary, not at capture"],
+      tables:["fct_gl_balance_thick"],
+      owns:"The thick position that lets any figure be taken apart again.",
+      not:"Is not a reporting cube; consumers read governed metric views.",
+      control:"Balance-to-journal tie-out per account and entity; rebuild of a closed period reproduces it exactly." },
+    { id:"alloc", tone:"build", name:"Allocation, FTP & recon workbench", chips:["84 DRIVERS","AUTO-MATCH","SIGNED BREAKS"],
+      lines:["Cost allocation and funds transfer pricing across 84 drivers","Subledger-to-GL auto-match with a controller-signed break list","Every break carries an owner, an age and a resolution"],
+      tables:["fct_allocation","fct_ftp","ops_recon_break"],
+      owns:"Margins by product and entity, and the evidence that subledger and GL agree.",
+      not:"Does not post the ERP journal; it proposes and evidences it.",
+      control:"Zero unexplained breaks at lock; matched pairs are hashed so a re-run cannot silently re-match." }
+  ]},
+  { id:"erp", title:"Statutory ledger & measurement", cap:"buy / retain", nodes:[
+    { id:"thin", tone:"buy", name:"Thin ERP general ledger", chips:["BUY / RETAIN","PERIOD LOCK","JOURNAL SoD"],
+      lines:["Statutory chart of accounts only, at summarised grain","Period lock, journal segregation of duties, WORM audit trail","Fed by hash-linked journals: batch hash ties each line to the hub event set"],
+      tables:["gl_journal_summary","gl_period_lock"],
+      owns:"The statutory book of record, its locks and the audit trail regulators rely on.",
+      not:"Holds no transaction detail and performs no accounting derivation.",
+      control:"Batch hash verification on receipt; a mismatch rejects the batch rather than posting it." },
+    { id:"measure", tone:"buy", name:"Certified measurement engines", chips:["IFRS 9","IFRS 16","MULTI-GAAP"],
+      lines:["ECL staging, SICR, forward-looking scenarios","Lease measurement and the IFRS primary / US GAAP delta ledgers","Certified vendor or bank model, not a hand-built calculation"],
+      tables:["fct_ecl_stage","fct_lease","fct_gaap_delta"],
+      owns:"The measurement a filing depends on, with model governance behind it.",
+      not:"Does not own the event population. It consumes the hub's thick grain.",
+      control:"Model version pinned per run; staging migration reconciled to stage balances; delta ledger ties to the primary." }
+  ]},
+  { id:"anl", title:"Analysis & reporting", cap:"one governed definition", nodes:[
+    { id:"close", tone:"build", name:"Close & disclosure", chips:["5 DAYS vs 9","PRE-RECONCILED"],
+      lines:["Closes from pre-reconciled balances: the queue is gone, not shortened","Disclosure notes assembled from governed metric views","Day-3 close is a review exercise, not a reconstruction"],
+      tables:["ops_close_task","fct_trial_balance"],
+      owns:"The close run, its gate evidence and the signed trial balance.",
+      not:"Does not restate. A correction is a new event with its own approval.",
+      control:"Every close task carries an owner and a timestamp; gates must pass before lock." },
+    { id:"reg", tone:"build", name:"Regulatory & XBRL returns", chips:["OSFI BCAR","PILLAR 3","E-23"],
+      lines:["Return lines carry lineage to the event hash, not to a spreadsheet","E-23 model-risk evidence attached where the return relies on a model","XBRL tags mapped and versioned with the taxonomy"],
+      tables:["fct_return_line","dim_return_taxonomy"],
+      owns:"The filed numbers and the path back to their source.",
+      not:"Does not decide regulatory treatment; policy and legal own that reading.",
+      control:"Return-to-GL tie-out per line, with the difference explained rather than netted." },
+    { id:"semantic", tone:"build", name:"Semantic layer & AI/BI metrics", chips:["ONE DEFINITION","GOVERNED"],
+      lines:["Metric views defined once for Finance, Risk and Treasury","Certified metrics carry an owner and a definition test","Agents read the same views as people"],
+      tables:["mv_interest_income","mv_ecl_provision"],
+      owns:"The single definition of each reported metric.",
+      not:"Is not a data dump for ad-hoc extraction; access is governed per metric.",
+      control:"Metric definition reviewed on change; conflicting definitions are blocked at publish." }
+  ]},
+  { id:"con", title:"Consumers & agent fleet", cap:"propose, never post", nodes:[
+    { id:"cfo", tone:"consume", name:"CFO, Board & ALCO", chips:["LIVING PACK"],
+      lines:["Packs refresh from metric views, not from copied files","Variance narrative drafted, then owned by a named human"],
+      tables:[],
+      owns:"The decision pack and its commentary.",
+      not:"Does not receive an unreviewed number.",
+      control:"Every figure in the pack resolves to a metric view and a period." },
+    { id:"audit", tone:"consume", name:"External auditors & regulators", chips:["TRACEABLE"],
+      lines:["Report line to instrument hash in three clicks","Rule version and gate evidence retained per period"],
+      tables:[],
+      owns:"The right to test the chain end to end.",
+      not:"Does not get a bespoke extract that cannot be reproduced.",
+      control:"Reperformance from retained inputs; access is logged." },
+    { id:"agents", tone:"consume", name:"Agent fleet (capped autonomy)", chips:["3 RUNNING","HUMAN APPROVES"],
+      lines:["Recon matcher, JE reviewer, exception triage","Agents propose with evidence; a named human approves"],
+      tables:[],
+      owns:"Triage and draft evidence at volume.",
+      not:"Cannot post, approve, change a rule or lift a gate.",
+      control:"Every agent action is logged with its inputs; approval is a human act with SoD." }
+  ]}
+];
+
+const EDGES = [
+  ["temenos","contracts"],["tsys","contracts"],["murex","contracts"],["pay","contracts"],
+  ["contracts","quality"],["dims","quality"],
+  ["contracts","rules"],["quality","rules"],["dims","rules"],
+  ["rules","balances"],["dims","balances"],["quality","balances"],
+  ["rules","alloc"],["balances","alloc"],
+  ["rules","thin"],["balances","thin"],["alloc","thin"],
+  ["balances","measure"],["rules","measure"],
+  ["thin","close"],["measure","close"],
+  ["thin","reg"],["measure","reg"],
+  ["thin","semantic"],["measure","semantic"],
+  ["close","cfo"],["semantic","cfo"],
+  ["reg","audit"],["semantic","audit"],
+  ["semantic","agents"],["close","agents"]
+];
+
+const NODE_INDEX = new Map();
+COLUMNS.forEach((c) => c.nodes.forEach((n) => NODE_INDEX.set(n.id, n)));
+
+/* ============================ EVENT DATA ============================ */
+const DIMS_BASE = (product, stage, book) => [
+  ["Legal entity", "CA-01 · Bank, Canada"],
+  ["GL account", "resolved by the rule leg"],
+  ["Product", product],
+  ["Segment", "Retail banking"],
+  ["Org unit", "BU-03 · Mortgages"],
+  ["Channel", "Branch network"],
+  ["Credit stage", stage],
+  ["Currency", "CAD · functional"],
+  ["Book", book]
+];
+
+const EVENTS = {
+  "evt-0111": {
+    id:"EVT-0111", name:"Interest accrual (EIR)", product:"MORT_5Y_FIXED", stage:"Stage 1 · performing",
+    rule:"R-0111 · v4.2", effective:"2025-11-01", hash:"sha256:9f84c2b1d7e0a3f6…c41b", gates:"5 / 5 passing",
+    volume:38.1, source:"Temenos Transact + Murex",
+    je:[["Dr","1035 · Interest receivable","3,700,000"],["Cr","4010 · Interest income","3,700,000"]],
+    dims: DIMS_BASE("MORT_5Y_FIXED","Stage 1 · performing","IFRS 9 primary"),
+    note:"Effective interest method on amortised cost. The rule takes the contract's EIR, the period's day count and the outstanding principal; it posts a receivable against income and never touches cash."
+  },
+  "evt-0108": {
+    id:"EVT-0108", name:"Scheduled payment", product:"MORT_5Y_FIXED", stage:"Stage 1 · performing",
+    rule:"R-0108 · v3.7", effective:"2025-06-15", hash:"sha256:4b1e77c9a02d58be…7f30", gates:"5 / 5 passing",
+    volume:23.3, source:"Temenos Transact + TSYS",
+    je:[["Dr","1010 · Cash and settlement","21,100,000"],["Cr","1030 · Residential mortgages","18,900,000"],["Cr","1035 · Interest receivable","2,200,000"]],
+    dims: DIMS_BASE("MORT_5Y_FIXED","Stage 1 · performing","IFRS 9 primary"),
+    note:"Principal and interest split at payment. The rule releases the receivable the accrual built and reduces the amortised balance; any arrears state change is a separate event, not a reclassification here."
+  },
+  "evt-0204": {
+    id:"EVT-0204", name:"Card interchange", product:"CARD_CREDIT", stage:"Stage 1 · performing",
+    rule:"R-0204 · v2.1", effective:"2025-09-01", hash:"sha256:0d3aa54f1b7c9e22…8a76", gates:"5 / 5 passing",
+    volume:4.6, source:"TSYS",
+    je:[["Dr","1101 · Settlement receivable","4,600,000"],["Cr","4020 · Fee & interchange income","4,600,000"]],
+    dims: DIMS_BASE("CARD_CREDIT","Stage 1 · performing","IFRS 9 primary"),
+    note:"Interchange recognised on the clearing file, net of network assessment fees. The rule keys on the network reference so a replayed clearing file cannot double-recognise income."
+  },
+  "evt-0116": {
+    id:"EVT-0116", name:"ECL allowance", product:"MORT_5Y_FIXED", stage:"Stage 1 and Stage 2",
+    rule:"R-0116 · v5.0", effective:"2025-12-01", hash:"sha256:7c209e4d5a81b3f0…2d19", gates:"5 / 5 passing",
+    volume:3.2, source:"Temenos Transact + Documents",
+    je:[["Dr","5101 · ECL charge","3,200,000"],["Cr","1037 · ECL allowance","3,200,000"]],
+    dims: DIMS_BASE("MORT_5Y_FIXED","Stage 1 and Stage 2","IFRS 9 primary"),
+    note:"Provision charge from the certified ECL engine, posted as a charge against the allowance. The hub carries the staging and the scenario set so the delta can be attributed rather than asserted."
+  },
+  "evt-0117": {
+    id:"EVT-0117", name:"Stage 1 to 2 transfer", product:"MORT_5Y_FIXED", stage:"Stage 2 · SICR",
+    rule:"R-0117 · v1.9", effective:"2025-10-01", hash:"sha256:b6f1d0c83e4a9752…5c08", gates:"5 / 5 passing",
+    volume:1.1, source:"Temenos Transact + Documents",
+    je:[["Dr","5101 · ECL charge","900,000"],["Cr","1037 · ECL allowance","900,000"]],
+    dims: DIMS_BASE("MORT_5Y_FIXED","Stage 2 · SICR","IFRS 9 primary"),
+    note:"Lifetime ECL replaces 12-month ECL when a significant increase in credit risk is identified. The event is the migration itself, so the allowance movement is attributed to the stage change and not lost inside a provision roll-forward."
+  }
+};
+
+/* ============================ FLOW DATA ============================ */
+const FLOW = {
+  cols: [
+    { id:"src", title:"Source systems", colour:PAL.cyanInk, nodes:[
+      { id:"temenos", label:"Temenos Transact", sub:"loans · deposits", products:["mortgages"] },
+      { id:"tsys", label:"TSYS", sub:"cards", products:["cards"] },
+      { id:"murex", label:"Murex", sub:"trading · treasury", products:["treasury"] },
+      { id:"docs", label:"Documents / appraisals", sub:"collateral evidence", products:["mortgages"] }
+    ]},
+    { id:"evt", title:"Events registry · 394 types", colour:PAL.amberInk, nodes:[
+      { id:"evt-0111", label:"EVT-0111", sub:"Interest accrual (EIR)", products:["mortgages","treasury"] },
+      { id:"evt-0108", label:"EVT-0108", sub:"Scheduled payment", products:["mortgages","cards"] },
+      { id:"evt-0204", label:"EVT-0204", sub:"Card interchange", products:["cards"] },
+      { id:"evt-0116", label:"EVT-0116", sub:"ECL allowance", products:["mortgages"] },
+      { id:"evt-0117", label:"EVT-0117", sub:"Stage 1 → 2 transfer", products:["mortgages"] }
+    ]},
+    { id:"acc", title:"Sub-ledger / thin GL", colour:PAL.blueInk, nodes:[
+      { id:"1030", label:"1030", sub:"Residential mortgages", products:["mortgages"] },
+      { id:"1035", label:"1035", sub:"Interest receivable", products:["mortgages","treasury"] },
+      { id:"1037", label:"1037", sub:"ECL allowance", products:["mortgages"] },
+      { id:"4010", label:"4010", sub:"Interest income", products:["mortgages","treasury"] },
+      { id:"4020", label:"4020", sub:"Fee & interchange income", products:["cards"] }
+    ]},
+    { id:"con", title:"Consumers", colour:PAL.violetInk, nodes:[
+      { id:"cfo", label:"P&L · CFO pack", sub:"living pack", products:["mortgages","cards","treasury"] },
+      { id:"osfi", label:"OSFI BCAR / E-23", sub:"regulatory returns", products:["mortgages","cards","treasury"] },
+      { id:"fpa", label:"FP&A 84-driver model", sub:"plan and forecast", products:["mortgages","cards","treasury"] }
+    ]}
+  ],
+  edges: [
+    ["temenos","evt-0111",33.4,["mortgages"]],
+    ["temenos","evt-0108",21.1,["mortgages"]],
+    ["temenos","evt-0116",3.0,["mortgages"]],
+    ["temenos","evt-0117",0.7,["mortgages"]],
+    ["murex","evt-0111",4.7,["treasury"]],
+    ["tsys","evt-0108",2.2,["cards"]],
+    ["tsys","evt-0204",4.6,["cards"]],
+    ["docs","evt-0116",0.2,["mortgages"]],
+    ["docs","evt-0117",0.2,["mortgages"]],
+    ["evt-0111","1035",3.7,["mortgages","treasury"]],
+    ["evt-0111","4010",34.4,["mortgages","treasury"]],
+    ["evt-0108","1030",18.9,["mortgages","cards"]],
+    ["evt-0108","1035",2.2,["mortgages","cards"]],
+    ["evt-0108","4010",2.2,["mortgages","cards"]],
+    ["evt-0204","4020",4.6,["cards"]],
+    ["evt-0116","1037",3.2,["mortgages"]],
+    ["evt-0117","1037",0.9,["mortgages"]],
+    ["1030","cfo",18.9,["mortgages"]],
+    ["1030","osfi",18.9,["mortgages"]],
+    ["1035","cfo",5.9,["mortgages","treasury"]],
+    ["1037","cfo",4.1,["mortgages"]],
+    ["4010","cfo",30.6,["mortgages","treasury"]],
+    ["4010","fpa",6.0,["mortgages","treasury"]],
+    ["4020","cfo",3.6,["cards"]],
+    ["4020","fpa",1.0,["cards"]]
+  ]
+};
+
+/* ============================ CLOSE DATA ============================ */
+const DAYS = ["D-2","D-1","D0","D+1","D+2","D+3"];
+const LANES = [
+  { id:"src", name:"Source systems", note:"Temenos · TSYS · Murex", colour:PAL.cyanInk },
+  { id:"hub", name:"Databricks accounting hub", note:"landing, gates, recon", colour:PAL.blueInk },
+  { id:"engine", name:"Bought accounting engine", note:"rules, allocation, FTP", colour:PAL.amberInk },
+  { id:"erp", name:"Thin ERP general ledger", note:"locks, SoD, statutory book", colour:PAL.coralInk },
+  { id:"group", name:"Group reporting & controls", note:"consolidation, filings", colour:PAL.violetInk }
+];
+const STEPS = [
+  { id:"s1", n:1, lane:"src", day:"D-2", short:"Land source events", badge:"auto",
+    title:"Land source events and enforce typed contracts", apqc:"9.3.2.1",
+    owner:"Data engineering", evidence:"Reject quarantine count, per feed and per entity",
+    detail:"Every feed lands against a typed contract with schema-on-write. A record that fails the contract is quarantined with a reason code; it is never silently coerced." },
+  { id:"s2", n:2, lane:"hub", day:"D-2", short:"Conform 9-dim grain · DQ", badge:"new",
+    title:"Conform 9-dimension grain and run quality gates", apqc:"9.3.2.1",
+    owner:"Hub product owner", evidence:"1,284 automated checks; gate results stored per run",
+    detail:"Dimensions are joined and effective-dated, then five gates run: completeness, referential integrity, sign convention, source-to-hub control totals, and duplicate key suppression. A failing gate blocks the run." },
+  { id:"s3", n:3, lane:"engine", day:"D-1", short:"Derive accounting events", badge:"auto",
+    title:"Derive accounting events across 394 rules", apqc:"9.3.2.2",
+    owner:"Accounting engine", evidence:"Rule version per journal; debit-credit balance per batch",
+    detail:"Each business event resolves to a posting rule and produces balanced lines. The rule version used is stamped on the journal, so a later rule change cannot rewrite what was posted." },
+  { id:"s4", n:4, lane:"erp", day:"D-1", short:"Post hash-linked journals", badge:"auto",
+    title:"Post summarised hash-linked journals to the thin GL", apqc:"9.3.2.2",
+    owner:"ERP posting service", evidence:"Batch hash verified on receipt; mismatch rejects the batch",
+    detail:"One summarised journal per entity, account and dimension set, carrying the batch hash of the hub event set behind it. The ERP can always prove which events a balance came from." },
+  { id:"s5", n:5, lane:"hub", day:"D0", short:"Subledger-to-GL match", badge:"gate",
+    title:"Subledger-to-GL auto-match and break workbench", apqc:"9.3.2.6",
+    owner:"Finance operations", evidence:"Matched pairs hashed; break list signed by the controller",
+    detail:"Core-to-ledger auto-match runs to hash level. A break enters the workbench with an owner and an age. Zero unexplained breaks is a precondition for lock, not a hope." },
+  { id:"s6", n:6, lane:"engine", day:"D0", short:"Allocations & FTP", badge:"auto",
+    title:"Run 84-driver allocations and funds transfer pricing", apqc:"9.3.2.3",
+    owner:"FP&A and Treasury", evidence:"Driver volumes and rates retained per run",
+    detail:"Cost and funding are allocated across 84 drivers so product margin is measured, not asserted. Driver inputs are snapshotted with the run." },
+  { id:"s7", n:7, lane:"engine", day:"D+1", short:"Intercompany matching", badge:"auto",
+    title:"Intercompany matching and netting", apqc:"9.3.2.5",
+    owner:"Group finance", evidence:"Unmatched pairs by entity and amount, not netted away",
+    detail:"Entity pairs are matched before elimination. Anything unmatched stays visible as an unmatched pair, so an offsetting error cannot disappear inside a net figure." },
+  { id:"s8", n:8, lane:"erp", day:"D+1", short:"Adjustments & approvals", badge:"human",
+    title:"Period-end adjustments and top-side approvals", apqc:"9.3.2.4",
+    owner:"Controller (prepares ≠ approves)", evidence:"Preparer, approver, timestamp, reversal link",
+    detail:"Adjustments are posted at instrument or GL level with a scope, a reason and an independent approver. A reversal is a new entry linked to the original, never an edit." },
+  { id:"s9", n:9, lane:"erp", day:"D+2", short:"Lock period · trial balance", badge:"gate",
+    title:"Lock the period and prepare the trial balance", apqc:"9.3.2.8",
+    owner:"Financial control", evidence:"Lock event, gate results and signed trial balance",
+    detail:"The lock is a control event in the ERP. From that moment the book is reproducible: the hub can rebuild the period from the event store and must reproduce it exactly." },
+  { id:"s10", n:10, lane:"group", day:"D+2", short:"Consolidate & eliminate", badge:"auto",
+    title:"Consolidate and eliminate at group", apqc:"9.3.2.7",
+    owner:"Group reporting", evidence:"Pre-consolidation to consolidated bridge with eliminations",
+    detail:"Translation, elimination and non-controlling interest run on certified entity books. The bridge is stored, not re-derived, so the group result can be challenged line by line." },
+  { id:"s11", n:11, lane:"group", day:"D+2", short:"Continuous SOX & JE test", badge:"gate",
+    title:"Continuous SOX and journal entry monitoring", apqc:"9.8.2",
+    owner:"Internal control", evidence:"JE risk scoring, SoD conflicts, sampling results",
+    detail:"Journal risk scoring and access-conflict testing run continuously rather than in an annual sweep, over the whole population instead of a sample." },
+  { id:"s12", n:12, lane:"group", day:"D+3", short:"Regulatory returns", badge:"auto",
+    title:"Generate OSFI BCAR, Pillar 3 and XBRL returns", apqc:"9.3.4.7",
+    owner:"Regulatory reporting", evidence:"Return line to GL tie-out with explained differences",
+    detail:"Returns are generated from governed metric views with lineage to the event hash. A line that cannot be traced is an exception, not a rounding note." },
+  { id:"s13", n:13, lane:"group", day:"D+3", short:"AI-drafted CFO pack", badge:"human",
+    title:"AI-drafted CFO variance and ALCO pack", apqc:"9.1.2.5",
+    owner:"CFO office (human owns the words)", evidence:"Draft, reviewer, edits and approval retained",
+    detail:"An agent drafts the variance narrative from the metric views. A named human edits and owns it; the pack records who changed what." }
+];
+
+/* ============================ ENGINE DEEP DIVE DATA ============================ */
+const PIPE = [
+  ["01","Event lands","typed contract, keyed, hash stamped","A rejected record never enters the engine."],
+  ["02","Gate","five checks, control totals","A failing gate blocks the run."],
+  ["03","Resolve rule","event type + effective date + dimensions","No rule found is an exception, not a default."],
+  ["04","Derive lines","balanced Dr/Cr with 9-dim attribution","Unbalanced output never leaves the engine."],
+  ["05","Write journal","append-only, rule version stamped","Nothing is edited; corrections are new events."],
+  ["06","Thick balance","contract and dimension grain, bi-temporal","Rebuild any period; totals must reproduce."],
+  ["07","Summarise out","one journal per entity/account/dim set","Batch hash travels with the summary."]
+];
+const RULES = [
+  ["R-0111","EVT-0111","Interest accrual (EIR)","1035","4010","entity · product · stage · book","v4.2","2025-11-01","effective"],
+  ["R-0108","EVT-0108","Scheduled payment","1010","1030 / 1035","entity · product · channel","v3.7","2025-06-15","effective"],
+  ["R-0204","EVT-0204","Card interchange","1101","4020","entity · product · channel","v2.1","2025-09-01","effective"],
+  ["R-0116","EVT-0116","ECL allowance","5101","1037","entity · product · stage · book","v5.0","2025-12-01","effective"],
+  ["R-0117","EVT-0117","Stage 1 to 2 transfer","5101","1037","entity · product · stage","v1.9","2025-10-01","effective"],
+  ["R-0131","EVT-0131","Fee amortisation","1035","4020","entity · product","v2.4","2025-04-01","effective"],
+  ["R-0144","EVT-0144","FX revaluation","110140","440170","entity · currency · book","v3.3","2025-12-15","simulation"],
+  ["R-0160","EVT-0160","Lease interest","5103","2301","entity · org unit","v1.2","2025-07-01","effective"],
+  ["R-0175","EVT-0175","Write-off","1030","1037","entity · product · stage","v2.0","2025-08-01","superseded"],
+  ["R-0188","EVT-0188","Recovery after write-off","1101","5101","entity · product","v1.1","2025-05-01","effective"]
+];
+const FIELDS = [
+  ["event_id","string","yes","source system","hub key","Idempotency key: a replay cannot create a second event."],
+  ["event_type","enum(394)","yes","source mapping","rule selection","Unknown type is quarantined, never defaulted to a rule."],
+  ["contract_id","string","yes","Temenos / Murex","instrument drill-down","Carries the position the event moved."],
+  ["entity_code","string(22)","yes","dimension join","GL posting","Legal entity that owns the balance."],
+  ["product_code","string(26)","yes","dimension join","GL and margin","The only product key the engine recognises."],
+  ["account_code","string(204)","yes","posting rule","GL posting","Natural account, mapped to statutory by crosswalk."],
+  ["amount_functional","decimal(38,2)","yes","event or rule","GL posting","Functional currency; FX is a separate leg."],
+  ["currency","string(3)","yes","event","GL and treasury","ISO code; functional currency is not assumed."],
+  ["credit_stage","enum(1,2,3)","no","certified measurement","risk and ECL","Required wherever an ECL rule applies."],
+  ["posting_period","string(7)","yes","close calendar","period lock","A late event posts to the open period it belongs to."],
+  ["rule_version","string(8)","yes","engine","audit trail","Pinned at derivation; never re-stamped later."],
+  ["provenance_hash","sha256","yes","landing","audit and regulator","Links the journal back to the exact source payload."]
+];
+const INTERFACES = [
+  ["Source → hub","Temenos, TSYS, Murex, Treasury","ExpressRoute + Lakeflow Connect (CDC)","continuous, 15-min freshness","reject quarantine","schema contract","service principal, private path"],
+  ["Contract → hub","Trade and valuation extracts","Batch file with checksum","intraday × 4","idempotent re-drive by key","checksum + typed contract","mTLS, rotated secret"],
+  ["Hub → thin GL","Summarised journals","Posting API with batch hash","per close cycle (D-1)","repost by batch id","batch hash verified on receipt","mTLS, journal SoD in ERP"],
+  ["Hub → measurement","Thick balances at 9-dim grain","Governed table share","daily","re-run from event store","stage reconciliation","read-only grant"],
+  ["Hub → risk","IFRS 9 staging feed","Governed view","daily","same-day","staging migration tie-out","read-only grant"],
+  ["Hub → metric views","Certified metrics","Unity Catalog metric views","continuous","n/a (defined)","metric definition test","per-metric access policy"]
+];
+const ATTRS = [
+  ["batch_hash","sha256","yes","Thin GL","—","—","—","The join an auditor tests: every GL line to its hub event set."],
+  ["journal_id","string","yes","Thin GL","—","—","—","Unique per summary journal; reversal links to it."],
+  ["entity_code","string","yes","Thin GL","—","yes","yes","Legal entity and consolidation input."],
+  ["gl_account","string","yes","Thin GL","yes","—","yes","Statutory account; natural account kept as a hub dimension."],
+  ["posting_period","string(7)","yes","Thin GL","—","yes","yes","Drives the period lock and the filing period."],
+  ["amount_functional","decimal","yes","Thin GL","yes","—","yes","Functional currency amount actually posted."],
+  ["currency / fx_rate","string / decimal","yes","Thin GL","—","yes","yes","Treasury and group translation need the rate used."],
+  ["credit_stage","enum","conditional","Thin GL note","yes","yes","yes","Risk and ECL; disclosure by stage."],
+  ["product_code","string","yes","Thin GL","yes","yes","yes","Margin, FTP and product disclosure."],
+  ["segment / org_unit","string","yes","Thin GL","—","yes","yes","Management reporting and cost allocation."],
+  ["rule_version","string","yes","audit trail","—","—","yes","Proves which treatment produced the number."],
+  ["provenance_hash","sha256","yes","audit trail","—","—","yes","Report line back to source payload."]
+];
+
+/* ============================ SIMULATOR DATA ============================ */
+const SCENARIOS = {
+  auth: { title:"TSYS card authorisation", sub:"high volume, low value", amount:"CAD 1,240.00",
+    event:"EVT-0204 · Card interchange", hash:"sha256:0d3aa54f1b7c9e22…8a76", rows:6,
+    je:[["Dr","1101 · Settlement receivable","1,240.00"],["Cr","4020 · Fee & interchange income","1,240.00"]],
+    steps:[
+      ["tsys","TSYS authorisation landed against the typed contract"],
+      ["contracts","Schema accepted; provenance hash stamped; duplicate key suppressed"],
+      ["quality","Five gates passed; control total ties to the network file"],
+      ["rules","R-0204 v2.1 resolved for product CARD_CREDIT, channel network"],
+      ["balances","6 thick balance rows written at contract and dimension grain"],
+      ["thin","Summarised journal posted with batch hash verified by the ERP"],
+      ["semantic","Metric view mv_interest_income refreshed"],
+      ["agents","Recon matcher proposes the settlement pair; human approves"]
+    ]},
+  fx: { title:"Murex FX revaluation", sub:"month-end, rate-versioned", amount:"CAD 356,654",
+    event:"EVT-0144 · FX revaluation (simulation rule)", hash:"sha256:b6f1d0c83e4a9752…5c08", rows:18,
+    je:[["Dr","110140 · Due from banks — nostro","356,654"],["Cr","440170 · FX gain / loss — revaluation","356,654"]],
+    steps:[
+      ["murex","Murex revaluation run landed with the closing rate version"],
+      ["contracts","Contract accepted; rate version carried as an event attribute"],
+      ["quality","Rate-completeness gate: no currency left without a closing rate"],
+      ["rules","R-0144 v3.3 resolved in simulation mode before promotion"],
+      ["balances","18 thick rows revalued; prior rate version retained for comparison"],
+      ["thin","Journal posted to the thin GL with the rate version in the payload"],
+      ["semantic","Treasury metric view shows the revaluation delta by currency"],
+      ["agents","JE reviewer checks the gain is in the right book; no auto-approval"]
+    ]},
+  sicr: { title:"Mortgage Stage 1 → 2 transfer", sub:"SICR, allowance remeasurement", amount:"CAD 900,000",
+    event:"EVT-0117 · Stage 1 to 2 transfer", hash:"sha256:7c209e4d5a81b3f0…2d19", rows:11,
+    je:[["Dr","5101 · ECL charge","900,000"],["Cr","1037 · ECL allowance","900,000"]],
+    steps:[
+      ["temenos","Servicing sends the SICR indicator with the appraisal evidence"],
+      ["contracts","Contract accepted; credit-stage attribute moves to Stage 2"],
+      ["quality","Stage-migration gate: every migrated contract carries an evidence document"],
+      ["rules","R-0117 v1.9 resolves lifetime ECL for the migrated population"],
+      ["balances","11 thick rows re-measured; stage movement isolated from the provision roll-forward"],
+      ["thin","Allowance movement posted; disclosure by stage updated"],
+      ["semantic","ECL metric view attributes $0.9M to the stage migration"],
+      ["agents","Exception triage flags 2 contracts missing appraisal dates for review"]
+    ]}
+};
+
+/* ============================ STATE ============================ */
+const state = {
+  view:"blueprint",
+  portfolio:"all",
+  period:"FY2026 M03",
+  sel:null,
+  ed:"process",
+  drawer:true,
+  sim:null,
+  trail:[]
+};
+const nowTime = () => new Date().toLocaleTimeString("en-GB", { hour12:false });
+
+/* ============================ BLUEPRINT ============================ */
+function nodeHTML(n){
+  return '<button class="node" data-tone="' + n.tone + '" data-node="' + n.id + '" aria-pressed="false">' +
+    (n.chips.length ? '<div class="chips">' + n.chips.map((c) => '<span>' + esc(c) + '</span>').join("") + '</div>' : "") +
+    '<h4>' + esc(n.name) + '</h4>' +
+    '<ul>' + n.lines.map((l) => '<li>' + esc(l) + '</li>').join("") + '</ul>' +
+    (n.tables.length ? '<div class="tables">' + n.tables.map((t) => '<code>' + esc(t) + '</code>').join("") + '</div>' : "") +
+    '</button>';
+}
+function renderBlueprint(){
+  $("cols").innerHTML = COLUMNS.map((c, i) =>
+    '<div class="col"><div class="col-h"><div class="n">0' + (i + 1) + '</div><h3>' + esc(c.title) + '</h3>' +
+    '<div class="cap">' + esc(c.cap) + '</div></div><div class="col-body">' +
+    c.nodes.map(nodeHTML).join("") + '</div></div>').join("");
+  drawWires();
+}
+function drawWires(){
+  const svg = $("wires");
+  const root = $("blueprint");
+  if (!root || !root.clientWidth) return;
+  const r0 = root.getBoundingClientRect();
+  svg.setAttribute("viewBox", "0 0 " + root.clientWidth + " " + root.clientHeight);
+  svg.setAttribute("width", root.clientWidth);
+  svg.setAttribute("height", root.clientHeight);
+  const box = {};
+  root.querySelectorAll(".node").forEach((b) => {
+    const r = b.getBoundingClientRect();
+    box[b.dataset.node] = { x:r.left - r0.left, y:r.top - r0.top, w:r.width, h:r.height };
+  });
+  svg.innerHTML = EDGES.map(([a, b]) => {
+    const A = box[a], B = box[b];
+    if (!A || !B) return "";
+    const x0 = A.x + A.w, y0 = A.y + A.h / 2, x1 = B.x, y1 = B.y + B.h / 2;
+    const dx = Math.max(18, (x1 - x0) * 0.45);
+    return '<path data-edge="' + a + '>' + b + '" d="M' + x0.toFixed(1) + ' ' + y0.toFixed(1) +
+      ' C' + (x0 + dx).toFixed(1) + ' ' + y0.toFixed(1) + ',' + (x1 - dx).toFixed(1) + ' ' + y1.toFixed(1) +
+      ',' + x1.toFixed(1) + ' ' + y1.toFixed(1) + '" fill="none" stroke="var(--line2)" stroke-width="1.2" opacity=".55"/>';
+  }).join("");
+  applySelection();
+}
+function lineageOf(id){
+  const lit = new Set([id]);
+  const edges = new Set();
+  let frontier = [id];
+  while (frontier.length){
+    const next = [];
+    EDGES.forEach(([a, b]) => {
+      if (frontier.indexOf(b) > -1 && !lit.has(a)){ lit.add(a); edges.add(a + ">" + b); next.push(a); }
+    });
+    frontier = next;
+  }
+  frontier = [id];
+  while (frontier.length){
+    const next = [];
+    EDGES.forEach(([a, b]) => {
+      if (frontier.indexOf(a) > -1 && !lit.has(b)){ lit.add(b); edges.add(a + ">" + b); next.push(b); }
+    });
+    frontier = next;
+  }
+  EDGES.forEach(([a, b]) => { if (lit.has(a) && lit.has(b)) edges.add(a + ">" + b); });
+  return { lit, edges };
+}
+function applySelection(){
+  const nodeSel = state.sel && state.sel.kind === "node" ? state.sel.id : null;
+  const map = nodeSel ? lineageOf(nodeSel) : null;
+  document.querySelectorAll(".node").forEach((b) => {
+    const on = !map || map.lit.has(b.dataset.node);
+    b.classList.toggle("dim", !on);
+    b.classList.toggle("sel", b.dataset.node === nodeSel);
+    b.setAttribute("aria-pressed", b.dataset.node === nodeSel ? "true" : "false");
+  });
+  document.querySelectorAll("#wires path").forEach((p) => {
+    const on = !map || map.edges.has(p.dataset.edge);
+    p.setAttribute("opacity", map ? (on ? "0.95" : "0.06") : "0.5");
+    p.setAttribute("stroke", map && on ? "var(--acc)" : "var(--line2)");
+    p.setAttribute("stroke-width", map && on ? "1.8" : "1.2");
+  });
+}
+function flash(nodeId){
+  const el = document.querySelector('.node[data-node="' + nodeId + '"]');
+  if (!el) return;
+  el.classList.remove("pulse");
+  void el.offsetWidth;
+  el.classList.add("pulse");
+  if (typeof el.scrollIntoView === "function") el.scrollIntoView({ block:"nearest", behavior:"smooth" });
+  setTimeout(() => el.classList.remove("pulse"), 1200);
+}
+
+/* ============================ FLOW VIEW ============================ */
+function flowModel(){
+  const p = state.portfolio;
+  const keep = (e) => p === "all" || e[3].indexOf(p) > -1;
+  const edges = FLOW.edges.filter(keep);
+  const used = new Set();
+  edges.forEach((e) => { used.add(e[0]); used.add(e[1]); });
+  const nodes = {};
+  FLOW.cols.forEach((c) => c.nodes.forEach((n) => {
+    nodes[n.id] = { id:n.id, label:n.label, sub:n.sub, col:c.id, colour:c.colour };
+  }));
+  const vol = {};
+  const bump = (id, v) => { vol[id] = (vol[id] || 0) + v; };
+  edges.forEach((e) => { bump(e[0], e[2]); bump(e[1], e[2]); });
+  return { edges, nodes, vol, used };
+}
+function renderSankey(){
+  const W = 1180, H = 520, TOP = 54, BOT = 24, NODE_W = 186;
+  const m = flowModel();
+  const gapX = (W - 12 - FLOW.cols.length * NODE_W) / (FLOW.cols.length - 1);
+  const AX = (i) => 6 + i * (NODE_W + gapX);
+  const pos = {};
+
+  FLOW.cols.forEach((c, ci) => {
+    const shown = c.nodes.filter((n) => m.used.has(n.id));
+    const total = shown.reduce((t, n) => t + (m.vol[n.id] || 0), 0) || 1;
+    const avail = H - TOP - BOT - Math.max(0, shown.length - 1) * 12;
+    const raw = shown.map((n) => Math.max(36, ((m.vol[n.id] || 0) / total) * avail));
+    const scale = Math.min(1, avail / (raw.reduce((t, h) => t + h, 0) || 1));
+    let y = TOP;
+    shown.forEach((n, i) => {
+      const h = raw[i] * scale;
+      pos[n.id] = { x:AX(ci), y, w:NODE_W, h, colour:c.colour, label:n.label, sub:n.sub, col:c.id };
+      y += h + 12;
+    });
+  });
+
+  const slotsOut = {}, slotsIn = {};
+  m.edges.forEach((e, i) => {
+    (slotsOut[e[0]] = slotsOut[e[0]] || []).push(i);
+    (slotsIn[e[1]] = slotsIn[e[1]] || []).push(i);
+  });
+  const y0 = [], y1 = [];
+  Object.keys(slotsOut).forEach((id) => {
+    const list = slotsOut[id].slice().sort((a, b) => ((pos[m.edges[a][1]] || { y:0 }).y) - ((pos[m.edges[b][1]] || { y:0 }).y));
+    const total = list.reduce((t, i) => t + m.edges[i][2], 0) || 1;
+    let cur = pos[id].y;
+    list.forEach((i) => { const slice = (m.edges[i][2] / total) * pos[id].h; y0[i] = cur + slice / 2; cur += slice; });
+  });
+  Object.keys(slotsIn).forEach((id) => {
+    const list = slotsIn[id].slice().sort((a, b) => ((pos[m.edges[a][0]] || { y:0 }).y) - ((pos[m.edges[b][0]] || { y:0 }).y));
+    const total = list.reduce((t, i) => t + m.edges[i][2], 0) || 1;
+    let cur = pos[id].y;
+    list.forEach((i) => { const slice = (m.edges[i][2] / total) * pos[id].h; y1[i] = cur + slice / 2; cur += slice; });
+  });
+
+  const maxEdge = m.edges.reduce((t, e) => Math.max(t, e[2]), 0) || 1;
+  const linkSVG = m.edges.map((e, i) => {
+    const A = pos[e[0]], B = pos[e[1]];
+    if (!A || !B) return "";
+    const x0 = A.x + NODE_W, x1 = B.x, dx = Math.max(24, (x1 - x0) * 0.45);
+    const a = y0[i] || (A.y + A.h / 2), b = y1[i] || (B.y + B.h / 2);
+    const w = 1.6 + (e[2] / maxEdge) * 22;
+    return '<path class="sk-link" data-link="' + i + '" d="M' + x0 + ' ' + a.toFixed(1) +
+      ' C' + (x0 + dx).toFixed(1) + ' ' + a.toFixed(1) + ',' + (x1 - dx).toFixed(1) + ' ' + b.toFixed(1) +
+      ',' + x1 + ' ' + b.toFixed(1) + '" fill="none" stroke="' + A.colour + '" stroke-width="' + w.toFixed(1) +
+      '" stroke-opacity=".38" stroke-linecap="round"/>';
+  }).join("");
+
+  const nodeSVG = Object.keys(pos).map((id) => {
+    const n = pos[id];
+    const kind = id.indexOf("evt-") === 0 ? "event" : (n.col === "con" ? "consumer" : (n.col === "acc" ? "account" : "source"));
+    const val = m.vol[id] || 0;
+    return '<g class="sk-node" data-flow-node="' + id + '" data-kind="' + kind + '" tabindex="0" role="button" ' +
+      'aria-label="' + esc(n.label + " " + n.sub + ", " + millions(val)) + '">' +
+      '<rect x="' + n.x + '" y="' + n.y.toFixed(1) + '" width="' + n.w + '" height="' + n.h.toFixed(1) + '" rx="5" ' +
+      'fill="' + n.colour + '" fill-opacity=".12" stroke="' + n.colour + '" stroke-width="1.2"/>' +
+      '<text x="' + (n.x + 9) + '" y="' + (n.y + 16).toFixed(1) + '" font-size="11.5" font-weight="600" fill="var(--ink)">' + esc(n.label) + '</text>' +
+      (n.h > 36 ? '<text class="sk-sub" x="' + (n.x + 9) + '" y="' + (n.y + 29).toFixed(1) + '">' + esc(n.sub) + '</text>' : "") +
+      (n.h > 48 ? '<text class="sk-sub" x="' + (n.x + 9) + '" y="' + (n.y + n.h - 7).toFixed(1) + '" font-weight="600">' + millions(val) + '</text>' : "") +
+      '</g>';
+  }).join("");
+
+  const axis = FLOW.cols.map((c, i) =>
+    '<text class="sk-axis" x="' + AX(i) + '" y="26">' + esc(c.title) + '</text>' +
+    '<text class="sk-sub" x="' + AX(i) + '" y="40">' + c.nodes.filter((n) => m.used.has(n.id)).length + ' in view</text>').join("");
+
+  $("sankey").innerHTML = axis + linkSVG + nodeSVG;
+
+  const total = m.edges.reduce((t, e) => t + e[2], 0);
+  const book = FLOW.edges.reduce((t, e) => t + e[2], 0);
+  $("flow-total").textContent = state.portfolio === "all"
+    ? "In view: " + millions(total) + " of journal value on " + m.edges.length + " paths"
+    : "Portfolio " + state.portfolio + ": " + millions(total) + " in view of " + millions(book) + " book value";
+  applyFlowSelection();
+}
+function applyFlowSelection(){
+  const sel = state.sel && (state.sel.kind === "event" || state.sel.kind === "flow") ? state.sel.id : null;
+  const m = flowModel();
+  const lit = new Set();
+  if (sel){
+    lit.add(sel);
+    m.edges.forEach((e) => {
+      if (e[0] === sel) lit.add(e[1]);
+      if (e[1] === sel) lit.add(e[0]);
+    });
+  }
+  document.querySelectorAll(".sk-node").forEach((g) => {
+    g.classList.toggle("dim", !!sel && !lit.has(g.dataset.flowNode));
+    g.classList.toggle("sel", g.dataset.flowNode === sel);
+  });
+  document.querySelectorAll(".sk-link").forEach((p) => {
+    const e = m.edges[Number(p.dataset.link)];
+    const on = !sel || (e && (e[0] === sel || e[1] === sel));
+    p.classList.toggle("dim", !!sel && !on);
+  });
+  const ev = sel && EVENTS[sel];
+  $("walk").innerHTML = ev
+    ? '<span>walking back from ' + esc(ev.id) + '</span>' +
+      ["source event","rule " + ev.rule,"journal","balance","GL summary","report line"]
+        .map((s) => '<b>' + esc(s) + '</b>').join('<span aria-hidden="true">←</span>')
+    : '<span>Click an event, account or consumer to walk the path.</span>';
+}
+
+/* ============================ CLOSE VIEW ============================ */
+function renderClose(){
+  const locked = state.period === "FY2026 M02";
+  $("close-banner").innerHTML = locked
+    ? '<div class="banner"><b>FY2026 M02 is closed and locked.</b><span>Every step below completed; the lock event, gate results and the signed trial balance are retained. Switch to FY2026 M03 to see the run in flight.</span></div>'
+    : '<div class="banner"><b>FY2026 M03 · in flight.</b><span>Steps 1 to 4 have run; the close is at D0. A 9-day baseline would still be moving journals into the ERP at this point — the hub closed that queue, it did not speed it up.</span></div>';
+
+  const head = '<div class="gantt-head"><div>Swimlane</div>' + DAYS.map((d) => '<div>' + d + '</div>').join("") + '</div>';
+  const rows = LANES.map((lane) => {
+    const cells = DAYS.map((day) => {
+      const here = STEPS.filter((s) => s.lane === lane.id && s.day === day);
+      return '<div class="lane-cell">' + here.map((s) => {
+        const b = s.badge;
+        const label = b === "auto" ? "Automated" : b === "new" ? "New hub capability" : b === "gate" ? "Control gate" : "Human sign-off";
+        const done = locked || ["s1","s2","s3","s4"].indexOf(s.id) > -1;
+        return '<button class="step" data-step="' + s.id + '" data-badge="' + b + '">' +
+          '<b>' + s.n + '. ' + esc(s.short) + '</b>' +
+          '<span class="tags"><span class="badge ' + b + '">' + label + '</span>' +
+          (done ? '<span class="badge done">' + (locked ? "complete" : "run") + '</span>' : "") +
+          '<span class="badge">PCF ' + esc(s.apqc) + '</span></span></button>';
+      }).join("") + '</div>';
+    }).join("");
+    return '<div class="gantt-row"><div class="lane-name"><b>' + esc(lane.name) + '</b>' + esc(lane.note) + '</div>' + cells + '</div>';
+  }).join("");
+  $("gantt").innerHTML = head + rows;
+  $("gantt-foot").innerHTML = LANES.map((l) =>
+    '<span><i class="lane-swatch" style="background:' + l.colour + '"></i>' + esc(l.name) + '</span>').join("") +
+    '<span>Click any step for its owner, evidence and control.</span>';
+}
+
+/* ============================ ENGINE VIEW ============================ */
+function renderEngine(){
+  const p = $("ed-panel");
+  const t = state.ed;
+  if (t === "process"){
+    p.innerHTML = '<div class="panel"><h3>Seven steps, and what stops each one</h3>' +
+      '<p>One path from a landed event to a summarised GL posting. The engine has no other way to produce a number.</p>' +
+      '<div class="pipe">' + PIPE.map((r) =>
+        '<div class="pipe-step"><div class="n">' + r[0] + '</div><b>' + esc(r[1]) + '</b><small>' + esc(r[2]) + '</small>' +
+        '<small style="margin-top:6px;color:var(--warn)">' + esc(r[3]) + '</small></div>').join("") + '</div></div>' +
+      '<div class="two"><div class="panel"><h3>What the engine owns, and what it must not</h3>' +
+      '<table class="tbl"><thead><tr><th>Decision</th><th>Engine</th><th>Human / policy</th></tr></thead><tbody>' +
+      [["Which rule applies","Resolves by event type, effective date and dimensions","Approves the rule reference and its effective date"],
+       ["Whether a run proceeds","Enforces five gates and blocks on failure","Owns the exception and the fix"],
+       ["How a balance is summarised","Produces the summary and the batch hash","Decides what the ERP holds at statutory grain"],
+       ["Whether a number is right","Proves tie-out and reproducibility","Signs the close"],
+       ["What an agent may do","Executes a capped, logged action","Approves anything that posts"]
+      ].map((r) => '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td class="mono">' + esc(r[2]) + '</td></tr>').join("") +
+      '</tbody></table></div>' +
+      '<div class="panel"><h3>Failure behaviour</h3><p>Each is a designed stop, not a warning.</p>' +
+      '<table class="tbl"><thead><tr><th>Condition</th><th>Result</th></tr></thead><tbody>' +
+      [["Schema violation","Quarantine with reason code; run continues for other feeds"],
+       ["Gate failure","Run blocks; no journal is produced for the affected entity"],
+       ["No effective rule","Exception to the rule owner; no default posting"],
+       ["Unbalanced derivation","Journal rejected before write; alert raised"],
+       ["Batch hash mismatch","ERP rejects the batch; nothing posts"],
+       ["Agent proposes beyond its cap","Action refused and logged against the agent"]
+      ].map((r) => '<tr><td class="mono">' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>').join("") +
+      '</tbody></table></div></div>';
+  } else if (t === "rules"){
+    p.innerHTML = '<div class="panel"><h3>394 event types, one treatment each</h3>' +
+      '<p>Ten representative rules. Columns show the debit and credit legs, the dimensions the rule requires to be populated, ' +
+      'and the version with its effective date. A rule moves through draft → simulated → approved → effective → superseded; ' +
+      'only effective rules can post, and simulation never writes to a closed period.</p>' +
+      '<div class="scroll"><table class="tbl"><thead><tr><th>Rule</th><th>Event</th><th>Treatment</th><th>Dr</th><th>Cr</th>' +
+      '<th>Dimensions required</th><th>Version</th><th>Effective from</th><th>Status</th></tr></thead><tbody>' +
+      RULES.map((r) => '<tr><td class="mono">' + r[0] + '</td><td class="mono">' + r[1] + '</td><td>' + esc(r[2]) + '</td>' +
+        '<td class="mono">' + r[3] + '</td><td class="mono">' + r[4] + '</td><td class="mono" style="font-size:10px">' + esc(r[5]) + '</td>' +
+        '<td class="mono">' + r[6] + '</td><td class="mono">' + r[7] + '</td>' +
+        '<td><span class="pill ' + (r[8] === "effective" ? "gl" : r[8] === "simulation" ? "an" : "") + '">' + r[8] + '</span></td></tr>').join("") +
+      '</tbody></table></div>' +
+      '<p class="footnote" style="margin-top:10px">A superseded rule stays readable: the journals it produced keep pointing at it, which is what lets an auditor test a prior period with the treatment that actually applied.</p></div>' +
+      '<div class="two"><div class="panel"><h3>Rule promotion path</h3>' +
+      '<table class="tbl"><thead><tr><th>Stage</th><th>Gate</th></tr></thead><tbody>' +
+      [["Draft","Owner authors against a registry reference"],["Simulated","Replayed on a closed period; output compared to the live run"],
+       ["Approved","Controller approval with SoD against the author"],["Effective","Date-bound; version stamped on every journal"],
+       ["Superseded","Readable forever; never edited in place"]].map((r) => '<tr><td class="mono">' + r[0] + '</td><td>' + esc(r[1]) + '</td></tr>').join("") +
+      '</tbody></table></div><div class="panel"><h3>What the rule cannot do</h3><p>Choose its own event type, post to a closed period, ' +
+      'borrow another rule\'s dimension, or exist without a version. Those four constraints are the reason a treatment can be defended nine months later.</p></div></div>';
+  } else if (t === "data"){
+    p.innerHTML = '<div class="panel"><h3>The event contract</h3>' +
+      '<p>Twelve attributes decide whether an event can become a journal. Required means the event is rejected without it; ' +
+      'conditional means the rule that applies demands it.</p>' +
+      '<div class="scroll"><table class="tbl"><thead><tr><th>Attribute</th><th>Type</th><th>Req</th><th>Source</th><th>Consumed by</th><th>Why it exists</th></tr></thead><tbody>' +
+      FIELDS.map((f) => '<tr><td class="mono">' + f[0] + '</td><td class="mono">' + esc(f[1]) + '</td>' +
+        '<td><span class="pill ' + (f[2] === "yes" ? "req" : "") + '">' + f[2] + '</span></td>' +
+        '<td>' + esc(f[3]) + '</td><td class="mono" style="font-size:10px">' + esc(f[4]) + '</td><td>' + esc(f[5]) + '</td></tr>').join("") +
+      '</tbody></table></div></div>' +
+      '<div class="two"><div class="panel"><h3>Grain</h3><p>One row per event, keyed by <code>event_id</code>. Thick balances are ' +
+      'one row per contract × nine dimensions × valuation date, so a figure can always be taken apart rather than approximated.</p>' +
+      '<p class="footnote">204 natural accounts × 22 entities × 26 products is the declared space; the populated subset is closer to 2.5M ' +
+      'dimension combinations, which is why summaries are computed and never hand-keyed.</p></div>' +
+      '<div class="panel"><h3>What never enters the contract</h3><p>Presentation currency amounts, statutory account numbers, ' +
+      'report line tags, and any field a rule would have to guess. Those are derived or mapped downstream, where the mapping is governed and versioned.</p></div></div>';
+  } else if (t === "integration"){
+    p.innerHTML = '<div class="panel"><h3>Interfaces</h3>' +
+      '<p>Six hand-offs carry the whole chain. Each names its credential, its replay behaviour and the check that runs on arrival.</p>' +
+      '<div class="scroll"><table class="tbl"><thead><tr><th>Interface</th><th>Transport</th><th>Cadence</th>' +
+      '<th>Replay</th><th>Check on arrival</th><th>Credential</th></tr></thead><tbody>' +
+      INTERFACES.map((i) => '<tr><td><b>' + esc(i[0]) + '</b><br><span style="color:var(--muted);font-size:10.5px">' + esc(i[1]) + '</span></td>' +
+        '<td class="mono" style="font-size:10px">' + esc(i[2]) + '</td><td>' + esc(i[3]) + '</td><td>' + esc(i[4]) + '</td>' +
+        '<td>' + esc(i[5]) + '</td><td class="mono" style="font-size:10px">' + esc(i[6]) + '</td></tr>').join("") +
+      '</tbody></table></div></div>' +
+      '<div class="two"><div class="panel"><h3>The boundary, in interface terms</h3><p>The hub to ERP interface is the only one that ' +
+      'can create a statutory posting, and it carries a batch hash rather than detail. Everything else is either inbound evidence or ' +
+      'outbound read.</p></div><div class="panel"><h3>What breaks first</h3><p>In practice: a new source message type with no mapping, ' +
+      'and a rate version that arrives after the run. Both are engineered as stops — unknown event type quarantines, missing rate blocks ' +
+      'the revaluation — because a silent default is the failure mode an auditor would find later.</p></div></div>';
+  } else {
+    p.innerHTML = '<div class="panel"><h3>The summarised posting the ERP receives</h3>' +
+      '<p>One journal per entity, statutory account and dimension set, carrying the hash of the hub events behind it. ' +
+      'Credit and debit are separate lines; the amount is functional currency.</p>' +
+      '<div class="scroll"><table class="tbl"><thead><tr><th>Attribute</th><th>Type</th><th>Req</th><th>Thin GL</th>' +
+      '<th>Risk / ECL</th><th>Treasury</th><th>Regulatory</th><th>Why it matters</th></tr></thead><tbody>' +
+      ATTRS.map((a) => '<tr><td class="mono">' + a[0] + '</td><td class="mono" style="font-size:10px">' + esc(a[1]) + '</td>' +
+        '<td><span class="pill ' + (a[2] === "yes" ? "req" : "") + '">' + a[2] + '</span></td>' +
+        '<td>' + (a[3] === "—" ? "—" : '<span class="pill gl">' + a[3] + '</span>') + '</td>' +
+        '<td>' + (a[4] === "—" ? "—" : '<span class="pill rk">' + a[4] + '</span>') + '</td>' +
+        '<td>' + (a[5] === "—" ? "—" : '<span class="pill an">' + a[5] + '</span>') + '</td>' +
+        '<td>' + (a[6] === "—" ? "—" : '<span class="pill gl">' + a[6] + '</span>') + '</td>' +
+        '<td>' + esc(a[7]) + '</td></tr>').join("") +
+      '</tbody></table></div></div>' +
+      '<div class="two"><div class="panel"><h3>Why the GL stays thin</h3><p>If the ERP holds transaction detail, every rule change and ' +
+      'every source correction becomes an ERP migration. If it holds summarised, hash-linked postings, the hub can restate its own ' +
+      'derivation, rebuild a period and prove it — and the ERP keeps one job: be the statutory book of record under lock and SoD.</p></div>' +
+      '<div class="panel"><h3>What each consumer needs</h3>' +
+      '<table class="tbl"><tbody>' +
+      [["Risk","credit stage, product, entity, exposure — not journal text"],
+       ["Treasury","currency and the rate version actually applied"],
+       ["FP&A","product, segment and org unit at monthly grain"],
+       ["Regulatory","report line, period, and the hash behind the figure"],
+       ["Audit","rule version, gate evidence, approval and reversal links"]
+      ].map((r) => '<tr><td class="mono" style="white-space:nowrap">' + r[0] + '</td><td>' + esc(r[1]) + '</td></tr>').join("") +
+      '</tbody></table></div></div>';
+  }
+}
+
+/* ============================ INSPECTOR ============================ */
+function agentList(){
+  return '<div class="gates">' +
+    '<div><span>Recon matcher</span><span class="ok">412 pairs proposed</span></div>' +
+    '<div><span>JE reviewer</span><span class="ok">7 journals flagged</span></div>' +
+    '<div><span>Exception triage</span><span class="ok">18 exceptions sorted</span></div>' +
+    '</div><p style="font-size:10.5px;color:var(--muted);margin-top:6px">Agents propose with evidence. They cannot post, approve, change a rule or lift a gate.</p>';
+}
+function trailBlock(){
+  if (!state.trail.length) return "";
+  return '<div class="insp-block"><h4>Audit trail · this session</h4><div class="trail">' +
+    state.trail.map((t) => '<div><time>' + esc(t.t) + '</time><span>' + esc(t.text) + '</span></div>').join("") + '</div></div>';
+}
+function inspectorDefault(){
+  return '<div class="insp-block"><h4>The thesis</h4>' +
+    '<p>Build the accounting where the events are, and buy only the statutory book. The hub holds typed events, 394 rules, ' +
+    '9-dimension thick balances and the control evidence; the ERP holds the lock, segregation of duties and the filing.</p></div>' +
+    '<div class="insp-block"><h4>Where the boundary sits</h4>' +
+    '<p>At the summarised journal. Everything thicker stays in the hub; everything statutory crosses with a batch hash. ' +
+    'That is the point where the audit trail is easiest to defend and hardest to argue with.</p></div>' +
+    '<div class="insp-block"><h4>How to use this</h4>' +
+    '<p style="color:var(--muted)">Click a card in view 1 to trace lineage, a ribbon in view 2 to walk backwards from a number, or a step in ' +
+    'view 3 for its owner and control. View 4 takes the engine apart: process, rules, data contract, integration and the attributes that reach the GL.</p></div>' +
+    '<div class="insp-block"><h4>Agent fleet</h4>' + agentList() + '</div>' + trailBlock();
+}
+function nm(id){
+  for (const c of FLOW.cols){ const n = c.nodes.filter((x) => x.id === id)[0]; if (n) return n.label; }
+  return id;
+}
+function lineageLine(id){
+  const up = EDGES.filter((e) => e[1] === id).map((e) => NODE_INDEX.get(e[0]).name);
+  const down = EDGES.filter((e) => e[0] === id).map((e) => NODE_INDEX.get(e[1]).name);
+  return (up.length ? "Upstream: " + up.join(", ") + ". " : "") + (down.length ? "Downstream: " + down.join(", ") + "." : "");
+}
+function renderInspector(){
+  const body = $("drawer-body");
+  const s = state.sel;
+  if (!s){ body.innerHTML = inspectorDefault(); $("drawer-label").textContent = "Inspector"; return; }
+
+  if (s.kind === "node"){
+    const n = NODE_INDEX.get(s.id);
+    const col = COLUMNS.filter((c) => c.nodes.indexOf(n) > -1)[0];
+    $("drawer-label").textContent = "Node";
+    body.innerHTML = '<div><div class="insp-title">' + esc(n.name) + '</div>' +
+      '<div class="insp-sub">' + esc(col.title) + '</div></div>' +
+      '<div class="insp-block"><h4>Owns</h4><p>' + esc(n.owns) + '</p></div>' +
+      '<div class="insp-block"><h4>Does not own</h4><p style="color:var(--muted)">' + esc(n.not) + '</p></div>' +
+      '<div class="insp-block"><h4>Control and evidence</h4><p>' + esc(n.control) + '</p></div>' +
+      (n.tables.length ? '<div class="insp-block"><h4>Tables</h4><div class="chips">' +
+        n.tables.map((t) => '<span style="color:var(--cyan);border-color:var(--line)">' + esc(t) + '</span>').join("") + '</div></div>' : "") +
+      '<div class="insp-block"><h4>Lineage</h4><p style="color:var(--muted)">' + esc(lineageLine(s.id)) + '</p></div>' + trailBlock();
+    return;
+  }
+  if (s.kind === "event" || s.kind === "flow"){
+    const ev = EVENTS[s.id];
+    if (!ev){ body.innerHTML = inspectorDefault(); return; }
+    $("drawer-label").textContent = "Event";
+    body.innerHTML = '<div><div class="insp-title">' + esc(ev.id) + ' · ' + esc(ev.name) + '</div>' +
+      '<div class="insp-sub">' + esc(ev.source) + ' · ' + millions(ev.volume) + ' in view</div></div>' +
+      '<div class="insp-block"><h4>Balanced journal</h4><table class="je">' +
+      ev.je.map((l) => '<tr><td class="' + (l[0] === "Dr" ? "dr" : "cr") + '">' + l[0] + ' ' + esc(l[1]) + '</td><td>' + esc(l[2]) + '</td></tr>').join("") +
+      '</table><p style="font-size:10.5px;color:var(--muted);margin-top:6px">' + esc(ev.note) + '</p></div>' +
+      '<div class="insp-block"><h4>Nine populated dimensions</h4><div class="dims">' +
+      ev.dims.map((d) => '<div><span>' + esc(d[0]) + '</span><span>' + esc(d[1]) + '</span></div>').join("") + '</div></div>' +
+      '<div class="insp-block"><h4>Provenance and control</h4><dl class="kv">' +
+      '<dt>Rule</dt><dd class="mono">' + esc(ev.rule) + '</dd>' +
+      '<dt>Effective</dt><dd class="mono">' + esc(ev.effective) + '</dd>' +
+      '<dt>DQ gates</dt><dd>' + esc(ev.gates) + '</dd>' +
+      '<dt>Hash</dt><dd class="hash">' + esc(ev.hash) + '</dd></dl></div>' + trailBlock();
+    return;
+  }
+  if (s.kind === "source"){
+    const n = FLOW.cols[0].nodes.filter((x) => x.id === s.id)[0];
+    const m = flowModel();
+    const outs = m.edges.filter((e) => e[0] === s.id);
+    $("drawer-label").textContent = "Source";
+    body.innerHTML = '<div><div class="insp-title">' + esc(n.label) + '</div>' +
+      '<div class="insp-sub">' + esc(n.sub) + ' · ' + millions(m.vol[s.id] || 0) + ' in view</div></div>' +
+      '<div class="insp-block"><h4>Sends</h4><p>' + (outs.length
+        ? outs.map((e) => esc(nm(e[1])) + " " + millions(e[2])).join(" · ") : "—") + '</p></div>' +
+      '<div class="insp-block"><h4>Contract</h4><p style="color:var(--muted)">Every message from this system lands against a typed ' +
+      'contract with schema-on-write. A record that fails is quarantined with a reason code and a replay key, so nothing is ' +
+      'coerced into the ledger to keep a run green.</p></div>' + trailBlock();
+    return;
+  }
+  if (s.kind === "account"){
+    const n = FLOW.cols[2].nodes.filter((x) => x.id === s.id)[0];
+    const m = flowModel();
+    const ins = m.edges.filter((e) => e[1] === s.id);
+    const outs = m.edges.filter((e) => e[0] === s.id);
+    $("drawer-label").textContent = "Account";
+    body.innerHTML = '<div><div class="insp-title">' + esc(n.label) + ' · ' + esc(n.sub) + '</div>' +
+      '<div class="insp-sub">sub-ledger account · ' + millions(m.vol[s.id] || 0) + ' in view</div></div>' +
+      '<div class="insp-block"><h4>Fed by</h4><p>' + (ins.length ? ins.map((e) => esc(nm(e[0])) + " " + millions(e[2])).join(" · ") : "—") + '</p></div>' +
+      '<div class="insp-block"><h4>Consumed by</h4><p>' + (outs.length ? outs.map((e) => esc(nm(e[1])) + " " + millions(e[2])).join(" · ") : "—") + '</p></div>' +
+      '<div class="insp-block"><h4>How it is proved</h4><p style="color:var(--muted)">Balance ties to the journal lines that produced it, per entity and ' +
+      'per dimension set. The tie-out is a gate, not a report: a break blocks lock.</p></div>' + trailBlock();
+    return;
+  }
+  if (s.kind === "consumer"){
+    const n = FLOW.cols[3].nodes.filter((x) => x.id === s.id)[0];
+    const m = flowModel();
+    $("drawer-label").textContent = "Consumer";
+    body.innerHTML = '<div><div class="insp-title">' + esc(n.label) + '</div><div class="insp-sub">' + esc(n.sub) + '</div></div>' +
+      '<div class="insp-block"><h4>Reads</h4><p>' + m.edges.filter((e) => e[1] === s.id)
+        .map((e) => esc(nm(e[0])) + " " + millions(e[2])).join(" · ") + '</p></div>' +
+      '<div class="insp-block"><h4>What it may not do</h4><p style="color:var(--muted)">Consumers read governed metric views. There is no ' +
+      'side extract: if a figure is needed, the metric is defined and certified once, then read by everyone including the agents.</p></div>' + trailBlock();
+    return;
+  }
+  if (s.kind === "step"){
+    const st = STEPS.filter((x) => x.id === s.id)[0];
+    const label = st.badge === "auto" ? "Automated" : st.badge === "new" ? "New hub capability" : st.badge === "gate" ? "Control gate" : "Human sign-off";
+    $("drawer-label").textContent = "Close step";
+    body.innerHTML = '<div><div class="insp-title">' + st.n + '. ' + esc(st.title) + '</div>' +
+      '<div class="insp-sub">' + esc(st.day) + ' · ' + esc(LANES.filter((l) => l.id === st.lane)[0].name) + '</div></div>' +
+      '<div class="insp-block"><h4>Status</h4><p><span class="badge ' + st.badge + '">' + label + '</span> ' +
+      '<span class="badge">PCF ' + esc(st.apqc) + '</span></p></div>' +
+      '<div class="insp-block"><h4>What happens</h4><p>' + esc(st.detail) + '</p></div>' +
+      '<div class="insp-block"><h4>Owner</h4><p class="mono" style="font-size:11px">' + esc(st.owner) + '</p></div>' +
+      '<div class="insp-block"><h4>Evidence retained</h4><p>' + esc(st.evidence) + '</p></div>' + trailBlock();
+    return;
+  }
+  body.innerHTML = inspectorDefault();
+}
+
+/* ============================ KPI + VIEW SWITCH ============================ */
+function renderKpis(){
+  const items = [
+    ["Servicing volume","$14.8B","42,190 loans and instruments · full book"],
+    ["Interest income MTD","$41.2M",'<span class="up">+6.4%</span> vs plan · FY2026 M03'],
+    ["ECL provision MTD","$3.2M",'<span class="up">+$0.9M</span> Stage 2 migration'],
+    ["Subledger breaks","0","1,284 automated checks passed"]
+  ];
+  $("kpis").innerHTML = items.map((r) =>
+    '<div class="kpi"><div class="label">' + esc(r[0]) + '</div><b>' + esc(r[1]) + '</b><small>' + r[2] + '</small></div>').join("");
+}
+function setView(v){
+  state.view = v;
+  document.documentElement.setAttribute("data-view", v);
+  document.querySelectorAll("#views button").forEach((b) => b.setAttribute("aria-selected", b.dataset.view === v ? "true" : "false"));
+  ["blueprint","flow","close","engine"].forEach((id) => { $("view-" + id).hidden = id !== v; });
+  if (v === "flow"){ renderKpis(); renderSankey(); }
+  if (v === "close") renderClose();
+  if (v === "engine") renderEngine();
+  if (v === "blueprint") requestAnimationFrame(() => { drawWires(); applySelection(); });
+  document.querySelectorAll(".step").forEach((b) =>
+    b.classList.toggle("sel", !!state.sel && state.sel.kind === "step" && state.sel.id === b.dataset.step));
+}
+function statusChip(){
+  const locked = state.period === "FY2026 M02";
+  $("f-status").className = "chip" + (locked ? " lock" : "");
+  $("f-status").innerHTML = '<span class="dot"></span>' + (locked ? "period locked · M02" : "3 agents running");
+}
+
+/* ============================ SIMULATOR ============================ */
+function renderSim(){
+  const box = $("sim-body");
+  const sim = state.sim;
+  if (!sim){
+    box.innerHTML = '<p class="footnote">Choose an event. It will land, pass the gates, resolve its rule, write thick balance rows and ' +
+      'produce one summarised GL posting — in that order, in the architecture, in real time.</p>' +
+      '<div class="scen">' + Object.keys(SCENARIOS).map((k) => {
+        const s = SCENARIOS[k];
+        return '<button data-scen="' + k + '"><b>' + esc(s.title) + '</b><small>' + esc(s.sub) + '<br>' + esc(s.event) + '</small></button>';
+      }).join("") + '</div>' +
+      '<p class="footnote">Simulated against the FY2026 M03 model. No warehouse call is made from this file.</p>';
+    return;
+  }
+  const s = SCENARIOS[sim.id];
+  box.innerHTML = '<div class="runlog">' + s.steps.map((st, i) => {
+    const on = i < sim.log.length;
+    return '<div class="' + (on ? "on" : "") + '"><span class="tick">' + (on ? "✓" : "·") + '</span><span>' +
+      esc(on ? st[1] : "waiting") + '</span></div>';
+  }).join("") + '</div>' +
+  (sim.done ? '<div class="result">' +
+    '<div class="panel"><div class="label" style="margin-bottom:6px">Summarised GL posting · ' + esc(s.amount) + '</div>' +
+    '<table>' + s.je.map((l) => '<tr><td>' + l[0] + ' ' + esc(l[1]) + '</td><td>' + esc(l[2]) + '</td></tr>').join("") + '</table>' +
+    '<p class="footnote" style="margin-top:8px">Batch hash verified by the ERP before posting. ' + s.rows + ' thick balance rows written at ' +
+    'contract and dimension grain.</p></div>' +
+    '<div class="panel"><div class="label" style="margin-bottom:6px">Provenance</div><p class="hash">' + esc(s.hash) + '</p>' +
+    '<p class="footnote" style="margin-top:6px">Rule version pinned at derivation. Replay of the same key produces no second journal.</p></div>' +
+    '</div>' : '<p class="footnote">Running…</p>');
+}
+async function runScenario(key){
+  if (state.sim) return;
+  state.sim = { id:key, log:[], done:false };
+  $("sim").classList.add("running");
+  renderSim();
+  setView("blueprint");
+  const s = SCENARIOS[key];
+  state.trail.unshift({ t:nowTime(), text:"Simulated " + s.title + " · " + s.amount });
+  for (const st of s.steps){
+    await wait(620);
+    state.sim.log.push(st);
+    renderSim();
+    flash(st[0]);
+    state.trail.unshift({ t:nowTime(), text:st[1] });
+    if (state.trail.length > 40) state.trail.pop();
+    renderInspector();
+  }
+  await wait(420);
+  state.sim.done = true;
+  state.trail.unshift({ t:nowTime(), text:"Posted: " + s.je[0][1] + " " + s.je[0][2] });
+  renderSim();
+  renderInspector();
+  $("notice").textContent = s.title + " simulated end to end.";
+}
+function closeSim(){
+  state.sim = null;
+  $("sim").classList.remove("running");
+  $("sim").hidden = true;
+  renderSim();
+}
+
+/* ============================ EVENTS ============================ */
+document.addEventListener("click", (e) => {
+  const view = e.target.closest("#views button");
+  if (view){ setView(view.dataset.view); return; }
+
+  const edTab = e.target.closest("#ed-tabs button");
+  if (edTab){
+    state.ed = edTab.dataset.ed;
+    document.querySelectorAll("#ed-tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.ed === state.ed ? "true" : "false"));
+    renderEngine();
+    return;
+  }
+
+  const node = e.target.closest(".node");
+  if (node){
+    const id = node.dataset.node;
+    state.sel = state.sel && state.sel.kind === "node" && state.sel.id === id ? null : { kind:"node", id };
+    applySelection();
+    renderInspector();
+    return;
+  }
+
+  const flowNode = e.target.closest(".sk-node");
+  if (flowNode){
+    const id = flowNode.dataset.flowNode;
+    const kind = flowNode.dataset.kind;
+    const same = state.sel && state.sel.id === id;
+    state.sel = same ? null : { kind:kind, id };
+    applyFlowSelection();
+    renderInspector();
+    return;
+  }
+
+  const step = e.target.closest(".step");
+  if (step){
+    const id = step.dataset.step;
+    state.sel = state.sel && state.sel.kind === "step" && state.sel.id === id ? null : { kind:"step", id };
+    document.querySelectorAll(".step").forEach((b) => b.classList.toggle("sel", !!state.sel && state.sel.id === id));
+    renderInspector();
+    if (window.innerWidth <= 1080) openDrawer(true);
+    return;
+  }
+
+  const scen = e.target.closest("[data-scen]");
+  if (scen){ runScenario(scen.dataset.scen); return; }
+});
+
+$("btn-sim").addEventListener("click", () => {
+  $("sim").hidden = false;
+  state.sim = null;
+  $("sim").classList.remove("running");
+  renderSim();
+});
+$("sim-close").addEventListener("click", closeSim);
+$("sim").addEventListener("click", (e) => { if (e.target === $("sim")) closeSim(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("sim").hidden) closeSim(); });
+
+function openDrawer(open){
+  state.drawer = open;
+  $("shell").classList.toggle("collapsed", !open);
+  if (open) requestAnimationFrame(drawWires);
+}
+$("drawer-close").addEventListener("click", () => openDrawer(false));
+$("drawer-toggle").addEventListener("click", () => openDrawer(true));
+
+$("f-portfolio").addEventListener("change", (e) => {
+  state.portfolio = e.target.value;
+  state.sel = null;
+  if (state.view === "flow") renderSankey();
+  $("notice").textContent = "Portfolio filter: " + e.target.options[e.target.selectedIndex].textContent;
+});
+$("f-period").addEventListener("change", (e) => {
+  state.period = e.target.value;
+  statusChip();
+  if (state.view === "close") renderClose();
+  $("notice").textContent = "Period: " + state.period;
+});
+
+window.addEventListener("load", () => { if (state.view === "blueprint") drawWires(); });
+let rt;
+window.addEventListener("resize", () => {
+  clearTimeout(rt);
+  rt = setTimeout(() => { if (state.view === "blueprint") drawWires(); }, 120);
+});
+
+/* ============================ BOOT ============================ */
+renderBlueprint();
+setView("blueprint");
+renderKpis();
+renderClose();
+renderInspector();
+statusChip();
+renderSim();
+</script>
+</body>
+</html>
