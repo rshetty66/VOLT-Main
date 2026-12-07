@@ -1,8 +1,9 @@
 /** The VOLT assistant as a docked sidebar for the Solution Architect screen. It reuses the console's
  * finance scenario chat (`/api/finance-model/chat`) and grounds every turn with an attachment holding
  * exactly what is on screen - products, stages, the GL trace, the KPI catalog - so the assistant answers
- * about the loaded model instead of making figures up. No preset prompts: questions come from the ask
- * buttons' chooser or the user's own words, and the conversation downloads like a console chat. */
+ * about the loaded model instead of making figures up. Redesigned as a task copilot: a grounded-in line
+ * states what it can see, and grouped capability chips (explain, drill down, challenge, draft) put the
+ * screen's own questions one click away. The conversation downloads like a console chat. */
 import { useEffect, useRef, useState } from "react";
 import { REFERENCE_MODEL } from "../../shared/financeReference";
 import type { ChatChart, ChatTable } from "../../shared/financeChat";
@@ -10,7 +11,9 @@ import { type Deliverable } from "../exports";
 import { DownloadMenu } from "./DownloadMenu";
 import { HBars } from "./SolutionVisuals";
 
-export interface AssistantCtx { text: string }
+export interface AssistantCtx { text: string; /** One line on what the sidebar is grounded in right now. */ summary?: string }
+/** A group of ready-made prompts for the current screen state: what the assistant is for, not filler. */
+export interface AssistantSuggestions { group: string; items: string[] }
 interface Turn { role: "user" | "assistant"; text: string; demo?: boolean; table?: ChatTable; chart?: ChatChart }
 
 /** The conversation as a deliverable: each user question becomes a heading, each answer its body,
@@ -33,10 +36,17 @@ export function transcriptDeliverable(turns: Turn[]): Deliverable {
   };
 }
 
-/** The sidebar. `ctx` changes when the screen's focus changes; `askNow` seeds a question and sends it. */
-export function SolutionAssistant({ ctx, askNow, onClose }: { ctx: AssistantCtx; askNow: string | null; onClose: () => void }) {
+/** The sidebar. `ctx` changes when the screen's focus changes; `askNow` seeds a question and sends it;
+ * `suggestions` are the screen's own one-click questions, grouped by what you are trying to do.
+ * `onGripDown`/`onToggleWide` let the screen make the column resizable - drag the left grip toward a
+ * split screen, double-click the grip or use Expand to jump to about half the screen and back. */
+export function SolutionAssistant({ ctx, askNow, suggestions = [], onClose, onGripDown, onToggleWide, wide = false }: {
+  ctx: AssistantCtx; askNow: string | null; suggestions?: AssistantSuggestions[]; onClose: () => void;
+  onGripDown?: (e: import("react").PointerEvent) => void; onToggleWide?: () => void; wide?: boolean;
+}) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [showAll, setShowAll] = useState(false);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -53,6 +63,7 @@ export function SolutionAssistant({ ctx, askNow, onClose }: { ctx: AssistantCtx;
     if (!q || busy) return;
     setBusy(true);
     setError("");
+    setOpenGroup(null);
     const history = turns.slice(-HISTORY_CAP).map((t) => ({ role: t.role, text: t.text }));
     setTurns((ts) => [...ts, { role: "user", text: q }]);
     setText("");
@@ -85,7 +96,15 @@ export function SolutionAssistant({ ctx, askNow, onClose }: { ctx: AssistantCtx;
   useEffect(() => { boxRef.current?.scrollTo({ top: boxRef.current.scrollHeight }); }, [turns, busy]);
 
   return (
-    <aside className="fv-chat" aria-label="VOLT assistant" style={{ height: "auto", minHeight: 0, fontSize: 12 }}>
+    <aside className="fv-chat" aria-label="VOLT assistant" style={{ height: "auto", minHeight: 0, fontSize: 12, position: "relative" }}>
+      {onGripDown && (
+        <div role="separator" aria-orientation="vertical" aria-label="Drag to widen the assistant"
+             title="Drag to widen the assistant - double-click to jump back to the default width"
+             onPointerDown={onGripDown}
+             onDoubleClick={onToggleWide}
+             style={{ position: "absolute", top: 0, bottom: 0, left: -9, width: 12, cursor: "col-resize",
+                      touchAction: "none", zIndex: 6 }} />
+      )}
       <div className="fv-msgs" ref={boxRef}>
         <div className="fv-h">
           <span>VOLT assistant</span>
@@ -95,9 +114,44 @@ export function SolutionAssistant({ ctx, askNow, onClose }: { ctx: AssistantCtx;
           )}
           <button className="fv-refresh" disabled={busy || turns.length === 0} title="Start a new chat: clears this conversation"
                   onClick={() => { setTurns([]); setShowAll(false); }}>New chat</button>
+          {onToggleWide && (
+            <button className="fv-refresh" onClick={onToggleWide}
+                    title={wide ? "Back to the default sidebar width" : "Widen the assistant to about half the screen"}>
+              {wide ? "Shrink" : "Expand"}
+            </button>
+          )}
           <button className="fv-refresh" onClick={onClose} title="Collapse the sidebar">Hide</button>
         </div>
-        {turns.length === 0 && <p className="usage">Ask about what is on screen - the tie, a contract's journals, an architecture zone, a policy. Numbers come from the loaded ledger model, not from me.</p>}
+        {ctx.summary && (
+          <div className="micro muted" style={{ fontSize: 9.5, margin: "4px 0 2px", padding: "4px 8px", border: "1px solid var(--line)", borderRadius: 8, background: "rgba(255,255,255,0.02)" }}>
+            grounded in: {ctx.summary}
+          </div>
+        )}
+        {/* How to use it: the screen's own questions, grouped by intent. One click sends. */}
+        {suggestions.length > 0 && (
+          <div style={{ margin: "6px 0 2px" }}>
+            <div className="micro muted" style={{ fontSize: 9, letterSpacing: 0.8, textTransform: "uppercase" }}>ways to use it</div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
+              {suggestions.map((g) => (
+                <button key={g.group} className={`chip click${openGroup === g.group ? " on" : ""}`}
+                        aria-expanded={openGroup === g.group}
+                        onClick={() => setOpenGroup(openGroup === g.group ? null : g.group)}
+                        title={g.items[0]}>
+                  {g.group}
+                </button>
+              ))}
+            </div>
+            {openGroup && (
+              <div className="stack" style={{ gap: 4, marginTop: 5 }}>
+                {(suggestions.find((g) => g.group === openGroup)?.items ?? []).map((q, i) => (
+                  <button key={i} className="btn sm" style={{ textAlign: "left", justifyContent: "flex-start", whiteSpace: "normal", fontSize: 10.5, padding: "4px 8px" }}
+                          disabled={busy} onClick={() => void send(q)}>{q}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {turns.length === 0 && <p className="usage">Pick a group above, or ask in your own words. Numbers come from the loaded ledger model, never from me - and every answer ships with the screen&apos;s context attached.</p>}
         {!showAll && turns.length > VISIBLE && (
           <button className="fv-refresh" style={{ display: "block", margin: "4px auto" }}
                   onClick={() => setShowAll(true)}

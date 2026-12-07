@@ -1,0 +1,5 @@
+﻿COA String Example,Note
+"E002-150100-P05-BU03-CC0005-PJ000-EXT-US-S01  (retail mortgage loan, Bank N.A., US, mass market)","Ledger, currency, scenario and period are ledger attributes, not COA segments"
+"E007-410100-P14-BU06-CC0008-PJ000-EXT-GB-S06  (term loan interest income, UK, large corporate)","Ledger, currency, scenario and period are ledger attributes, not COA segments"
+"E020-530500-P99-BU15-CC0026-PJ002-E002-US-S12  (consulting expense recharged to Bank N.A., ERP programme)","Ledger, currency, scenario and period are ledger attributes, not COA segments"
+"E008-130200-P21-BU11-CC0011-PJ000-EXT-GB-S07  (trading derivative asset, FX desk, bank counterparty)","Ledger, currency, scenario and period are ledger attributes, not COA segments"

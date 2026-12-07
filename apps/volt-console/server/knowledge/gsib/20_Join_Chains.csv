@@ -1,0 +1,7 @@
+﻿JOIN_ID,Scenario,Step 1: Source Event Key,Step 2: Subledger / Posting Object,Step 3: Interface,Step 4: Accounting Engine Key,Step 5: GL Key
+JC-01,Deposit credit (DEP_IN),Temenos: accounts.credit.transactionExecuted (transactionReference),STMT.ENTRY (+CATEG for fees) via allocationRuleId,accountingJournalEntriesUpdated event / file,FPSL business transaction ID,ACDOCA RLDNR+RBUKRS+GJAHR+BELNR+DOCLN
+JC-02,Loan disbursement (LN_DISB),Temenos: lending.disburse.transactionExecuted (arrangementId),Dr Loan principal / Cr Customer deposit (AA accounting),accountingJournalEntriesUpdated,FPSL contract + business transaction,ACDOCA document per ledger
+JC-03,Card purchase (CARD_PUR),"TSYS: authorisation -> posting (account, transaction code)",Clearing -> receivable posting,GL interface file / batch ID,FPSL card contract transaction,ACDOCA document
+JC-04,FX / derivative MTM (DER_MTM),Murex: trade number + lifecycle event,Accounting ledger entry ID,GL feed batch,FPSL instrument contract or direct GL,ACDOCA document
+JC-05,Fixed asset acquisition (consulting capex),SAP: AP invoice -> WBS element / AuC,Settle AuC to asset (asset number),Technical clearing account nets to zero,n/a,ACDOCA operational doc (all ledgers) + valuating doc (per ledger)
+JC-06,Intercompany recharge,SAP: ICO document pair (Entity A / B),ICO matching (trading partner VBUND),Group Reporting elimination,n/a,ACDOCA lines both entities

@@ -1,0 +1,10 @@
+﻿Dim #,Dimension,Code Format,Length,Hierarchy,Typical SAP Field,Required Rule,Example
+1,Legal Entity,Entity code (E###),4,Hierarchy: group > sub-group > legal entity,Company code / bank entity,Required on all,E002
+2,Natural Account,6-digit account,6,Hierarchy: FS line > account group > account,G/L account (RACCT),Required on all,150100
+3,Product,Product code (P##),3,Hierarchy: LOB > product group > product,Product / product line,Required on P&L and customer balances,P05
+4,Business Unit / LOB,BU code,4,Hierarchy: LOB > business unit,Profit centre / segment,Required on P&L,BU03
+5,Cost Centre,CC####,6,Hierarchy: function > department > cost centre,Cost centre (RCNTR),Required on expense accounts,CC0005
+6,Project / Programme,PJ###,5,Hierarchy: portfolio > programme > project,WBS element / internal order,"Required on capex, CWIP and project expense",PJ001
+7,Intercompany Partner,Entity code or EXT,4,Same as Legal Entity + EXT,Trading partner (VBUND),Required on IC accounts,E020
+8,Geography,ISO country / region,2,Hierarchy: region > country,Country / region,Required on P&L and regulatory splits,US
+9,Customer / Counterparty Segment,S##,3,Hierarchy: Basel exposure class > segment,Customer group / segment,"Required on revenue, credit and deposit balances",S06

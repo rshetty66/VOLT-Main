@@ -63,6 +63,7 @@ import { startHeartbeat } from "./sse.js";
 import { assertSafeToListen, limitCostly, loginHandler, loginPostHandler, logoutHandler, rateLimit, requestUser, requireToken, sameOriginWrites, securityConfig } from "./security.js";
 import { bootstrapUsers, hasAccounts } from "./accounts.js";
 import { studioRouter } from "./studio.js";
+import { financeRouter } from "./finance.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
 import { analyticsReport, type BookSeries } from "./quantAnalytics.js";
 import { scopeSchema } from "../shared/scope.js";
@@ -397,6 +398,8 @@ app.delete("/api/chats/:id", (req, res) => {
 });
 
 app.use("/api/studio", studioRouter());
+// Finance Studio: the Databricks finance model as a read-only snapshot (coverage, lineage, FX, close, GAAP).
+app.use("/api/finance", financeRouter());
 // Market benchmarks for the Solution Architect screen (live web search when a Mistral key is set).
 app.use("/api/benchmarks", benchmarksRouter());
 

@@ -1,0 +1,50 @@
+﻿ARC_ID,Accounting Event,Difference,Severity,IFRS Entry,US GAAP Entry
+FEE_REV,Fee & commission revenue,"Minor: gross vs net, variable consideration",Minor,Dr Customer account/Receivable; Cr Fee income,Same
+INT_INC,Interest income accrual (EIR),Yes: Stage 3 net interest vs non-accrual,Material,Dr Accrued interest/gross carrying amount; Cr Interest income. Stage 3: EIR on net,Dr Accrued interest; Cr Interest income. Non-accrual: stop accrual
+LN_ORIG,Loan origination / initial recognition,Yes: SPPI+business model vs HFI/HFS,Material,Dr Loans (FV + direct costs); Cr Cash/Deposit; fees into EIR,Dr Loans HFI; fees & direct costs deferred ASC 310-20; LHFS at LOCOM
+LN_FEEDEF,Origination fee deferral/amortisation,Minor: commitment fee scope,Minor,Dr Cash; Cr Deferred fee (EIR). Amortise to interest income,Dr Cash; Cr Deferred fees; amortise to interest
+LN_PREPAY,Prepayment / early payoff,Minor: EIR catch-up,Minor,Dr Cash; Cr Loan; Cr Prepay fee; accelerate unamortised fees,Same
+LN_RESET,Floating rate reset,Minor,Minor,No entry; revise EIR prospectively,Prospective yield adjustment
+COMMIT,Loan commitment / undrawn facility,Yes: 12m/lifetime vs contractual period,Material,Off-BS; ECL liability; fee deferred,Off-BS; ASC 326 liability for off-BS credit exposures
+ECL_BUILD,ECL / CECL allowance build or release,Yes: 3-stage vs CECL,Material,Dr Impairment; Cr ECL allowance (3-stage),Dr Provision; Cr Allowance (lifetime from day 1)
+ECL_STAGE,Stage transfer / SICR,Yes: no staging under CECL,Material,Dr Impairment; Cr Allowance (12m to lifetime),Re-segmentation; remeasure pool
+NONACC,Credit-impaired / non-accrual,Yes: net vs non-accrual,Material,Stage 3: interest on net carrying amount,"Non-accrual: stop accrual, reverse interest"
+MODIF,Loan modification / restructure,Yes: TDR removed; 10% test,Material,Non-substantial: modification gain/loss; substantial: derecognise,ASC 310-20-35; TDR removed by ASU 2022-02 (FDM)
+WRITEOFF,Write-off,Minor: timing,Minor,Dr Allowance; Cr Loan gross,Same
+REPO_ASSET,Foreclosure / repossession / REO,Minor,Minor,Dr Foreclosed asset (IAS 2/IFRS 5); Cr Loan,Dr OREO at FV less cost; Cr Loan
+LN_SALE,Loan sale / derecognition,Yes: risks-rewards vs control,Material,Dr Cash; Cr Loan; gain/loss if risks & rewards transferred,Gain/loss only if control surrendered (ASC 860)
+SECZ,Securitisation / SPE consolidation,Yes: control vs VIE,Material,Consolidate SPE if control (IFRS 10),Consolidate VIE if primary beneficiary
+MSR,Servicing right,Yes: IAS 38 vs FV option,Material,Dr Servicing asset; Cr Gain on sale,Dr MSR at FV/amortised; ASC 860-50
+LHFS_VAL,Held for sale valuation,Yes: FVTPL vs LOCOM,Material,FVTPL if held-to-sell,LOCOM
+CARD_INT,Interchange / network fees,Minor: contra-revenue,Minor,Dr Settlement; Cr Interchange income; Dr Network fee,Same
+RWD,Rewards earn / redeem,Minor,Minor,Dr Contra-revenue; Cr Rewards liability,Same
+MERCH,Merchant acquiring settlement,Minor: principal vs agent,Minor,Dr Due from schemes; Cr Merchant payable; MDR income,Same
+SEC_AC,Debt security - amortised cost / HTM,Yes: business model vs intent,Material,Dr Securities at AC; Cr Cash,Dr HTM securities
+SEC_FVOCI,Debt security - FVOCI / AFS,Yes: AFS allowance cap,Material,Dr FVOCI debt; Cr Cash; ECL via P&L,Dr AFS; allowance (ASC 326-30)
+FV_PL,Fair value remeasurement P&L,Minor: Day-1 gain,Minor,Dr/Cr Trading assets; Cr/Dr Trading income,Same
+FV_OCI,Fair value remeasurement OCI,Yes: equity FVOCI no recycling vs FVTNI,Material,Dr/Cr FVOCI/AFS; Cr/Dr OCI,Dr/Cr AFS; Cr/Dr AOCI
+SEC_SALE,Securities sale / recycling,Yes: equity recycling,Material,Dr Cash; Cr Securities; recycle OCI,Same
+TD_SD,Trade-date / settlement-date accounting,Minor: policy choice,Minor,Policy choice trade or settlement date,Trade date for trading/AFS
+DER_INIT,Derivative initial recognition / Day-1,Yes: Day-1 deferral,Material,Dr/Cr Derivative at FV; Day-1 gain deferred if unobservable,ASC 820 transaction price presumption
+DER_MTM,Derivative MTM & XVA,Minor,Minor,Dr/Cr Derivative; Trading income; CVA/DVA/FVA,Same
+DER_SETTLE,Derivative settlement / VM,Minor,Minor,Dr Cash; Cr Derivative; VM on settle-to-market,Same
+COLL,Collateral posting / receipt,Yes: stricter offsetting,Material,Cash collateral Dr Receivable/Cr Cash; non-cash memo,Cash collateral may offset derivative under ASC 210-20/815-10-45
+HDG_DES,Hedge designation,Yes: macro hedge; portfolio layer,Material,Documentation; effectiveness criteria,Documentation; shortcut/long-haul
+HDG_FV,Fair value hedge adjustment,Yes,Material,Dr/Cr Basis adjustment; P&L offset,Same (portfolio layer)
+HDG_CF,Cash flow hedge reserve,Yes: ineffectiveness only IFRS,Material,Effective portion to OCI; recycle,Entire change in OCI
+HDG_NI,Net investment hedge / CTA,Minor,Minor,Dr/Cr Derivative; CTA,Same
+FX_TRANS,Translation (CTA),Minor: hyperinflation,Minor,"Translate IS at average, BS at closing; CTA",Same
+REPO,Repo / securities lending out,Minor,Minor,Dr Cash; Cr Repo liability; asset stays,Same
+RREPO,Reverse repo / borrow,Yes: netting,Material,Dr Reverse repo receivable; Cr Cash,Same; offset ASC 210-20-45-11
+DEBT_ISS,Debt issuance,Minor,Minor,Dr Cash; Cr Debt net of costs,Same (ASC 835-30)
+DEBT_EXT,Debt buyback / redemption,Minor: 10% test,Minor,Dr Debt; Dr/Cr gain-loss; Cr Cash,Same
+EQ_DIV,Equity issuance / dividend,Minor,Minor,Dr Cash; Cr Share capital; Dr RE (dividend),Same
+INT_TFR,Funds transfer pricing allocation,Internal,Material,Dr/Cr FTP by segment; nets to zero,Management basis
+LEASE_FIN,Lessor finance/sales-type lease,Minor,Minor,Dr Net investment in lease; Cr Asset/Cash,Dr Net investment (sales-type/direct financing)
+LEASE_LES,Lessee ROU & liability,Yes: single vs dual model,Material,Dr ROU; Cr Lease liability; interest + depreciation,Operating: single lease cost; finance: interest + amortisation
+GL_ADJ,Correction / adjusting entry,Minor,Minor,Dr/Cr original; Cr/Dr correct account,Same; IAS 8 / ASC 250
+CLOSE,Period-end close / consolidation journals,Yes: policy alignment,Material,"Allocation, revaluation, elimination, top-side",Same + GAAP adjustments
+PROV_CONT,Provision / litigation,"Yes: threshold, range, discounting",Material,Dr Expense; Cr Provision (probable; discounted),Dr Expense; Cr Accrued liability (probable; undiscounted)
+TAX_CUR,Current & deferred tax / withholding,Yes: uncertain tax presentation,Material,Dr Tax expense; Cr Current/Deferred tax,Same (deferred non-current)
+OFF_GUAR,Guarantee / SBLC / LC issuance,Yes,Material,Cr Guarantee liability (higher of ECL and unamortised fee),Cr Guarantee liability FV (ASC 460) + ASC 326 allowance
+INSUR,Insurance commission / premium,Yes: IFRS 17 vs ASC 944,Material,Agent: Cr Commission income; Insurer: IFRS 17,Agent: ASC 606; Insurer: ASC 944

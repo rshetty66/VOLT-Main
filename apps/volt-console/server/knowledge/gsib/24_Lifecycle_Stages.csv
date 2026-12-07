@@ -1,0 +1,11 @@
+﻿STG_ID,Stage,Events
+STG-01,Prospect & Onboarding,11
+STG-02,Origination / Trade Capture,13
+STG-03,Booking & Initial Recognition,32
+STG-04,Funding & Settlement,28
+STG-05,Servicing & Ongoing Activity,161
+STG-06,Valuation & Measurement,32
+STG-07,Exception / Dispute / Credit Deterioration,55
+STG-08,Modification & Restructure,15
+STG-09,Derecognition & Closure,43
+STG-10,Period-end & Reporting,4

@@ -1,0 +1,13 @@
+﻿Check,Value,Comment
+Events,394.0,
+Events with no primary system of record,91.0,Assign owner
+Events: Temenos primary,167.0,
+Events: SAP primary,17.0,
+Events: TSYS primary,46.0,
+Events: Murex primary,73.0,
+COA accounts,204.0,"Unique, 6-digit"
+Posting rules with accounts,74.0,All accounts exist in COA
+Field-mapping cells rated Low (%),60.6,TSYS / Murex dictionaries needed
+FK checks failed,0.0,0 = pass
+Duplicate keys,0.0,0 = none
+Format errors,0.0,0 = none

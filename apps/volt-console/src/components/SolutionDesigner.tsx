@@ -7,8 +7,9 @@
  * question to the assistant. */
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { errText } from "../netGuard";
-import { businessView, dataView, DEFAULT_SLOTS, designerKpis, EXAMPLE_CONFIG, lineageFor, namedSystems, promptIdeas,
-         techView, SYSTEM_KIND_SPECS, type SchemaTableLite, type SystemSlot, type TechLayer, type TechNode, type TechView } from "../designerView";
+import { businessView, capabilityName, capabilityView, dataView, DEFAULT_SLOTS, designerKpis, EXAMPLE_CONFIG, KIND_GROUPS,
+         lineageFor, namedSystems, nodeTiers, promptIdeas, techView, SYSTEM_KIND_SPECS, type CoaTier,
+         type SchemaTableLite, type SystemSlot, type TechLayer, type TechNode, type TechView } from "../designerView";
 import { refCatalogsFor, type RefSystem } from "../erpSchema";
 import { C } from "./SolutionVisuals";
 
@@ -16,9 +17,15 @@ const FLOW_LABEL = { all: "Full architecture", a: "Accounting flow", r: "Risk fl
 const FLOW_COLOR = { a: "#B07A00", r: "#9C2F45" } as const;
 /** One accent per layer: the architecture reads in colour, not grey. */
 const LAYER_ACCENT: Record<string, string> = {
-  L_src: "#2AB3A6", L_pv: "#EB8C00", L_eng: "#D98E2B", L_an: "#C4526B", L_rp: "#5B8DD9", L_cn: "#9B7FD4",
+  L_src: "#2AB3A6", L_cld: "#4E8D6E", L_pv: "#EB8C00", L_eng: "#D98E2B", L_an: "#C4526B", L_rp: "#5B8DD9", L_cn: "#9B7FD4",
 };
 const EDGE_COLOR = { a: "#D98E2B", r: "#C4526B", ar: "#2AB3A6" } as const;
+/** The CoA tiers, in legend order: their square colors follow the reference map's grammar. */
+const TIER: Record<CoaTier, { color: string; label: string }> = {
+  thin: { color: "#22c55e", label: "thin GL segment" },
+  thick: { color: "#E8B45A", label: "thick sub-ledger dimension" },
+  analytical: { color: "#F5EFE6", label: "analytical dimension" },
+};
 
 /** What /api/ledger/dataset returns for one table of the loaded model. */
 interface DrillData {
@@ -106,24 +113,36 @@ function TechFlow({ tech, flow, onAsk }: { tech: TechView; flow: "all" | "a" | "
   const ideaAccent = ideas ? LAYER_ACCENT[ideas.layer.id] ?? "#EB8C00" : "#EB8C00";
   const KIND_TEXT = { a: "accounting flow", r: "risk flow", ar: "accounting + risk flow" };
   const drillCols = (drillData?.columns ?? []).slice(0, 6);
+  // The reference map's grammar: framed zones left to right, consumers as a narrow vertical column
+  // at the right edge, foundation services as full-width bars under the board.
+  const mainLayers = tech.layers.filter((l) => l.id !== "L_cn" && l.id !== "L_fnd");
+  const consumers = tech.layers.find((l) => l.id === "L_cn") ?? null;
+  const foundation = tech.layers.find((l) => l.id === "L_fnd") ?? null;
   return (
     <div>
       <style>{`@keyframes techflow { to { stroke-dashoffset: -22; } }`}</style>
       <div style={{ paddingBottom: 2 }}>
-        <div ref={innerRef} style={{ position: "relative", display: "flex", alignItems: "stretch" }}>
+        <div className="micro muted" style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12, marginBottom: 6, fontSize: 9 }}>
+          <span>CoA layers:</span>
+          {(["thin", "thick", "analytical"] as const).map((t) => (
+            <span key={t} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <i aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 2, background: TIER[t].color, display: "inline-block" }} />
+              {TIER[t].label}
+            </span>
+          ))}
+        </div>
+        <div ref={innerRef} style={{ position: "relative", display: "flex", alignItems: "stretch", gap: 8 }}>
           <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 1 }}>
             {edges.map((e, i) => {
               const lifted = hover === i;
               return (
-                <g key={i} opacity={lifted ? 1 : hover !== null ? 0.15 : e.dim ? 0.08 : 0.9}>
+                <g key={i} opacity={lifted ? 1 : hover !== null ? 0.15 : e.dim ? 0.06 : 0.5}>
                   <path d={e.d} fill="none" stroke={e.hot || lifted ? "#6FCFC4" : e.color}
-                        strokeWidth={lifted ? 3 : e.hot ? 2.6 : 1.6}
+                        strokeWidth={lifted ? 3 : e.hot ? 2.6 : 1.4}
                         className={e.dim ? undefined : "tech-flow"}
                         style={{ pointerEvents: "stroke", cursor: "default", strokeWidth: undefined,
                                  ...(e.dim ? {} : { strokeDasharray: "6 5", animation: "techflow 1.4s linear infinite" }) }}
                         onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
-                  <text x={e.lx} y={e.ly} textAnchor="middle" fontSize={7.5} fill={e.hot || lifted ? "#6FCFC4" : "#B9AFA2"}
-                        stroke="#14100C" strokeWidth={3} paintOrder="stroke" style={{ fontFamily: "var(--mono, monospace)" }}>{e.label}</text>
                 </g>
               );
             })}
@@ -138,99 +157,112 @@ function TechFlow({ tech, flow, onAsk }: { tech: TechView; flow: "all" | "a" | "
               <div style={{ fontSize: 8, color: "#6FCFC4" }}>{KIND_TEXT[edges[hover].kind]}</div>
             </div>
           )}
-          {tech.layers.map((layer, i) => {
+          {mainLayers.map((layer) => {
             const accent = LAYER_ACCENT[layer.id] ?? "#EB8C00";
             const anyVisible = layer.nodes.some((n) => visible(n.flows));
+            const tiers = [...new Set(layer.nodes.flatMap((n) => nodeTiers(n)))];
+            const groupIds = new Set(layer.groups?.flatMap((g) => g.ids) ?? []);
+            const nodeChip = (n: TechNode) => {
+              const vis = visible(n.flows);
+              const onPath = lin ? lin.nodes.includes(n.id) : null;
+              const tip = `${n.role}${n.system ? ` - system: ${n.system}` : ""}${n.events?.length ? ` - events: ${n.events.join(", ")}` : ""}${n.tables?.length ? ` - datasets: ${n.tables.join(", ")}` : ""} - click for prompt ideas and drilldowns`;
+              return (
+                <button key={n.id} title={tip}
+                        ref={(el) => { if (el) cardRefs.current.set(n.id, el); else cardRefs.current.delete(n.id); }}
+                        onClick={() => setIdeas({ node: n, layer })}
+                        style={{ display: "block", width: "100%", textAlign: "left", cursor: "pointer", position: "relative", zIndex: 2,
+                                 border: `1px solid ${onPath ? "#6FCFC4" : vis ? `${accent}66` : "var(--line)"}`,
+                                 boxShadow: onPath ? "0 0 8px #2AB3A633" : undefined,
+                                 background: vis ? `${accent}1F` : "transparent",
+                                 borderRadius: 5, padding: "5px 8px", fontSize: 10, fontWeight: 600, color: "#F5EFE6",
+                                 whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+                                 opacity: onPath === null ? (vis ? 1 : 0.35) : onPath ? 1 : 0.15 }}>
+                  {n.title}
+                </button>
+              );
+            };
             return (
-              <Fragment key={layer.id}>
-                {i > 0 && <span aria-hidden="true" style={{ display: "grid", placeItems: "center", padding: 0, minWidth: 10, color: C.dim }}><span style={{ fontSize: 9 }}>&#8594;</span></span>}
-                <div style={{ flex: "1 1 0", minWidth: 0, opacity: anyVisible ? 1 : 0.3 }}>
-                  <div role="button" tabIndex={0} title={`Prompt ideas for the whole ${layer.title} layer`}
-                       onClick={() => setIdeas({ node: { id: `${layer.id}_layer`, title: layer.title, role: layer.control, flows: "ar" }, layer })}
-                       style={{ cursor: "pointer", borderBottom: `2px solid ${accent}`, padding: "0 1px 3px", marginBottom: 4 }}>
-                    <span className="micro" style={{ color: accent, fontSize: 8.5, textTransform: "uppercase", letterSpacing: 0.6 }}>{layer.title}</span>
-                  </div>
-                  {layer.nodes.map((n) => {
+              <div key={layer.id} style={{ flex: "1 1 0", minWidth: 148, display: "flex", flexDirection: "column", opacity: anyVisible ? 1 : 0.3 }}>
+                <div role="button" tabIndex={0} title={`Prompt ideas for the whole ${layer.title} layer`}
+                     onClick={() => setIdeas({ node: { id: `${layer.id}_layer`, title: layer.title, role: layer.control, flows: "ar" }, layer })}
+                     style={{ cursor: "pointer", padding: "0 1px 4px", marginBottom: 4, display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 6 }}>
+                  <span style={{ color: "#EB8C00", fontSize: 10.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.8 }}>{layer.title}</span>
+                  <span aria-hidden="true" style={{ display: "inline-flex", gap: 2 }}>
+                    {tiers.map((t) => <i key={t} title={TIER[t].label} style={{ width: 8, height: 8, borderRadius: 2, background: TIER[t].color, display: "inline-block" }} />)}
+                  </span>
+                </div>
+                <div style={{ border: "1px solid var(--line)", borderRadius: 8, padding: "8px 7px", background: "rgba(255,255,255,0.02)", display: "grid", gap: 5, alignContent: "start", flex: 1 }}>
+                  {(layer.groups ?? []).map((g) => (
+                    <div key={g.caption} style={{ border: "1px dashed var(--line)", borderRadius: 6, padding: "4px 6px 6px", display: "grid", gap: 4 }}>
+                      <span className="micro muted" style={{ fontSize: 8, textTransform: "uppercase", letterSpacing: 0.6 }}>{g.caption}</span>
+                      {layer.nodes.filter((n) => g.ids.includes(n.id)).map(nodeChip)}
+                    </div>
+                  ))}
+                  {layer.nodes.filter((n) => !groupIds.has(n.id)).map(nodeChip)}
+                  <div className="micro muted" title={layer.control} style={{ fontSize: 8, marginTop: 1, opacity: 0.85, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{layer.control}</div>
+                </div>
+              </div>
+            );
+          })}
+          {consumers && (() => {
+            const accent = LAYER_ACCENT[consumers.id] ?? "#EB8C00";
+            const anyVisible = consumers.nodes.some((n) => visible(n.flows));
+            return (
+              <div style={{ width: 100, minWidth: 100, display: "flex", flexDirection: "column", opacity: anyVisible ? 1 : 0.3 }}>
+                <div role="button" tabIndex={0} title={`Prompt ideas for the whole ${consumers.title} layer`}
+                     onClick={() => setIdeas({ node: { id: `${consumers.id}_layer`, title: consumers.title, role: consumers.control, flows: "ar" }, layer: consumers })}
+                     style={{ cursor: "pointer", padding: "0 1px 4px", marginBottom: 4 }}>
+                  <span style={{ color: "#EB8C00", fontSize: 10.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.8 }}>{consumers.title}</span>
+                </div>
+                <div style={{ border: "1px solid var(--line)", borderRadius: 8, padding: "8px 6px", background: "rgba(255,255,255,0.02)", display: "grid", gap: 5, alignContent: "start", flex: 1 }}>
+                  {consumers.nodes.map((n) => {
                     const vis = visible(n.flows);
                     const onPath = lin ? lin.nodes.includes(n.id) : null;
-                    const outs = tech.wiring.filter(([a]) => a === n.id);
-                    const chip = (token: string, kind: "ev" | "tbl") => {
-                      const active = lineage === token || (kind === "tbl" && drill === token);
-                      const col = kind === "ev" ? "#E8B45A" : "#6FCFC4";
-                      const tip = kind === "tbl"
-                        ? `${token} - click for a live drilldown (rows, columns, sample) and its lineage`
-                        : `${token} - click to trace its lineage`;
-                      return (
-                        <span key={token} role="button" tabIndex={-1} className="mono"
-                              title={tip}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                if (kind === "tbl") {
-                                  setDrill(drill === token ? null : token);
-                                  setLineage(lineage === token ? null : token);
-                                } else {
-                                  setLineage(active ? null : token);
-                                }
-                              }}
-                              style={{ fontSize: 7.5, cursor: "pointer", color: active ? "#14100C" : col,
-                                       background: active ? col : `${col}14`, borderRadius: 3, padding: "0 3px",
-                                       boxShadow: active ? `0 0 0 1px ${col}` : undefined }}>{token}</span>
-                      );
-                    };
                     return (
                       <button key={n.id} title={`${n.role} - click for prompt ideas`}
                               ref={(el) => { if (el) cardRefs.current.set(n.id, el); else cardRefs.current.delete(n.id); }}
-                              onClick={() => setIdeas({ node: n, layer })}
+                              onClick={() => setIdeas({ node: n, layer: consumers })}
                               style={{ display: "block", width: "100%", textAlign: "left", cursor: "pointer", position: "relative", zIndex: 2,
-                                       border: `1px solid ${onPath ? "#6FCFC4" : vis ? `${accent}55` : "var(--line)"}`,
-                                       borderLeft: `2px solid ${onPath ? "#6FCFC4" : vis ? accent : "var(--line)"}`,
+                                       border: `1px solid ${onPath ? "#6FCFC4" : vis ? `${accent}66` : "var(--line)"}`,
                                        boxShadow: onPath ? "0 0 8px #2AB3A633" : undefined,
-                                       background: vis ? `linear-gradient(180deg, ${accent}14, transparent 75%)` : "transparent",
-                                       borderRadius: 6, padding: "4px 5px", marginBottom: 4,
+                                       background: vis ? `${accent}1F` : "transparent",
+                                       borderRadius: 5, padding: "6px 6px", fontSize: 9.5, fontWeight: 600, color: "#F5EFE6",
+                                       whiteSpace: "normal", lineHeight: 1.25,
                                        opacity: onPath === null ? (vis ? 1 : 0.35) : onPath ? 1 : 0.15 }}>
-                        <b style={{ fontSize: 9.5, color: "#F5EFE6" }}>{n.title}</b>
-                        <div className="muted" style={{ fontSize: 8.5, marginTop: 1, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{n.role}</div>
-                        {n.system && <div className="micro" style={{ fontSize: 8, color: accent, marginTop: 2, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{n.system}</div>}
-                        {(n.events?.length || n.tables?.length) ? (
-                          <div style={{ marginTop: 3, display: "grid", gap: 2 }}>
-                            {n.events?.length ? (
-                              <div style={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
-                                {n.events.slice(0, 2).map((e) => chip(e, "ev"))}
-                                {n.events.length > 2 && <span className="mono muted" style={{ fontSize: 7.5 }}>+{n.events.length - 2}</span>}
-                              </div>
-                            ) : null}
-                            {n.tables?.length ? (
-                              <div style={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
-                                {n.tables.slice(0, 3).map((t) => chip(t, "tbl"))}
-                                {n.tables && n.tables.length > 3 && <span className="mono muted" style={{ fontSize: 7.5 }}>+{n.tables.length - 3}</span>}
-                              </div>
-                            ) : null}
-                          </div>
-                        ) : null}
-                        {outs.length ? (
-                          <div className="micro muted mono" style={{ fontSize: 7.5, marginTop: 3, borderTop: "1px dashed var(--line)", paddingTop: 2 }}>
-                            {outs.slice(0, 2).map(([a, b, label]) => (
-                              <div key={`${a}-${b}`} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                <span style={{ color: accent }}>&#8594;</span> {byId.get(b)?.n.title ?? b}: {label}
-                              </div>
-                            ))}
-                            {outs.length > 2 && <div className="muted">+{outs.length - 2} more</div>}
-                          </div>
-                        ) : null}
+                        {n.title}
                       </button>
                     );
                   })}
-                  <div className="micro muted" style={{ fontSize: 7.5, color: `${accent}B3`, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{layer.control}</div>
+                  <div className="micro muted" title={consumers.control} style={{ fontSize: 8, marginTop: 1, opacity: 0.85 }}>{consumers.control}</div>
                 </div>
-              </Fragment>
+              </div>
             );
-          })}
+          })()}
         </div>
+        {foundation && (
+          <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+            {foundation.nodes.map((n) => {
+              const vis = visible(n.flows);
+              const onPath = lin ? lin.nodes.includes(n.id) : null;
+              return (
+                <button key={n.id} title={`${n.role} - click for prompt ideas`}
+                        ref={(el) => { if (el) cardRefs.current.set(n.id, el); else cardRefs.current.delete(n.id); }}
+                        onClick={() => setIdeas({ node: n, layer: foundation })}
+                        style={{ border: `1px solid ${onPath ? "#6FCFC4" : "#2AB3A666"}`, borderRadius: 6, padding: "8px 10px",
+                                 background: onPath ? "#12302C" : "linear-gradient(180deg, #14312D, #0E2420)", color: "#7FD8CE",
+                                 fontWeight: 700, fontSize: 11, textAlign: "center", cursor: "pointer", position: "relative", zIndex: 2,
+                                 opacity: onPath === null ? (vis ? 1 : 0.35) : onPath ? 1 : 0.15 }}>
+                  {n.title}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
       <div className="micro muted" style={{ fontSize: 8.5, marginTop: 2 }}>
         arrows: <span style={{ color: EDGE_COLOR.a }}>accounting</span> &middot; <span style={{ color: EDGE_COLOR.r }}>risk</span> &middot; <span style={{ color: EDGE_COLOR.ar }}>both</span>
-        &nbsp;- hover an arrow to read what it carries; click a dataset chip (cyan) for a live drilldown, an event chip (amber) to trace its
-        lineage, a block or layer heading for prompt ideas.
+        &nbsp;- hover a component for what it does and the datasets it touches; click it for prompt ideas and dataset drilldowns;
+        hover an arrow to read what it carries. A zone header&apos;s squares are the CoA layers its components feed.
       </div>
       {lin && lineage && (
         <div className="mono" style={{ border: "1px solid #2AB3A655", borderRadius: 8, padding: "4px 7px", marginTop: 5, background: "#101C1A", fontSize: 9 }}>
@@ -333,6 +365,31 @@ function TechFlow({ tech, flow, onAsk }: { tech: TechView; flow: "all" | "a" | "
               </button>
             ))}
           </div>
+          {(ideas.node.tables?.length || ideas.node.events?.length) ? (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 7, alignItems: "center" }}>
+              <span className="micro muted" style={{ fontSize: 8.5, letterSpacing: 0.6 }}>drill from here:</span>
+              {ideas.node.tables?.map((t) => (
+                <span key={t} role="button" tabIndex={-1} className="mono"
+                      title={`${t} - click for a live drilldown (rows, columns, sample) and its lineage`}
+                      onClick={() => { setDrill(drill === t ? null : t); setLineage(lineage === t ? null : t); }}
+                      style={{ fontSize: 8.5, cursor: "pointer", color: drill === t ? "#14100C" : "#6FCFC4",
+                               background: drill === t ? "#6FCFC4" : "#6FCFC414", borderRadius: 3, padding: "1px 4px",
+                               boxShadow: drill === t ? "0 0 0 1px #6FCFC4" : undefined }}>
+                  {t}
+                </span>
+              ))}
+              {ideas.node.events?.map((e) => (
+                <span key={e} role="button" tabIndex={-1} className="mono"
+                      title={`${e} - click to trace its lineage`}
+                      onClick={() => setLineage(lineage === e ? null : e)}
+                      style={{ fontSize: 8.5, cursor: "pointer", color: lineage === e ? "#14100C" : "#E8B45A",
+                               background: lineage === e ? "#E8B45A" : "#E8B45A14", borderRadius: 3, padding: "1px 4px",
+                               boxShadow: lineage === e ? "0 0 0 1px #E8B45A" : undefined }}>
+                  {e}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
       )}
     </div>
@@ -365,6 +422,7 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
     [products, active]);
 
   const business = useMemo(() => businessView(systems), [systems]);
+  const caps = useMemo(() => capabilityView(systems, business), [systems, business]);
   const tech = useMemo(() => techView(systems, fams), [systems, fams]);
   const dataByProduct = useMemo(() => products.filter((p) => active.includes(p.segment))
     .map((p) => ({ product: p, ...dataView(p.family, schema) })), [products, active, schema]);
@@ -372,7 +430,7 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
     chosen: dataByProduct.flatMap((d) => d.chosen),
     gaps: [...new Set(dataByProduct.flatMap((d) => d.gaps))],
   }), [dataByProduct]);
-  const kpis = useMemo(() => designerKpis(business, tech, data), [business, tech, data]);
+  const kpis = useMemo(() => designerKpis(business, tech, data, caps), [business, tech, data, caps]);
   const refCats = useMemo(() => refCatalogsFor(systems), [systems]);
   const refPick = refCats[Math.min(refSel, Math.max(refCats.length - 1, 0))] ?? null;
 
@@ -384,11 +442,9 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
   const toggleProduct = (seg: string) =>
     setPicked((ps) => (ps.includes(seg) ? ps.filter((s) => s !== seg) : [...ps, seg]));
 
-  // One input per slot, plus an add button per kind - as many systems of a kind as needed.
-  const formSlots = SYSTEM_KIND_SPECS.flatMap((spec) => {
-    const mine = systems.filter((s) => s.kind === spec.kind);
-    return (mine.length ? mine : [{ kind: spec.kind, name: "", id: spec.kind }]).map((s) => ({ spec, slot: s }));
-  });
+  // The application picker, organized by architecture domain: each group lists its own systems
+  // and adds more through one dropdown, instead of one flat row of every kind.
+  const groupSlots = (kinds: SystemSlot["kind"][]) => systems.filter((s) => kinds.includes(s.kind));
 
   return (
     <div className="stack" style={{ gap: 10 }}>
@@ -400,9 +456,10 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
           Name the systems, and the designer derives the target data model that carries the picked products end to end
         </h3>
         <p className="muted" style={{ margin: 0, fontSize: 11 }}>
-          The products you picked in the pipeline drive this design. Name the systems - add as many as you need per
-          kind - and read it three ways: the value stream, the layered architecture with its accounting and risk flows,
-          and the datasets the target model holds. Everything is clickable: hand any node, step or dataset to the assistant.
+          The products you picked in the pipeline drive this design. Name the systems - grouped by domain, add as many
+          as you need per kind, hyperscalers included - and read it three ways: the value stream with the capabilities
+          each step needs, the layered architecture with its accounting and risk flows, and the datasets the target
+          model holds. Everything is clickable: hand any node, step or dataset to the assistant.
         </p>
       </div>
 
@@ -418,34 +475,49 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
           ))}
           {products.length === 0 && <span className="micro muted">pick products in the pipeline first</span>}
         </div>
-        <div className="row" style={{ gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
-          {formSlots.map(({ spec, slot }) => {
-            const id = slot.id ?? slot.kind;
+        <div className="row" style={{ gap: 8, alignItems: "stretch", flexWrap: "wrap" }}>
+          {KIND_GROUPS.map((group) => {
+            const specs = group.kinds.flatMap((k) => { const s = SYSTEM_KIND_SPECS.find((sp) => sp.kind === k); return s ? [s] : []; });
+            const mine = groupSlots(group.kinds);
             return (
-              <label key={id} style={{ fontSize: 10.5 }}>
-                <div className="micro muted" style={{ marginBottom: 2 }}>{spec.label}</div>
-                <span className="row" style={{ gap: 3 }}>
-                  <input className="input" list={`sug-${spec.kind}`} placeholder={spec.placeholder}
-                         style={{ minWidth: 150, fontSize: 11 }} value={slot.name}
-                         onChange={(e) => setSlot(id, e.target.value)} />
-                  {systems.filter((s) => s.kind === spec.kind).length > 0 &&
-                    systems.filter((s) => s.kind === spec.kind).some((s) => (s.id ?? s.kind) === id) && (
-                    <button className="btn ghost sm" aria-label={`Remove this ${spec.label} slot`}
-                            title="Remove this system" onClick={() => removeSlot(id)}>x</button>
-                  )}
-                </span>
-                <datalist id={`sug-${spec.kind}`}>
-                  {spec.suggestions.map((s) => <option key={s} value={s} />)}
-                </datalist>
-              </label>
+              <div key={group.id} style={{ border: "1px solid var(--line)", borderRadius: 8, padding: "8px 10px", flex: "1 1 260px", minWidth: 260 }}>
+                <div className="row" style={{ justifyContent: "space-between", marginBottom: 6, gap: 6 }}>
+                  <span className="micro" style={{ fontSize: 9, letterSpacing: 1, textTransform: "uppercase", color: C.gold }}>{group.label}</span>
+                  <span className="micro muted" style={{ fontSize: 8.5 }}>{mine.filter((s) => s.name.trim()).length} named</span>
+                </div>
+                <div style={{ display: "grid", gap: 5 }}>
+                  {mine.map((slot) => {
+                    const spec = specs.find((sp) => sp.kind === slot.kind);
+                    const id = slot.id ?? slot.kind;
+                    return (
+                      <div key={id}>
+                        <div className="micro muted" style={{ marginBottom: 1, fontSize: 8.5 }}>{spec?.label ?? slot.kind}</div>
+                        <span className="row" style={{ gap: 3 }}>
+                          <input className="input" list={`sug-${slot.kind}`} placeholder={spec?.placeholder ?? "name the system"}
+                                 style={{ minWidth: 140, fontSize: 11, flex: 1 }} value={slot.name}
+                                 onChange={(e) => setSlot(id, e.target.value)} />
+                          <button className="btn ghost sm" aria-label={`Remove this ${spec?.label ?? slot.kind} slot`}
+                                  title="Remove this system" onClick={() => removeSlot(id)}>x</button>
+                        </span>
+                        {spec && (
+                          <datalist id={`sug-${slot.kind}`}>
+                            {spec.suggestions.map((s) => <option key={s} value={s} />)}
+                          </datalist>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {mine.length === 0 && <span className="micro muted" style={{ fontSize: 9 }}>nothing named yet</span>}
+                </div>
+                <select className="input" value="" aria-label={`Add an application to ${group.label}`}
+                        style={{ marginTop: 7, fontSize: 10.5 }}
+                        onChange={(e) => { if (e.target.value) { addSlot(e.target.value as SystemSlot["kind"]); e.target.value = ""; } }}>
+                  <option value="">+ add application&hellip;</option>
+                  {specs.map((sp) => <option key={sp.kind} value={sp.kind}>{sp.label}</option>)}
+                </select>
+              </div>
             );
           })}
-        </div>
-        <div className="row" style={{ gap: 6, marginTop: 8, alignItems: "center", flexWrap: "wrap" }}>
-          {SYSTEM_KIND_SPECS.map((spec) => (
-            <button key={spec.kind} className="btn ghost sm" onClick={() => addSlot(spec.kind)}
-                    title={`Add another ${spec.label.toLowerCase()} system`}>+ {spec.label.split(" (")[0]}</button>
-          ))}
         </div>
         <div className="row" style={{ gap: 8, marginTop: 8, alignItems: "center", flexWrap: "wrap" }}>
           <button className="btn sm primary" onClick={() => setBuilt(true)}
@@ -466,7 +538,7 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
         </div>
       ) : (
         <>
-          <div className="section-cards" style={{ gridTemplateColumns: "repeat(6, 1fr)" }}>
+          <div className="section-cards" style={{ gridTemplateColumns: "repeat(7, 1fr)" }}>
             {kpis.map((k) => (
               <div key={k.label} className="section-card" style={{ borderTop: `3px solid ${C.cyan}` }}>
                 <div style={{ fontSize: 16, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{k.value}</div>
@@ -488,15 +560,54 @@ export function SolutionDesigner({ products, onAsk }: { products: DesignerProduc
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
                 {business.map((s, i) => (
                   <button key={s.title} className="section-card" style={{ textAlign: "left", borderTop: `3px solid #EB8C00`, cursor: "pointer" }}
-                          onClick={() => onAsk(`Step "${s.title}" of the target value stream${s.owns.length ? `, owned by ${s.owns.join(" and ")}` : ""}: what capabilities, controls and data contracts does it need for ${active.length > 1 ? "each picked product" : "this product"}?`)}>
+                          onClick={() => onAsk(`Step "${s.title}" of the target value stream${s.owns.length ? `, owned by ${s.owns.join(" and ")}` : ""}${s.needs.length ? `, needing ${s.needs.map((id) => capabilityName(id)).join(", ")}` : ""}: what capabilities, controls and data contracts does it need for ${active.length > 1 ? "each picked product" : "this product"}?`)}>
                     <div className="micro muted" style={{ fontSize: 9 }}>STEP {i + 1} - {s.process}</div>
                     <b style={{ fontSize: 11.5 }}>{s.title}</b>
                     <div className="muted" style={{ fontSize: 10.5, marginTop: 3 }}>{s.detail}</div>
                     <div className="micro" style={{ marginTop: 5, fontSize: 9.5 }}>
                       owns: <span style={{ color: C.cyan }}>{s.owns.length ? s.owns.join(", ") : "(name the system)"}</span>
                     </div>
+                    {s.needs.length > 0 && (
+                      <div className="micro" style={{ marginTop: 2, fontSize: 9.5 }}>
+                        needs: {s.needs.map((id) => capabilityName(id)).join(", ")}
+                      </div>
+                    )}
                   </button>
                 ))}
+              </div>
+              <div style={{ marginTop: 10 }}>
+                <div className="micro muted" style={{ fontSize: 9, letterSpacing: 1.1, textTransform: "uppercase", marginBottom: 4 }}>
+                  Capabilities &middot; what the named systems must deliver &middot; {caps.covered} of {caps.required} required covered
+                </div>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 10 }}>
+                  <thead><tr>
+                    {["CAPABILITY", "PROVIDED BY", "NEEDED BY"].map((h) => (
+                      <th key={h} className="micro muted" style={{ textAlign: "left", padding: "2px 6px", borderBottom: "1px solid var(--line-strong, #333)" }}>{h}</th>
+                    ))}
+                  </tr></thead>
+                  <tbody>
+                    {caps.rows.map((r) => {
+                      const uncovered = r.steps.length > 0 && r.systems.length === 0;
+                      return (
+                        <tr key={r.capability.id} onClick={() =>
+                              onAsk(`The target architecture needs the capability "${r.capability.name}"${r.steps.length ? ` for ${r.steps.join(" and ")}` : ""}${r.systems.length ? `, provided today by ${r.systems.join(" and ")}` : ", but no named system provides it"}. Which systems, controls and data contracts should deliver it, and what breaks if it is missing?`)}
+                              style={{ cursor: "pointer" }}>
+                          <td style={{ padding: "2px 6px", borderBottom: "1px solid var(--line)" }}>{r.capability.name}</td>
+                          <td style={{ padding: "2px 6px", borderBottom: "1px solid var(--line)", fontSize: 9.5 }}>
+                            {r.systems.length
+                              ? <span style={{ color: C.cyan }}>{r.systems.join(", ")}</span>
+                              : uncovered
+                                ? <span style={{ color: C.amber }}>not covered - add a system that provides it</span>
+                                : <span className="muted">-</span>}
+                          </td>
+                          <td className="muted" style={{ padding: "2px 6px", borderBottom: "1px solid var(--line)", fontSize: 9.5 }}>
+                            {r.steps.length ? r.steps.join(", ") : "available - not on the value stream's critical path"}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
               <div style={{ borderLeft: "4px solid #D04A02", background: "#1E1712", padding: "8px 10px", marginTop: 10, fontSize: 11 }}>
                 <b>So what.</b> Name the owner of every step: a step without a named system is where hand-offs and

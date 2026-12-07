@@ -1,0 +1,15 @@
+﻿REV_ID,System,Area,Logic as Implemented,Assessment / Evidence,Severity,Gap / Risk,Recommendation,Evidence IDs
+REV-01,Temenos,Entry types,BS -> STMT; P&L -> CATEG; contingent / accrual -> SPEC via allocation rules,"One accounting event can raise STMT, CATEG and SPEC entries; SPEC carries accruals and amortisation",Medium,Accrual archetypes treated as P&L only,Map accruals to SPEC + CATEG,[web:30][web:32]
+REV-02,Temenos,Join key,transactionReference + entry-id prefix,TRANS.REFERENCE inconsistent across STMT/CATEG/SPEC; 15-digit prefix is common,High,Partial join drops legs,Store both keys,[web:37]
+REV-03,Temenos,Lending,AA activities mapped to LN_* archetypes,ACCOUNTING property class mandatory for lending,Info,Group-level mapping only,Add activity-class mapping,[web:31]
+REV-04,Temenos,Dates,bookingDate / valueDate,bookingDate defaults to effectiveDate; valueDate drives interest,Low,Back-dated entries change period,Carry both dates,[web:56][web:70]
+REV-05,SAP,ACDOCA join,Six-field key,"BELNR repeats across company codes, years, ledgers",High,Partial join multiplies rows,Always join on full key,[web:60][web:65]
+REV-06,SAP,Ledger specificity,IFRS / US GAAP on parallel ledgers,One row per line per ledger; asset acquisition has operational and valuating documents,High,GAAP differences post per ledger,Add ledger to master key,[web:47][web:48]
+REV-07,SAP,Sign,HSL / WSL / KSL signed; DRCRK indicator,Amounts signed,Medium,Double flip,Use signed amount,[web:65]
+REV-08,SAP,Subledger,FPSL as accounting engine,"FPSL loads via FSDM / DLL, posts to S/4HANA GL, multi-GAAP",Medium,"If SAP TB is core, SoR changes",Decide per product,[web:44][web:45][web:50]
+REV-09,SAP,Fixed assets,WBS -> AuC -> asset,Four acquisition routes; technical clearing nets to zero,Low,Model assumes WBS,Record route,[web:41][web:46][web:47]
+REV-10,TSYS,Dictionary,Generic issuer concepts,No authoritative public dictionary,High,Field names may differ,Obtain client dictionary,[web:27]
+REV-11,Murex,Events,Module-level mapping,Post-trade through accounting; hedge accounting ledger,Medium,Event types client-configured,Extract event types,[web:33][web:35]
+REV-12,COA,Nine dimensions,"Entity, Account, Product, BU, Cost Centre, Project, IC Partner, Geography, Segment","Ledger, currency, scenario and period held as ledger attributes",Medium,Nine-dimension choice is a design assumption,Confirm dimension list with client,n/a
+REV-13,COA,Account defaults,One default Dr / Cr per archetype,Illustrative; product-specific sub-accounts not modelled,Medium,Wrong sub-account for some products,Add product-level account map,n/a
+REV-14,All,System of record,Assigned by product (assumption),Not validated against client landscape,Medium,Events with no primary,Confirm per product,n/a

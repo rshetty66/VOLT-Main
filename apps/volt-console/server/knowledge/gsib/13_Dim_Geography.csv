@@ -1,0 +1,22 @@
+﻿Geography Code,Country / Territory,Region,Currency
+US,United States,Americas,USD
+CA,Canada,Americas,CAD
+MX,Mexico,Americas,MXN
+BR,Brazil,Americas,BRL
+GB,United Kingdom,EMEA,GBP
+DE,Germany,EMEA,EUR
+FR,France,EMEA,EUR
+IE,Ireland,EMEA,EUR
+LU,Luxembourg,EMEA,EUR
+CH,Switzerland,EMEA,CHF
+NL,Netherlands,EMEA,EUR
+AE,United Arab Emirates,EMEA,AED
+ZA,South Africa,EMEA,ZAR
+JP,Japan,APAC,JPY
+HK,Hong Kong,APAC,HKD
+SG,Singapore,APAC,SGD
+IN,India,APAC,INR
+AU,Australia,APAC,AUD
+CN,China,APAC,CNY
+KR,South Korea,APAC,KRW
+XX,Not applicable / global,Global,
