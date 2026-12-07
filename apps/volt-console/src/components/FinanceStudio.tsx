@@ -457,6 +457,7 @@ const STATUS_ACTIONS: Record<string, ("submit" | "approve" | "reject" | "release
 function AdjustmentsPanel() {
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [rows, setRows] = useState<Adjustment[]>([]);
+  const [owed, setOwed] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const [draft, setDraft] = useState({
     period: "2026-03", product: "PRD-05", reason_code: "ECL_MOVEMENT",
@@ -469,10 +470,32 @@ function AdjustmentsPanel() {
       .then((c) => {
         setConfigured(c.configured);
         if (!c.configured) return;
-        return getJSON<{ status: string; data: Adjustment[] }>("/api/adjustments")
-          .then((r) => setRows(Array.isArray(r.data) ? r.data : []));
+        return Promise.all([
+          getJSON<{ status: string; data: Adjustment[] }>("/api/adjustments")
+            .then((r) => setRows(Array.isArray(r.data) ? r.data : [])),
+          getJSON<{ status: string; data: { releases: string[] } }>("/api/adjustments/ledger/pending-rebuild")
+            .then((r) => setOwed(r.data?.releases ?? [])),
+        ]);
       })
       .catch((failure) => setMessage(errText(failure)));
+  };
+
+  /** One rebuild for however many releases are owed one. */
+  const reconcile = async () => {
+    setMessage("");
+    const response = await fetch("/api/adjustments/ledger/reconcile", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || payload.status === "refused") {
+      setMessage(payload.error ?? `${payload.data?.code ?? "failed"}: ${payload.data?.message ?? response.status}`);
+      return;
+    }
+    const rebuilt = payload.data?.releases ?? [];
+    setMessage(rebuilt.length ? `reconciled ${rebuilt.join(", ")}` : "nothing was owed a rebuild");
+    load();
   };
 
   useEffect(load, []);
@@ -557,6 +580,23 @@ function AdjustmentsPanel() {
       </div>
 
       {message && <p className="muted">{message}</p>}
+
+      <div className="card">
+        <div className="row" style={{ alignItems: "baseline", justifyContent: "space-between" }}>
+          <strong>
+            Trial-balance rebuild
+            <span style={{ color: owed.length ? "#E8C068" : "var(--accent)", marginLeft: 8 }}>
+              {owed.length ? `${owed.length} owed` : "in step"}
+            </span>
+          </strong>
+          {owed.length > 0 && <button className="btn" onClick={reconcile}>Reconcile now</button>}
+        </div>
+        <p className="muted" style={{ marginBottom: 0 }}>
+          {owed.length
+            ? `Released, not yet in the trial balance: ${owed.join(", ")}. A release writes its journal and stops; the rebuild is owed until someone runs it, so a reviewer can see the gap rather than assume it closed.`
+            : "Every released adjustment is in the trial balance and the source-system cut."}
+        </p>
+      </div>
 
       <div className="table-wrap">
         <table className="table">
