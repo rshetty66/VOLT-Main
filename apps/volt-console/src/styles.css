@@ -982,3 +982,55 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .evrow .muted { grid-column: 2; font-size: var(--fs-2); }
 @media (max-width: 1100px) { .explorer-main { grid-template-columns: 1fr; } .rail { position: static; max-height: none; } }
 @media (max-width: 900px) { .kpi-ribbon { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Finance Studio (src/components/FinanceStudio.tsx): the one surface with a colour wash behind it, so the
+   end-to-end chain reads as a picture. Scoped to .fin-canvas; no other screen takes the tint. Convention: no green. */
+.fin-canvas {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: var(--sp-4);
+  background:
+    radial-gradient(900px 420px at 8% -8%, rgba(127, 166, 255, 0.20), transparent 68%),
+    radial-gradient(760px 380px at 92% 2%, rgba(224, 112, 90, 0.17), transparent 68%),
+    radial-gradient(700px 360px at 48% 104%, rgba(232, 192, 104, 0.15), transparent 70%);
+}
+:root[data-theme="light"] .fin-canvas {
+  background:
+    radial-gradient(900px 420px at 8% -8%, rgba(0, 105, 180, 0.10), transparent 68%),
+    radial-gradient(760px 380px at 92% 2%, rgba(194, 65, 12, 0.08), transparent 68%),
+    radial-gradient(700px 360px at 48% 104%, rgba(138, 109, 18, 0.08), transparent 70%);
+}
+/* Let the wash read through the cards on this screen only. */
+.fin-canvas .card { background: rgba(6, 9, 18, 0.62); backdrop-filter: blur(2px); }
+:root[data-theme="light"] .fin-canvas .card { background: rgba(255, 255, 255, 0.8); }
+
+.fin-lineage { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: var(--sp-3); align-items: start; }
+@media (max-width: 1200px) { .fin-lineage { grid-template-columns: minmax(0, 1fr); } }
+
+.fin-graph-wrap {
+  border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
+  background: radial-gradient(700px 300px at 50% 0%, rgba(127, 166, 255, 0.10), transparent 72%);
+}
+.fin-graph { display: block; width: 100%; height: auto; }
+.fin-col-title { fill: var(--heading); font: 600 11px var(--font); letter-spacing: 0.1em; }
+.fin-col-note { fill: var(--muted); font: 400 10px var(--font); }
+.fin-node-label { fill: var(--heading); font: 500 10.5px var(--font); pointer-events: none; }
+.fin-node-value { fill: var(--body); font: 400 9.5px var(--font); pointer-events: none; }
+.fin-caption { margin: 0; padding: 8px 12px; border-top: 1px solid var(--line); font-size: var(--fs-3); }
+
+.fin-rail { display: flex; flex-direction: column; gap: var(--sp-2); }
+.fin-rail-card { padding: var(--sp-3); }
+.fin-rail-title { font-size: var(--fs-2); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.fin-rail-head { font-size: var(--fs-2); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.fin-rail-note { margin: 0 0 6px; font-size: var(--fs-3); }
+.fin-rail-stat { margin-top: 6px; font-size: var(--fs-4); }
+.fin-rail-table { font-size: var(--fs-3); }
+.fin-rail-table td { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.fin-rail-acc { font-size: var(--fs-2); }
+.fin-dr { color: #7FA6FF; font-family: var(--mono); font-size: var(--fs-3); }
+.fin-cr { color: #E0705A; font-family: var(--mono); font-size: var(--fs-3); }
+
+.fin-domain-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-3); }
+.fin-domain-list li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.fin-swatch { width: 10px; height: 10px; border-radius: 3px; }
+.fin-domain-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
