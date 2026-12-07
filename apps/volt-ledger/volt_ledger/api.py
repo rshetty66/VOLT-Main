@@ -23,6 +23,10 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
+from . import adjustments as adj_chain
+from .adjustments import AdjLine as ChainLine, AdjustError
+from .databricks import make_executor as make_databricks_executor
+from .release import ReleaseError, release_to_databricks
 from .allocation import AllocationError, AllocationRule, propose_allocation_rule, run_allocation
 from .coa import (CoaError, check_design, coverage as coa_coverage, design_status, diagnose_coa, export as coa_export,
                   posting_accounts, propose_design, propose_mapping)
@@ -260,6 +264,31 @@ class RegisterBody(BaseModel):
 class ExamBody(BaseModel):
     doc_id: str | None = None
     design_id: str | None = None
+
+
+class AdjLineBody(BaseModel):
+    account: str = Field(pattern=r"^[0-9]{6}$")
+    entity: str = Field(min_length=1, max_length=20)
+    segment: str = Field(min_length=1, max_length=20)
+    product: str = Field(pattern=r"^(PRD-[0-9]{2}|GL)$")
+    debit_minor: int = Field(default=0, ge=0)
+    credit_minor: int = Field(default=0, ge=0)
+
+
+class AdjCreateBody(BaseModel):
+    level: Literal["instrument", "gl"]
+    period: str = Field(pattern=r"^[0-9]{4}-(0[1-9]|1[0-2])$")
+    product: str = Field(pattern=r"^(PRD-[0-9]{2}|GL)$")
+    reason_code: str = Field(min_length=3, max_length=40)
+    rationale: str = Field(min_length=12, max_length=600)
+    instrument_id: str | None = Field(default=None, max_length=40)
+    arc_id: str | None = Field(default=None, max_length=20)
+    currency: str = Field(default="CAD", max_length=3)
+    lines: list[AdjLineBody] = Field(min_length=2, max_length=40)
+
+
+class AdjNoteBody(BaseModel):
+    note: str = Field(default="", max_length=600)
 
 
 class DecisionBody(BaseModel):
@@ -871,6 +900,116 @@ def create_app(db_path: str | None = None) -> FastAPI:
         except (PackError, CoaError) as e:
             raise HTTPException(404, str(e))
         return PlainTextResponse(register_csv(reg), media_type="text/csv")
+
+    # ---- people only: the adjustment chain ----------------------------------------------------------------
+
+    def _adj_lines(body: AdjCreateBody) -> list[ChainLine]:
+        return [ChainLine(l.account, l.entity, l.segment, l.product, l.debit_minor, l.credit_minor)
+                for l in body.lines]
+
+    def _person(x_volt_user: str) -> str:
+        if not x_volt_user:
+            raise HTTPException(403, "a signed-in person is required")
+        return f"user:{x_volt_user}"
+
+    def _adj_dict(request: adj_chain.AdjRequest) -> dict:
+        return {
+            "adj_id": request.adj_id, "level": request.level, "period": request.period,
+            "product": request.product, "instrument_id": request.instrument_id,
+            "arc_id": request.arc_id, "reason_code": request.reason_code,
+            "rationale": request.rationale, "currency": request.currency,
+            "prepared_by": request.prepared_by, "approved_by": request.approved_by,
+            "status": request.status, "reverses": request.reverses,
+            "journal_ref": request.journal_ref,
+            "lines": [{"account": l.account, "entity": l.entity, "segment": l.segment,
+                       "product": l.product, "debit_minor": l.debit_minor,
+                       "credit_minor": l.credit_minor} for l in request.lines],
+        }
+
+    @app.get("/v1/people/adjustments", dependencies=[Depends(auth)])
+    def adjustments(status: str | None = None) -> dict:
+        with locked() as s:
+            adj_chain.ensure_schema(s)
+            return ok(None, adj_chain.list_requests(s, status))
+
+    @app.get("/v1/people/adjustments/{adj_id}", dependencies=[Depends(auth)])
+    def adjustment(adj_id: str) -> dict:
+        with locked() as s:
+            adj_chain.ensure_schema(s)
+            try:
+                request = adj_chain.get(s, adj_id)
+            except AdjustError as e:
+                return refused(e.code, str(e))
+            return ok(None, {"request": _adj_dict(request), "trail": adj_chain.transitions(s, adj_id)})
+
+    @app.post("/v1/people/adjustments", dependencies=[Depends(auth)])
+    def create_adjustment(body: AdjCreateBody, x_volt_user: str = Header(default="")) -> dict:
+        actor = _person(x_volt_user)
+        with locked() as s:
+            adj_chain.ensure_schema(s)
+            try:
+                request = adj_chain.prepare(
+                    s, level=body.level, period=body.period, product=body.product,
+                    reason_code=body.reason_code, rationale=body.rationale, actor=actor,
+                    instrument_id=body.instrument_id, arc_id=body.arc_id,
+                    currency=body.currency, lines=_adj_lines(body))
+            except AdjustError as e:
+                return refused(e.code, str(e))
+            return ok(None, _adj_dict(request))
+
+    @app.post("/v1/people/adjustments/{adj_id}/submit", dependencies=[Depends(auth)])
+    def submit_adjustment(adj_id: str, body: AdjNoteBody, x_volt_user: str = Header(default="")) -> dict:
+        actor = _person(x_volt_user)
+        with locked() as s:
+            adj_chain.ensure_schema(s)
+            try:
+                return ok(None, _adj_dict(adj_chain.submit(s, adj_id, actor, body.note or None)))
+            except AdjustError as e:
+                return refused(e.code, str(e))
+
+    @app.post("/v1/people/adjustments/{adj_id}/approve", dependencies=[Depends(auth)])
+    def approve_adjustment(adj_id: str, body: AdjNoteBody, x_volt_user: str = Header(default="")) -> dict:
+        actor = _person(x_volt_user)
+        with locked() as s:
+            adj_chain.ensure_schema(s)
+            try:
+                return ok(None, _adj_dict(adj_chain.approve(s, adj_id, actor, body.note or None)))
+            except AdjustError as e:
+                return refused(e.code, str(e))
+
+    @app.post("/v1/people/adjustments/{adj_id}/reject", dependencies=[Depends(auth)])
+    def reject_adjustment(adj_id: str, body: AdjNoteBody, x_volt_user: str = Header(default="")) -> dict:
+        actor = _person(x_volt_user)
+        with locked() as s:
+            adj_chain.ensure_schema(s)
+            try:
+                return ok(None, _adj_dict(adj_chain.reject(s, adj_id, actor, body.note)))
+            except AdjustError as e:
+                return refused(e.code, str(e))
+
+    @app.post("/v1/people/adjustments/{adj_id}/release", dependencies=[Depends(auth)])
+    def release_adjustment(adj_id: str, x_volt_user: str = Header(default="")) -> dict:
+        actor = _person(x_volt_user)
+        executor = make_databricks_executor()
+        with locked() as s:
+            adj_chain.ensure_schema(s)
+            try:
+                request = adj_chain.release(
+                    s, adj_id, actor,
+                    publish=(lambda r: release_to_databricks(r, executor)) if executor else None)
+            except (AdjustError, ReleaseError) as e:
+                return refused(getattr(e, "code", "release"), str(e))
+            return ok(None, _adj_dict(request))
+
+    @app.post("/v1/people/adjustments/{adj_id}/reverse", dependencies=[Depends(auth)])
+    def reverse_adjustment(adj_id: str, body: AdjNoteBody, x_volt_user: str = Header(default="")) -> dict:
+        actor = _person(x_volt_user)
+        with locked() as s:
+            adj_chain.ensure_schema(s)
+            try:
+                return ok(None, _adj_dict(adj_chain.reverse(s, adj_id, actor, body.note)))
+            except AdjustError as e:
+                return refused(e.code, str(e))
 
     @app.get("/v1/people/review_items", dependencies=[Depends(auth)])
     def review_items() -> dict:
