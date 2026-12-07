@@ -1462,7 +1462,8 @@
       "kind": "skills",
       "description": "VOLT agentic finance skill: deterministic consulting-spend estimator and finance use-case scaffolding.",
       "paths": [
-        "skills/volt-agentic-finance"
+        "skills/volt-agentic-finance",
+        "skills/financial-analytics"
       ],
       "targets": [
         "claude",

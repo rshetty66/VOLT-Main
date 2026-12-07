@@ -1,17 +1,17 @@
 {
-  "coverage": {
-    "skills": 317,
-    "withTriggers": 38
-  },
-  "generatedAt": "2026-11-30",
+  "schemaVersion": 1,
   "id": "skill-triggers@1",
+  "registryDigest": "2c8108162e1e88550a1c6ee264dda90e7f18a30317e2bda21676a04a9e3392c1",
   "model": {
     "effort": null,
     "id": "hand-seeded",
     "source": "manual-curation-pending-regeneration"
   },
-  "registryDigest": "08a06da7d01e7ee00484efba382156a9e57f2a40725e7064e5f95ef56bd5db79",
-  "schemaVersion": 1,
+  "generatedAt": "2026-12-02T23:42:57.214Z",
+  "coverage": {
+    "skills": 318,
+    "withTriggers": 39
+  },
   "triggers": {
     "skill:agent-runtime-gateway-smoke-test": [
       "test local agent gateway",
@@ -319,7 +319,14 @@
       "is this finance workflow ready for an agent pilot",
       "build a delivery proposition for the cfo",
       "finance use case commercial estimate"
+    ],
+    "skill:financial-analytics": [
+      "financial analytics pack",
+      "quant view benchmarks",
+      "financial_analytics tool",
+      "peer benchmark of financial metrics",
+      "consulting spend estimator"
     ]
   },
-  "triggersDigest": "8398098fc486128463c83dc60695a2145666bf62ce6a3daed0f82a2ea62f080c"
+  "triggersDigest": "ff43533e7aeecc8362523c08061ca29ecc5cb63fc80aca080edd4244af00babe"
 }

@@ -139,6 +139,13 @@ def lifecycle_view(store, product: str, ledger: str = "IFRS", contract: str | No
         "policies": policies,
         "events": events,
         "event_library": library,
+        # The family's governed lifecycle catalog (fsi_d_lifecycle_event), in order: the console
+        # builds the stage stepper from these entries, so each product walks its own lifecycle.
+        "lifecycle": [{"event_type": r[0], "name": r[1], "description": r[2], "seq": int(r[3]), "emitted": r[4]}
+                      for r in con.execute(
+                          "SELECT v_event_type, v_event_name, v_description, n_lifecycle_seq, f_gen_emitted "
+                          "FROM fsi_d_lifecycle_event WHERE v_status = 'ACTIVE' AND v_product_code = ? "
+                          "ORDER BY n_lifecycle_seq", (prow["v_contract_family"],))],
         "channels": _by_dimension(positions, "channel"),
         "customer_segments": _by_dimension(positions, "customer_segment"),
         "top_contracts": [{"contract_id": p["v_contract_id"], "entity": p["entity"], "business_line": p["business_line"],

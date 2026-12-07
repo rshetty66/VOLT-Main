@@ -22,6 +22,17 @@
  *   POST /api/ledger/driver        enter a driver value (FTEs, transaction counts, RWA) for allocation
  *   GET  /api/ledger/coa           chart-of-accounts designs and their review state
  *   GET  /api/ledger/coa/export    CSV download of a design: ?design_id=coa:0001&what=chart|hierarchy|mapping|decisions
+ *   GET  /api/gsib/summary         the GSIB registry's counts, stages, products and warnings
+ *   GET  /api/gsib/products        the 26-product master
+ *   GET  /api/gsib/stages          the 10 lifecycle stages
+ *   GET  /api/gsib/products/:id/route   one product's lifecycle route: stations and their events
+ *   GET  /api/gsib/events/:id/card      one event's station card: event, archetype, posting rule, GAAP diff
+ *   GET  /api/gsib/fim             the finance information model: all 152 L1-L6 taxonomy nodes by domain
+ *   GET  /api/gsib/fim/:id         one FIM node: treatment, references, key control, posting rule and its events
+ *   GET  /api/gsib/pipeline        the latest published pipeline run (run id, checks, per-stage counts)
+ *   GET  /lifecycle                the lifecycle explorer wireframe, hosted by the console
+ *   GET  /pipeline-run.json        the published run snapshot beside /lifecycle (drives its health dots)
+ *   GET  /api/gsib/search?q=       search events and FIM nodes by name, ids and references
  *
  * In production it also serves the built React app from dist/.
  */
@@ -66,6 +77,7 @@ import { studioRouter } from "./studio.js";
 import { financeRouter } from "./finance.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
+import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
 import { analyticsReport, type BookSeries } from "./quantAnalytics.js";
 import { scopeSchema } from "../shared/scope.js";
 import { MAX_PRIOR_ANSWER_CHARS, MAX_PRIOR_TURNS } from "../shared/followUp.js";
@@ -557,6 +569,72 @@ app.get("/api/ledger/data-requirements/export", async (req, res) => {
   res.setHeader("content-disposition", `attachment; filename="${(parsed.data.design_id ?? "reference-chart").replace(":", "-")}-data-requirements.csv"`);
   res.send(r.text);
 });
+
+// The GSIB registry (master workbook, mirrored in Unity Catalog as finance_lab.registry): the
+// product-lifecycle accounting reference behind the lifecycle explorer. Read-only; every count
+// comes from the loaded CSVs, never from prose.
+app.get("/api/gsib/summary", (_req, res) => {
+  res.json(registrySummary(gsibExplorer()));
+});
+
+app.get("/api/gsib/products", (_req, res) => {
+  res.json({ products: gsibExplorer().products });
+});
+
+app.get("/api/gsib/stages", (_req, res) => {
+  res.json({ stages: gsibExplorer().stages });
+});
+
+app.get("/api/gsib/products/:id/route", (req, res) => {
+  const route = productRoute(gsibExplorer(), String(req.params.id).toUpperCase());
+  if (!route) return void res.status(404).json({ error: `no product ${req.params.id} in the registry` });
+  res.json(route);
+});
+
+app.get("/api/gsib/events/:id/card", (req, res) => {
+  const card = stationCard(gsibExplorer(), String(req.params.id).toUpperCase());
+  if (!card) return void res.status(404).json({ error: `no event ${req.params.id} in the registry` });
+  res.json(card);
+});
+
+app.get("/api/gsib/fim", (_req, res) => {
+  res.json(fimCatalogue(gsibExplorer()));
+});
+
+app.get("/api/gsib/fim/:id", (req, res) => {
+  const node = fimNode(gsibExplorer(), String(req.params.id).toUpperCase());
+  if (!node) return void res.status(404).json({ error: `no FIM node ${req.params.id} in the registry` });
+  res.json(node);
+});
+
+app.get("/api/gsib/pipeline", (_req, res) => {
+  const run = pipelineSnapshot();
+  if (!run) return void res.status(404).json({ error: "no published pipeline run yet - run: python databricks/20_run_pipeline.py" });
+  res.json(run);
+});
+
+/* The GSIB lifecycle explorer, the pipeline's published wireframe deliverable.
+   /lifecycle serves the built HTML; /pipeline-run.json sits beside it so the
+   page's relative fetch picks up the published run (freshness + per-stage
+   health dots) with no token and no manual Unity Catalog connection. */
+app.get("/lifecycle", (_req, res) => {
+  const file = path.join(WIREFRAME_DIR, "lifecycle-metro-map.html");
+  if (!fs.existsSync(file)) return void res.status(404).send("Lifecycle explorer not built yet - run: python databricks/wireframes/build_wireframe_data.py");
+  // dotfiles: the repo can live under a dotted folder (for example ~/.vibe/worktrees), which send would otherwise refuse.
+  res.sendFile(file, { dotfiles: "allow" });
+});
+
+app.get("/pipeline-run.json", (_req, res) => {
+  const file = path.join(WIREFRAME_DIR, "pipeline-run.json");
+  if (!fs.existsSync(file)) return void res.status(404).json({ error: "no published pipeline run yet - run: python databricks/20_run_pipeline.py" });
+  res.sendFile(file, { dotfiles: "allow" });
+});
+
+app.get("/api/gsib/search", (req, res) => {
+  const q = String(req.query.q ?? "").slice(0, 120);
+  res.json({ q, hits: searchRegistry(gsibExplorer(), q) });
+});
+
 
 app.get("/api/templates", (_req, res) => {
   res.json(templates.list());

@@ -118,3 +118,6 @@ assets/images/security/badrudi-exploit.mp4
 
 # Subagent start/stop audit log (scripts/volt/hooks/subagent-log.js)
 .claude/agent-log.jsonl
+
+# Published pipeline snapshots are per-machine runtime artifacts (regenerate: python databricks/20_run_pipeline.py)
+databricks/wireframes/pipeline-run.json

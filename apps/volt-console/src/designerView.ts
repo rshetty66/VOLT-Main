@@ -205,26 +205,8 @@ export interface TechNode { id: string; title: string; role: string; flows: "a" 
   events?: string[];
   /** Real dataset names from the FSDM schema this node reads or writes. */
   tables?: string[] }
-export interface TechLayer { id: string; title: string; control: string; nodes: TechNode[]
-  /** Dashed sub-groups inside the zone, in render order; every node id appears in at most one. */
-  groups?: { caption: string; ids: string[] }[] }
+export interface TechLayer { id: string; title: string; control: string; nodes: TechNode[] }
 export interface TechView { layers: TechLayer[]; wiring: [string, string, string][] }
-
-/** The chart-of-accounts tiers a dataset belongs to: the thin GL segment, the thick sub-ledger
- * dimension below it, or the analytical dimension beside it. */
-export type CoaTier = "thin" | "thick" | "analytical";
-
-/** Which CoA tiers a node feeds, derived from the datasets it touches - shown as small squares on
- * zone headers next to the legend, never asserted. */
-export function nodeTiers(n: TechNode): CoaTier[] {
-  const t = n.tables ?? [];
-  const has = (...prefixes: string[]) => t.some((x) => prefixes.some((p) => x === p || x.startsWith(p)));
-  const tiers: CoaTier[] = [];
-  if (t.includes("fct_gl_balance") || t.includes("dim_gl_map_rule")) tiers.push("thin");
-  if (has("fsi_d_", "fsdm_f_", "fct_journal", "fct_position", "fct_event", "fsdm_d_acct_rule", "fct_ins")) tiers.push("thick");
-  if (has("dim_product", "dim_org_unit", "dim_gl_account", "fct_expected_loss", "fct_market_price", "fct_ifrs17")) tiers.push("analytical");
-  return tiers;
-}
 
 /** The layered target architecture, in the Future-of-Finance grammar: sources, provisioning,
  * operational engines, analytical engines, reporting, consumers - with the user's own system names
@@ -280,12 +262,6 @@ export function techView(systems: SystemSlot[], families: string[]): TechView {
       tables: ["fct_event", "fct_position"],
     })),
   } : null;
-  // The measurement engines appear only when a picked family demands them; group them together.
-  const measurement = [
-    ...(lending ? ["op_ecl"] : []),
-    ...(ins ? ["op_ifrs17"] : []),
-    ...(trading ? ["op_fv"] : []),
-  ];
   const layers: TechLayer[] = [
     { id: "L_src", title: "Source systems", control: "load status + exceptions", nodes: sources },
     ...(cloudLayer ? [cloudLayer] : []),
@@ -302,10 +278,6 @@ export function techView(systems: SystemSlot[], families: string[]): TechView {
       ...(ins ? [{ id: "op_ifrs17", title: "IFRS 17 engine", role: "LRC/LIC measurement by group, PAA or GMM as designated.", flows: "ar" as const, events: ["IFRS17_MEASURE"], tables: ["fct_ifrs17_measurement"] }] : []),
       ...(trading ? [{ id: "op_fv", title: "Valuation & hedge engine", role: "Fair values, hedge effectiveness and MTM by rule.", flows: "ar" as const, events: ["MTM", "FX_REVAL"], tables: ["fct_market_price"] }] : []),
       { id: "op_ftp", title: "FTP & cost allocation", role: "Funds transfer pricing and overhead through the memo book.", flows: "r", events: ["FTP_ALLOC"] },
-    ], groups: [
-      { caption: "Accounting rules engine", ids: ["op_rules", "op_detbal"] },
-      { caption: "General ledger", ids: ["op_gl"] },
-      ...(measurement.length ? [{ caption: "Measurement engines", ids: measurement }] : []),
     ] },
     { id: "L_an", title: "Analytical engines", control: "reconciled inputs only", nodes: [
       { id: "an_stress", title: "Stress & scenarios", role: "Rate and credit shocks re-run on the same reconciled balances.", flows: "r", tables: ["fct_position", "fct_expected_loss"] },
@@ -324,10 +296,6 @@ export function techView(systems: SystemSlot[], families: string[]): TechView {
       { id: "cn_reg", title: "Regulators", role: "Returns, XBRL, supervisory data.", flows: "r" },
       { id: "cn_biz", title: "Business units", role: "Product profitability and channel insight.", flows: "a" },
       { id: "cn_aud", title: "Auditors", role: "Traceable tie from report to instrument.", flows: "a" },
-    ] },
-    { id: "L_fnd", title: "Foundation", control: "underpins every layer", nodes: [
-      { id: "fnd_gov", title: "Data governance & services integration", role: "Quality gates, reconciliation controls, lineage and service contracts under the whole flow.", flows: "ar" },
-      { id: "fnd_mdm", title: "Master data management", role: "One governed source for product, organization and customer reference data.", flows: "ar", tables: ["dim_product", "dim_org_unit"] },
     ] },
   ];
   const wiring: [string, string, string][] = [

@@ -6,7 +6,8 @@
  * Sheets that matter here: product master (26), lifecycle stages (10), event catalogue (394, the
  * spine: dual-GAAP entries, 9-dim COA strings, downstream consumption flags, vendor handoffs),
  * accounting archetypes (75) and posting rules (75, the Dr/Cr accounts), IFRS vs US GAAP diffs (49),
- * transient movements (43), inter-product/LOB (49) and FP&A drivers (84).
+ * transient movements (43), inter-product/LOB (49), FP&A drivers (84) and the finance information
+ * model (FIM, 152 L1-L6 taxonomy nodes with treatments, references and key controls).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -180,6 +181,18 @@ export interface GsibDriver {
   frequency: string;
 }
 
+/** One finance information model node: a finance process mapped L1-L6 with its accounting treatment. */
+export interface GsibFim {
+  fprId: string;
+  l3Id: string;
+  taxonomy: [string, string, string, string, string, string];
+  arcId: string;
+  treatment: string;
+  reference: string;
+  consumption: { gl: boolean; consol: boolean; stat: boolean; mgt: boolean; reg: boolean; fpa: boolean; analytics: boolean; ops: boolean };
+  keyControl: string;
+}
+
 export interface GsibRegistry {
   products: readonly GsibProduct[];
   stages: readonly GsibStage[];
@@ -190,6 +203,7 @@ export interface GsibRegistry {
   transients: readonly GsibMovement[];
   interProduct: readonly GsibMovement[];
   drivers: readonly GsibDriver[];
+  fim: readonly GsibFim[];
   warnings: readonly string[];
 }
 
@@ -335,6 +349,25 @@ function loadValidated(): GsibRegistry {
       .filter(Boolean),
     frequency: col(r, "Frequency"),
   }));
+  const fimRows: GsibFim[] = records("30_Finance_Taxonomy_L1_L6.csv").map((r) => ({
+    fprId: col(r, "FPR_ID"),
+    l3Id: col(r, "L3_ID"),
+    taxonomy: [col(r, "L1"), col(r, "L2"), col(r, "L3"), col(r, "L4"), col(r, "L5"), col(r, "L6")],
+    arcId: col(r, "ARC_ID (if transaction-derived)"),
+    treatment: col(r, "Accounting Entry / Treatment"),
+    reference: col(r, "IFRS / US GAAP / Reg Reference"),
+    consumption: {
+      gl: yes(col(r, "GL")),
+      consol: yes(col(r, "Consol")),
+      stat: yes(col(r, "Stat")),
+      mgt: yes(col(r, "Mgt")),
+      reg: yes(col(r, "Reg")),
+      fpa: yes(col(r, "FP&A")),
+      analytics: yes(col(r, "Analytics")),
+      ops: yes(col(r, "Ops")),
+    },
+    keyControl: col(r, "Key Control"),
+  }));
 
   // Fail-fast integrity: id formats and the joins every screen depends on.
   const formatChecks: Array<[string, string[], RegExp]> = [
@@ -344,19 +377,32 @@ function loadValidated(): GsibRegistry {
     ["TRN", transientRows.map((t) => t.id), /^TRN-\d{3}$/],
     ["XPL", interProductRows.map((x) => x.id), /^XPL-\d{3}$/],
     ["DRV", driverRows.map((d) => d.drvId), /^DRV-\d{3}$/],
+    ["FPR", fimRows.map((f) => f.fprId), /^FPR-[A-Z]\d{3}$/],
   ];
   for (const [tag, ids, re] of formatChecks) {
     const bad = ids.find((id) => id && !re.test(id));
     if (bad) throw new Error(`GSIB registry: malformed ${tag} id ${bad}`);
   }
+  const fimIds = fimRows.map((f) => f.fprId);
+  const duplicateFim = fimIds.find((id, i) => fimIds.indexOf(id) !== i);
+  if (duplicateFim) throw new Error(`GSIB registry: duplicate FIM node ${duplicateFim}`);
   const productIds = new Set(productRows.map((p) => p.prdId));
   const stageIds = new Set(stageRows.map((s) => s.stgId));
+  const fimIdSet = new Set(fimIds);
+  const archetypeIds = new Set(archetypeRows.map((a) => a.arcId));
   for (const e of eventRows) {
     if (!productIds.has(e.prdId)) throw new Error(`GSIB registry: ${e.evtId} references unknown product ${e.prdId}`);
     if (!stageIds.has(e.stgId)) throw new Error(`GSIB registry: ${e.evtId} references unknown stage ${e.stgId}`);
+    if (!fimIdSet.has(e.fprId)) throw new Error(`GSIB registry: ${e.evtId} references unknown FIM node ${e.fprId}`);
+  }
+  for (const f of fimRows) {
+    if (f.arcId && !archetypeIds.has(f.arcId)) throw new Error(`GSIB registry: FIM node ${f.fprId} references unknown archetype ${f.arcId}`);
   }
   if (eventRows.length < 300) throw new Error(`GSIB registry: event catalogue implausibly small (${eventRows.length} rows)`);
-  const unassigned = eventRows.filter((e) => !e.primarySystem).length;
+  if (fimRows.length < 100) throw new Error(`GSIB registry: finance information model implausibly small (${fimRows.length} rows)`);
+  // The workbook marks events with no primary system of record as "None" (or leaves it blank);
+  // it flags these itself, so the warning carries them instead of hiding the gap.
+  const unassigned = eventRows.filter((e) => !e.primarySystem || e.primarySystem.toLowerCase() === "none").length;
   if (unassigned) warnings.push(`${unassigned} events have no primary system of record (the workbook's own check flags these)`);
 
   return Object.freeze({
@@ -369,6 +415,7 @@ function loadValidated(): GsibRegistry {
     transients: Object.freeze(transientRows),
     interProduct: Object.freeze(interProductRows),
     drivers: Object.freeze(driverRows),
+    fim: Object.freeze(fimRows),
     warnings: Object.freeze(warnings),
   });
 }
