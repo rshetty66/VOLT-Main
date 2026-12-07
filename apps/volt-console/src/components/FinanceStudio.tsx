@@ -54,7 +54,7 @@ type Close = {
   gates: Gate[];
 };
 
-type Tab = "overview" | "lineage" | "coverage" | "fx" | "close";
+type Tab = "overview" | "lineage" | "coverage" | "fx" | "close" | "adjustments";
 
 const money = (v: number) => (v < 0 ? "-" : "") + "$" + Math.abs(Math.round(v)).toLocaleString();
 const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
@@ -96,7 +96,7 @@ export function FinanceStudio() {
       </header>
 
       <div className="pills">
-        {(["overview", "coverage", "lineage", "fx", "close"] as Tab[]).map((id) => (
+        {(["overview", "coverage", "lineage", "fx", "close", "adjustments"] as Tab[]).map((id) => (
           <button
             key={id}
             className={`pill${tab === id ? " active" : ""}`}
@@ -122,6 +122,7 @@ export function FinanceStudio() {
       {overview && tab === "lineage" && <LineagePanel />}
       {overview && tab === "fx" && <FxPanel />}
       {overview && tab === "close" && <ClosePanel />}
+      {overview && tab === "adjustments" && <AdjustmentsPanel />}
     </div>
   );
 }
@@ -431,6 +432,171 @@ function ClosePanel() {
         </div>
       </div>
       <Gates gates={data.gates} />
+    </div>
+  );
+}
+
+type Adjustment = {
+  adj_id: string; level: string; period: string; product: string; reason_code: string;
+  rationale: string; prepared_by: string; approved_by: string | null; status: string;
+  reverses: string | null; journal_ref: string | null; updated_at: string;
+};
+
+const STATUS_ACTIONS: Record<string, ("submit" | "approve" | "reject" | "release" | "reverse")[]> = {
+  DRAFT: ["submit"],
+  SUBMITTED: ["approve", "reject"],
+  APPROVED: ["release"],
+  RELEASED: ["reverse"],
+};
+
+/**
+ * The approval chain, driven from here but decided by the service. This screen
+ * cannot approve anything the service would refuse: it sends the action and
+ * shows the refusal verbatim, because a control that fires is information.
+ */
+function AdjustmentsPanel() {
+  const [configured, setConfigured] = useState<boolean | null>(null);
+  const [rows, setRows] = useState<Adjustment[]>([]);
+  const [message, setMessage] = useState("");
+  const [draft, setDraft] = useState({
+    period: "2026-03", product: "PRD-05", reason_code: "ECL_MOVEMENT",
+    rationale: "Stage 2 migration on the March book", instrument_id: "PRD-05-00001",
+    account_dr: "150210", account_cr: "510100", amount: "125000",
+  });
+
+  const load = () => {
+    getJSON<{ configured: boolean }>("/api/adjustments/status/configured")
+      .then((c) => {
+        setConfigured(c.configured);
+        if (!c.configured) return;
+        return getJSON<{ status: string; data: Adjustment[] }>("/api/adjustments")
+          .then((r) => setRows(Array.isArray(r.data) ? r.data : []));
+      })
+      .catch((failure) => setMessage(errText(failure)));
+  };
+
+  useEffect(load, []);
+
+  const post = async (path: string, body?: unknown) => {
+    setMessage("");
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body ?? {}),
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      setMessage(payload.error ?? `Request failed (${response.status})`);
+      return;
+    }
+    if (payload.status === "refused") {
+      setMessage(`${payload.data?.code}: ${payload.data?.message}`);
+      return;
+    }
+    setMessage(`${payload.data?.adj_id ?? ""} ${payload.data?.status ?? "saved"}`.trim());
+    load();
+  };
+
+  const create = () => {
+    const minor = Math.round(Number(draft.amount) * 100);
+    post("/api/adjustments", {
+      level: "instrument",
+      period: draft.period,
+      product: draft.product,
+      reason_code: draft.reason_code,
+      rationale: draft.rationale,
+      instrument_id: draft.instrument_id,
+      arc_id: "ECL_BUILD",
+      currency: "CAD",
+      lines: [
+        { account: draft.account_dr, entity: "E001", segment: "retail", product: draft.product, debit_minor: minor, credit_minor: 0 },
+        { account: draft.account_cr, entity: "E001", segment: "retail", product: draft.product, debit_minor: 0, credit_minor: minor },
+      ],
+    });
+  };
+
+  const field = (key: keyof typeof draft) => ({
+    value: draft[key],
+    onChange: (e: { target: { value: string } }) => setDraft({ ...draft, [key]: e.target.value }),
+    className: "btn",
+  });
+
+  if (configured === false) {
+    return (
+      <div className="card">
+        <strong>The adjustment service is not configured.</strong>
+        <p className="muted" style={{ marginBottom: 0 }}>
+          Set VOLT_LEDGER_URL and VOLT_LEDGER_TOKEN to reach the approval chain. Until then nothing
+          can be drafted, approved or released, because the service is the only writer.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="stack">
+      <div className="card">
+        <h3>Draft an adjustment</h3>
+        <div className="row">
+          <input {...field("period")} aria-label="period" style={{ width: 90 }} />
+          <input {...field("product")} aria-label="product" style={{ width: 90 }} />
+          <input {...field("reason_code")} aria-label="reason code" style={{ width: 150 }} />
+          <input {...field("account_dr")} aria-label="debit account" style={{ width: 90 }} />
+          <input {...field("account_cr")} aria-label="credit account" style={{ width: 90 }} />
+          <input {...field("amount")} aria-label="amount" style={{ width: 100 }} />
+          <button className="btn primary" onClick={create}>Prepare draft</button>
+        </div>
+        <div className="row" style={{ marginTop: 8 }}>
+          <input {...field("instrument_id")} aria-label="instrument" style={{ width: 160 }} />
+          <input {...field("rationale")} aria-label="rationale" style={{ flex: 1, minWidth: 240 }} />
+        </div>
+        <p className="muted" style={{ marginBottom: 0 }}>
+          Preparing is not approving. The service refuses your own approval, and it refuses to release
+          anything without a Databricks writer configured.
+        </p>
+      </div>
+
+      {message && <p className="muted">{message}</p>}
+
+      <div className="table-wrap">
+        <table className="table">
+          <thead><tr>
+            <th>Adjustment</th><th>Status</th><th>Period</th><th>Product</th><th>Reason</th>
+            <th>Prepared by</th><th>Approved by</th><th>Journal</th><th>Move it</th>
+          </tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.adj_id}>
+                <td>{r.adj_id}</td>
+                <td style={{ color: r.status === "RELEASED" ? "var(--accent)" : undefined }}>{r.status}</td>
+                <td>{r.period}</td>
+                <td>{r.product}</td>
+                <td className="muted">{r.reason_code}</td>
+                <td>{r.prepared_by}</td>
+                <td>{r.approved_by ?? "—"}</td>
+                <td>{r.journal_ref ?? "—"}</td>
+                <td>
+                  <div className="row">
+                    {(STATUS_ACTIONS[r.status] ?? []).map((action) => (
+                      <button
+                        key={action}
+                        className="btn sm"
+                        onClick={() => post(`/api/adjustments/${r.adj_id}/${action}`,
+                          action === "reject" || action === "reverse" ? { note: "see the linked evidence" } : {})}
+                      >
+                        {action}
+                      </button>
+                    ))}
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {!rows.length && (
+              <tr><td colSpan={9} className="muted">No adjustments yet. A draft is the first step, not a posting.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
