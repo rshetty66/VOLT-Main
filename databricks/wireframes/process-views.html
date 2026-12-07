@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOLT - R2R, P2P, Close, Consolidate, Report</title>
+<style>
+:root{--bg:#000;--panel:#07080C;--panel2:#0B0D12;--panel3:#0E1118;--hair:#1E2638;--hair2:#2A3550;
+--ink:#E7ECF5;--ink2:#9AA6BC;--ink3:#5F6B84;--gold:#B8894A;--goldSoft:rgba(184,137,74,.10);--goldLine:rgba(184,137,74,.45);
+--blue:#5B8DEF;--ok:#4C9E77;--warn:#C77A1A;--bad:#B4544A;--mono:"JetBrains Mono",Consolas,ui-monospace,monospace;--ui:Inter,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.top{display:flex;align-items:center;gap:14px;padding:10px 18px;border-bottom:1px solid var(--hair);background:var(--panel);position:sticky;top:0;z-index:30}
+.mk{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--gold),#8A6030);display:grid;place-items:center;color:#0B0E14;font:700 10px var(--mono)}
+.brand{font-weight:650;letter-spacing:-.2px;font-size:13px}
+.sp{flex:1}
+.nav{display:flex;gap:3px}
+.nav a{color:var(--ink2);text-decoration:none;font-size:11.5px;padding:5px 10px;border-radius:6px;border:1px solid transparent}
+.nav a:hover{color:var(--ink);border-color:var(--hair2);background:var(--panel3)}
+.pill{border:1px solid var(--hair2);border-radius:20px;padding:3px 10px;font-size:10.5px;color:var(--ink2)}
+.pill.gold{border-color:var(--goldLine);color:var(--gold);background:var(--goldSoft)}
+.wrap{padding:16px 18px 60px;max-width:1660px;margin:0 auto}
+.sec{margin:26px 0 8px;border-top:1px solid var(--hair);padding-top:14px}
+.sechd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sechd h2{font-size:16px;margin:0;letter-spacing:-.2px}
+.sechd .q{color:var(--ink2);font-size:11.5px}
+.h{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink3);font-weight:600;margin:0 0 6px}
+.flow{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:14px;margin:10px 0 12px}
+.node{border:1px solid var(--hair);border-top:2px solid var(--hair2);border-radius:8px;background:var(--panel2);padding:8px 10px;position:relative;cursor:pointer;min-width:0}
+.node:hover{background:var(--panel3);border-color:var(--hair2)}
+.node.live{border-top-color:var(--ok)} .node.build{border-top-color:var(--warn)} .node.gap{border-top-color:var(--ink3);opacity:.8}
+.node:after{content:"";position:absolute;right:-14px;top:50%;width:14px;border-top:1px solid var(--hair2)}
+.node:last-child:after{display:none}
+.node b{display:block;font-size:11.5px;font-weight:600}
+.node .v{font-family:var(--mono);font-size:14px;color:var(--gold);margin:2px 0 1px}
+.node span{font-size:9.5px;color:var(--ink3);display:block}
+.lanes{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:10px}
+.panel{border:1px solid var(--hair);border-radius:9px;background:var(--panel);padding:10px 12px}
+.panel.pad{padding:10px 12px}
+table.t{width:100%;border-collapse:collapse;font-size:11px}
+table.t th{text-align:left;padding:5px 6px;color:var(--ink3);font:600 9.5px var(--ui);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--hair2)}
+table.t td{padding:4px 6px;border-bottom:1px solid var(--hair);color:var(--ink2)}
+table.t td:first-child{color:var(--ink)}
+table.t .r{text-align:right;font-family:var(--mono)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{border:1px solid var(--hair2);border-radius:5px;padding:1px 6px;font-size:9.5px;color:var(--ink2);background:var(--panel2)}
+.chip.ok{border-color:rgba(76,158,119,.45);color:#8FD0AF}
+.chip.warn{border-color:rgba(199,122,26,.45);color:#E0A45E}
+.chip.gold{border-color:var(--goldLine);color:var(--gold)}
+.kv{display:grid;grid-template-columns:104px 1fr;gap:3px 10px;font-size:11px;margin:6px 0 0}
+.kv dt{color:var(--ink3)} .kv dd{margin:0}
+.mono{font-family:var(--mono)}
+.muted{color:var(--ink3)}
+.note{border:1px dashed var(--goldLine);background:var(--goldSoft);border-radius:8px;padding:8px 10px;font-size:11px;color:#D9BE97;margin-top:10px}
+.bd{display:grid;grid-template-columns:96px repeat(8,1fr);gap:3px;font-size:9.5px;margin-top:8px}
+.bd .c{background:var(--panel2);border:1px solid var(--hair);border-radius:5px;padding:4px 5px;color:var(--ink2);min-height:40px}
+.bd .c b{color:var(--ink);font-size:9.5px} .bd .c.dim{opacity:.32}
+.bd .lane{color:var(--ink3);font:9.5px var(--mono);display:flex;align-items:center}
+.bd .hd{background:var(--panel3);text-align:center;color:var(--ink);font-size:9.5px}
+.bd .gold{border-color:var(--goldLine);background:var(--goldSoft)}
+.rail{position:fixed;right:14px;bottom:14px;width:320px;max-height:60vh;overflow:auto;border:1px solid var(--hair2);border-radius:10px;background:rgba(7,8,12,.97);padding:10px 12px;display:none;z-index:40}
+.rail.on{display:block}
+.rail h4{margin:0 0 4px;font-size:11px;color:var(--gold);font-family:var(--mono)}
+.legend{display:flex;gap:10px;align-items:center;font-size:10px;color:var(--ink3)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:4px}
+.dot.live{background:var(--ok)} .dot.build{background:var(--warn)} .dot.gap{background:var(--ink3)}
+.foot{margin-top:18px;font-size:10px;color:var(--ink3);font-family:var(--mono)}
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="mk">FT</span><span class="brand">Finance process views</span>
+  <span class="nav">
+    <a href="#r2r">R2R</a><a href="#p2p">P2P</a><a href="#close">Close</a><a href="#consol">Consolidate</a><a href="#report">Reporting</a>
+  </span>
+  <span class="sp"></span>
+  <span class="legend"><span class="dot live"></span>live <span class="dot build"></span>to build <span class="dot gap"></span>gap</span>
+  <span class="pill gold">workspace.registry + osfi_banks</span>
+</div>
+
+<div class="wrap">
+  <div id="views"></div>
+  <div class="foot" id="foot"></div>
+</div>
+
+<div class="rail" id="rail"><h4 id="railId"></h4><div id="railBody"></div></div>
+
+<script>
+const D = {
+  facts: { events: 8326, lines: 15476, instruments: 1200, march: 7358831, gates: 8, types: 394,
+           rules: 75, archetypes: 75, accounts: 204, dims: 9, processes: 152, diffs: 49, material: 28 },
+  flags: { GL: 329, Consol: 329, Stat: 329, Mgt: 361, Reg: 394, "FP&A": 361, Analytics: 394, Ops: 394 },
+  entities: { total: 22, full: 20, nci: 1, vie: 1, icPairs: 23, icScenarios: 17, faSteps: 11 },
+  osfi: [
+    { code: "M4", name: "Monthly balance sheet", points: 290, inst: 112, periods: 370, values: 1577294, from: "1996-01", to: "2026-10", acct: "150100" },
+    { code: "P3", name: "Income statement (YTD)", points: 125, inst: 110, periods: 123, values: 356239, from: "Q1 1996", to: "Q3 2026", acct: "410100" },
+    { code: "BA", name: "Capital adequacy (Basel III)", points: 319, inst: 70, periods: 76, values: 306388, from: "Q1 2008", to: "Q4 2026", acct: "310100" },
+    { code: "E3", name: "Credit loss allowance (IFRS 9)", points: 191, inst: 104, periods: 124, values: 149139, from: "Q1 1996", to: "Q4 2026", acct: "510100" },
+    { code: "LR", name: "Leverage ratio", points: 2, inst: 65, periods: 47, values: 4988, from: "Q1 2015", to: "Q3 2026", acct: "710100" }
+  ]
+};
+
+const P2P = ["Sourcing","Vendor onboarding","Requisition & PO","Receipt of services","Unbilled services accrual",
+  "Invoice processing","Three-way match","Exception resolution","Payment run","Payment approval",
+  "Expense reimbursement","Prepaid amortisation","Month-end accruals","AP period close","Supplier master change"];
+const R2R = ["Post deposit","Post debit","Internal transfer","Clearing","Revenue recognition","Revenue adjustment",
+  "Interest accrual","Fee accrual","Allowance measurement","Stage transfer","Write-off & recovery","FX revaluation",
+  "Manual journal","Reclass","Accrual & prepayment","Recurring postings","Account reconciliation","Bank reconciliation",
+  "TB scrutiny","Period open / close","Financial statement prep","Statutory audit support","COA maintenance","Tax entry"];
+const CONS_PROC = ["SPE consolidation","Translation","Period-end","Intercompany","Policy alignment","Intercompany reconciliation","Group TB","Elimination run"];
+const REPORT_PROC = ["FR Y-9C / FFIEC 031","COREP / FINREP","OSFI / local returns","Statutory accounts"];
+
+const V = [];
+
+/* ---------- R2R ---------- */
+V.push({ id: "r2r", title: "Record to report", q: "Does every transaction reach a posted, balanced, reportable line?",
+  flows: [
+    ["Source transactions", D.facts.events.toLocaleString(), "events posted, March 2026", "live"],
+    ["Event registry", D.facts.types, "event types, dual GAAP", "live"],
+    ["Posting rule", D.facts.rules, "Dr/Cr rules, rules-as-data", "live"],
+    ["Journal", D.facts.lines.toLocaleString(), "lines, Dr = Cr, 0 breaks", "live"],
+    ["Subledger", "0 rows", "banking_ecm.ledger.subledger", "build"],
+    ["Trial balance", "0 rows", "banking_ecm.ledger.trial_balance", "build"],
+    ["Statements", "0 rows", "P&L, BS, CF per ledger", "build"]
+  ],
+  left: { head: ["R2R process", "what the registry holds"],
+    rows: R2R.map((p, i) => [p, i < 6 ? "event + rule + accounts defined" : i < 12 ? "event + rule defined" : "event class defined"]) },
+  right: [
+    ["Money in the chain", [["March 2026 posted", "$7,358,831"], ["Instruments", "1,200"], ["Journal lines", "15,476"], ["Fact gates", "8 / 8 PASS"]]],
+    ["COA depth on every line", [["Accounts", "204"], ["Dimensions", "9"], ["Example", "E002-150100-P05-BU03-CC0005-PJ000-EXT-US-S01"]]]
+  ],
+  note: "This is the only process where all seven hops exist: the 15,476 lines are real rows in workspace.registry.fact_journal_line, balanced per journal and gated. Subledger, TB and statements are the next three tables." });
+
+/* ---------- P2P ---------- */
+V.push({ id: "p2p", title: "Procure to pay", q: "Can a purchase order be matched to a receipt and an invoice, and can the exception be explained?",
+  flows: [
+    ["Requisition", "0", "coupa.requisition", "build"],
+    ["Purchase order", "0", "banking_ecm.payment / coupa PO", "build"],
+    ["Goods / service receipt", "0", "three-way match anchor", "build"],
+    ["Invoice", "0", "coupa.invoice -> AP", "build"],
+    ["Match + exception", "0", "tolerance, price, qty, duplicate", "build"],
+    ["Payment", "0", "bank file, remittance", "build"],
+    ["GL post", "15,476", "same journal table as R2R", "live"]
+  ],
+  left: { head: ["P2P process", "state"],
+    rows: P2P.map((p, i) => [p, i < 2 ? "master data only" : i < 6 ? "process defined, no rows" : "no definition yet"]),
+  },
+  right: [
+    ["What exists", [["P2P processes in taxonomy", "15"], ["Source system", "Coupa"], ["GRNI / accrual accounts", "in the 204"], ["Journal table to post into", "fact_journal_line"]]],
+    ["What is missing", [["PO / GR / invoice rows", "0"], ["Match exceptions", "0"], ["AP ageing", "0"], ["Supplier master", "0 rows in UC"]]]
+  ],
+  note: "P2P is the honest gap: 15 processes named, a subledger chosen (Coupa) and the posting table ready - but no purchase order, receipt or invoice row exists anywhere. Everything downstream of 'GL post' is live; everything upstream is a shape." });
+
+/* ---------- CLOSE ---------- */
+const BD = [
+  ["EVENTS", ["feed complete", "late events", "", "", "", "", "approved adj", ""]],
+  ["ACCOUNTING", ["accruals, EIR, ECL", "journals T+0", "fees, tax accrual", "", "", "", "true-ups", ""]],
+  ["RECON", ["source = silver", "hub = subledger", "bank recon", "IC match", "TB scrutiny", "evidence pack", "attestation", "final"]],
+  ["CONSOL", ["", "", "entity TB locked", "eliminations, CTA", "review", "group TB final", "", "signed"]],
+  ["MANAGEMENT", ["", "", "", "", "variance, BL P&L", "flash pack", "board draft", "board issued"]],
+  ["FORECAST", ["drivers refresh", "actuals + drivers", "", "scenario bands", "narrative", "DAY-5 FORECAST", "commit to plan", "published"]],
+  ["REGULATORY", ["", "E3 data", "M4 / P3 trial", "BCAR inputs", "LCR / NSFR", "prelim returns", "filed", "attestation"]],
+  ["SIGN-OFF", ["", "", "entity controller", "consol controller", "BL finance", "CFO flash", "tax / reg", "CAO final"]]
+];
+function bdGrid(){
+  const days = ["BD0","BD1","BD2","BD3","BD4","BD5","BD6","BD7"];
+  let h = `<div class="bd"><div class="lane"></div>${days.map(d => `<div class="c hd">${d}</div>`).join("")}`;
+  for (const [lane, cells] of BD){
+    h += `<div class="lane">${lane}</div>` + cells.map((c, i) => {
+      const cls = !c ? "c dim" : (lane === "FORECAST" && i === 5) ? "c gold" : "c";
+      return `<div class="${cls}">${c ? `<b>${c}</b>` : ""}</div>`;
+    }).join("");
+  }
+  return h + `</div>`;
+}
+V.push({ id: "close", title: "Close", q: "Can the book close by business day 7 with evidence on every task, and what does day 5 look like?",
+  flows: [
+    ["Baseline close", "BD10", "illustrative, verify per entity", "gap"],
+    ["Target close", "BD7", "8 lanes, 8 days", "build"],
+    ["Day-5 forecast", "BD5", "flash P&L before close", "build"],
+    ["Close tasks", "0 rows", "banking_ecm.ledger.financial_close_task", "build"],
+    ["Calendar", "0 rows", "accounting_calendar + task_template", "build"]
+  ],
+  html: bdGrid(),
+  left: { head: ["Close-relevant processes", "count"],
+    rows: [["Record to Report", "44"], ["Fixed assets & capex", "13"], ["Consolidation & group reporting", "8"],
+           ["Tax accounting", "5"], ["Finance data controls", "5"], ["Recon & close management", "in R2R"],
+           ["Regulatory reporting", "4"]] },
+  right: [
+    ["Lanes on the calendar", [["Data / events", "BD0-1"], ["Accounting", "BD0-6"], ["Recon", "BD0-7"], ["Consolidation", "BD2-5"], ["Management pack", "BD4-7"], ["Forecast", "BD0-6"], ["Regulatory", "BD1-7"], ["Sign-off", "BD2-7"]]],
+    ["What is missing", [["Task rows + owners", "0"], ["Evidence per task", "0"], ["Sign-off trail", "0"], ["Daily close mode", "not designed"]]]
+  ],
+  note: "The calendar is a design, not a run: 8 lanes and 8 days with the day-5 forecast marked. The processes behind each lane are counted from the 152-process taxonomy; the task table itself does not exist yet." });
+
+/* ---------- CONSOLIDATE ---------- */
+V.push({ id: "consol", title: "Consolidate", q: "Do 22 legal entities eliminate to one group position, and does the intercompany balance?",
+  flows: [
+    ["Entity TBs", "22", "20 full, 1 full + NCI, 1 VIE", "build"],
+    ["IC matching", "23", "intercompany pairs", "build"],
+    ["Elimination", "17", "scenarios defined, 0 runs", "build"],
+    ["Translation (CTA)", "0", "functional to group", "build"],
+    ["Group TB", "0", "banking_ecm.ledger.consolidation_run", "build"],
+    ["Disclosure", "0", "notes, statements", "build"]
+  ],
+  left: { head: ["Entity", "currency / GAAP / method"],
+    rows: [["E001 GSIB Holdings", "USD / US GAAP + IFRS / Full"], ["E002 GSIB Bank N.A.", "USD / US GAAP / Full"],
+           ["E003 GSIB Securities LLC", "USD / US GAAP / Full"], ["E005 GSIB Bank Canada", "CAD / IFRS / Full"],
+           ["+ 18 more", "20 Full, 1 Full+NCI, 1 VIE"]] },
+  right: [
+    ["Group shape", [["Legal entities", "22"], ["Intercompany pairs", "23"], ["IC scenarios", "17"], ["Consolidation processes", "8"]]],
+    ["Elimination mechanics", [["Method", "full / NCI / VIE"], ["IC clearing account", "defined per scenario"], ["Translation", "functional -> group"], ["Tables", "legal_entity, intercompany_transaction, intercompany_elimination, consolidation_run"]]]
+  ],
+  note: "The entity and intercompany furniture is real: 22 entities with their own currency, GAAP and consolidation method, 23 IC pairs and 17 worked eliminations. No elimination has ever been run, because no entity trial balance exists yet." });
+
+/* ---------- REPORTING ---------- */
+const osfiRows = D.osfi.map(r => [r.code + " - " + r.name, r.points, r.inst, r.periods, r.values, r.from + " to " + r.to]);
+V.push({ id: "report", title: "Reporting", q: "Can a return, a statutory statement and a management pack come from the same trial balance?",
+  flows: [
+    ["Trial balance", "0", "source for every report", "build"],
+    ["Statutory", D.flags.Stat, "events flagged statutory", "live"],
+    ["Consolidated", D.flags.Consol, "events flagged consolidation", "live"],
+    ["Management", D.flags.Mgt, "events flagged management", "live"],
+    ["Regulatory", D.flags.Reg, "events flagged regulatory", "live"],
+    ["OSFI returns", "2,394,048", "values published, 5 returns", "live"]
+  ],
+  left: { head: ["Return", "points", "inst", "periods", "values", "coverage"],
+    rows: osfiRows, numeric: true },
+  right: [
+    ["Where OSFI stands", [["Data points", "927"], ["Mapped to the finance model", "5"], ["Institutions", "112"], ["Returns", "M4, P3, BA, E3, LR"]]],
+    ["Return -> GL account", [["M4 balance sheet", "150100 cash & balances"], ["P3 income", "410100 interest income"], ["BA capital", "310100 equity"], ["E3 allowance", "510100 credit loss expense"], ["LR leverage", "710100"]]]
+  ],
+  note: "Reporting is the strongest evidence you have: five published OSFI returns with 2.39M values from 1996 to 2026. The weak link is the mapping - only 5 of 927 data points are tied to a chart-of-accounts line, so no return yet derives from your ledger." });
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function statusLabel(s){ return s === "live" ? "live" : s === "build" ? "to build" : "gap"; }
+
+function render(){
+  document.getElementById("views").innerHTML = V.map(v => `
+    <section class="sec" id="${v.id}">
+      <div class="sechd"><h2>${esc(v.title)}</h2><span class="q">${esc(v.q)}</span></div>
+      <div class="flow">
+        ${v.flows.map(([n, val, sub, st]) => `
+          <div class="node ${st}" data-node="${esc(n)}">
+            <b>${esc(n)}</b><div class="v">${esc(val)}</div><span>${esc(sub)}</span>
+            <span class="muted" style="font-size:9px;margin-top:2px">${statusLabel(st)}</span>
+          </div>`).join("")}
+      </div>
+      ${v.html || ""}
+      <div class="lanes">
+        <div class="panel">
+          <div class="h">${esc(v.left.head[0])}${v.left.head[1] ? " / " + esc(v.left.head[1]) : ""}</div>
+          <table class="t"><tr>${v.left.head.map((h, i) => `<th${i && v.left.numeric ? ' class="r"' : ""}>${esc(h)}</th>`).join("")}</tr>
+          ${v.left.rows.map(r => `<tr>${r.map((c, i) => `<td${i && v.left.numeric ? ' class="r"' : ""}>${esc(i && v.left.numeric && typeof c === "number" ? c.toLocaleString() : c)}</td>`).join("")}</tr>`).join("")}
+          </table>
+        </div>
+        <div class="panel">
+          ${v.right.map(([title, rows]) => `
+            <div class="h" style="margin-top:${title === v.right[0][0] ? "0" : "10px"}">${esc(title)}</div>
+            <dl class="kv">${rows.map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`).join("")}</dl>`).join("")}
+        </div>
+      </div>
+      <div class="note">${esc(v.note)}</div>
+    </section>`).join("");
+
+  document.getElementById("foot").innerHTML =
+    `workspace.registry 44 tables - workspace.osfi_banks 6 tables, 2,394,048 values - facts-pilot-2026-03 - banking ECM v1 ledger 24 tables to deploy - every figure counted, none invented`;
+}
+
+document.addEventListener("click", e => {
+  const n = e.target.closest(".node"); if (!n) return;
+  const rail = document.getElementById("rail");
+  document.getElementById("railId").textContent = n.dataset.node;
+  document.getElementById("railBody").innerHTML = n.innerHTML;
+  rail.classList.add("on");
+});
+
+render();
+</script>
+</body>
+</html>

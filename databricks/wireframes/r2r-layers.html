@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOLT - R2R layers</title>
+<style>
+:root{--bg:#000;--panel:#07080C;--panel2:#0B0D12;--panel3:#0E1118;--hair:#1E2638;--hair2:#2A3550;
+--ink:#E7ECF5;--ink2:#9AA6BC;--ink3:#5F6B84;--gold:#B8894A;--goldSoft:rgba(184,137,74,.10);--goldLine:rgba(184,137,74,.45);
+--ok:#4C9E77;--warn:#C77A1A;--mono:"JetBrains Mono",Consolas,ui-monospace,monospace;--ui:Inter,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:12.5px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.top{display:flex;align-items:center;gap:12px;padding:9px 16px;border-bottom:1px solid var(--hair);background:var(--panel);position:sticky;top:0;z-index:20}
+.mk{width:20px;height:20px;border-radius:5px;background:linear-gradient(135deg,var(--gold),#8A6030);display:grid;place-items:center;color:#0B0E14;font:700 9px var(--mono)}
+.brand{font-weight:650;font-size:12.5px}
+.sp{flex:1}
+.pill{border:1px solid var(--hair2);border-radius:20px;padding:2px 9px;font-size:10px;color:var(--ink2)}
+.pill.gold{border-color:var(--goldLine);color:var(--gold);background:var(--goldSoft)}
+.legend{display:flex;gap:10px;font-size:9.5px;color:var(--ink3);align-items:center}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:3px}
+.dot.live{background:var(--ok)} .dot.build{background:var(--warn)}
+.wrap{display:grid;grid-template-columns:1fr 380px;gap:0;max-width:1560px;margin:0 auto}
+.stack{padding:14px 16px 50px;min-width:0}
+.rail{border-left:1px solid var(--hair);padding:14px 14px 40px;position:sticky;top:48px;align-self:start;max-height:calc(100vh - 48px);overflow:auto}
+h1{font-size:15px;margin:0 0 2px}
+.sub{color:var(--ink2);font-size:11.5px;margin:0 0 12px}
+.layer{border:1px solid var(--hair);border-left:3px solid var(--hair2);border-radius:9px;background:var(--panel);padding:9px 12px;margin-bottom:8px;cursor:pointer;display:grid;grid-template-columns:52px 1fr 210px;gap:12px;align-items:start}
+.layer:hover{background:var(--panel2)}
+.layer.sel{border-color:var(--gold);border-left-color:var(--gold);background:var(--goldSoft)}
+.layer.live{border-left-color:var(--ok)} .layer.build{border-left-color:var(--warn)}
+.lno{font-family:var(--mono);font-size:15px;color:var(--gold);line-height:1}
+.lno small{display:block;font-size:8.5px;color:var(--ink3);margin-top:3px;letter-spacing:.06em}
+.lname{font-size:13px;font-weight:650;margin-bottom:1px}
+.lq{font-size:10.5px;color:var(--ink3);margin-bottom:5px}
+.chips{display:flex;flex-wrap:wrap;gap:3px}
+.chip{border:1px solid var(--hair2);border-radius:4px;padding:0 5px;font-size:9px;color:var(--ink2);background:var(--panel2);font-family:var(--mono)}
+.chip.t{border-color:var(--goldLine);color:var(--gold)}
+.chip.g{border-color:rgba(76,158,119,.45);color:#8FD0AF}
+.chip.w{border-color:rgba(199,122,26,.45);color:#E0A45E}
+.lmeta{text-align:right;font-family:var(--mono);font-size:10px;color:var(--ink2)}
+.lmeta b{display:block;font-size:15px;color:var(--ink);letter-spacing:-.3px}
+.lmeta span{display:block;font-size:9px;color:var(--ink3);margin-top:2px}
+.h{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink3);font-weight:600;margin:0 0 5px}
+.railbox{border:1px solid var(--hair);border-radius:9px;background:var(--panel);padding:9px 11px;margin-bottom:9px}
+.railbox h4{margin:0 0 5px;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3)}
+pre{margin:0;font-family:var(--mono);font-size:9.5px;color:#A9B6CC;white-space:pre-wrap;line-height:1.5}
+table.t{width:100%;border-collapse:collapse;font-size:10px}
+table.t td{border-bottom:1px solid var(--hair);padding:3px 4px;color:var(--ink2);vertical-align:top}
+table.t td:first-child{color:var(--ink3);width:38%}
+.muted{color:var(--ink3)}
+.foot{font-size:9px;color:var(--ink3);font-family:var(--mono);margin-top:14px}
+.gates{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.gate{border:1px solid var(--hair);border-radius:7px;background:var(--panel2);padding:6px 8px}
+.gate b{font-size:10.5px;display:block}
+.gate span{font-family:var(--mono);font-size:9px;color:#8FD0AF}
+.gate .d{color:var(--ink3);font-family:var(--mono);font-size:9px}
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="mk">FT</span><span class="brand">Record to report - seven layers</span>
+  <span class="pill">workspace.registry_r2r - ECM ledger column set</span>
+  <span class="sp"></span>
+  <span class="legend"><span><span class="dot live"></span>live rows</span><span><span class="dot build"></span>to build</span></span>
+  <span class="pill gold" id="runPill">facts-pilot-2026-03</span>
+</div>
+<div class="wrap">
+  <div class="stack">
+    <h1>Every layer, its tables, its columns, its gate</h1>
+    <p class="sub">Click a layer to see the exact query the console runs and the shape of the row it returns. Counts are read from Unity Catalog, not written by hand.</p>
+    <div id="layers"></div>
+    <div class="h" style="margin-top:14px">Gates on the R2R build</div>
+    <div class="gates" id="gates"></div>
+    <div class="foot" id="foot"></div>
+  </div>
+  <aside class="rail">
+    <div class="railbox"><h4>Layer</h4><div id="detail" class="muted" style="font-size:11px">Select a layer.</div></div>
+    <div class="railbox"><h4>What the Explorer shows</h4><div id="explorer" class="muted" style="font-size:10.5px">-</div></div>
+    <div class="railbox"><h4>Honesty check</h4><p class="muted" style="font-size:10px;margin:0">Layers 2 to 4 are real rows. L1 carries the registry volume only, L5 and L6 are statements and returns that do not exist yet. No layer is dressed up as more than it is.</p></div>
+  </aside>
+</div>
+<script>
+const D = {
+  "run": "facts-pilot-2026-03",
+  "counts": {
+    "rawFiles": 40,
+    "events": 394,
+    "archetypes": 75,
+    "rules": 75,
+    "accounts": 204,
+    "dims": 173,
+    "je": 8326,
+    "lines": 15476,
+    "subledger": 9,
+    "tb": 123,
+    "entities": 22,
+    "periods": 12,
+    "gl": 204,
+    "costCenters": 33,
+    "profitCenters": 18,
+    "ic": 0,
+    "osfiPoints": 927,
+    "osfiValues": 2394048,
+    "osfiMapped": 5,
+    "drTotal": 20618685,
+    "crTotal": 20618685,
+    "pcResolved": 15476,
+    "ccResolved": 15476
+  },
+  "perPeriod": [
+    {
+      "period": "1",
+      "dr": 6728467,
+      "lines": 5172
+    },
+    {
+      "period": "2",
+      "dr": 7003250,
+      "lines": 5198
+    },
+    {
+      "period": "3",
+      "dr": 6886967,
+      "lines": 5106
+    }
+  ],
+  "gates": [
+    {
+      "gate": "every fact event has a journal entry",
+      "status": "PASS",
+      "detail": "8326 vs 8326"
+    },
+    {
+      "gate": "every fact line has a journal line",
+      "status": "PASS",
+      "detail": "15476 vs 15476"
+    },
+    {
+      "gate": "every journal balances",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "gate": "every line resolves to a gl account",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "gate": "every line resolves to a period",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "gate": "every line's account exists in the chart",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "gate": "every posted line resolves to a cost centre",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "gate": "every posted line resolves to a profit centre",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "gate": "no journal with fewer than two lines",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "gate": "no journal without a period",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "gate": "trial balance balances per period",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "gate": "trial balance net equals journal net per account and period",
+      "status": "PASS",
+      "detail": "0"
+    },
+    {
+      "gate": "trial balance ties to the journal, credit side",
+      "status": "PASS",
+      "detail": "20618685 vs 20618685"
+    },
+    {
+      "gate": "trial balance ties to the journal, debit side",
+      "status": "PASS",
+      "detail": "20618685 vs 20618685"
+    }
+  ]
+};
+
+const L = [
+  { n: "L0", name: "Source systems", q: "Where does the transaction first exist?",
+    st: "build", tables: [], rows: D.counts.events, rowLabel: "event types declare a system",
+    cols: ["Temenos Transact", "SAP S/4HANA", "Oracle Fusion", "Workday", "Coupa", "TSYS", "Murex", "FIS Ambit"],
+    gate: "no gate yet - nothing lands from a source system",
+    query: "-- nothing landable yet\nSELECT * FROM workspace.registry.evt_event_catalogue\nWHERE `Temenos Transact` IS NOT NULL;",
+    explorer: "A source filter that returns nothing until src_* schemas exist. The console must say 'not landed' rather than show an empty grid." },
+
+  { n: "L1", name: "Raw / bronze", q: "What arrived, exactly as received?",
+    st: "live", tables: ["/Volumes/workspace/registry/registry_files/raw_csv"], rows: D.counts.rawFiles, rowLabel: "files, replayable",
+    cols: ["batch_id", "file_name", "row_count", "checksum", "received_ts"],
+    gate: "02_validate_registry - key, FK and format checks",
+    query: "SELECT * FROM workspace.registry.meta_manifest;",
+    explorer: "File list with row counts and checksums, so any figure on screen can be traced to the batch that produced it." },
+
+  { n: "L2", name: "Canonical event and chart", q: "What does the transaction mean, and which accounts does it touch?",
+    st: "live", tables: ["evt_event_catalogue", "arc_accounting_archetype", "arc_posting_rule", "coa_account", "dim_*"],
+    rows: D.counts.events, rowLabel: "event types, 204 accounts across 9 dims",
+    cols: ["evt_id", "prd_id", "stg_id", "arc_id", "fpr_id", "debit_account", "credit_account", "IFRS Entry", "US GAAP Entry"],
+    gate: "orphan events -> archetype, orphan events -> instrument",
+    query: "SELECT evt_id, transaction_event, arc_id, debit_account, credit_account\nFROM workspace.registry.evt_event_catalogue\nWHERE evt_id = 'EVT-0148';",
+    explorer: "The event card: dual-GAAP entry, posting rule, 9-dim COA string, downstream flags. This is the screen the consultant uses in a workshop." },
+
+  { n: "L3", name: "Journal", q: "What was posted, to which account, and does it balance?",
+    st: "live", tables: ["journal_entry", "journal_entry_line"], rows: D.counts.lines, rowLabel: "lines across 8,326 journals",
+    cols: ["journal_entry_id", "journal_number", "accounting_date", "posting_date", "account_code", "debit_amount", "credit_amount", "business_segment_code", "product_code", "cost_center_id"],
+    gate: "every journal balances; every line resolves to a gl account",
+    query: "SELECT je.journal_number, jel.account_code, jel.debit_amount, jel.credit_amount\nFROM workspace.registry_r2r.journal_entry je\nJOIN workspace.registry_r2r.journal_entry_line jel USING (journal_entry_id)\nWHERE je.journal_number = 'PRD-07-00003-EVT-0148-04';",
+    explorer: "Drill from the event card to the journal lines, with the instrument, balance and posting date behind each line." },
+
+  { n: "L4", name: "Subledger and trial balance", q: "Does the subledger agree with the GL, and does the TB balance?",
+    st: "live", tables: ["subledger", "trial_balance"], rows: D.counts.tb, rowLabel: "TB rows, one per account and period",
+    cols: ["trial_balance_id", "accounting_period_id", "gl_account_id", "opening_balance_debit", "period_debit_activity", "closing_balance_debit", "reconciliation_status"],
+    gate: "TB balances per period and ties to the journal",
+    query: "SELECT p.period_name, tb.account_code, tb.closing_balance_debit, tb.closing_balance_credit\nFROM workspace.registry_r2r.trial_balance tb\nJOIN workspace.registry_r2r.accounting_period p USING (accounting_period_id)\nORDER BY p.period_name, tb.account_code;",
+    explorer: "Trial balance grid by period and account, with the reconcile status that tells a controller whether it can be relied on." },
+
+  { n: "L5", name: "Statements", q: "Do the balance sheet and income statement come out of the TB?",
+    st: "build", tables: ["(view) balance_sheet", "(view) income_statement"], rows: 0, rowLabel: "not built",
+    cols: ["financial_statement_category", "financial_statement_line_item", "ifrs_classification", "closing_balance_debit", "closing_balance_credit"],
+    gate: "no gate - statement views do not exist",
+    query: "-- designed, not built\nSELECT financial_statement_line_item, sum(closing_balance_debit - closing_balance_credit)\nFROM workspace.registry_r2r.trial_balance\nJOIN workspace.registry_r2r.chart_of_accounts USING (account_code)\nGROUP BY 1;",
+    explorer: "Statement view with a click-through to the TB rows behind each line. Until the view exists, the console shows the designed shape, not a number." },
+
+  { n: "L6", name: "Disclosure and returns", q: "Which return cell did this journal line produce?",
+    st: "build", tables: ["workspace.osfi_banks.*", "fsdm_d_disclosure"], rows: D.counts.osfiValues, rowLabel: "OSFI values, 5 of 927 points mapped",
+    cols: ["return_code", "data_point_address", "institution_id", "period_key", "measure_value"],
+    gate: "every return cell traced to a journal line, or flagged unmapped",
+    query: "SELECT return_code, count(*) points FROM workspace.osfi_banks.dim_data_point GROUP BY 1;",
+    explorer: "A return drill: cell -> data point -> account -> journal line. Today only 5 points resolve, and the console must show that gap rather than a green tick." }
+];
+
+function render(){
+  document.getElementById("runPill").textContent = D.run;
+  document.getElementById("layers").innerHTML = L.map((l, i) => `
+    <div class="layer ${l.st}" data-i="${i}">
+      <div class="lno">${l.n}<small>${l.st === "live" ? "LIVE" : "TO BUILD"}</small></div>
+      <div>
+        <div class="lname">${l.name}</div>
+        <div class="lq">${l.q}</div>
+        <div class="chips">${l.tables.map(t => `<span class="chip t">${t}</span>`).join("")}</div>
+        <div class="chips" style="margin-top:3px">${l.cols.slice(0, 8).map(c => `<span class="chip">${c}</span>`).join("")}</div>
+        <div class="chips" style="margin-top:3px"><span class="chip ${l.st === "live" ? "g" : "w"}">gate: ${l.gate}</span></div>
+      </div>
+      <div class="lmeta"><b>${typeof l.rows === "number" ? l.rows.toLocaleString() : l.rows}</b><span>${l.rowLabel}</span></div>
+    </div>`).join("");
+
+  document.getElementById("gates").innerHTML = (D.gates.length ? D.gates : [{ gate: "gates pending", status: "PENDING", detail: "" }])
+    .map(g => `<div class="gate"><b>${g.gate}</b><span>${g.status}</span> <span class="d">${g.detail}</span></div>`).join("");
+
+  document.getElementById("foot").textContent =
+    `workspace.registry ${D.counts.events} events - workspace.registry_r2r ${D.counts.je.toLocaleString()} journals, ${D.counts.lines.toLocaleString()} lines, ${D.counts.subledger} subledgers - ${D.gates.filter(g => g.status === 'PASS').length}/${D.gates.length} gates - Dr = Cr $${(D.counts.drTotal/1e6).toFixed(2)}M - read from Unity Catalog`;
+}
+
+function show(i){
+  const l = L[i];
+  document.querySelectorAll(".layer").forEach(el => el.classList.toggle("sel", Number(el.dataset.i) === i));
+  document.getElementById("detail").innerHTML = `
+    <div style="color:var(--gold);font-family:var(--mono);font-size:10px;margin-bottom:3px">${l.n}</div>
+    <div style="font-size:13px;font-weight:650;color:var(--ink);margin-bottom:3px">${l.name}</div>
+    <div class="muted" style="font-size:10.5px;margin-bottom:6px">${l.q}</div>
+    <div class="h">exact query</div><pre>${l.query.replace(/</g, "&lt;")}</pre>
+    <div class="h" style="margin-top:8px">rows</div><pre>${l.rows} ${l.rowLabel}</pre>`;
+  document.getElementById("explorer").textContent = l.explorer;
+}
+
+document.addEventListener("click", e => {
+  const el = e.target.closest(".layer"); if (el) show(Number(el.dataset.i));
+});
+render(); show(2);
+</script>
+</body>
+</html>

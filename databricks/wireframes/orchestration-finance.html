@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOLT - Finance Orchestration Layer</title>
+<style>
+:root{
+  --bg:#000; --panel:#07080C; --panel2:#0B0D12; --panel3:#0E1118;
+  --hair:#1E2638; --hair2:#2A3550;
+  --ink:#E7ECF5; --ink2:#9AA6BC; --ink3:#5F6B84;
+  --gold:#B8894A; --goldSoft:rgba(184,137,74,.10); --goldLine:rgba(184,137,74,.45);
+  --blue:#5B8DEF; --blueSoft:rgba(91,141,239,.10);
+  --ok:#4C9E77; --warn:#C77A1A; --bad:#B4544A;
+  --mono:"JetBrains Mono",Consolas,ui-monospace,monospace;
+  --ui:Inter,"Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 var(--ui);-webkit-font-smoothing:antialiased}
+.top{display:flex;align-items:center;gap:14px;padding:11px 18px;border-bottom:1px solid var(--hair);background:var(--panel);position:sticky;top:0;z-index:30}
+.mk{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--gold),#8A6030);display:grid;place-items:center;color:#0B0E14;font:700 10px var(--mono)}
+.brand{font-weight:650;letter-spacing:-.2px}
+.sp{flex:1}
+.pill{border:1px solid var(--hair2);border-radius:20px;padding:3px 10px;font-size:10.5px;color:var(--ink2)}
+.pill.gold{border-color:var(--goldLine);color:var(--gold);background:var(--goldSoft)}
+.legend{display:flex;gap:10px;align-items:center;font-size:10px;color:var(--ink3)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:4px}
+.dot.live{background:var(--ok)} .dot.build{background:var(--warn)} .dot.gap{background:var(--ink3)}
+.wrap{display:grid;grid-template-columns:1fr 330px;gap:0;max-width:1720px;margin:0 auto}
+.board{padding:14px 16px 40px;min-width:0}
+.rail{border-left:1px solid var(--hair);padding:14px 14px 40px;position:sticky;top:52px;align-self:start;max-height:calc(100vh - 52px);overflow:auto}
+h1{font-size:15px;margin:0 0 2px;letter-spacing:-.2px}
+.sub{color:var(--ink2);font-size:11.5px;margin:0 0 12px}
+.h{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink3);font-weight:600;margin-bottom:6px}
+/* orchestration spine */
+.spine{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:14px}
+.spine div{border:1px solid var(--hair);border-radius:8px;background:var(--panel2);padding:7px 9px}
+.spine b{display:block;font-size:11px;font-weight:600;margin-bottom:1px}
+.spine span{font-size:9.5px;color:var(--ink3);display:block}
+.spine .live{border-color:rgba(76,158,119,.4)}
+/* columns */
+.cols{display:grid;grid-template-columns:196px 150px 1fr 1fr 1fr 214px;gap:8px;align-items:start}
+.col{min-width:0}
+.colhd{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid var(--hair)}
+.tile{border:1px solid var(--hair);border-left:2px solid var(--hair2);border-radius:7px;background:var(--panel2);padding:6px 8px;margin-bottom:5px;cursor:pointer}
+.tile:hover{border-color:var(--hair2);background:var(--panel3)}
+.tile.sel{border-color:var(--gold);border-left-color:var(--gold);background:var(--goldSoft)}
+.tile b{display:block;font-size:11px;font-weight:600;color:var(--ink)}
+.tile span{font-size:9.5px;color:var(--ink3);display:block;margin-top:1px}
+.tile .m{font-family:var(--mono);font-size:9.5px;color:var(--ink2);margin-top:2px}
+.tile.live{border-left-color:var(--ok)}
+.tile.build{border-left-color:var(--warn)}
+.tile.gap{border-left-color:var(--ink3);opacity:.72}
+/* medallion bands */
+.band{border:1px solid var(--hair);border-radius:9px;padding:8px;background:var(--panel)}
+.band.bronze{border-top:2px solid #6B5A46}
+.band.silver{border-top:2px solid #4A5A72}
+.band.gold{border-top:2px solid var(--gold)}
+.band .cap{font-size:9px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink3);margin-bottom:5px}
+/* process chain */
+.chain{margin-top:16px;border-top:1px solid var(--hair);padding-top:12px}
+.steps{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.step{border:1px solid var(--hair);border-radius:7px;background:var(--panel2);padding:6px 7px;position:relative}
+.step b{display:block;font-size:10.5px}
+.step span{font-size:9px;color:var(--ink3);display:block;margin-top:2px}
+.step .g{font-family:var(--mono);font-size:9px;color:var(--gold);margin-top:3px;display:block}
+.step.live{border-color:rgba(76,158,119,.35)}
+.step:after{content:"";position:absolute;right:-5px;top:50%;width:5px;border-top:1px solid var(--hair2)}
+.step:last-child:after{display:none}
+/* rail */
+.rail .box{border:1px solid var(--hair);border-radius:9px;background:var(--panel);padding:9px 11px;margin-bottom:9px}
+.rail h4{margin:0 0 5px;font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3)}
+.kv{display:grid;grid-template-columns:86px 1fr;gap:3px 8px;font-size:11px;margin:0}
+.kv dt{color:var(--ink3)} .kv dd{margin:0}
+.mono{font-family:var(--mono)}
+.muted{color:var(--ink3)}
+.note{border:1px dashed var(--goldLine);background:var(--goldSoft);border-radius:8px;padding:8px 10px;font-size:11px;color:#D9BE97}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{border:1px solid var(--hair2);border-radius:5px;padding:1px 6px;font-size:9.5px;color:var(--ink2);background:var(--panel2)}
+.chip.ok{border-color:rgba(76,158,119,.45);color:#8FD0AF}
+.chip.warn{border-color:rgba(199,122,26,.45);color:#E0A45E}
+table.t{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:6px}
+table.t td{border-bottom:1px solid var(--hair);padding:3px 2px;color:var(--ink2)}
+table.t td:first-child{color:var(--ink3)}
+.foot{margin-top:14px;font-size:10px;color:var(--ink3);font-family:var(--mono)}
+a{color:#7FA6F0}
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="mk">FT</span>
+  <span class="brand">Finance Orchestration Layer</span>
+  <span class="pill">banking reference shape - finance recut</span>
+  <span class="sp"></span>
+  <span class="legend"><span class="dot live"></span>live in UC <span class="dot build"></span>to build <span class="dot gap"></span>no data yet</span>
+  <span class="pill gold" id="runPill">workspace.registry</span>
+</div>
+
+<div class="wrap">
+  <div class="board">
+    <h1 id="title">One orchestration spine, six layers, nine finance processes</h1>
+    <p class="sub" id="subtitle">Sources feed Bronze, Bronze conforms to Silver, Silver posts to Gold. Nothing reaches a controller or a regulator that did not pass a gate.</p>
+
+    <div class="h">Orchestration spine - every layer is a job graph with a gate, an owner and evidence</div>
+    <div class="spine" id="spine"></div>
+
+    <div class="cols">
+      <div class="col"><div class="colhd">Sources - finance scope</div><div id="c-sources"></div></div>
+      <div class="col"><div class="colhd">Ingest</div><div id="c-ingest"></div></div>
+      <div class="col">
+        <div class="colhd">Bronze - exactly as received</div>
+        <div class="band bronze"><div class="cap">replayable, schema-on-read</div><div id="c-bronze"></div></div>
+      </div>
+      <div class="col">
+        <div class="colhd">Silver - canonical finance</div>
+        <div class="band silver"><div class="cap">one event, one journal, one instrument</div><div id="c-silver"></div></div>
+      </div>
+      <div class="col">
+        <div class="colhd">Gold - contracted products</div>
+        <div class="band gold"><div class="cap">what a controller, a regulator or a model reads</div><div id="c-gold"></div></div>
+      </div>
+      <div class="col"><div class="colhd">Consumers and writeback</div><div id="c-cons"></div></div>
+    </div>
+
+    <div class="chain">
+      <div class="h">The process the spine orchestrates - source document to disclosure, nine hand-offs, a gate at each</div>
+      <div class="steps" id="chain"></div>
+    </div>
+
+    <div class="foot" id="foot"></div>
+  </div>
+
+  <aside class="rail">
+    <div class="box">
+      <h4>Selection</h4>
+      <div id="detail" style="font-size:11.5px;color:var(--ink2)">Click any tile: what it is, what contract it arrives on, which table it lands in, and whether that table exists today.</div>
+    </div>
+    <div class="box">
+      <h4>What is live today</h4>
+      <table class="t" id="liveTable"></table>
+    </div>
+    <div class="box">
+      <h4>Gates that already run</h4>
+      <div class="chips" id="gateChips"></div>
+      <div class="muted" style="font-size:10px;margin-top:5px">8/8 pass on the last pipeline run. A gate fails the job, never warns.</div>
+    </div>
+    <div class="box">
+      <h4>Read this honestly</h4>
+      <p class="muted" style="font-size:10.5px;margin:0">Registry and facts are live. The four ERP source schemas, the ledger dimension, close tasks, consolidation and the OSFI schedule map are not built yet - they are marked, not faked. Contracts for the banking systems come from the Databricks banking blueprint.</p>
+    </div>
+    <div class="box">
+      <h4>Canonical model adopted</h4>
+      <p class="muted" style="font-size:10.5px;margin:0 0 5px">Databricks banking ECM v1: 501 tables across 19 domains. The ledger domain carries 24 tables - chart_of_accounts, gl_account, journal_entry/_line, trial_balance, subledger, set, financial_close_task, intercompany_elimination, consolidation_run, tax_provision, ledger_sox_control.</p>
+      <p class="muted" style="font-size:10.5px;margin:0">MVM variant: 227 tables, ledger cut to 11. We do not invent names again - registry semantics populate these tables.</p>
+    </div>
+    <div class="box">
+      <h4>To build next</h4>
+      <p class="muted" style="font-size:10.5px;margin:0">src_s4 / src_ora / src_wd / src_epm with their ledger masters, then dim_ledger, then the close and consolidation marts, then OSFI 927 data points through the quarantine pattern.</p>
+    </div>
+  </aside>
+</div>
+
+<script>
+const LIVE = {
+  registry: { tables: 44, events: 394, accounts: 204, dims: 9, rules: 75, processes: 152 },
+  facts: { instruments: 1200, events: 8326, lines: 15476, gates: 8, march: 7358831 },
+  osfi: { values: 2394048, datapoints: 927, institutions: 112, mapped: 5 }
+};
+
+const SPINE = [
+  ["Workflows", "job graph, retries, dependencies", "live"],
+  ["Delta Live Tables / SDP", "declarative pipeline, quarantine", "build"],
+  ["Unity Catalog", "lineage, tags, masks, row filters", "live"],
+  ["DQ gates", "8 gates, fail the job not warn", "live"],
+  ["Semantic layer", "metric views, certified definitions", "build"],
+  ["Agent runtime", "propose, approve, post, audit", "build"]
+];
+
+const SOURCES = [
+  { id: "s4", name: "SAP S/4HANA Finance", what: "Universal journal, FI documents, asset register, procurement", contract: "batch nightly + hourly deltas", volume: "20-80 GB/day", lands: ["src_s4.acdoca", "src_s4.bkpf / bseg", "src_s4.ska1 / skb1", "src_s4.anla / anlb / anlc"], status: "build", note: "Financials, not just GL: EKKO/EKPO, RSEG/RBKP, BSIK/BSID give you P2P and open items." },
+  { id: "ora", name: "Oracle Fusion ERP", what: "GL journals, code combinations, balances, subledger accounting", contract: "batch + BICC extract", volume: "10-40 GB/day", lands: ["src_ora.gl_je_headers / lines", "src_ora.gl_code_combinations", "src_ora.gl_balances", "src_ora.xla_ae_lines"], status: "build", note: "GL_CODE_COMBINATIONS is the full CoA instance: every segment value, every valid combination." },
+  { id: "wd", name: "Workday Financials", what: "Journals, ledger accounts, worktags, supplier invoices, assets", contract: "RaaS / EIB daily", volume: "2-10 GB/day", lands: ["src_wd.journal_line", "src_wd.ledger_account", "src_wd.worktag", "src_wd.supplier_invoice"], status: "build", note: "Worktags are the dimension model - map them to the 9 dims once, not per report." },
+  { id: "epm", name: "Anaplan / SAC / Oracle EPM", what: "Plan versions, drivers, allocations, consolidation entries", contract: "batch, monthly + on demand", volume: "0.1-2 GB/day", lands: ["src_epm.version", "src_epm.driver_value", "src_epm.plan_line", "src_epm.elimination"], status: "build", note: "Actual, Budget, Forecast, Stress. Without versions there is no variance story." },
+  { id: "coupa", name: "Coupa", what: "Procurement subledger: PO, receipt, invoice, payment", contract: "API pull + daily flat file", volume: "1-5 GB/day", lands: ["src_coupa.purchase_order", "src_coupa.receipt", "src_coupa.invoice", "src_coupa.payment"], status: "build", note: "Three-way match lives here. AP ageing and GRNI come out of it." },
+  { id: "tem", name: "Temenos Transact", what: "Core ledger: deposits, loans, GL, end-of-day", contract: "EOD batch + hourly CDC", volume: "50-200 GB/day", lands: ["src_core.account_posting", "src_core.contract", "src_core.eod_gl"], status: "build", note: "394 event types in the registry already declare Temenos as a system." },
+  { id: "cards", name: "Visa DPS / TSYS", what: "Authorization, clearing, settlement, disputes", contract: "continuous auth stream + settlement files", volume: "2-10k auths/sec peak", lands: ["src_cards.auth", "src_cards.clearing", "src_cards.settlement"], status: "build", note: "Card income, interchange and scheme fees all originate here." },
+  { id: "murex", name: "Murex MX.3", what: "Treasury, derivatives, FX, hedge accounting", contract: "EOD batch + trade events", volume: "5-20 GB/day", lands: ["src_murex.trade", "src_murex.position", "src_murex.hedge_relationship"], status: "build", note: "Feeds EIR, hedge effectiveness and the trading book P&L." },
+  { id: "alm", name: "FIS Ambit Focus", what: "ALM, FTP, liquidity and capital inputs", contract: "monthly batch", volume: "0.1-1 GB/day", lands: ["src_alm.position", "src_alm.ftp_rate"], status: "build", note: "Management ledger (FTP) is a separate ledger, not a column." },
+  { id: "osfi", name: "OSFI returns", what: "Filed and draft return values by institution and period", contract: "regulatory extract", volume: "2.39M values", lands: ["workspace.osfi_banks.fact_return_value", "dim_data_point 927", "map_osfi_to_fsdm"], status: "live", note: "Live, but only 5 of 927 data points are mapped to the finance model." },
+  { id: "axiom", name: "Nasdaq AxiomSL", what: "Regulatory reporting platform: returns, schedules, validations", contract: "batch", volume: "0.1-1 GB/day", lands: ["(consumer today)", "gold.return_schedule - to build"], status: "gap", note: "Decision point: keep Axiom as filer, or file OSFI returns from Gold." }
+];
+
+const INGEST = [
+  ["Auto Loader", "incremental file arrival, schema hints", "build"],
+  ["CDC / CDF", "journal and master change capture", "build"],
+  ["Schema contracts", "reject to quarantine, never coerce", "build"],
+  ["Pipeline 01_ingest", "40 CSVs to UC volume", "live"],
+  ["Pipeline 02_validate", "key, FK, format checks", "live"],
+  ["Pipeline 03_facts", "facts + 8 gates", "live"]
+];
+
+const BRONZE = [
+  { id: "b1", name: "raw_csv volume", meta: "40 files - audit replay", lands: ["/Volumes/workspace/registry/registry_files/raw_csv"], status: "live" },
+  { id: "b2", name: "erp_raw", meta: "verbatim vendor extracts, no mapping", lands: ["bronze.s4_acdoca", "bronze.ora_gl_je_lines", "bronze.wd_journal_line"], status: "build" },
+  { id: "b3", name: "quarantine", meta: "failed rows with the reason", lands: ["bronze.quarantine"], status: "build" },
+  { id: "b4", name: "ingest log", meta: "batch id, row counts, checksums", lands: ["ops_ingest_log"], status: "build" }
+];
+
+const SILVER = [
+  { id: "v1", name: "evt_event_catalogue", meta: "394 event types, dual GAAP", lands: ["workspace.registry.evt_event_catalogue"], status: "live" },
+  { id: "v2", name: "CoA - 204 accounts, 9 dims", meta: "coa_account, coa_structure_9_dim, 8 dim tables", lands: ["banking_ecm.ledger.chart_of_accounts", "banking_ecm.ledger.gl_account", "workspace.registry.coa_* + dim_*"], status: "live" },
+  { id: "v3", name: "arc_posting_rule", meta: "75 rules, rules-as-data", lands: ["workspace.registry.arc_posting_rule"], status: "live" },
+  { id: "v4", name: "ledger.set - the ledger", meta: "accounting standard, calendar, CoA, consolidation method", lands: ["banking_ecm.ledger.set", "one row per IFRS / US / local / mgmt / reg / tax"], status: "build" },
+  { id: "v5", name: "fsi_d_instrument", meta: "1,200 instruments, stage, EIR, LTV", lands: ["workspace.registry.fact_instrument"], status: "live" },
+  { id: "v6", name: "fct_event", meta: "8,326 events, 2026-03 posted", lands: ["workspace.registry.fact_event"], status: "live" },
+  { id: "v7", name: "journal_entry / _line", meta: "15,476 lines, Dr = Cr", lands: ["banking_ecm.ledger.journal_entry", "banking_ecm.ledger.journal_entry_line", "workspace.registry.fact_journal_line"], status: "live" },
+  { id: "v8", name: "p2p / ar / fa / project", meta: "process subledgers from src_*", lands: ["fct_purchase_order", "fct_invoice", "dim_fixed_asset", "fct_project_cost"], status: "build" }
+];
+
+const GOLD = [
+  { id: "g1", name: "Month $ posted", meta: "$7.36M - 1,200 instruments", lands: ["fact_event + fact_journal_line"], status: "live" },
+  { id: "g2", name: "Trial balance", meta: "entity x account x period x ledger", lands: ["banking_ecm.ledger.trial_balance", "banking_ecm.ledger.subledger"], status: "build" },
+  { id: "g3", name: "Close BD0-BD7", meta: "8 lanes, owner, evidence per task", lands: ["banking_ecm.ledger.financial_close_task", "task_template", "accounting_calendar"], status: "build" },
+  { id: "g4", name: "Consolidation", meta: "entity TB, eliminations, CTA", lands: ["banking_ecm.ledger.consolidation_run", "intercompany_elimination", "consolidation_group"], status: "build" },
+  { id: "g5", name: "FP&A", meta: "84 drivers to forecast, 4 versions", lands: ["banking_ecm.ledger.ledger_budget", "workspace.registry.drv_fpa_driver"], status: "build" },
+  { id: "g6", name: "OSFI returns", meta: "2.39M values, 927 data points", lands: ["workspace.osfi_banks.*"], status: "live" },
+  { id: "g7", name: "Disclosure", meta: "IFRS 7 / 9 notes, XBRL", lands: ["fsdm_d_disclosure"], status: "build" },
+  { id: "g8", name: "Cost of running a branch", meta: "cost centre, product, channel", lands: ["banking_ecm.ledger.profit_center", "cost_center", "trial_balance"], status: "build" }
+];
+
+const CONS = [
+  { id: "c1", name: "Controller console", meta: "the studio prototype", status: "live" },
+  { id: "c2", name: "Genie / AI-BI", meta: "ask the certified layer", status: "build" },
+  { id: "c3", name: "Tableau / Excel", meta: "on SQL warehouse", status: "build" },
+  { id: "c4", name: "Regulator - OSFI", meta: "filed returns, Delta Sharing", status: "gap" },
+  { id: "c5", name: "Agent writeback", meta: "journal proposals, approvals, adjustments", status: "build" }
+];
+
+const CHAIN = [
+  ["Source document", "PO, trade, deposit, invoice", "row count + checksum", "live"],
+  ["Event", "394 types, dual GAAP", "orphan -> instrument", "live"],
+  ["Accounting", "75 rules, 9-dim CoA", "account must exist in CoA", "live"],
+  ["Journal", "15,476 lines", "Dr = Cr per journal", "live"],
+  ["Subledger + TB", "entity, period, ledger", "source row 1:1 journal", "build"],
+  ["Recon + close", "BD0-BD7, 8 lanes", "no task without evidence", "build"],
+  ["Consolidation", "eliminate, translate", "group TB = sum of entities", "build"],
+  ["Disclosure + reg", "notes, OSFI returns", "every cell traced or flagged", "build"]
+];
+
+function chip(status){ return status === "live" ? "ok" : status === "build" ? "warn" : ""; }
+function label(status){ return status === "live" ? "live" : status === "build" ? "to build" : "no data"; }
+
+function tile(o){
+  return `<div class="tile ${o.status}" data-id="${o.id}">
+    <b>${o.name}</b><span>${o.meta || o.what || ""}</span>
+    ${o.volume ? `<div class="m">${o.volume}</div>` : ""}
+  </div>`;
+}
+
+function render(){
+  document.getElementById("spine").innerHTML = SPINE.map(([n, m, s]) =>
+    `<div class="${s === "live" ? "live" : ""}"><b>${n}</b><span>${m}</span><span class="muted" style="font-size:9px">${label(s)}</span></div>`).join("");
+
+  document.getElementById("c-sources").innerHTML = SOURCES.map(o =>
+    `<div class="tile ${o.status}" data-id="${o.id}"><b>${o.name}</b><span>${o.what}</span><div class="m">${o.volume}</div></div>`).join("");
+  document.getElementById("c-ingest").innerHTML = INGEST.map(([n, m, s], i) =>
+    `<div class="tile ${s}" data-id="i${i}"><b>${n}</b><span>${m}</span></div>`).join("");
+  document.getElementById("c-bronze").innerHTML = BRONZE.map(tile).join("");
+  document.getElementById("c-silver").innerHTML = SILVER.map(tile).join("");
+  document.getElementById("c-gold").innerHTML = GOLD.map(tile).join("");
+  document.getElementById("c-cons").innerHTML = CONS.map(tile).join("");
+
+  document.getElementById("chain").innerHTML = CHAIN.map(([n, m, g, s]) =>
+    `<div class="step ${s === "live" ? "live" : ""}"><b>${n}</b><span>${m}</span><span class="g">${g}</span></div>`).join("");
+
+  document.getElementById("liveTable").innerHTML = `
+    <tr><td>registry tables</td><td class="mono">${LIVE.registry.tables}</td></tr>
+    <tr><td>event types</td><td class="mono">${LIVE.registry.events}</td></tr>
+    <tr><td>CoA accounts / dims</td><td class="mono">${LIVE.registry.accounts} / ${LIVE.registry.dims}</td></tr>
+    <tr><td>posting rules</td><td class="mono">${LIVE.registry.rules}</td></tr>
+    <tr><td>finance processes</td><td class="mono">${LIVE.registry.processes}</td></tr>
+    <tr><td>instruments / events / lines</td><td class="mono">${LIVE.facts.instruments.toLocaleString()} / ${LIVE.facts.events.toLocaleString()} / ${LIVE.facts.lines.toLocaleString()}</td></tr>
+    <tr><td>March posted</td><td class="mono">$${(LIVE.facts.march/1e6).toFixed(2)}M</td></tr>
+    <tr><td>OSFI values</td><td class="mono">${LIVE.osfi.values.toLocaleString()}</td></tr>`;
+
+  document.getElementById("gateChips").innerHTML = [
+    "rows > 0", "orphan -> instrument", "orphan -> archetype", "orphan journal -> event",
+    "Dr = Cr", "line has account", "one current row", "no empty journal"
+  ].map(g => `<span class="chip ok">${g}</span>`).join("");
+
+  document.getElementById("foot").innerHTML =
+    `workspace.registry 44 tables - banking ECM v1 501 tables / 19 domains (ledger 24) - MVM 227 - contracts from the Databricks banking blueprint - every tile marked, none invented`;
+}
+
+const DETAIL = {};
+SOURCES.forEach(o => DETAIL[o.id] = { t: o.name, rows: [
+  ["what it is", o.what], ["contract", o.contract], ["volume", o.volume],
+  ["lands in", o.lands.join("\n")], ["status", label(o.status)], ["why it matters", o.note] ] });
+[...BRONZE, ...SILVER, ...GOLD, ...CONS].forEach(o => DETAIL[o.id] = { t: o.name, rows: [
+  ["layer", o.id.charAt(0) === "b" ? "bronze" : o.id.charAt(0) === "v" ? "silver" : o.id.charAt(0) === "g" ? "gold" : "consumer"],
+  ["content", o.meta || ""], ["table", (o.lands || []).join("\n")], ["status", label(o.status)] ] });
+INGEST.forEach(([n, m, s], i) => DETAIL["i" + i] = { t: n, rows: [["does", m], ["status", label(s)]] });
+
+function show(id){
+  const d = DETAIL[id];
+  if (!d) return;
+  document.querySelectorAll(".tile").forEach(el => el.classList.toggle("sel", el.dataset.id === id));
+  document.getElementById("detail").innerHTML = `<div style="color:var(--gold);font-family:var(--mono);font-size:10px;margin-bottom:4px">${id}</div>
+    <div style="font-size:13px;font-weight:600;color:var(--ink);margin-bottom:6px">${d.t}</div>
+    <dl class="kv">${d.rows.filter(r => r[1]).map(([k, v]) =>
+      `<dt>${k}</dt><dd style="white-space:pre-line">${v}</dd>`).join("")}</dl>`;
+}
+
+document.addEventListener("click", e => {
+  const el = e.target.closest(".tile");
+  if (el) show(el.dataset.id);
+});
+
+render();
+</script>
+</body>
+</html>
