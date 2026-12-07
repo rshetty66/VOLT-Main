@@ -74,6 +74,7 @@ import { startHeartbeat } from "./sse.js";
 import { assertSafeToListen, limitCostly, loginHandler, loginPostHandler, logoutHandler, rateLimit, requestUser, requireToken, sameOriginWrites, securityConfig } from "./security.js";
 import { bootstrapUsers, hasAccounts } from "./accounts.js";
 import { studioRouter } from "./studio.js";
+import { mountDesignDocs } from "./designDocs.js";
 import { financeRouter } from "./finance.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
@@ -878,6 +879,10 @@ app.use("/api", (err: { status?: number; type?: string; message?: string }, _req
   if (status === 500) console.error(err);
   res.status(status).json({ error, code: status === 413 ? "too_large" : undefined });
 });
+
+// Design artefacts (docs/design): plain documents, no data access, mounted before the app shell so a missing file
+// is an honest 404 rather than the single-page fallback.
+mountDesignDocs(app);
 
 if (process.env.NODE_ENV === "production") {
   const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist");
