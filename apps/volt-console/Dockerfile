@@ -13,6 +13,10 @@ COPY apps/volt-console ./apps/volt-console
 WORKDIR /app/apps/volt-console
 RUN npm ci --ignore-scripts && npm run build && npm prune --omit=dev --ignore-scripts
 
+# The finance views read this file and answer 503 without it. Fail the build here, where it is obvious,
+# rather than deploying a service whose Finance tab is permanently empty.
+RUN test -s server/knowledge/finance/finance.json
+
 ENV NODE_ENV=production \
     PORT=8787 \
     VOLT_HOST=0.0.0.0

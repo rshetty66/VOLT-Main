@@ -66,20 +66,40 @@ export type FinanceSnapshot = {
 
 let snapshot: FinanceSnapshot | null = null;
 let loadError = "";
+let attempted = false;
 
-try {
-  snapshot = JSON.parse(fs.readFileSync(DATA_FILE, "utf8")) as FinanceSnapshot;
-} catch (failure) {
-  loadError = (failure as Error).message;
-  console.warn(
-    `[finance] snapshot not loaded (${loadError}). Run databricks/wireframes/build_console_snapshot.py to write ${DATA_FILE}.`,
-  );
+/**
+ * Read once, on the first request that needs the snapshot.
+ *
+ * Reading at import time parses a 394 KB file before the server can listen, and
+ * a host that waits on the port treats a slow boot as a dead service. Deferring
+ * it costs the first reader a few milliseconds and lets the process answer
+ * /api/healthz immediately. A file that cannot be read is remembered, not
+ * retried, so a broken deployment does not re-read on every request.
+ */
+function loadSnapshot(): void {
+  if (attempted) return;
+  attempted = true;
+  try {
+    snapshot = JSON.parse(fs.readFileSync(DATA_FILE, "utf8")) as FinanceSnapshot;
+  } catch (failure) {
+    loadError = (failure as Error).message;
+    console.warn(
+      `[finance] snapshot not loaded (${loadError}). Run databricks/wireframes/build_console_snapshot.py to write ${DATA_FILE}.`,
+    );
+  }
 }
 
-export const financeReady = () => snapshot !== null;
+export const financeReady = () => {
+  loadSnapshot();
+  return snapshot !== null;
+};
 
 /** The whole snapshot, for the overview and for tests. */
-export const financeSnapshot = (): FinanceSnapshot | null => snapshot;
+export const financeSnapshot = (): FinanceSnapshot | null => {
+  loadSnapshot();
+  return snapshot;
+};
 
 export const financeRouter = () => {
   const router = express.Router();
@@ -87,6 +107,7 @@ export const financeRouter = () => {
   // Every route answers with the snapshot's own timestamp, so a stale file is
   // visible on screen rather than discovered in a meeting.
   const requireSnapshot = (_req: express.Request, res: express.Response, next: express.NextFunction) => {
+    loadSnapshot();
     if (!snapshot) {
       res.status(503).json({
         error: "Finance snapshot not built",
