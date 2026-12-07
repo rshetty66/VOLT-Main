@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOLT - Finance Platform, One Board</title>
+<style>
+:root{--bg:#000;--panel:#07080C;--panel2:#0B0D12;--panel3:#0E1118;--hair:#1E2638;--hair2:#2A3550;
+--ink:#E7ECF5;--ink2:#9AA6BC;--ink3:#5F6B84;--gold:#B8894A;--goldSoft:rgba(184,137,74,.10);
+--ok:#4C9E77;--warn:#C77A1A;--mono:"JetBrains Mono",Consolas,ui-monospace,monospace;--ui:Inter,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:var(--ink);font:12px/1.4 var(--ui);-webkit-font-smoothing:antialiased}
+.top{display:flex;align-items:center;gap:12px;padding:9px 16px;border-bottom:1px solid var(--hair);background:var(--panel);position:sticky;top:0;z-index:30}
+.mk{width:20px;height:20px;border-radius:5px;background:linear-gradient(135deg,var(--gold),#8A6030);display:grid;place-items:center;color:#0B0E14;font:700 9px var(--mono)}
+.brand{font-weight:650;font-size:12.5px;letter-spacing:-.2px}
+.sp{flex:1}
+.pill{border:1px solid var(--hair2);border-radius:20px;padding:2px 9px;font-size:10px;color:var(--ink2)}
+.pill.gold{border-color:rgba(184,137,74,.45);color:var(--gold);background:var(--goldSoft)}
+.legend{display:flex;gap:9px;font-size:9.5px;color:var(--ink3);align-items:center}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:3px}
+.dot.live{background:var(--ok)} .dot.build{background:var(--warn)} .dot.gap{background:var(--ink3)}
+.board{padding:12px 14px 26px;max-width:1880px;margin:0 auto;display:grid;grid-template-columns:284px 1fr 252px;gap:9px}
+.zone{border:1px solid var(--hair);border-radius:10px;background:var(--panel);padding:7px 8px}
+.zone>h3{margin:0 0 6px;font-size:9px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink2);display:flex;justify-content:space-between}
+.zone>h3 .n{color:var(--ink3);font-weight:400;letter-spacing:0}
+.z-src{border-color:rgba(76,158,119,.45)} .z-src>h3{color:#8FD0AF}
+.z-ing{border-color:rgba(74,140,160,.45)} .z-ing>h3{color:#7FC4D8}
+.z-plat{border-color:rgba(199,122,26,.5)} .z-plat>h3{color:#E0A45E}
+.z-agent{border-color:rgba(184,137,74,.55)} .z-agent>h3{color:var(--gold)}
+.z-team{border-color:rgba(150,110,200,.45)} .z-team>h3{color:#B79BF0}
+.z-cons{border-color:rgba(91,141,239,.45)} .z-cons>h3{color:#8FB4F5}
+.z-cloud{border-color:var(--hair2)} .z-cloud>h3{color:var(--ink2)}
+.z-fin{border-color:rgba(76,158,119,.5)} .z-fin>h3{color:#8FD0AF}
+.col{display:grid;gap:9px;align-content:start}
+.tile{border:1px solid var(--hair);border-left:2px solid var(--hair2);border-radius:6px;background:var(--panel2);padding:4px 7px;margin-bottom:4px;cursor:pointer}
+.tile:hover{background:var(--panel3);border-color:var(--hair2)}
+.tile.live{border-left-color:var(--ok)} .tile.build{border-left-color:var(--warn)} .tile.gap{border-left-color:var(--ink3);opacity:.75}
+.tile b{display:block;font-size:10.5px;font-weight:600;color:var(--ink)}
+.tile span{display:block;font-size:9px;color:var(--ink3)}
+.tile .v{font-family:var(--mono);font-size:9.5px;color:var(--gold)}
+.plat{display:grid;gap:5px}
+.row{border:1px solid var(--hair);border-radius:8px;background:var(--panel2);padding:6px 7px}
+.row>h4{margin:0 0 4px;font-size:8.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);display:flex;gap:6px;align-items:center}
+.row>h4 .tag{color:var(--ink2);border:1px solid var(--hair2);border-radius:4px;padding:0 4px;font-size:8px;letter-spacing:0}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.mini{border:1px solid var(--hair);border-radius:5px;background:var(--panel3);padding:4px 6px}
+.mini b{display:block;font-size:10px} .mini span{display:block;font-size:8.5px;color:var(--ink3)}
+.mini .v{font-family:var(--mono);font-size:9px;color:var(--gold)}
+.mini.gold{border-left:2px solid var(--gold)}
+.chain{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-top:2px}
+.hop{border:1px solid var(--hair);border-top:2px solid var(--hair2);border-radius:6px;background:var(--panel2);padding:4px 6px;position:relative}
+.hop.live{border-top-color:var(--ok)} .hop.build{border-top-color:var(--warn)} .hop.gap{border-top-color:var(--ink3);opacity:.8}
+.hop:after{content:"";position:absolute;right:-6px;top:50%;width:6px;border-top:1px solid var(--hair2)}
+.hop:last-child:after{display:none}
+.hop b{display:block;font-size:9px;font-weight:600} .hop .v{font-family:var(--mono);font-size:10px;color:var(--gold)}
+.hop span{font-size:8px;color:var(--ink3);display:block}
+.full{grid-column:1 / -1}
+.legendrow{display:flex;gap:14px;flex-wrap:wrap;font-size:9px;color:var(--ink3);margin-top:4px}
+.rail{position:fixed;right:12px;bottom:12px;width:300px;max-height:56vh;overflow:auto;border:1px solid var(--hair2);border-radius:9px;background:rgba(7,8,12,.98);padding:9px 11px;display:none;z-index:40}
+.rail.on{display:block} .rail h4{margin:0 0 3px;font-size:10.5px;color:var(--gold);font-family:var(--mono)}
+.rail .kv{display:grid;grid-template-columns:92px 1fr;gap:2px 8px;font-size:10px;margin:0}
+.rail .kv dt{color:var(--ink3)} .rail .kv dd{margin:0}
+.foot{grid-column:1/-1;font-size:9px;color:var(--ink3);font-family:var(--mono);margin-top:2px}
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="mk">FT</span><span class="brand">Finance platform - one board</span>
+  <span class="pill">banking reference layout, finance recut</span>
+  <span class="sp"></span>
+  <span class="legend"><span><span class="dot live"></span>live in UC</span><span><span class="dot build"></span>to build</span><span><span class="dot gap"></span>gap</span></span>
+  <span class="pill gold" id="pillRun">workspace.registry</span>
+</div>
+
+<div class="board">
+  <!-- 1. agents / use cases -->
+  <div class="zone z-agent full" id="z-agents"><h3>Agents &amp; finance use cases <span class="n">propose, approve, post, audit</span></h3><div class="grid5" id="agents"></div></div>
+
+  <!-- 2. left column: sources + external ingestion -->
+  <div class="col">
+    <div class="zone z-src" id="z-sources"><h3>Sources <span class="n">finance scope</span></h3><div id="sources"></div></div>
+    <div class="zone z-ing" id="z-ingest"><h3>External ingestion <span class="n">connectors</span></h3><div id="ingest"></div></div>
+  </div>
+
+  <!-- 3. platform -->
+  <div class="zone z-plat" id="z-platform">
+    <h3>Databricks data + AI platform - finance stack <span class="n" id="platNote"></span></h3>
+    <div class="plat" id="plat"></div>
+  </div>
+
+  <!-- 4. right column: teams + consumers -->
+  <div class="col">
+    <div class="zone z-team" id="z-teams"><h3>Teams <span class="n">who signs</span></h3><div id="teams"></div></div>
+    <div class="zone z-cons" id="z-cons"><h3>Consumers &amp; writeback <span class="n">where it lands</span></h3><div id="cons"></div></div>
+  </div>
+
+  <!-- 5. cloud -->
+  <div class="zone z-cloud full" id="z-cloud"><h3>Cloud services &amp; integrations <span class="n">Azure</span></h3><div class="grid5" id="cloud"></div></div>
+
+  <!-- 6. the five processes -->
+  <div class="zone z-fin full" id="z-fin"><h3>The five processes - source document to disclosure <span class="n">a gate at every hand-off</span></h3><div id="fin"></div>
+    <div class="legendrow" id="finNote"></div>
+  </div>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<div class="rail" id="rail"><h4 id="railId"></h4><dl class="kv" id="railBody"></dl></div>
+
+<script>
+const N = { registry: 44, events: 394, accounts: 204, dims: 9, rules: 75, processes: 152,
+  instruments: 1200, factEvents: 8326, lines: 15476, march: 7358831, gates: 8,
+  ecm: 501, ecmLedger: 24, mvm: 227, osfiValues: 2394048, osfiPoints: 927, osfiMapped: 5 };
+
+const AGENTS = [
+  ["Controller agent", "interrogate TB, evidence on demand", "build", "gold"],
+  ["Close agent", "BD0-BD7 tasks, chase, escalate", "build", "gold"],
+  ["Recon agent", "breaks, root cause, sign-off", "build", "gold"],
+  ["CoA & ledger agent", "segment design, mapping, validation", "build", "gold"],
+  ["OSFI filing agent", "927 points, validate, quarantine", "build", "gold"]
+];
+
+const SOURCES = [
+  ["SAP S/4HANA", "ACDOCA, SKA1/SKB1, ANLA, EKKO/RSEG", "0 rows", "build"],
+  ["Oracle Fusion ERP", "GL_JE_LINES, code combinations, XLA", "0 rows", "build"],
+  ["Workday Financials", "journal line, ledger account, worktags", "0 rows", "build"],
+  ["Anaplan / SAC / EPM", "versions, drivers, allocations", "0 rows", "build"],
+  ["Coupa", "PO, receipt, invoice, payment", "0 rows", "build"],
+  ["Temenos Transact", "core postings, EOD GL", "contract only", "gap"],
+  ["Visa DPS / TSYS", "auth, clearing, settlement", "0 rows", "build"],
+  ["Murex MX.3", "trades, positions, hedges", "0 rows", "build"],
+  ["FIS Ambit Focus", "ALM, FTP, liquidity", "0 rows", "build"],
+  ["OSFI returns", "5 returns, 112 institutions", "2.39M values", "live"]
+];
+
+const INGEST = [
+  ["Lakeflow Connect", "managed ERP / SaaS connectors", "build"],
+  ["Auto Loader", "incremental files, schema hints", "build"],
+  ["Streaming / CDC", "journal and master change capture", "build"],
+  ["Quarantine", "reject, never coerce", "build"],
+  ["Pipeline 01_ingest", "40 CSVs to UC volume", "live"],
+  ["Pipeline 02_validate", "key, FK, format", "live"]
+];
+
+const PLAT = [
+  ["Ingest", "land raw, exactly as received", [["Files", "Auto Loader"], ["Streams", "Kafka / Event Hubs"], ["CDC", "Lakeflow"], ["Volume", "raw_csv 40 files"]]],
+  ["Finance layers", "bronze, silver, gold - and the model that names them", [
+    ["Bronze", "raw + quarantine", "build"], ["Silver - registry", "394 events, 204 accounts, 75 rules", "live"],
+    ["Silver - ECM ledger", "24 tables, CoA + set", "build"], ["Gold", "TB, close, consol, returns", "build"]]],
+  ["Agentic apps & users", "who does the work", [["AI/BI + Genie", "ask the certified layer"], ["Apps", "controller console"], ["Agent Bricks", "task agents"], ["Users", "business + technical"]]],
+  ["Knowledge", "learned and modelled, side by side", [["Learned", "discovered context from documents"], ["Modelled", "explicit finance semantics"], ["Ontology", "event to rule to account"]]],
+  ["Governance", "one definition, one owner", [["Unity Catalog", "lineage, tags, masks, row filters"], ["Gates", "8 fail-the-job checks", "live"], ["Semantics", "metric views, certified KPIs"]]],
+  ["Data", "where it sits", [["Delta Lakehouse", "facts + registry", "live"], ["Lakebase", "operational writeback"], ["OSFI", "2.39M return values", "live"]]],
+  ["Serve", "how it is read", [["SQL warehouse", "serverless"], ["Model serving", "agent endpoints"], ["AI Search", "evidence retrieval"]]],
+  ["Open", "no lock-in", [["Delta / Iceberg / Parquet", "open table formats"], ["Spark / MLflow / UC OSS", "open source"]]]
+];
+
+const TEAMS = [
+  ["CFO & Controller", "signs the group position"],
+  ["Business line finance", "owns the BL P&L"],
+  ["Tax & treasury", "provision, funding"],
+  ["Data engineering", "pipelines, gates"],
+  ["Finance data governance", "definitions, lineage"]
+];
+
+const CONS = [
+  ["Studio prototype", "the controller console", "live"],
+  ["Genie / AI-BI", "questions on certified data", "build"],
+  ["Tableau / Power BI", "on SQL warehouse", "build"],
+  ["Regulator - OSFI", "filed returns, sharing", "gap"],
+  ["Excel / disclosure", "notes, XBRL", "build"],
+  ["Writeback", "journals, approvals, limits", "build"]
+];
+
+const CLOUD = [
+  ["Azure Data Lake Storage", "raw and curated zones"],
+  ["Azure Event Hubs", "streaming intake"],
+  ["Microsoft Entra ID", "identity, SSO, row filters"],
+  ["Azure Key Vault", "secrets, no keys in code"],
+  ["Databricks Workflows", "job graph, gates, retries"]
+];
+
+const FIN = [
+  ["R2R", [
+    ["Source doc", "8,326", "live"], ["Event", "394 types", "live"], ["Rule", "75", "live"],
+    ["Journal", "15,476", "live"], ["Subledger", "0", "build"], ["TB", "0", "build"], ["Statements", "0", "build"]]],
+  ["P2P", [
+    ["Requisition", "0", "build"], ["PO", "0", "build"], ["Receipt", "0", "build"],
+    ["Invoice", "0", "build"], ["3-way match", "0", "build"], ["Payment", "0", "build"], ["GL post", "15,476", "live"]]],
+  ["Close", [
+    ["BD0 feed", "design", "build"], ["BD1-2 journals", "design", "build"], ["BD2-3 recon", "design", "build"],
+    ["BD3-4 IC", "design", "build"], ["BD5 forecast", "design", "build"], ["BD6 reg", "design", "build"], ["BD7 sign-off", "0 tasks", "build"]]],
+  ["Consolidate", [
+    ["Entity TBs", "22 entities", "build"], ["IC match", "23 pairs", "build"], ["Eliminate", "17 scenarios", "build"],
+    ["Translate", "0", "build"], ["Group TB", "0", "build"], ["Disclosure", "0", "build"], ["Sign", "0", "build"]]],
+  ["Reporting", [
+    ["TB", "0", "build"], ["Statutory", "329 events", "live"], ["Management", "361 events", "live"],
+    ["Regulatory", "394 events", "live"], ["OSFI returns", "2.39M", "live"], ["Mapped points", "5 / 927", "gap"], ["File", "0", "build"]]]
+];
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function st(s){ return s === "live" ? "live" : s === "build" ? "to build" : "gap"; }
+function tile(name, sub, val, status){
+  return `<div class="tile ${status}" data-t="${esc(name)}" data-s="${esc(sub)}" data-v="${esc(val || "")}">
+    <b>${esc(name)}</b><span>${esc(sub)}</span>${val ? `<div class="v">${esc(val)}</div>` : ""}</div>`;
+}
+function mini(name, sub, status){
+  return `<div class="mini ${status || ""}"><b>${esc(name)}</b><span>${esc(sub)}</span></div>`;
+}
+
+function render(){
+  document.getElementById("pillRun").textContent = `workspace.registry ${N.registry} tables`;
+
+  document.getElementById("agents").innerHTML = AGENTS.map(([n, s, stt]) =>
+    `<div class="mini ${stt}"><b>${esc(n)}</b><span>${esc(s)}</span><div class="v">to build</div></div>`).join("");
+
+  document.getElementById("sources").innerHTML = SOURCES.map(([n, s, v, stt]) => tile(n, s, v, stt)).join("");
+
+  document.getElementById("ingest").innerHTML = INGEST.map(([n, s, stt]) =>
+    `<div class="mini ${stt}"><b>${esc(n)}</b><span>${esc(s)}</span></div>`).join("");
+
+  document.getElementById("platNote").textContent = `registry ${N.registry} tables - ECM ${N.ecm} tables to deploy - ${N.gates} gates live`;
+  document.getElementById("plat").innerHTML = PLAT.map(([name, sub, items]) => `
+    <div class="row"><h4>${esc(name)} <span class="tag">${esc(sub)}</span></h4>
+      <div class="grid${Math.min(items.length, 4)}">
+        ${items.map(it => mini(it[0], it[1], it[2])).join("")}
+      </div></div>`).join("");
+
+  document.getElementById("teams").innerHTML = TEAMS.map(([n, s]) => tile(n, s, "", "build")).join("");
+  document.getElementById("cons").innerHTML = CONS.map(([n, s, stt]) => tile(n, s, "", stt)).join("");
+  document.getElementById("cloud").innerHTML = CLOUD.map(([n, s]) => mini(n, s, "build")).join("");
+
+  document.getElementById("fin").innerHTML = FIN.map(([name, hops]) => `
+    <div style="margin-bottom:6px">
+      <div style="font-size:9px;letter-spacing:.08em;color:var(--ink2);text-transform:uppercase;margin:2px 0 3px">${esc(name)}</div>
+      <div class="chain">${hops.map(([n, v, stt]) =>
+        `<div class="hop ${stt}"><b>${esc(n)}</b><div class="v">${esc(v)}</div><span>${st(stt)}</span></div>`).join("")}</div>
+    </div>`).join("");
+
+  document.getElementById("finNote").innerHTML = `
+    <span>${N.factEvents.toLocaleString()} events - ${N.lines.toLocaleString()} journal lines - $${(N.march/1e6).toFixed(2)}M posted March 2026</span>
+    <span>${N.accounts} accounts across ${N.dims} dimensions</span>
+    <span>${N.processes} finance processes in the taxonomy</span>
+    <span>OSFI ${N.osfiPoints} data points, ${N.osfiMapped} mapped</span>`;
+
+  document.getElementById("foot").innerHTML =
+    `workspace.registry ${N.registry} tables - workspace.osfi_banks ${N.osfiValues.toLocaleString()} values - banking ECM v1 ${N.ecm} tables (ledger ${N.ecmLedger}, MVM ${N.mvm}) - facts-pilot-2026-03 - nothing invented`;
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest(".tile"); if (!t) return;
+  const rail = document.getElementById("rail");
+  document.getElementById("railId").textContent = t.dataset.t;
+  document.getElementById("railBody").innerHTML =
+    `<dt>detail</dt><dd>${esc(t.dataset.s || "")}</dd>` +
+    (t.dataset.v ? `<dt>count</dt><dd>${esc(t.dataset.v)}</dd>` : "") +
+    `<dt>state</dt><dd>${t.classList.contains("live") ? "live in Unity Catalog" : t.classList.contains("build") ? "designed, not built" : "gap"}</dd>`;
+  rail.classList.add("on");
+});
+
+render();
+</script>
+</body>
+</html>

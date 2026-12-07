@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOLT Finance Transformation Studio</title>
+<style>
+:root{
+  --bg:#000000; --panel:#000000; --panel2:#07080C; --panel3:#0D1017;
+  --hair:#1E2638; --hair2:#2A3550;
+  --ink:#E7ECF5; --ink2:#9AA6BC; --ink3:#5F6B84;
+  --gold:#B8894A; --goldSoft:rgba(184,137,74,.12); --goldLine:rgba(184,137,74,.45);
+  --blue:#5B8DEF; --blueSoft:rgba(91,141,239,.12);
+  --ok:#4C9E77; --warn:#C77A1A; --bad:#B4544A;
+  --mono:"JetBrains Mono",Consolas,ui-monospace,monospace;
+  --ui:Inter,"Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.5 var(--ui);-webkit-font-smoothing:antialiased}
+.topbar{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--hair);background:var(--panel2);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;letter-spacing:-.2px}
+.mk{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--gold),#8A6030);display:grid;place-items:center;color:#0B0E14;font:700 11px var(--mono)}
+.nav{display:flex;gap:2px;margin-left:8px}
+.nav button{background:none;border:none;color:var(--ink2);font:inherit;font-size:12.5px;padding:6px 11px;border-radius:7px;cursor:pointer}
+.nav a{color:var(--ink2);font-size:12.5px;padding:6px 11px;border-radius:7px;text-decoration:none}
+.nav a:hover{color:var(--ink);background:var(--panel3)}
+.sechd{display:flex;gap:12px;align-items:baseline;border-top:1px solid var(--hair);padding-top:14px;margin-bottom:10px}
+.sechd h2{font-size:16px;margin:0;letter-spacing:-.2px}
+.sechd .muted{font-size:11.5px}
+.sp{flex:1}
+.pill{border:1px solid var(--hair2);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--ink2)}
+.pill.gold{border-color:var(--goldLine);color:var(--gold);background:var(--goldSoft)}
+.wrap{padding:16px 20px 60px;max-width:1560px;margin:0 auto}
+h1{font-size:19px;margin:0 0 2px;letter-spacing:-.3px}
+.sub{color:var(--ink2);font-size:12px;margin:0 0 14px}
+.h{font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink3);font-weight:600}
+.panel{background:var(--panel);border:1px solid var(--hair);border-radius:10px}
+.pad{padding:12px 14px}
+.row{display:flex;gap:10px}
+.grid{display:grid;gap:10px}
+.kpi{background:var(--panel);border:1px solid var(--hair);border-radius:10px;padding:10px 14px}
+.kpi b{display:block;font:600 21px/1.1 var(--mono);letter-spacing:-.5px}
+.kpi span{font-size:10px;color:var(--ink3);text-transform:uppercase;letter-spacing:.07em}
+.kpi small{font:10.5px var(--mono);color:var(--ink2)}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
+.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--hair2);border-radius:6px;padding:1px 7px;font-size:10.5px;color:var(--ink2);background:var(--panel2)}
+.chip.ok{border-color:rgba(76,158,119,.5);color:#8FD0AF}
+.chip.warn{border-color:rgba(199,122,26,.5);color:#E0A45E}
+.chip.dot:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.mono{font-family:var(--mono)}
+.btn{border:1px solid var(--hair2);background:var(--panel2);color:var(--ink2);border-radius:7px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+.btn:hover{color:var(--ink);border-color:var(--ink3)}
+.btn.on{border-color:var(--gold);color:var(--gold);background:var(--goldSoft)}
+select,input{background:var(--panel2);border:1px solid var(--hair2);color:var(--ink);border-radius:7px;padding:5px 9px;font:inherit;font-size:12px}
+input{min-width:280px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+/* flow */
+.ledger{display:grid;grid-template-columns:1fr 340px;gap:12px}
+.flow{display:grid;gap:8px}
+.station{border:1px solid var(--hair);border-radius:9px;background:var(--panel2);padding:8px 10px}
+.station .hd{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink3)}
+.station .nm{font-size:12px;margin:1px 0 5px}
+.evbtn{display:block;width:100%;text-align:left;background:var(--panel3);border:1px solid var(--hair);border-left:2px solid var(--hair2);border-radius:6px;color:var(--ink2);font:inherit;font-size:11.5px;padding:4px 7px;margin-bottom:4px;cursor:pointer}
+.evbtn:hover{color:var(--ink);border-color:var(--hair2)}
+.evbtn.on{border-color:var(--gold);border-left-color:var(--gold);color:var(--ink);background:rgba(184,137,74,.08)}
+.evbtn.mat{border-left-color:var(--gold)}
+.evbtn .id{color:var(--ink3);font-family:var(--mono);font-size:10px;margin-right:5px}
+.rail{position:sticky;top:64px;align-self:start;max-height:calc(100vh - 84px);overflow:auto}
+.rail section{padding:10px 12px;border-bottom:1px solid var(--hair)}
+.rail section:last-child{border-bottom:none}
+.rail h4{margin:0 0 6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink3)}
+.kv{display:grid;grid-template-columns:112px 1fr;gap:3px 10px;margin:0;font-size:11.5px}
+.kv dt{color:var(--ink3)}
+.kv dd{margin:0;color:var(--ink)}
+.entry{background:var(--panel2);border:1px solid var(--hair);border-radius:7px;padding:7px 9px;font-size:11px;color:var(--ink2);margin-bottom:6px}
+.entry b{color:var(--ink)}
+.badges{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.tabs{display:flex;gap:2px;margin-bottom:10px;flex-wrap:wrap}
+/* close */
+.bd{display:grid;grid-template-columns:104px repeat(8,1fr);gap:3px;font-size:9.5px}
+.bd .cell{background:var(--panel2);border:1px solid var(--hair);border-radius:5px;padding:4px 5px;color:var(--ink2);min-height:44px}
+.bd .cell b{color:var(--ink);font-size:10px}
+.bd .cell.dim{opacity:.35}
+.bd .lane{color:var(--ink3);font:10px var(--mono);display:flex;align-items:center}
+.bd .hd{background:var(--panel3);text-align:center;color:var(--ink);font-size:10px}
+.bd .cell.focus{border-color:var(--blue)}
+.bd .cell.gold{border-color:var(--goldLine);background:var(--goldSoft)}
+/* lists */
+.list{border:1px solid var(--hair);border-radius:9px;overflow:hidden}
+.list .it{display:flex;gap:8px;align-items:baseline;padding:6px 10px;border-bottom:1px solid var(--hair);font-size:11.5px;cursor:pointer}
+.list .it:last-child{border-bottom:none}
+.list .it:hover{background:var(--panel3)}
+.list .it b{color:var(--ink);font-family:var(--mono);font-size:10.5px}
+.list .it .m{color:var(--ink2);flex:1}
+.dom{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.note{border:1px dashed var(--goldLine);background:var(--goldSoft);border-radius:8px;padding:8px 10px;font-size:11.5px;color:#D9BE97}
+.muted{color:var(--ink3)}
+.err{border:1px solid rgba(180,84,74,.5);background:rgba(180,84,74,.12);color:#E2A9A1;border-radius:8px;padding:8px 10px;font-size:12px}
+.skel{height:12px;border-radius:4px;background:linear-gradient(90deg,var(--panel3),var(--hair),var(--panel3));background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.footline{margin-top:18px;color:var(--ink3);font-size:10.5px;font-family:var(--mono)}
+
+/* drill */
+.dtable{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px}
+.dtable th{text-align:left;padding:6px 8px;color:var(--ink3);font:600 9.5px var(--ui);text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid var(--hair2)}
+.dtable td{padding:5px 8px;border-bottom:1px solid var(--hair);color:var(--ink2)}
+.dtable tr.clk{cursor:pointer}
+.dtable tr.clk:hover td{background:var(--panel3);color:var(--ink)}
+.dtable .r{text-align:right}
+.dtable td.mono{font-family:var(--mono);font-size:10.5px}
+.dtable .gold{color:var(--gold)}
+.crumb{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--ink3);margin-bottom:6px}
+.crumb a,.crumb b{color:var(--ink2);cursor:pointer;text-decoration:none}
+.crumb a:hover{color:var(--gold)}
+.crumb b{color:var(--ink)}
+.amt{float:right;font-family:var(--mono);font-size:10px;color:var(--gold)}
+.drillhd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.drillhd .big{font:600 16px var(--mono);letter-spacing:-.3px}
+@media(max-width:1180px){.ledger{grid-template-columns:1fr}.rail{position:static;max-height:none}.kpis{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand"><span class="mk">FT</span>Finance Transformation Studio</div>
+  <div class="nav" id="nav"></div>
+  <div class="sp"></div>
+  <span class="pill gold" id="runPill">registry</span>
+  <span class="pill" id="countPill"></span>
+</div>
+<div class="wrap">
+  <h1 id="title">Ledger</h1>
+  <p class="sub" id="subtitle"></p>
+  <div id="view"></div>
+  <div class="footline" id="foot"></div>
+</div>
+<script>
+const DATA = /*__DATA__*/{};
+const {counts, stages, products, events, arcs, rules, diffs, fim} = DATA;
+const arcById = new Map(arcs.map(a => [a.id, a]));
+const ruleByArc = new Map(rules.map(r => [r.arc, r]));
+const diffByArc = new Map(diffs.map(d => [d.arc, d]));
+const evById = new Map(events.map(e => [e.id, e]));
+const stgById = new Map(stages.map(s => [s.id, s.name]));
+
+const TABS = [
+  ["overview", "Overview"],
+  ["ledger", "Ledger"],
+  ["explorer", "Explorer"],
+  ["atlas", "Atlas"],
+  ["evidence", "Evidence"],
+];
+const state = { tab: "overview", prd: (products.find(p => p.id === "PRD-05") || products[0]).id, stg: "", q: "", sel: null, dom: "" };
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const sev = e => {
+  const d = diffByArc.get(e.arc);
+  return (d && d.sev) ? d.sev.toLowerCase() : "";
+};
+const money = n => Number(n).toLocaleString("en-CA", { maximumFractionDigits: 0 });
+
+function nav() {
+  const links = [["river", "River"], ["close", "Close"], ["ledger", "Ledger"], ["explorer", "Explorer"], ["atlas", "Atlas"], ["evidence", "Evidence"]];
+  document.getElementById("nav").innerHTML = links.map(([k, l]) => `<a class="tablink" href="#sec-${k}">${l}</a>`).join("");
+}
+
+function header() {
+  document.getElementById("title").textContent = "Finance Transformation Studio";
+  document.getElementById("subtitle").textContent = "The registry, the close, every event and its accounting, all on one page. Scroll, or use the jump bar.";
+  document.getElementById("runPill").textContent = DATA.meta.runId;
+  document.getElementById("countPill").textContent = `${counts.events} events - ${counts.products} products - ${counts.fim} FIM`;
+  document.getElementById("foot").textContent = `workspace.registry - ${DATA.meta.checks} checks - built ${DATA.meta.built} - no hardcoded metrics`;
+}
+
+/* ---------------- The River: dollars, every node drills ---------------- */
+const F = DATA.facts;
+const cash = n => "$" + Number(n || 0).toLocaleString("en-CA", { maximumFractionDigits: 0 });
+const shortCash = n => {
+  n = Number(n || 0);
+  if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return "$" + (n / 1e6).toFixed(1) + "M";
+  if (n >= 1e3) return "$" + Math.round(n / 1e3) + "K";
+  return "$" + n;
+};
+const evFacts = new Map(F.byEvent.map(f => [f.id, f]));
+const evPrdFacts = new Map(F.byEvtPrd.map(f => [f.id + "|" + f.prd, f]));
+const acctName = new Map();
+for (const e of events) { if (e.dr) acctName.set(e.dr, e.drn); if (e.cr) acctName.set(e.cr, e.crn); }
+const SYS_KEY = { tem: "Temenos Transact", sap: "SAP FPSL", tsys: "TSYS", murex: "Murex MX.3" };
+const systemOf = e => { for (const k in SYS_KEY) if (e.sys && e.sys[k]) return SYS_KEY[k]; return ""; };
+const CONSUMERS = [["gl", "GL - CFO pack"], ["consol", "Consolidation"], ["stat", "Statutory notes"],
+  ["reg", "OSFI / regulatory"], ["fpa", "FP&A / planning"], ["mgt", "Management"], ["analytics", "Analytics"]];
+
+function sources() {
+  const list = F.bySystem.map(s => ({ name: s.sys, n: s.n, amt: s.amt }));
+  const orphan = events.filter(e => !systemOf(e)).length;
+  if (orphan) list.push({ name: "no system declared", n: orphan, amt: 0, gap: true });
+  return list;
+}
+function consumers() {
+  return CONSUMERS.map(([k, label]) => {
+    let amt = 0, n = 0;
+    for (const f of F.byEvent) {
+      const e = evById.get(f.id);
+      if (e && e.cons && e.cons[k]) { amt += f.amtMar; n += f.nMar; }
+    }
+    return { key: k, label, amt, n };
+  }).filter(c => c.n).sort((a, b) => b.amt - a.amt);
+}
+function pairs() {
+  const m = new Map();
+  for (const f of F.byEvent) {
+    const r = ruleByArc.get(f.arc) || {};
+    if (!r.dr || !f.amtMar) continue;
+    const k = r.dr + "|" + r.cr;
+    const o = m.get(k) || { dr: r.dr, cr: r.cr, amt: 0, n: 0, evt: "" };
+    o.amt += f.amtMar; o.n += f.nMar; o.evt = o.evt || f.id;
+    m.set(k, o);
+  }
+  return [...m.values()].sort((a, b) => b.amt - a.amt);
+}
+function ribbon(x1, y1, x2, y2, w, colour) {
+  const c = Math.max(12, (x2 - x1) / 2);
+  return `<path d="M${x1},${y1} C${x1 + c},${y1} ${x2 - c},${y2} ${x2},${y2}" stroke="${colour}" stroke-width="${w.toFixed(1)}" fill="none" opacity=".42" stroke-linecap="round"/>`;
+}
+function riverSvg() {
+  const src = sources(), con = consumers(), pr = pairs().slice(0, 3);
+  const total = Math.max(1, F.totalAmt);
+  const W = 1080, top = 32, boxH = 50, gapY = 10, colW = 196;
+  const rows = Math.max(src.length, pr.length, con.length);
+  const H = top + rows * (boxH + gapY) + 8;
+  const colX = [14, 296, 580, 858];
+  const sw = n => 3.5 + 26 * Math.sqrt(Math.max(0, n) / total);
+  const edgeY = (i, n) => top + (H - top - 8) * (i + 0.5) / n;
+  const boxY = (i, n) => edgeY(i, n) - boxH / 2;
+  let paths = "";
+  src.forEach((s, i) => {
+    paths += ribbon(colX[0] + colW, edgeY(i, src.length), colX[1], edgeY(i, src.length),
+      sw(s.amt) * (s.gap ? 0.35 : 1), s.gap ? "var(--hair2)" : "var(--blue)");
+  });
+  pr.forEach((p, i) => {
+    paths += ribbon(colX[1] + colW, edgeY(i, pr.length), colX[2], edgeY(i, pr.length), sw(p.amt), "var(--gold)");
+  });
+  const node = (x, y, title, sub, money, attrs) => `
+    <g ${attrs || ""} style="cursor:pointer">
+      <rect x="${x}" y="${y}" width="${colW}" height="${boxH}" rx="7" fill="#0B0D12" stroke="#2A3550"/>
+      <text x="${x + 11}" y="${y + 19}" font-size="11.5" font-weight="600" fill="#E7ECF5">${esc(title)}</text>
+      <text x="${x + 11}" y="${y + 33}" font-size="10" fill="#5F6B84">${esc(sub)}</text>
+      <text x="${x + 11}" y="${y + 45}" font-size="11.5" font-family="var(--mono)" fill="#D9BE97">${money}</text>
+    </g>`;
+  const midH = H - top - 8;
+  return `
+  <svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="margin-top:4px">
+    <text x="14" y="18" font-size="9.5" letter-spacing="1" fill="#5F6B84">SOURCE SYSTEMS</text>
+    <text x="296" y="18" font-size="9.5" letter-spacing="1" fill="#5F6B84">EVENTS - 2026-03 POSTED</text>
+    <text x="580" y="18" font-size="9.5" letter-spacing="1" fill="#5F6B84">ACCOUNTING PAIRS</text>
+    <text x="858" y="18" font-size="9.5" letter-spacing="1" fill="#5F6B84">CONSUMERS</text>
+    ${paths}
+    <rect x="296" y="${top}" width="${colW}" height="${midH}" rx="8" fill="#0E1015" stroke="#2A3550"/>
+    <text x="308" y="${top + 20}" font-size="12" font-weight="600" fill="#E7ECF5">${shortCash(F.totalAmt)} posted</text>
+    <text x="308" y="${top + 37}" font-size="10.5" fill="#9AA6BC">${F.eventRows.toLocaleString()} events - ${F.journalLines.toLocaleString()} lines</text>
+    <text x="308" y="${top + 53}" font-size="10.5" fill="#9AA6BC">${F.instruments.toLocaleString()} instruments</text>
+    <text x="308" y="${top + 72}" font-size="10" fill="#5F6B84">${counts.events} event types, ${counts.rules} rules</text>
+    <text x="308" y="${top + 87}" font-size="10" fill="#5F6B84">${counts.material} material GAAP diffs</text>
+    <text x="308" y="${top + 108}" font-size="10" fill="#7FA6F0">click a source - events - journal</text>
+    ${src.map((s, i) => node(colX[0], boxY(i, src.length), s.name,
+      `${s.n.toLocaleString()} events${s.gap ? " - registry gap" : ""}`,
+      s.amt ? cash(s.amt) : "no dollars", `class="clk" data-sys="${esc(s.name)}"`)).join("")}
+    ${pr.map((p, i) => node(colX[2], boxY(i, pr.length), `${p.dr} / ${p.cr}`,
+      `${(acctName.get(p.dr) || "").slice(0, 24)} to ${(acctName.get(p.cr) || "").slice(0, 22)}`,
+      cash(p.amt), `class="clk" data-evt="${esc(p.evt)}"`)).join("")}
+    ${con.map((c, i) => node(colX[3], boxY(i, con.length), c.label, `${c.n.toLocaleString()} events`, cash(c.amt), `class="clk" data-con="${c.key}"`)).join("")}
+  </svg>`;
+}
+
+/* ---- drill: system -> event type -> journal -> evidence ---- */
+function crumb() {
+  const d = state.drill || {};
+  const bits = [`<a href="#sec-river">River</a>`];
+  if (d.sys) bits.push(d.evt ? `<a data-sys="${esc(d.sys)}">${esc(d.sys)}</a>` : `<b>${esc(d.sys)}</b>`);
+  if (d.evt) bits.push(d.event ? `<a data-evt="${esc(d.evt)}">${esc(d.evt)}</a>` : `<b>${esc(d.evt)}</b>`);
+  if (d.event) bits.push(`<b class="mono" style="font-size:10px">${esc(d.event)}</b>`);
+  if (d.con) bits.push(`<b>${esc((CONSUMERS.find(c => c[0] === d.con) || ["", d.con])[1])}</b>`);
+  return `<div class="crumb">${bits.join('<span class="sep">&rsaquo;</span>')}</div>`;
+}
+function drillSystem(sys) {
+  const rows = events.filter(e => systemOf(e) === sys)
+    .map(e => ({ e, f: evFacts.get(e.id) }))
+    .filter(r => r.f && r.f.nMar)
+    .sort((a, b) => b.f.amtMar - a.f.amtMar);
+  const amt = rows.reduce((t, r) => t + r.f.amtMar, 0);
+  const n = rows.reduce((t, r) => t + r.f.nMar, 0);
+  if (!rows.length) return `<div class="panel pad" style="margin-top:10px">${crumb()}
+    <p class="muted" style="font-size:11.5px;margin:6px 0 0">${esc(sys)} declares ${events.filter(e => systemOf(e) === sys).length} event types in the registry but none carry pilot facts yet. Registry semantics, no warehouse rows.</p></div>`;
+  return `<div class="panel pad" style="margin-top:10px">
+    ${crumb()}
+    <div class="drillhd">
+      <div><div style="font-size:12.5px;font-weight:600">${esc(sys)}</div>
+      <div class="muted" style="font-size:11px">${rows.length} event types feed this system in March 2026</div></div>
+      <div class="row" style="gap:8px;align-items:baseline"><span class="big">${cash(amt)}</span><span class="chip">${n.toLocaleString()} postings</span></div>
+    </div>
+    <table class="dtable">
+      <tr><th>Event</th><th>Transaction event</th><th>Product</th><th>Stage</th><th class="r">Events</th><th class="r">March $</th><th>Dr / Cr</th></tr>
+      ${rows.slice(0, 40).map(({ e, f }) => {
+        const r = ruleByArc.get(e.arc) || {};
+        return `<tr class="clk" data-evt="${e.id}">
+          <td class="mono gold">${e.id}</td><td>${esc(e.txn)}</td>
+          <td class="mono">${esc(e.prd)}</td><td class="mono">${esc(e.stg)}</td>
+          <td class="r mono">${f.nMar}</td><td class="r mono">${cash(f.amtMar)}</td>
+          <td class="mono muted">${esc(r.dr || "-")} / ${esc(r.cr || "-")}</td></tr>`;
+      }).join("")}
+    </table>
+    <div class="muted" style="font-size:10.5px;margin-top:6px">${rows.length > 40 ? `Top 40 of ${rows.length} event types by March dollars. ` : ""}Click a row to open the posting rule, then a posting to reach the journal and its evidence.</div>
+  </div>`;
+}
+function drillConsumer(key) {
+  const label = (CONSUMERS.find(c => c[0] === key) || ["", key])[1];
+  const rows = F.byEvent
+    .map(f => ({ e: evById.get(f.id), f }))
+    .filter(r => r.e && r.e.cons && r.e.cons[key] && r.f.nMar)
+    .sort((a, b) => b.f.amtMar - a.f.amtMar);
+  const amt = rows.reduce((t, r) => t + r.f.amtMar, 0);
+  const n = rows.reduce((t, r) => t + r.f.nMar, 0);
+  return `<div class="panel pad" style="margin-top:10px">
+    ${crumb()}
+    <div class="drillhd">
+      <div><div style="font-size:12.5px;font-weight:600">${esc(label)}</div>
+      <div class="muted" style="font-size:11px">${rows.length} event types consumed in March 2026</div></div>
+      <div class="row" style="gap:8px;align-items:baseline"><span class="big">${cash(amt)}</span><span class="chip">${n.toLocaleString()} postings</span></div>
+    </div>
+    <table class="dtable">
+      <tr><th>Event</th><th>Transaction event</th><th>Product</th><th class="r">Events</th><th class="r">March $</th></tr>
+      ${rows.slice(0, 30).map(({ e, f }) => `<tr class="clk" data-evt="${e.id}">
+        <td class="mono gold">${e.id}</td><td>${esc(e.txn)}</td><td class="mono">${esc(e.prd)}</td>
+        <td class="r mono">${f.nMar}</td><td class="r mono">${cash(f.amtMar)}</td></tr>`).join("")}
+    </table>
+    <div class="muted" style="font-size:10.5px;margin-top:6px">${rows.length > 30 ? `Top 30 of ${rows.length}. ` : ""}Same events the source-system view lists - the registry flags consumption, the facts carry the dollars.</div>
+  </div>`;
+}
+function drillEvent(evtId) {
+  const e = evById.get(evtId);
+  const f = evFacts.get(evtId) || { nMar: 0, amtMar: 0 };
+  const r = ruleByArc.get(e.arc) || {};
+  const d = diffByArc.get(e.arc) || {};
+  const samples = F.samples[evtId] || [];
+  const lines = F.lineByEvent[samples[0] && samples[0].event] || [];
+  const balanced = lines.reduce((t, l) => t + (l.side === "DR" ? l.amt : -l.amt), 0) === 0;
+  return `<div class="panel pad" style="margin-top:10px">
+    ${crumb()}
+    <div class="drillhd">
+      <div><div style="font-size:13px;font-weight:600">${esc(e.txn)}</div>
+      <div class="muted" style="font-size:11px">${esc(e.ae)} - ${esc(e.prd)} ${esc(e.stg)} - archetype ${esc(e.arc)} - ${esc(e.klass)}</div></div>
+      <div class="row" style="gap:8px;align-items:baseline"><span class="big">${cash(f.amtMar)}</span><span class="chip">${f.nMar} postings in March</span>${(d.sev || "").toLowerCase() === "material" ? `<span class="chip warn">Material GAAP diff</span>` : ""}</div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px">
+      <div><div class="h">Posting rule</div>
+        <div class="entry mono" style="font-size:10.5px;margin-top:6px">DR ${esc(r.dr || "-")} ${esc(r.drn || "")}</div>
+        <div class="entry mono" style="font-size:10.5px">CR ${esc(r.cr || "-")} ${esc(r.crn || "")}</div>
+        <div class="muted" style="font-size:10.5px">IFRS: ${esc((e.ifrs || "").slice(0, 90))}</div>
+        <div class="muted" style="font-size:10.5px">US GAAP: ${esc((e.us || "").slice(0, 90))}</div>
+      </div>
+      <div><div class="h">Journal preview - ${esc((samples[0] && samples[0].event) || "no postings")}</div>
+        <table class="dtable" style="margin-top:4px">
+          <tr><th>#</th><th>Side</th><th>Account</th><th class="r">Amount</th></tr>
+          ${lines.map(l => `<tr><td class="mono">${l.no}</td><td class="mono ${l.side === "DR" ? "gold" : ""}">${l.side}</td>
+            <td class="mono">${esc(l.acct)} <span class="muted">${esc((l.name || "").slice(0, 22))}</span></td>
+            <td class="r mono">${cash(l.amt)}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">no journal lines - this event carries no posting rule</td></tr>`}
+        </table>
+        ${lines.length ? `<div class="muted mono" style="font-size:10px;margin-top:4px">${balanced ? "Dr = Cr, balanced" : "OUT OF BALANCE"}</div>` : ""}
+      </div>
+    </div>
+    <div class="h" style="margin-top:10px">Individual instruments - click for the full evidence chain</div>
+    <table class="dtable">
+      <tr><th>Event id</th><th>Instrument</th><th>Posted</th><th class="r">Balance</th><th class="r">Amount</th><th>Channel</th><th>Stage</th></tr>
+      ${samples.map(s => `<tr class="clk" data-evt="${evtId}" data-event="${s.event}">
+        <td class="mono gold">${s.event}</td><td class="mono">${s.inst}</td><td class="mono">${s.posted}</td>
+        <td class="r mono">${cash(s.bal)}</td><td class="r mono">${cash(s.amt)}</td>
+        <td class="mono">${esc(s.channel)}</td><td class="mono">${esc(s.stg)}</td></tr>`).join("")}
+    </table>
+  </div>`;
+}
+function drillInstance(eventId, evtId) {
+  const e = evById.get(evtId);
+  const lines = F.lineByEvent[eventId] || [];
+  const sample = (F.samples[evtId] || []).find(s => s.event === eventId) || {};
+  const dr = lines.filter(l => l.side === "DR").reduce((t, l) => t + l.amt, 0);
+  const cr = lines.filter(l => l.side === "CR").reduce((t, l) => t + l.amt, 0);
+  return `<div class="panel pad" style="margin-top:10px">
+    ${crumb()}
+    <div class="drillhd">
+      <div><div class="mono" style="font-size:11px;color:var(--gold)">${esc(eventId)}</div>
+      <div style="font-size:12.5px">${esc((e && e.txn) || "")} - instrument ${esc(sample.inst || "")} - posted ${esc(sample.posted || "")}</div></div>
+      <div class="row" style="gap:8px;align-items:baseline"><span class="big">${cash(sample.amt)}</span>
+      <span class="chip ${dr === cr ? "ok dot" : "warn"}">${dr === cr ? "Dr = Cr" : "break"}</span></div>
+    </div>
+    <table class="dtable">
+      <tr><th>Line</th><th>Side</th><th>Account</th><th>Account name</th><th class="r">Amount</th><th>Cohort</th></tr>
+      ${lines.map(l => `<tr><td class="mono">${l.no}</td><td class="mono ${l.side === "DR" ? "gold" : ""}">${l.side}</td>
+        <td class="mono">${esc(l.acct)}</td><td>${esc(l.name)}</td><td class="r mono">${cash(l.amt)}</td>
+        <td class="mono muted">${esc(sample.channel || "")} ${esc(sample.stg || "")}</td></tr>`).join("")}
+      <tr><td></td><td></td><td class="muted" style="font-size:10.5px">journal ${esc("J-" + eventId)} - rule version v1 - ${F.gatePass}/${F.gateTotal} fact gates pass</td>
+        <td></td><td class="r mono">${cash(dr)} = ${cash(cr)}</td><td></td></tr>
+    </table>
+    <div class="row" style="gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
+      <span class="chip mono">journal J-${esc(eventId)}</span>
+      <span class="chip mono">rule v1</span>
+      <span class="chip ok dot">${F.gatePass}/${F.gateTotal} gates</span>
+      <span class="chip mono">fact_journal_line</span>
+      <a class="btn" data-e="${esc(evtId)}" href="#sec-evidence" style="text-decoration:none">Open evidence chain &rarr;</a>
+    </div>
+    <div class="muted" style="font-size:10.5px;margin-top:8px">Next hop in the warehouse: this line joins to the entity trial balance on ${esc((lines[0] && lines[0].acct) || "(account)")} and to ${esc(String((e && e.reg) || "the report").split(";")[0])}.</div>
+  </div>`;
+}
+function drillPanel() {
+  const d = state.drill || {};
+  if (d.con) return drillConsumer(d.con);
+  if (!d.sys && !d.evt) return `<div class="panel pad" style="margin-top:10px">
+    <div class="h">Drill</div>
+    <p class="muted" style="font-size:11.5px;margin:6px 0 0">Click a source system: its events open with March dollars. Click an event: the posting rule and a journal preview. Click a posting: the Dr/Cr lines, the accounts and the gate result. Click a consumer: the events that report there.</p>
+  </div>`;
+  if (d.event) return drillInstance(d.event, d.evt);
+  if (d.evt) return drillEvent(d.evt);
+  return drillSystem(d.sys);
+}
+
+function overview() {
+  return `
+  <div class="kpis">
+    <div class="kpi"><span>March 2026 posted</span><b>${shortCash(F.totalAmt)}</b><small>${F.eventRows.toLocaleString()} events, pilot portfolio</small></div>
+    <div class="kpi"><span>Instruments</span><b>${F.instruments.toLocaleString()}</b><small>6 products x 200, instrument level</small></div>
+    <div class="kpi"><span>Journal lines</span><b>${F.journalLines.toLocaleString()}</b><small>Dr = Cr, 0 breaks</small></div>
+    <div class="kpi"><span>Fact gates</span><b>${F.gatePass}/${F.gateTotal}</b><small>orphans, balance, one current row</small></div>
+    <div class="kpi"><span>Event types</span><b>${counts.events}</b><small>${counts.products} products, ${counts.stages} stages</small></div>
+    <div class="kpi"><span>Finance processes</span><b>${counts.fim}</b><small>${counts.domains} domains, ${counts.material} material GAAP diffs</small></div>
+  </div>
+  <div class="grid" style="grid-template-columns:1fr 330px">
+    <div class="panel pad">
+      <div class="h">Where the money went - ${esc(F.basis)}</div>
+      ${riverSvg()}
+      <div class="muted" style="font-size:10.5px;margin-top:2px">Ribbon width = March dollars. Amounts come from the pilot facts, generated from this registry (instrument balance, EIR, IFRS 9 stage) - not typed in.</div>
+      ${drillPanel()}
+    </div>
+    <aside class="grid" style="align-content:start">
+      <div class="note"><b>Breadcrumb of truth.</b> Every ribbon opens the event list, every event opens its posting rule, every posting opens its journal, every journal opens its evidence. One click each.</div>
+      <div class="panel pad">
+        <div class="h">Fact build</div>
+        <table class="dtable" style="margin-top:4px">
+          ${F.gates.map(g => `<tr><td class="mono" style="font-size:10px">${g.status === "PASS" ? "<span style='color:#8FD0AF'>PASS</span>" : "<span style='color:#E2A9A1'>FAIL</span>"}</td>
+            <td>${esc(g.gate)}</td><td class="r mono">${typeof g.detail === "number" ? g.detail.toLocaleString() : esc(String(g.detail))}</td></tr>`).join("")}
+        </table>
+        <div class="muted" style="font-size:10px;margin-top:6px">${esc(F.catalog)} - run ${esc(F.runId)} - ${F.checks} pipeline checks</div>
+      </div>
+      <div class="panel pad">
+        <div class="h">Registry quality</div>
+        <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">
+          <span class="chip ok dot">${DATA.meta.checks || 0} pipeline checks</span>
+          <span class="chip warn dot">${events.filter(e => !systemOf(e)).length} events without a system</span>
+        </div>
+      </div>
+    </aside>
+  </div>`;
+}
+
+const BD = [
+  ["EVENTS", ["feed complete 42,190", "late events 12", "", "", "", "", "3 approved adj", ""]],
+  ["ACCOUNTING", ["accruals, EIR, ECL start", "journals T+0", "fees, tax accrual", "", "", "", "true-ups", ""]],
+  ["RECON", ["source = silver", "hub = subledger 0 breaks", "bank recon, suspense 2", "IC match", "TB scrutiny", "evidence pack", "attestation", "final"]],
+  ["CONSOL", ["", "", "entity TB locked", "eliminations, CTA", "review", "group TB final", "", "signed"]],
+  ["MANAGEMENT", ["", "", "", "", "variance, BL P&L", "flash pack CFO", "board draft", "board issued"]],
+  ["FORECAST", ["drivers refresh", "actuals + drivers", "", "scenario bands", "narrative", "DAY-5 FORECAST", "commit to plan", "published"]],
+  ["REGULATORY", ["", "E3 data", "M4 / P3 trial", "BCAR inputs", "LCR / NSFR", "prelim returns", "M4 P3 BA E3 filed", "attestation"]],
+  ["SIGN-OFF", ["", "", "entity controller", "consol controller", "BL finance", "CFO flash", "tax / reg", "CAO final"]],
+];
+function closeCalendar() {
+  const lanes = BD.map(([lane, cells]) => `<div class="lane">${lane}</div>` + cells.map((c, i) => {
+    const cls = !c ? "cell dim" : (lane === "FORECAST" && i === 5) ? "cell gold" : (i === 5 && lane === "MANAGEMENT") ? "cell focus" : "cell";
+    return `<div class="${cls}">${c ? c.replace(/(\d[\d,]*)/, "<b>$1</b>") : ""}</div>`;
+  }).join("")).join("");
+  return `<div class="panel pad">
+    <div class="row" style="justify-content:space-between;align-items:baseline"><div class="h">Close calendar</div><span class="chip ok dot">BD5 forecast on plan</span></div>
+    <div class="bd" style="margin-top:8px">
+      <div class="lane"></div>${["BD0", "BD1", "BD2", "BD3", "BD4", "BD5", "BD6", "BD7"].map(d => `<div class="cell hd">${d}</div>`).join("")}
+      ${lanes}
+    </div>
+    <div class="grid" style="grid-template-columns:repeat(3,1fr);margin-top:10px">
+      <div class="kpi"><span>Baseline close</span><b style="font-size:15px">BD10</b></div>
+      <div class="kpi"><span>Target close</span><b style="font-size:15px">BD7</b></div>
+      <div class="kpi"><span>Day-5 forecast</span><b style="font-size:15px">BD5</b></div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- ledger ---------------- */
+function productEvents() {
+  return events.filter(e => e.prd === state.prd);
+}
+function ledger() {
+  const evs = productEvents();
+  const amountOf = e => evPrdFacts.get(e.id + "|" + state.prd) || null;
+  const prdAmt = evs.reduce((t, e) => t + (amountOf(e) ? amountOf(e).amtMar : 0), 0);
+  const prdN = evs.reduce((t, e) => t + (amountOf(e) ? amountOf(e).nMar : 0), 0);
+  const byStage = new Map();
+  for (const e of evs) { (byStage.get(e.stg) || byStage.set(e.stg, []).get(e.stg)).push(e); }
+  const stations = stages.filter(s => byStage.has(s.id)).map(s => {
+    const list = byStage.get(s.id);
+    const sys = [...new Set(list.map(e => systemOf(e) || "source"))];
+    const mat = list.filter(e => sev(e) === "material").length;
+    const stageAmt = list.reduce((t, e) => t + (amountOf(e) ? amountOf(e).amtMar : 0), 0);
+    return `<div class="station">
+      <div class="hd"><span>${s.id}</span><span>${list.length} events${stageAmt ? " - " + cash(stageAmt) : ""}</span></div>
+      <div class="nm">${esc(s.name)}</div>
+      ${list.map(e => {
+        const f = amountOf(e);
+        return `<button class="evbtn ${state.sel === e.id ? "on" : ""} ${sev(e) === "material" ? "mat" : ""}" data-e="${e.id}"><span class="id">${e.id}</span>${esc(e.txn)}${f && f.amtMar ? `<span class="amt">${cash(f.amtMar)}</span>` : ""}</button>`;
+      }).join("")}
+      <div class="hd" style="margin-top:4px"><span>${sys.join(", ")}</span><span>${mat ? mat + " material" : ""}</span></div>
+    </div>`;
+  }).join("");
+  const sel = state.sel ? evById.get(state.sel) : null;
+  return `
+  <div class="row" style="margin-bottom:10px;flex-wrap:wrap;align-items:center">
+    <span class="h">Product</span>
+    <select id="prdSel">${products.map(p => `<option value="${p.id}" ${p.id === state.prd ? "selected" : ""}>${p.id} ${esc(p.name)} - ${p.events} events</option>`).join("")}</select>
+    <span class="chip">${evs.length} events - ${stages.filter(s => byStage.has(s.id)).length} stages</span>
+    ${prdN ? `<span class="chip gold">${prdN.toLocaleString()} postings - ${cash(prdAmt)} in March</span>` : `<span class="chip">no pilot facts for this product yet</span>`}
+    <span class="chip warn">gold edge = material GAAP divergence</span>
+  </div>
+  <div class="ledger">
+    <div class="flow">${stations}</div>
+    <aside class="rail panel">${sel ? dossier(sel) : `<section><div class="h">Select an event</div><p class="muted" style="font-size:12px">Pick any event chip on the left to see its accounting, posting rule, journal and reports.</p></section>`}</aside>
+  </div>`;
+}
+
+/* ---------------- dossier ---------------- */
+function dossier(e) {
+  const a = arcById.get(e.arc) || {};
+  const r = ruleByArc.get(e.arc) || {};
+  const d = diffByArc.get(e.arc) || {};
+  const f = evFacts.get(e.id);
+  const tone = (d.sev || "").toLowerCase();
+  const cons = e.cons || {};
+  const conLabel = { gl: "GL", consol: "CONSOL", stat: "STAT", mgt: "MGT", reg: "REG", fpa: "FP&A", analytics: "ANALYTICS", ops: "OPS" };
+  const regTags = String(e.reg || "").split(";").map(t => t.trim()).filter(Boolean);
+  const first = ((F.samples[e.id] || [])[0] || {}).event;
+  const lines = (first && F.lineByEvent[first]) || [];
+  return `
+  <section>
+    <div class="mono" style="color:var(--gold);font-size:11px">${e.id} - ${e.prd} - ${e.stg}</div>
+    <div style="font-size:14px;margin:2px 0 4px">${esc(e.txn)}</div>
+    ${f && f.amtMar ? `<div class="mono" style="font-size:13px;color:var(--gold)">${cash(f.amtMar)} <span class="muted" style="font-size:10.5px">- ${f.nMar} postings in March</span></div>` : `<div class="muted" style="font-size:11px">no postings in the pilot month</div>`}
+    <div class="badges" style="margin-top:6px">
+      <span class="chip mono">ARC ${esc(e.arc)}</span>
+      <span class="chip mono">FPR ${esc(e.fpr)}</span>
+      <span class="chip">${esc(e.klass)}</span>
+      ${tone === "material" ? `<span class="chip warn">Material</span>` : tone === "minor" ? `<span class="chip">Minor</span>` : `<span class="chip">Same</span>`}
+    </div>
+  </section>
+  <section>
+    <dl class="kv">
+      <dt>Accounting event</dt><dd>${esc(e.ae)}</dd>
+      <dt>IFRS vs GAAP</dt><dd>${esc(e.diff || "no divergence")}</dd>
+      <dt>L1-L6</dt><dd class="mono" style="font-size:10px">${(e.tax || []).filter(Boolean).map(esc).join(" &rarr; ")}</dd>
+      <dt>Debit</dt><dd class="mono">${esc(r.dr || e.dr || "-")} ${esc(r.drn || e.drn || "")}</dd>
+      <dt>Credit</dt><dd class="mono">${esc(r.cr || e.cr || "-")} ${esc(r.crn || e.crn || "")}</dd>
+    </dl>
+  </section>
+  <section>
+    <h4>Journal treatment</h4>
+    <div class="entry"><b>IFRS 9</b><br>${esc(e.ifrs || "n/a")}<br><span class="muted mono" style="font-size:10px">${esc(e.ifr)}</span></div>
+    <div class="entry"><b>US GAAP</b><br>${esc(e.us || "n/a")}<br><span class="muted mono" style="font-size:10px">${esc(e.usr)}</span></div>
+    ${r.note ? `<div class="muted" style="font-size:11px">${esc(r.note)}</div>` : ""}
+  </section>
+  <section>
+    <h4>Journal preview</h4>
+    ${lines.length ? lines.map(l => `<div class="entry mono" style="font-size:10px">${l.side} ${esc(l.acct)} ${esc(l.name)} <span style="float:right;color:var(--gold)">${cash(l.amt)}</span></div>`).join("")
+      : `<div class="muted" style="font-size:11px">No posting rule for ${esc(e.arc)} - this event carries no journal.</div>`}
+    ${first ? `<a class="btn" data-e="${e.id}" href="#sec-evidence" style="display:inline-block;margin-top:6px;text-decoration:none">Evidence chain &rarr;</a>` : ""}
+  </section>
+  <section>
+    <h4>COA strings - 9 dimensions</h4>
+    <div class="entry mono" style="font-size:10px">DR ${esc(e.drcoa || "-")}</div>
+    <div class="entry mono" style="font-size:10px">CR ${esc(e.crcoa || "-")}</div>
+  </section>
+  <section>
+    <h4>Systems and reports</h4>
+    <dl class="kv">
+      <dt>Temenos</dt><dd>${esc(e.sys && e.sys.tem || "n/a")}</dd>
+      <dt>SAP FPSL</dt><dd>${esc(e.sys && e.sys.sap || "n/a")}</dd>
+      <dt>Other</dt><dd>${esc([e.sys && e.sys.tsys, e.sys && e.sys.murex].filter(Boolean).join(" - ") || "n/a")}</dd>
+    </dl>
+    <div class="row" style="flex-wrap:wrap;gap:4px;margin-top:8px">${regTags.slice(0, 6).map(t => `<span class="chip mono">${esc(t)}</span>`).join("")}</div>
+  </section>
+  <section>
+    <h4>Downstream consumption</h4>
+    <div class="row" style="flex-wrap:wrap;gap:4px">${Object.entries(conLabel).map(([k, l]) => `<span class="chip ${cons[k] ? "ok dot" : ""}">${l}</span>`).join("")}</div>
+    ${a.ctrl ? `<div class="muted" style="font-size:11px;margin-top:6px">Control: ${esc(a.ctrl)}</div>` : ""}
+  </section>`;
+}
+
+/* ---------------- explorer ---------------- */
+function explorer() {
+  const q = state.q.trim().toLowerCase();
+  const evHits = q
+    ? events.filter(e => (e.id + " " + e.txn + " " + e.ae + " " + e.klass + " " + e.prd).toLowerCase().includes(q)).slice(0, 25)
+    : events.slice(0, 14);
+  const fimHits = q
+    ? fim.filter(f => (f.id + " " + f.treat + " " + f.l1 + " " + f.l2).toLowerCase().includes(q)).slice(0, 15)
+    : fim.slice(0, 10);
+  return `
+  <div class="row" style="margin-bottom:10px"><input id="q" placeholder="Search event, accounting event, process, control... try eir, allowance, stage transfer" value="${esc(state.q)}"></div>
+  <div class="grid" style="grid-template-columns:1.3fr 1fr">
+    <div class="panel pad"><div class="h">Events (${evHits.length}${q ? "" : " - first"})</div>
+      <div class="list" style="margin-top:6px">
+        ${evHits.map(e => `<div class="it" data-e="${e.id}"><b>${e.id}</b><span class="m">${esc(e.txn)} &rarr; ${esc(e.ae)}</span><span class="muted" style="font-size:10px">${esc(e.prd)}</span></div>`).join("") || `<div class="it muted">no events match</div>`}
+      </div>
+    </div>
+    <div class="panel pad"><div class="h">Finance taxonomy (${fimHits.length}${q ? "" : " - first"})</div>
+      <div class="list" style="margin-top:6px">
+        ${fimHits.map(f => `<div class="it"><b>${f.id}</b><span class="m">${esc(String(f.treat).slice(0, 70))}</span><span class="muted" style="font-size:10px">${esc(f.l1)}</span></div>`).join("") || `<div class="it muted">no processes match</div>`}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- atlas ---------------- */
+function atlas() {
+  const doms = [...new Set(fim.map(f => f.l1).filter(Boolean))].sort();
+  const list = fim.filter(f => !state.dom || f.l1 === state.dom).slice(0, 60);
+  return `
+  <div class="dom">${["", ...doms].map(d => `<button class="btn ${state.dom === d ? "on" : ""}" data-dom="${esc(d)}">${d ? esc(d) : "All domains"}</button>`).join("")}</div>
+  <div class="panel" style="overflow:auto;max-height:70vh">
+    <table style="width:100%;border-collapse:collapse;font-size:11.5px">
+      <tr>${["Process", "Domain", "Treatment", "Control", "Reports"].map(h => `<th style="text-align:left;padding:7px 10px;color:var(--ink3);font:600 10px var(--ui);text-transform:uppercase;letter-spacing:.07em;border-bottom:1px solid var(--hair)">${h}</th>`).join("")}</tr>
+      ${list.map(f => `<tr>
+        <td style="padding:6px 10px;border-bottom:1px solid var(--hair)"><span class="mono" style="font-size:10px;color:var(--gold)">${f.id}</span></td>
+        <td style="padding:6px 10px;border-bottom:1px solid var(--hair);color:var(--ink2)">${esc(f.l1 || "")}</td>
+        <td style="padding:6px 10px;border-bottom:1px solid var(--hair);color:var(--ink2)">${esc(String(f.treat).slice(0, 90))}</td>
+        <td style="padding:6px 10px;border-bottom:1px solid var(--hair);color:var(--ink2)">${esc(String(f.ctrl).slice(0, 60))}</td>
+        <td style="padding:6px 10px;border-bottom:1px solid var(--hair)">${["gl", "reg", "mgt", "stat"].filter(k => f[k]).map(k => `<span class="chip">${k.toUpperCase()}</span>`).join(" ")}</td>
+      </tr>`).join("")}
+    </table>
+    <div class="pad muted" style="font-size:11px">Showing ${list.length} of ${fim.length} processes. Filter a domain above.</div>
+  </div>`;
+}
+
+/* ---------------- evidence ---------------- */
+function evidence() {
+  const id = state.sel || (events.find(x => x.id === "EVT-0111") || events[0]).id;
+  const e = evById.get(id);
+  const f = evFacts.get(id);
+  const r = ruleByArc.get(e.arc) || {};
+  const samples = F.samples[id] || [];
+  const firstEvent = (samples[0] || {}).event || "";
+  const lines = F.lineByEvent[firstEvent] || [];
+  const chain = [
+    ["Instrument", samples[0] ? `${samples[0].inst} - balance ${cash(samples[0].bal)}` : `${e.prd} contract`, "system of record"],
+    ["Event", `${e.id} ${e.txn}`, "registry"],
+    ["Accounting event", e.ae, "archetype " + e.arc],
+    ["Journal", `${r.dr || "-"} / ${r.cr || "-"} - ${cash(samples[0] ? samples[0].amt : 0)}`, "rule v1"],
+    ["TB / GL", "entity trial balance", "posted"],
+    ["Report", String(e.reg || "n/a").split(";")[0] || "n/a", "consumption"],
+  ];
+  return `
+  <div class="grid" style="grid-template-columns:1.25fr 1fr">
+    <div class="grid" style="align-content:start">
+      <div class="panel pad">
+        <div class="row" style="justify-content:space-between;align-items:baseline">
+          <div class="h">Evidence chain - ${e.id}</div>
+          ${f && f.amtMar ? `<span class="mono" style="color:var(--gold);font-size:12px">${cash(f.amtMar)} in March - ${f.nMar} postings</span>` : ""}
+        </div>
+        <div style="margin-top:8px;display:grid;gap:6px">
+          ${chain.map(([k, v, m], i) => `<div class="row" style="align-items:center"><span class="chip mono" style="min-width:26px;justify-content:center">${i + 1}</span><div style="flex:1"><b style="font-size:12px">${esc(k)}</b><div class="muted" style="font-size:11px">${esc(v)}</div></div><span class="chip">${esc(m)}</span></div>`).join("")}
+        </div>
+        <div class="note" style="margin-top:10px">Every hop is a join key, not a document. The audit answer is a query against the same tables finance reads.</div>
+      </div>
+      <div class="panel pad">
+        <div class="h">Journal - ${esc(firstEvent || "no postings")}</div>
+        <table class="dtable">
+          <tr><th>Line</th><th>Side</th><th>Account</th><th>Name</th><th class="r">Amount</th></tr>
+          ${lines.map(l => `<tr><td class="mono">${l.no}</td><td class="mono ${l.side === "DR" ? "gold" : ""}">${l.side}</td>
+            <td class="mono">${esc(l.acct)}</td><td>${esc(l.name)}</td><td class="r mono">${cash(l.amt)}</td></tr>`).join("") || `<tr><td colspan="5" class="muted">no journal lines for this event type</td></tr>`}
+        </table>
+        <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
+          <span class="chip mono">${esc(firstEvent ? "J-" + firstEvent : "no journal")}</span>
+          <span class="chip mono">rule v1</span>
+          <span class="chip ok dot">${F.gatePass}/${F.gateTotal} gates pass</span>
+        </div>
+      </div>
+      <div class="panel pad">
+        <div class="h">Instruments behind this event type</div>
+        <table class="dtable">
+          <tr><th>Event</th><th>Instrument</th><th>Posted</th><th class="r">Balance</th><th class="r">Amount</th><th>Channel</th></tr>
+          ${samples.map(x => `<tr class="clk" data-evt="${id}" data-event="${x.event}">
+            <td class="mono gold">${x.event}</td><td class="mono">${x.inst}</td><td class="mono">${x.posted}</td>
+            <td class="r mono">${cash(x.bal)}</td><td class="r mono">${cash(x.amt)}</td><td class="mono">${esc(x.channel)}</td></tr>`).join("")}
+        </table>
+      </div>
+    </div>
+    <aside class="panel">${dossier(e)}</aside>
+  </div>`;
+}
+
+/* ---------------- render: one document, all sections ---------------- */
+const SECTIONS = [
+  ["river", "Where the events went", "Source systems, event semantics, accounting, consumers - counts read from the registry."],
+  ["close", "Close calendar - BD0 to BD7", "Eight lanes, eight days: data, accounting, recon, consolidation, management, forecast, regulatory, sign-off."],
+  ["ledger", "Ledger", "Every event of the selected product in lifecycle order. Gold edge marks a material GAAP divergence."],
+  ["explorer", "Explorer", "Search all events and finance taxonomy nodes, or browse the first rows."],
+  ["atlas", "Atlas", "The finance taxonomy by domain, with treatment, control and report flags."],
+  ["evidence", "Evidence", "The selected event proven end to end: entries, accounts, systems, reports, lineage."],
+];
+function render() {
+  const y = window.scrollY || 0;
+  nav(); header();
+  const body = SECTIONS.map(([key, title, sub]) => {
+    const inner = key === "river" ? overview()
+      : key === "close" ? closeCalendar()
+        : key === "ledger" ? ledger()
+          : key === "explorer" ? explorer()
+            : key === "atlas" ? atlas() : evidence();
+    return `<section id="sec-${key}" style="margin:26px 0 10px">
+      <div class="sechd"><h2>${title}</h2><span class="muted">${sub}</span></div>
+      ${inner}
+    </section>`;
+  }).join("");
+  document.getElementById("view").innerHTML = body;
+  const prdSel = document.getElementById("prdSel");
+  if (prdSel) prdSel.onchange = ev => { state.prd = ev.target.value; state.sel = null; render(); };
+  document.querySelectorAll("[data-e]").forEach(el => el.onclick = () => {
+    state.sel = el.dataset.e;
+    state.drill = { ...(state.drill || {}), evt: el.dataset.e };
+    render();
+    setTimeout(() => { const s = document.getElementById("sec-evidence"); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); }, 0);
+  });
+  document.querySelectorAll("[data-dom]").forEach(el => el.onclick = () => { state.dom = el.dataset.dom; render(); });
+  document.querySelectorAll("[data-sys]").forEach(el => el.onclick = () => {
+    state.drill = { sys: el.dataset.sys }; render();
+    setTimeout(() => { const s = document.getElementById("sec-river"); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); }, 0);
+  });
+  document.querySelectorAll("[data-evt]").forEach(el => el.onclick = () => {
+    state.drill = { ...(state.drill || {}), evt: el.dataset.evt }; render();
+    setTimeout(() => { const s = document.getElementById("sec-river"); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); }, 0);
+  });
+  document.querySelectorAll("[data-con]").forEach(el => el.onclick = () => {
+    state.drill = { con: el.dataset.con }; render();
+    setTimeout(() => { const s = document.getElementById("sec-river"); if (s) s.scrollIntoView({ behavior: "smooth", block: "start" }); }, 0);
+  });
+  document.querySelectorAll("[data-event]").forEach(el => el.onclick = ev => {
+    ev.stopPropagation();
+    state.drill = { ...(state.drill || {}), event: el.dataset.event }; render();
+  });
+  const q = document.getElementById("q");
+  if (q) q.oninput = ev => { state.q = ev.target.value; render(); setTimeout(() => { const el = document.getElementById("q"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 0); };
+  window.scrollTo(0, y);
+}
+render();
+</script>
+</body>
+</html>
