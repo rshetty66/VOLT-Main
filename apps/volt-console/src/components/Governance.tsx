@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { errText } from "../netGuard";
 import { getActor, setActor } from "../actor";
+import { ModelRisk } from "./ModelRisk";
 
 /**
  * Governance: who I am, what is routed to me, what was refused, and what it costs.
@@ -271,6 +272,8 @@ export function Governance() {
           </tbody>
         </table>
       </div>
+
+      <ModelRisk actingAs={actingAs} onAfterRun={() => void load()} />
 
       <div className="gv-bottom">
         <div className="gv-panel">
