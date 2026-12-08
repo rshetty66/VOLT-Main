@@ -90,6 +90,7 @@ import { agentRunsRouter } from "./agentRuns.js";
 import { retrievalRouter } from "./retrieval.js";
 import { closeCalendarRouter } from "./closeCalendar.js";
 import { warehouseRouter } from "./warehouse.js";
+import { experienceRouter } from "./experience.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
 import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productArchitecture, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
@@ -460,6 +461,8 @@ app.use("/api/close", express.json({ limit: "16kb" }), closeCalendarRouter());
 // The Databricks seam: live statements when the three environment variables are set, and a stated
 // snapshot when they are not.
 app.use("/api/warehouse", express.json({ limit: "16kb" }), warehouseRouter());
+// Where each role lands, and the product measures a business partner reads.
+app.use("/api/experience", experienceRouter());
 app.use("/api/finance", financeRouter());
 // Adjustments: people-only. The model is never offered these; the service owns the write.
 app.use("/api/adjustments", adjustmentsRouter((req) => requestUser(security, req)));
