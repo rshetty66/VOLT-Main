@@ -24,6 +24,8 @@ export type WarehouseStatus = {
   configured: boolean;
   host: string | null;
   warehouse_id_set: boolean;
+  /** The raw value when it was not already an origin — a pasted page URL is the commonest fault. */
+  host_input?: string;
   /** The variable the warehouse id was read from, so an empty seat is never a mystery. */
   warehouse_id_from: string | null;
   token_set: boolean;
@@ -38,8 +40,32 @@ export type WarehouseStatus = {
  */
 const WAREHOUSE_KEYS = ["DATABRICKS_WAREHOUSE_ID", "VOLT_DATABRICKS_WAREHOUSE"] as const;
 
+/**
+ * The workspace address, reduced to its origin.
+ *
+ * Pasting the URL from the browser is the natural thing to do, and the browser's URL is a page:
+ * `https://dbc-xxxx.cloud.databricks.com/browse/folders/workspace?o=1234`. Used as a base, that page
+ * path swallows the API path and the workspace answers with its sign-in shell, which reads exactly
+ * like a rejected token and is not one. Only scheme, host and port are kept.
+ */
+const originOf = (raw: string): { host: string; trimmed: string | null } => {
+  const value = raw.trim();
+  if (!value) return { host: "", trimmed: null };
+  try {
+    const url = new URL(value.startsWith("http") ? value : `https://${value}`);
+    const extra = `${url.pathname === "/" ? "" : url.pathname}${url.search}${url.hash}`;
+    return { host: url.origin, trimmed: extra || null };
+  } catch {
+    return { host: value, trimmed: null };
+  }
+};
+
 const env = () => {
-  const host = process.env.DATABRICKS_HOST?.trim() ?? "";
+  const raw = process.env.DATABRICKS_HOST?.trim() ?? "";
+  const parsed = originOf(raw);
+  const host = parsed.host;
+  const hostTrimmed = parsed.trimmed;
+  const hostRaw = raw;
   const token = process.env.DATABRICKS_TOKEN?.trim() ?? "";
   let warehouse = "";
   let warehouseKey: string | null = null;
@@ -51,7 +77,7 @@ const env = () => {
       break;
     }
   }
-  return { host, token, warehouse, warehouseKey };
+  return { host, hostRaw, hostTrimmed, token, warehouse, warehouseKey };
 };
 
 const redactHost = (host: string): string => {
@@ -81,18 +107,22 @@ export function readOnly(statement: string): { ok: true } | { ok: false; reason:
 }
 
 export const warehouseStatus = (): WarehouseStatus => {
-  const { host, token, warehouse, warehouseKey } = env();
+  const { host, hostRaw, hostTrimmed, token, warehouse, warehouseKey } = env();
   const configured = Boolean(host && token && warehouse);
   return {
     mode: configured ? "live" : "snapshot",
     configured,
     host: host ? redactHost(host) : null,
+    /** What was actually pasted, when it was not already an origin: a page URL is the commonest fault. */
+    host_input: hostTrimmed ? hostRaw : undefined,
     warehouse_id_set: Boolean(warehouse),
     warehouse_id_from: warehouseKey,
     token_set: Boolean(token),
     allowed_statements: ALLOWED.map((keyword) => keyword.toUpperCase()),
     reason: configured
-      ? "Live: statements are sent to the SQL Statement Execution API on this warehouse."
+      ? hostTrimmed
+        ? `Live: statements are sent to the SQL Statement Execution API on this warehouse. DATABRICKS_HOST was a page URL, so only its origin (${host}) is used and ${hostTrimmed} was dropped.`
+        : "Live: statements are sent to the SQL Statement Execution API on this warehouse."
       : `Snapshot: ${[
           host ? "" : "DATABRICKS_HOST",
           token ? "" : "DATABRICKS_TOKEN",
@@ -243,7 +273,7 @@ export async function warehouseProbe(): Promise<{
   if (!status.configured) {
     return { mode: "snapshot", configured: false, host: null, warehouse_id: null, found: false, error: status.reason, calls: [], token: null };
   }
-  const { host, token, warehouse: id } = env();
+  const { host, hostTrimmed, token, warehouse: id } = env();
   // The shape of the token, never the token: a pasted quote, a newline or a truncated value is the
   // commonest reason a workspace answers with its sign-in page instead of the API.
   const tokenShape = {
@@ -308,7 +338,7 @@ export async function warehouseProbe(): Promise<{
     return {
       mode: "live",
       configured: true,
-      host: base,
+      host: hostTrimmed ? `${base} (DATABRICKS_HOST carried ${hostTrimmed}, which was dropped)` : base,
       warehouse_id: id,
       found: true,
       calls,
@@ -322,7 +352,7 @@ export async function warehouseProbe(): Promise<{
     return {
       mode: "live",
       configured: true,
-      host: base,
+      host: hostTrimmed ? `${base} (DATABRICKS_HOST carried ${hostTrimmed}, which was dropped)` : base,
       warehouse_id: id,
       found: false,
       calls,

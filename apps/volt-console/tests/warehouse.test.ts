@@ -145,6 +145,20 @@ describe("with a warehouse configured", () => {
     expect(status.host).toBe("https://dbc-1234.…");
   });
 
+  it("takes the origin from a pasted page URL, and says what it dropped", () => {
+    // The URL in the address bar inside the workspace is a page, not the API base. Used whole, its
+    // path swallows the API path and the workspace answers with its sign-in shell — which reads
+    // exactly like a rejected token, and is not one.
+    process.env.DATABRICKS_HOST = "https://dbc-1234.cloud.databricks.com/browse/folders/workspace?o=7474650650618223";
+    process.env.DATABRICKS_TOKEN = "dapi-not-a-real-token";
+    process.env.DATABRICKS_WAREHOUSE_ID = "warehouse-id";
+    const status = warehouseStatus();
+    expect(status.mode).toBe("live");
+    expect(status.host_input).toContain("/browse/folders/workspace");
+    expect(status.reason).toContain("https://dbc-1234.cloud.databricks.com");
+    expect(status.reason).toContain("dropped");
+  });
+
   it("sends a read to the statement API and maps rows onto their columns", async () => {
     configure();
     let sent = "";
