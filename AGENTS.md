@@ -1,6 +1,6 @@
 # ECC — Agent Instructions
 
-This is a **production-ready AI coding plugin** providing 71 specialized agents, 318 skills, 97 commands, and automated hook workflows for software development.
+This is a **production-ready AI coding plugin** providing 74 specialized agents, 318 skills, 97 commands, and automated hook workflows for software development.
 
 **Version:** 2.2.3
 
@@ -201,7 +201,7 @@ Troubleshoot failures: check test isolation → verify mocks → fix implementat
 ## Project Structure
 
 ```
-agents/          — 71 specialized subagents
+agents/          — 74 specialized subagents
 skills/          — 318 workflow skills and domain knowledge
 commands/        — 97 slash commands
 hooks/           — Trigger-based automations

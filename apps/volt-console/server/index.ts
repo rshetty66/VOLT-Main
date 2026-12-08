@@ -81,6 +81,10 @@ import { taxonomyRouter } from "./taxonomy.js";
 import { processActivityRouter } from "./processActivity.js";
 import { referenceArchitectureRouter } from "./referenceArchitecture.js";
 import { productBooksRouter } from "./productBooks.js";
+import { accessRouter } from "./access.js";
+import { auditRouter } from "./audit.js";
+import { costMeter, costRouter } from "./cost.js";
+import { workflowRouter } from "./workflow.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
 import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productArchitecture, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
@@ -131,6 +135,18 @@ app.post("/api/login", loginLimit, express.json({ limit: "2kb" }), loginPostHand
 app.post("/api/logout", logoutHandler);
 // Who is signed in (password or username mode), for the greeting and the sign-out button.
 app.get("/api/me", (req, res) => void res.json({ username: requestUser(security, req) ?? null, auth: security.authMode }));
+
+// The actor every scoped read resolves against, and the cost meter that watches what each route sends back.
+app.use((req, res, next) => {
+  const signedIn = requestUser(security, req);
+  const claimed = typeof req.headers["x-volt-actor"] === "string" ? String(req.headers["x-volt-actor"]).trim() : "";
+  res.locals.actor = signedIn ?? claimed;
+  // Shared-token mode has no idea who the caller is, so an actor can be claimed and the screen
+  // says so rather than presenting a claim as a session.
+  res.locals.actorSource = signedIn ? "session" : claimed ? "claimed" : "none";
+  next();
+});
+app.use("/api", costMeter());
 
 // Downloads (Word, PowerPoint, Excel) carry images, so they get their own body limit ahead of the 1 MB JSON parser.
 app.use("/api/export", exportRouter((id) => templateStore().get(id)));
@@ -423,6 +439,10 @@ app.use("/api/taxonomy", taxonomyRouter());
 app.use("/api/process-activity", processActivityRouter());
 app.use("/api/gsib", referenceArchitectureRouter());
 app.use("/api/gsib", productBooksRouter());
+app.use("/api/access", accessRouter());
+app.use("/api/audit", auditRouter());
+app.use("/api/usage", costRouter());
+app.use("/api/workflow", express.json({ limit: "4kb" }), workflowRouter());
 app.use("/api/finance", financeRouter());
 // Adjustments: people-only. The model is never offered these; the service owns the write.
 app.use("/api/adjustments", adjustmentsRouter((req) => requestUser(security, req)));

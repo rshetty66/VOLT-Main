@@ -6,6 +6,8 @@ import { TaxonomyPanel } from "./TaxonomyPanel";
 import { ActivityPanel } from "./ActivityPanel";
 import { ReferenceArchitecture } from "./ReferenceArchitecture";
 import { ProductBooks } from "./ProductBooks";
+import { Governance } from "./Governance";
+import { actorHeaders, onActorChange } from "../actor";
 import { proofStatus, PROOF_LABEL, type BookRow, type EvidenceCard } from "../gsibEvidence";
 import {
   gaapSeverityOf,
@@ -135,6 +137,9 @@ interface Coverage {
   instruments: number;
   journal_pairs: number;
   rows: CoverageRow[];
+  /** Set by the server: whose scope the rows were filtered to, and how many were withheld. */
+  withheld?: number;
+  scoped_to?: { actor: string; role: string; label: string; lobs: string[] };
 }
 
 /** The layer bands, in flow order, with the colour each band owns on this screen. */
@@ -195,7 +200,9 @@ export function ProductView() {
       const [s, o, b] = await Promise.allSettled([
         fetch("/api/gsib/summary").then((r) => r.json()),
         fetch("/api/finance/overview").then((r) => (r.ok ? r.json() : Promise.reject(new Error(`finance overview: HTTP ${r.status}`)))),
-        fetch("/api/finance/coverage").then((r) => (r.ok ? r.json() : Promise.reject(new Error(`finance coverage: HTTP ${r.status}`)))),
+        fetch("/api/finance/coverage", { headers: actorHeaders() }).then((r) =>
+          r.ok ? r.json() : Promise.reject(new Error(`finance coverage: HTTP ${r.status}`)),
+        ),
       ]);
       if (s.status === "fulfilled" && s.value?.counts) setSummary(s.value as ExplorerSummary);
       else setError(errText(new Error("the lifecycle registry did not answer")));
@@ -203,6 +210,19 @@ export function ProductView() {
       if (b.status === "fulfilled") setBook(b.value as Coverage);
     })();
   }, []);
+
+  // The book is scoped by the actor, so a change of identity re-runs it rather than leaving a
+  // table that was built for someone else.
+  useEffect(
+    () =>
+      onActorChange(() => {
+        void fetch("/api/finance/coverage", { headers: actorHeaders() })
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`finance coverage: HTTP ${r.status}`))))
+          .then((body: Coverage) => setBook(body))
+          .catch((e) => setError(errText(e)));
+      }),
+    [],
+  );
 
   // Which products have a sample book in place of a posting, so the book says Sample and not
   // Design only. A failed call leaves the set empty and the table falls back to its own status.
@@ -286,7 +306,15 @@ export function ProductView() {
     klass: "",
   });
   const bookAsRow: BookRow | undefined = bookRow
-    ? { product: bookRow.product, group: bookRow.group, instruments: bookRow.instruments, journals: bookRow.journals, accounts: bookRow.accounts, fim_lines: bookRow.fim_lines, status: bookRow.status }
+    ? {
+        product: bookRow.product,
+        group: bookRow.group,
+        instruments: bookRow.instruments,
+        journals: bookRow.journals,
+        accounts: bookRow.accounts,
+        fim_lines: bookRow.fim_lines,
+        status: bookRow.status,
+      }
     : undefined;
   const keep = useMemo(() => (filter ? new Set(filter.chip.evtIds) : null), [filter]);
   const shown = keep ? [...keep].length : route?.totalEvents ?? 0;
@@ -352,6 +380,7 @@ export function ProductView() {
             <a href="#pv-processes">Processes</a>
             <a href="#pv-taxonomy">Inventory</a>
             <a href="#pv-activity">Breaks</a>
+            <a href="#pv-governance">Governance</a>
           </nav>
           {summary && (
             <p className="pv-count">
@@ -552,7 +581,15 @@ export function ProductView() {
                 selected={prdId}
                 onPick={setPrdId}
                 samples={sampleIds}
-                caption={`${book.rows.length} lines · ${book.posted} posting · ${book.uninstantiated} with a sample book in place of a posting`}
+                caption={[
+                  `${book.rows.length} lines`,
+                  `${book.posted} posting`,
+                  `${book.uninstantiated} with a sample book in place of a posting`,
+                  book.scoped_to ? `read as ${book.scoped_to.label}` : "",
+                  book.withheld ? `${book.withheld} withheld by scope` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               />
             )}
           </section>
@@ -607,6 +644,18 @@ export function ProductView() {
               <span className="right">switch between comparatives, breaks and variances</span>
             </div>
             <ActivityPanel />
+          </section>
+          <section className="pv-section" id="pv-governance">
+            <div className="pv-section-head">
+              <h2>Governance &middot; scope, queue, audit and cost</h2>
+              <p>
+                What the server is enforcing rather than what this page claims: the lines of business your role may
+                read, the work routed to it, every action appended to a hash-chained trail, and what each route cost to
+                serve. A refusal is shown with the rule that refused it, and the attempt is audited too.
+              </p>
+              <span className="right">agents propose, people approve</span>
+            </div>
+            <Governance />
           </section>
         </div>
 

@@ -381,8 +381,15 @@ def main() -> None:
             "p": "Foundation",
             "name": "Cloud, compute and security",
             "d": "The ground everything else stands on: where the platform runs, who can reach it and what it costs.",
-            "have": ["Node service and React console, one deployment", "Session-scoped access to every read endpoint", "Every figure read from a committed file, not a live credential"],
-            "gap": ["No tenant isolation or row-level security in this build", "Cost per query is not metered"],
+            "have": [
+                "Node service and React console, one deployment",
+                "Session-scoped access, and a role scope enforced on every scoped read",
+                "Query cost metered per route and labelled an estimate",
+            ],
+            "gap": [
+                "One role table, not per-tenant isolation: two banks cannot share this instance",
+                "Cost is modelled from rows and bytes, not taken from the warehouse's own billing",
+            ],
             "proof": [{"label": "API routes", "value": "47"}, {"label": "Knowledge files", "value": "44"}],
         },
         {
@@ -424,8 +431,12 @@ def main() -> None:
                 f"{len(stages)} lifecycle stages carrying {len(events)} events",
                 "Eight close days with the inventory placed on them by a stated rule",
                 "Subledger processes: invoices, fixed assets, allocations, intercompany, close",
+                "A work queue that routes by size and age, with states and duties enforced",
             ],
-            "gap": ["No workflow engine: routing is presented, not executed", "Close calendar is proposed, not the bank's own"],
+            "gap": [
+                "Routing is a rule table in code, not a configurable process engine",
+                "Close calendar is still proposed by rule, not the bank's own",
+            ],
             "proof": [
                 {"label": "Events", "value": str(len(events))},
                 {"label": "Reconciliations", "value": "321"},
@@ -438,7 +449,7 @@ def main() -> None:
             "name": "One intelligent surface",
             "d": "A single place a controller or CFO works, that knows their role, their data and their intent.",
             "have": ["One Product screen with layers, orchestration, book, processes, inventory and activity", "Breadcrumb, jump links and an evidence drawer", "Ask, with prompts that adapt to what was clicked"],
-            "gap": ["Role-based views are not separated by permission", "No embedded analytics for a business partner"],
+            "gap": ["Every role lands on the same screen; the scope narrows the data, not the layout", "No embedded analytics for a business partner"],
             "proof": [{"label": "Sections on one screen", "value": "6"}, {"label": "Drawer tabs", "value": "7"}],
         },
         {
@@ -447,11 +458,16 @@ def main() -> None:
             "name": "The non-negotiable",
             "d": "Governance as its own layer, because a capability that cannot be governed will be unwound.",
             "have": [
-                f"{len(checks)} automated control gates with pass or fail",
+                f"{book['gates']} automated control gates with pass or fail, plus {len(checks)} registry consistency checks",
                 "Standards basis on every event: IFRS and US GAAP with the divergence rated",
                 "Rule coverage measured against FIM lines, gaps shown rather than hidden",
+                "Segregation of duties: agents propose, people approve, and nobody approves their own work",
+                "A hash-chained audit trail per action, refusals included",
             ],
-            "gap": ["No segregation-of-duties model over agent actions", "Audit trail is per snapshot, not per posting"],
+            "gap": [
+                "The trail lives in memory or a local file, not in a durable store",
+                "No model risk register wired to the agent catalogue",
+            ],
             "proof": [
                 {"label": "Control gates", "value": str(book["gates"])},
                 {"label": "Rules in force", "value": str(book["rules"])},
