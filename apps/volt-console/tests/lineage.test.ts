@@ -140,6 +140,66 @@ describe("event lineage", () => {
     expect(graph.narrative.join(" ")).toContain("designed and not posted");
   });
 
+  it("says one event is design only, not that the product is broken", async () => {
+    // 28 catalogued events; 27 of them post, and this one does not. The chain has to say which of
+    // those two facts it is, because "no journal line" on its own reads as a dead product.
+    const catalogue = Array.from({ length: 28 }, (_, index) =>
+      catalogueRow({ evt_id: `EVT-${String(101 + index).padStart(4, "0")}` }),
+    );
+    setTransport(async ({ body }: { body: string }) => {
+      const statement = String((JSON.parse(body) as { statement?: string }).statement ?? "");
+      let answer: Row[] = [];
+      if (/column_lineage/.test(statement)) answer = [];
+      else if (/evt_event_catalogue/.test(statement)) answer = catalogue;
+      else if (/regexp_extract\(event_id/.test(statement)) answer = [{ posted: "27", example: "EVT-0102" }];
+      else if (/FROM \S+fact_event/.test(statement)) answer = [{ event_id: "PRD-05-00051-EVT-0101-00", rows: "1" }];
+      else if (/FROM \S+fact_journal_line/.test(statement)) answer = [{ lines: "0", journals: "0", dr: "0", cr: "0" }];
+      const columns = answer.length > 0 ? Object.keys(answer[0]) : [];
+      return {
+        status: 200,
+        json: {
+          status: { state: "SUCCEEDED" },
+          manifest: { schema: { columns: columns.map((name) => ({ name })) } },
+          result: { data_array: answer.map((row) => columns.map((name) => row[name] ?? null)) },
+        },
+      };
+    });
+
+    const graph = await eventLineage("EVT-0101");
+    if ("status" in graph) throw new Error(String(graph.error));
+    expect(graph.coverage).toMatchObject({ prdId: "PRD-05", catalogued: 28, posted: 27, example: "EVT-0102" });
+    const journal = graph.hops.find((hop) => hop.id === "journal");
+    expect(journal?.value).toBe("no line");
+    expect(journal?.note).toContain("27 of PRD-05's 28 catalogued events have lines");
+    expect(graph.narrative.join(" ")).toContain("this event and not this product");
+  });
+
+  it("counts the book hop's mappings the way its badge does", async () => {
+    setTransport(
+      transport(
+        [catalogueRow()],
+        [
+          {
+            src: "workspace.registry.fact_journal_line",
+            sc: "amount_minor",
+            tgt: "workspace.registry_r2r.journal_entry_line",
+            tc: "credit_amount",
+            n: "12",
+            last_seen: "2026-12-08T01:50:28.207Z",
+          },
+        ],
+        [{ lines: "4", journals: "2", dr: "1000", cr: "1000" }],
+      ),
+    );
+
+    const graph = await eventLineage("EVT-0101");
+    if ("status" in graph) throw new Error(String(graph.error));
+    const book = graph.hops.find((hop) => hop.id === "book");
+    // the same edges the "recorded · 1 edge" badge counts, not the edges leaving the line table
+    expect(book?.value).toBe("1 column mapping");
+    expect(book?.observed).toHaveLength(1);
+  });
+
   it("refuses an id that is not a registry key, and reports an unknown one", async () => {
     setTransport(transport([catalogueRow()], [], []));
     const bad = await eventLineage("EVT 0101; drop table x");

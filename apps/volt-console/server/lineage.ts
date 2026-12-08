@@ -47,6 +47,12 @@ export interface LineageHop {
 
 export interface LineageGraph {
   event: { evtId: string; prdId: string; accounting: string; archetype: string; sourceSystem: string };
+  /**
+   * How many of this product's catalogued events actually post. Read so that an event with no
+   * journal line can be told apart from a product that posts nothing: the first is one event of
+   * twenty-eight, the second is a design-only product, and they are not the same finding.
+   */
+  coverage: { prdId: string; catalogued: number; posted: number; example: string | null };
   hops: LineageHop[];
   observed: { source: string; sourceColumn: string; target: string; targetColumn: string; rows: number }[];
   lastObserved: string | null;
@@ -120,6 +126,28 @@ export async function eventLineage(rawEvtId: string): Promise<LineageGraph | { e
   const dr = int(journalRows[0]?.dr);
   const cr = int(journalRows[0]?.cr);
 
+  // Read against `fact_journal_line` alone, keyed by the product prefix of `event_id`, so this
+  // statement never touches the instance table the earlier reads already went to.
+  const prdId = str(row.prd_id);
+  const safePrd = /^[A-Z0-9-]{3,24}$/.test(prdId) ? prdId : "";
+  const coverageRows = safePrd
+    ? await query(
+        statements,
+        "how much of this product posts",
+        `SELECT count(DISTINCT regexp_extract(event_id, '(EVT-[0-9]+)', 1)) AS posted,
+                min(regexp_extract(event_id, '(EVT-[0-9]+)', 1)) AS example
+           FROM ${c}.fact_journal_line
+          WHERE event_id LIKE '${safePrd}-%'`,
+        5,
+      ).catch((failure: Error) => {
+        problems.push(failure.message);
+        return [] as Record<string, unknown>[];
+      })
+    : [];
+  const postedInProduct = int(coverageRows[0]?.posted);
+  const postedExample = str(coverageRows[0]?.example);
+  const cataloguedInProduct = safePrd ? source.events.filter((entry) => str(entry.prd_id) === safePrd).length : 0;
+
   const chainTables = [
     `${c}.evt_event_catalogue`,
     `${c}.fact_event`,
@@ -164,7 +192,6 @@ export async function eventLineage(rawEvtId: string): Promise<LineageGraph | { e
       .filter((edge) => edge.target === table)
       .slice(0, 6)
       .map((edge) => ({ fromTable: edge.source, fromColumn: edge.sourceColumn, toColumn: edge.targetColumn, rows: edge.rows }));
-  const outOf = (table: string) => observed.filter((edge) => edge.source === table);
 
   const hops: LineageHop[] = [
     {
@@ -215,7 +242,11 @@ export async function eventLineage(rawEvtId: string): Promise<LineageGraph | { e
       note:
         journalLines > 0
           ? `Dr ${dr.toLocaleString()} against Cr ${cr.toLocaleString()} — ${dr === cr ? "balanced" : "not balanced"}`
-          : "no journal line carries this event's id, so the event is defined and not posted",
+          : `no journal line carries this event's id, so this event is defined and not posted${
+              postedInProduct > 0
+                ? `. The product does post: ${postedInProduct} of ${safePrd}'s ${cataloguedInProduct} catalogued events have lines, ${postedExample} among them`
+                : `, and no ${safePrd || "product"} event posts at all`
+            }`,
     },
     {
       id: "book",
@@ -223,10 +254,12 @@ export async function eventLineage(rawEvtId: string): Promise<LineageGraph | { e
       label: "Book line",
       table: `${book}.journal_entry_line`,
       column: "journal_entry_id",
-      value: `${outOf(`${c}.fact_journal_line`).length} column mappings`,
+      value: `${into(`${book}.journal_entry_line`).length} column mapping${
+        into(`${book}.journal_entry_line`).length === 1 ? "" : "s"
+      }`,
       observed: into(`${book}.journal_entry_line`),
       evidenced: into(`${book}.journal_entry_line`).length > 0,
-      note: "the warehouse's own record of which column of the line table was written from which column here",
+      note: "the warehouse's own record of which column of the line table was written from which column here; the journal_entry_id that carries the link is a registry key, not a write",
     },
     {
       id: "ledger",
@@ -286,7 +319,13 @@ export async function eventLineage(rawEvtId: string): Promise<LineageGraph | { e
     narrative.push("No column edge was recorded for any table in this chain, so every link shown is a declared key rather than an observed write.");
   }
   if (journalLines === 0) {
-    narrative.push("Because no journal line carries this event, the book, ledger, FIM and reporting hops carry keys only — the event is designed and not posted.");
+    narrative.push(
+      `Because no journal line carries this event, the book, ledger, FIM and reporting hops carry keys only — the event is designed and not posted.${
+        postedInProduct > 0
+          ? ` That is this event and not this product: ${postedInProduct} of ${safePrd}'s ${cataloguedInProduct} catalogued events have journal lines, for example ${postedExample}.`
+          : ""
+      }`,
+    );
   }
   for (const problem of problems) narrative.push(`One read failed: ${problem}`);
 
@@ -297,6 +336,12 @@ export async function eventLineage(rawEvtId: string): Promise<LineageGraph | { e
       accounting: str(row.accounting_event),
       archetype,
       sourceSystem: str(row.primary_system),
+    },
+    coverage: {
+      prdId: safePrd,
+      catalogued: cataloguedInProduct,
+      posted: postedInProduct,
+      example: postedExample || null,
     },
     hops,
     observed,
