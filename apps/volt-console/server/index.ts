@@ -94,6 +94,7 @@ import { warehouseRouter } from "./warehouse.js";
 import { experienceRouter } from "./experience.js";
 import { productViewRouter } from "./productView.js";
 import { liveStationCard, startLiveRefresh } from "./liveView.js";
+import { lineageFor } from "./lineage.js";
 import { warehouseStatus } from "./warehouse.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
@@ -658,6 +659,22 @@ app.get("/api/gsib/products/:id/architecture", (req, res) => {
   const arch = productArchitecture(gsibExplorer(), String(req.params.id).toUpperCase());
   if (!arch) return void res.status(404).json({ error: `no product ${req.params.id} in the registry` });
   res.json(arch);
+});
+
+/* Lineage for one event: the declared keys and the recorded column edges, side by side and told
+   apart, so a diagram never claims a write that was never recorded. */
+app.get("/api/gsib/lineage/event/:id", async (req, res) => {
+  try {
+    const graph = await lineageFor(String(req.params.id));
+    // `error` is a field on the success shape too, so the status code is the discriminator here.
+    if ("status" in graph) {
+      res.status(graph.status).json({ error: graph.error });
+      return;
+    }
+    res.json(graph);
+  } catch (failure) {
+    res.status(502).json({ error: `the warehouse read failed: ${(failure as Error).message}` });
+  }
 });
 
 /* The evidence card, read from the warehouse: the catalogue row, its posting rule and its
