@@ -236,9 +236,26 @@ export async function warehouseProbe(): Promise<{
 
   const single = await call(`${base}/api/2.0/sql/warehouses/${encodeURIComponent(id)}`);
   const calls = [single];
-  if (single.status === 200) {
-    const body = JSON.parse(single.first.length > 0 ? single.first : "{}") as { name?: string; state?: string };
-    return { mode: "live", configured: true, host: redactHost(base), warehouse_id: id, found: true, known: undefined, calls, error: undefined, fix: undefined };
+
+  // A workspace UI host answers 200 with its HTML shell for any path, so a 200 that is HTML is not a
+  // successful API read — treating it as one is how a wrong host looks like a working connection.
+  const isHtml = (row: { contentType: string; first: string }) =>
+    row.contentType.includes("html") || row.first.trimStart().startsWith("<");
+  if (single.status === 200 && !isHtml(single)) {
+    return { mode: "live", configured: true, host: redactHost(base), warehouse_id: id, found: true, calls, error: undefined, fix: undefined };
+  }
+  if (isHtml(single)) {
+    return {
+      mode: "live",
+      configured: true,
+      host: redactHost(base),
+      warehouse_id: id,
+      found: false,
+      calls,
+      error: `the host answered ${single.status} with HTML, not the SQL API`,
+      fix:
+        "DATABRICKS_HOST must be the workspace origin of a Databricks workspace (https://dbc-xxxx.cloud.databricks.com or https://adb-xxxx.azuredatabricks.net), not a proxy, a UI path, or a docs page. Check the address bar when you are inside the workspace, and that the token was created in the same workspace.",
+    };
   }
 
   const list = await call(`${base}/api/2.0/sql/warehouses`);
@@ -253,7 +270,7 @@ export async function warehouseProbe(): Promise<{
     }
   }
 
-  const html = calls.some((row) => row.contentType.includes("html"));
+  const html = calls.some(isHtml);
   return {
     mode: "live",
     configured: true,
