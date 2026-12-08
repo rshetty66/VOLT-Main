@@ -35,6 +35,7 @@ CONSOLE = os.path.join(ROOT, "apps", "volt-console", "server", "knowledge")
 ROLES = os.path.join(CONSOLE, "access", "roles.json")
 TAXONOMY = os.path.join(CONSOLE, "taxonomy", "recon_variance.json")
 FINANCE = os.path.join(CONSOLE, "finance", "finance.json")
+ARCHITECTURE = os.path.join(CONSOLE, "gsib", "reference_architecture.json")
 TARGET_DIR = os.path.join(CONSOLE, "agents")
 TARGET = os.path.join(TARGET_DIR, "agent_registry.json")
 
@@ -122,6 +123,7 @@ def main() -> None:
     roles = json.loads(read(ROLES))
     taxonomy = json.loads(read(TAXONOMY))
     finance = json.loads(read(FINANCE))
+    architecture = json.loads(read(ARCHITECTURE)) if os.path.exists(ARCHITECTURE) else {}
     counts = taxonomy.get("counts", {})
 
     agents: list[dict] = []
@@ -220,8 +222,11 @@ def main() -> None:
             "high": sum(1 for a in agents if a["risk"]["rating"] == "high"),
             "evaluations_expected": sum(len(a["evaluations"]) for a in agents),
             "evaluations_run": 0,
-            "rules_in_force": finance.get("lineage", {}).get("rules", 0),
-            "control_gates": finance.get("controls", {}).get("gates", 0),
+            # The rule and gate counts come from the architecture snapshot, which is where the
+            # screen takes the same two numbers from. Reading them from anywhere else is how a register
+            # ends up certifying 0 gates.
+            "rules_in_force": architecture.get("totals", {}).get("rules", 0),
+            "control_gates": architecture.get("totals", {}).get("gates", 0),
         },
         "agents": agents,
         "self_audit": {

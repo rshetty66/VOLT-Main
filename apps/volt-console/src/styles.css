@@ -2201,3 +2201,25 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .ps-src { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .ps-src code { font-family: var(--mono); font-size: 7.5px; color: var(--chandan); }
 .ps-empty { margin: 0; font-size: var(--fs-2); color: var(--muted); font-style: italic; }
+
+/* The evaluation loop: what was tested, what it found, and who signed it. */
+.mr-actions { grid-row: 1 / span 2; display: flex; gap: 4px; align-items: center; }
+.mr-actions .mr-run { grid-row: auto; }
+.mr-eval { display: grid; grid-template-columns: 84px minmax(0, 150px) minmax(0, 1fr); gap: 6px; align-items: baseline; flex-basis: 100%; }
+.mr-eval-name { font-size: 8.5px; color: var(--heading); }
+.mr-eval-why { font-family: var(--mono); font-size: 7.5px; color: var(--muted); line-height: 1.4; }
+.mr-eval.fail .mr-eval-why { color: var(--orange); }
+.mr-signed { margin: 2px 0 0; font-size: var(--fs-2); color: var(--gold); line-height: 1.5; }
+.mr-unsigned { margin: 2px 0 0; font-size: var(--fs-2); color: var(--muted); line-height: 1.5; }
+.mr-sign { display: flex; gap: 6px; align-items: center; margin-top: 5px; }
+.mr-sign input {
+  flex: 1 1 auto; min-width: 0; background: var(--surface-2); border: 1px solid var(--line-strong);
+  border-radius: 5px; color: var(--body); font-family: var(--font); font-size: var(--fs-2); padding: 3px 7px;
+}
+.mr-sign input:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.mr-sign button {
+  background: var(--tint-06); border: 1px solid var(--gold); color: var(--gold); border-radius: 5px;
+  font-family: var(--mono); font-size: 8px; text-transform: uppercase; padding: 3px 10px; cursor: pointer;
+}
+.mr-sign button:disabled { opacity: 0.4; cursor: not-allowed; }
+.mr-evals { flex-direction: column; gap: 3px; align-items: stretch; }

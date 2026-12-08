@@ -87,6 +87,7 @@ import { costMeter, costRouter } from "./cost.js";
 import { workflowRouter } from "./workflow.js";
 import { agentRegistryRouter } from "./agentRegistry.js";
 import { agentRunsRouter } from "./agentRuns.js";
+import { evaluationsRouter } from "./agentEvals.js";
 import { retrievalRouter } from "./retrieval.js";
 import { closeCalendarRouter } from "./closeCalendar.js";
 import { warehouseRouter } from "./warehouse.js";
@@ -452,7 +453,7 @@ app.use("/api/workflow", express.json({ limit: "4kb" }), workflowRouter());
 // The agent catalogue as a model risk register, and the runs that actually executed.
 // /api/agents/:id already serves the prompt catalogue, so the register and its runs live under their
 // own prefix rather than shadowing it.
-app.use("/api/model-risk", express.json({ limit: "4kb" }), agentRegistryRouter(), agentRunsRouter());
+app.use("/api/model-risk", express.json({ limit: "4kb" }), agentRegistryRouter(), evaluationsRouter(), agentRunsRouter());
 // A lexical index over the standards and method text the repository already holds.
 app.use("/api/retrieval", retrievalRouter());
 // The close calendar: the rule's proposal until a controller configures its own, with the

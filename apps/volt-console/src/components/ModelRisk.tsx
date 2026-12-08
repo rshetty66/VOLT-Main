@@ -20,6 +20,7 @@ interface Evaluation {
   tests: string;
   status: string;
   evidence: string | null;
+  last_run?: string | null;
 }
 
 interface Agent {
@@ -33,7 +34,15 @@ interface Agent {
   authority: { can: string[]; may_not: string[]; source: string };
   exposure: Record<string, number>;
   risk: { rating: string; basis: string };
-  approval: { status: string; approved_for: string; approved_by: string | null; what_approval_would_need: string[] };
+  approval: {
+    status: string;
+    approved_for: string;
+    approved_by: string | null;
+    approved_on?: string | null;
+    note?: string;
+    evidence?: { pass: number; fail: number; inconclusive: number; at: string };
+    what_approval_would_need: string[];
+  };
   evaluations: Evaluation[];
   monitoring: Record<string, string | boolean>;
   limitations: string[];
@@ -94,6 +103,7 @@ export function ModelRisk({ actingAs, onAfterRun }: { actingAs: string; onAfterR
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState<{ kind: "ok" | "no"; text: string } | null>(null);
   const [expanded, setExpanded] = useState("");
+  const [note, setNote] = useState("");
 
   const headers = actingAs ? { "x-volt-actor": actingAs } : undefined;
 
@@ -116,7 +126,54 @@ export function ModelRisk({ actingAs, onAfterRun }: { actingAs: string; onAfterR
     void load();
   }, [load]);
 
+  const act = async (agent: Agent, action: "evaluate" | "approve") => {
+    // Selecting first, so the outcome is shown against the agent it belongs to rather than the one
+    // that happened to be open.
+    setOpen(agent.id);
+    setBusy(`${agent.id}:${action}`);
+    setNotice(null);
+    try {
+      const response = await fetch(
+        action === "evaluate" ? `/api/model-risk/${agent.id}/evaluate` : `/api/model-risk/registry/${agent.id}/approve`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(actingAs ? { "x-volt-actor": actingAs } : {}) },
+          body: JSON.stringify({ actor: actingAs, note }),
+        },
+      );
+      const body = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+        blocking?: string[];
+        evaluation?: { counts: { pass: number; fail: number; inconclusive: number }; can_approve: boolean };
+        approval?: { approved_by: string; note: string };
+      };
+      if (response.ok && body.ok) {
+        setNotice({
+          kind: "ok",
+          text:
+            action === "evaluate"
+              ? `${agent.name} evaluated: ${body.evaluation?.counts.pass} pass, ${body.evaluation?.counts.fail} fail, ${body.evaluation?.counts.inconclusive} inconclusive${body.evaluation?.can_approve ? "; nothing blocks a signature" : ""}`
+              : `${agent.name} signed by ${body.approval?.approved_by}: ${body.approval?.note}`,
+        });
+        if (action === "approve") setNote("");
+        await load();
+        onAfterRun?.();
+      } else {
+        setNotice({
+          kind: "no",
+          text: `${action === "evaluate" ? "Evaluation" : "Signature"} refused: ${body.error ?? `HTTP ${response.status}`}${body.blocking?.length ? ` (blocking: ${body.blocking.join(", ")})` : ""}`,
+        });
+      }
+    } catch (failure) {
+      setNotice({ kind: "no", text: errText(failure) });
+    } finally {
+      setBusy("");
+    }
+  };
+
   const run = async (agent: Agent) => {
+    setOpen(agent.id);
     setBusy(agent.id);
     setNotice(null);
     try {
@@ -150,6 +207,8 @@ export function ModelRisk({ actingAs, onAfterRun }: { actingAs: string; onAfterR
 
   const selected = register.agents.find((agent) => agent.id === open) ?? register.agents[0];
   const unrun = register.agents.reduce((sum, agent) => sum + agent.evaluations.length, 0);
+  const tested = selected.evaluations.some((test) => test.status !== "not run");
+  const blocking = selected.evaluations.filter((test) => test.status === "fail").map((test) => test.name);
 
   return (
     <div className="mr">
@@ -161,6 +220,8 @@ export function ModelRisk({ actingAs, onAfterRun }: { actingAs: string; onAfterR
         <span className="mr-counts">
           {register.counts.agents} agents · {register.counts.not_approved} not approved · {register.counts.high} high risk ·{" "}
           {register.counts.evaluations_run} of {unrun} evaluations run
+          {register.counts.evaluations_failed > 0 ? ` · ${register.counts.evaluations_failed} failing` : ""}
+          {register.counts.approved > 0 ? ` · ${register.counts.approved} signed` : ""}
         </span>
       </div>
 
@@ -173,15 +234,26 @@ export function ModelRisk({ actingAs, onAfterRun }: { actingAs: string; onAfterR
               <span className="mr-chip no">{agent.approval.status}</span>
             </button>
             <span className="mr-may">may {agent.authority.can.join(" · ")}, may not {agent.authority.may_not.join(" · ")}</span>
-            <button
-              type="button"
-              className="mr-run"
-              onClick={() => void run(agent)}
-              disabled={busy !== "" || !RUNNABLE.has(agent.id)}
-              title={RUNNABLE.has(agent.id) ? `Run ${agent.name} as ${actingAs}` : `${agent.name} has no runner in this build`}
-            >
-              {busy === agent.id ? "Running…" : RUNNABLE.has(agent.id) ? "Run" : "No runner"}
-            </button>
+            <span className="mr-actions">
+              <button
+                type="button"
+                className="mr-run"
+                onClick={() => void act(agent, "evaluate")}
+                disabled={busy !== ""}
+                title={`Run every evaluation the register lists for ${agent.name}, and record what it finds`}
+              >
+                {busy === `${agent.id}:evaluate` ? "Testing…" : "Evaluate"}
+              </button>
+              <button
+                type="button"
+                className="mr-run"
+                onClick={() => void run(agent)}
+                disabled={busy !== "" || !RUNNABLE.has(agent.id)}
+                title={RUNNABLE.has(agent.id) ? `Run ${agent.name} as ${actingAs}` : `${agent.name} has no runner in this build`}
+              >
+                {busy === agent.id ? "Running…" : RUNNABLE.has(agent.id) ? "Run" : "No runner"}
+              </button>
+            </span>
           </li>
         ))}
       </ul>
@@ -201,12 +273,62 @@ export function ModelRisk({ actingAs, onAfterRun }: { actingAs: string; onAfterR
           <span className="mr-label">Evaluations</span>
           <ul className="mr-evals">
             {selected.evaluations.map((test) => (
-              <li key={test.name} title={test.tests}>
-                <span className={`mr-chip ${test.status === "not run" ? "no" : "ok"}`}>{test.status}</span>
-                {test.name}
+              <li key={test.name} className={`mr-eval ${test.status.replace(/\s+/g, "-")}`}>
+                <span
+                  className={`mr-chip ${test.status === "fail" ? "no" : test.status === "inconclusive" || test.status === "not run" ? "medium" : "ok"}`}
+                >
+                  {test.status}
+                </span>
+                <span className="mr-eval-name" title={test.tests}>
+                  {test.name}
+                </span>
+                {test.evidence && <span className="mr-eval-why">{test.evidence}</span>}
               </li>
             ))}
           </ul>
+
+          <span className="mr-label">Approval</span>
+          {selected.approval.status === "approved" ? (
+            <p className="mr-signed">
+              <b>{selected.approval.approved_by}</b> signed this exact file on{" "}
+              {selected.approval.approved_on?.slice(0, 16).replace("T", " ")}
+              {selected.approval.evidence && (
+                <> on {selected.approval.evidence.pass} pass and {selected.approval.evidence.inconclusive} inconclusive</>
+              )}
+              {selected.approval.note ? ` — ${selected.approval.note}` : ""}
+            </p>
+          ) : (
+            <p className="mr-unsigned">
+              {blocking.length > 0
+                ? `Cannot be signed: ${blocking.join(", ")} failed. An approval on a failing test would be a false assurance.`
+                : tested
+                  ? "Not signed. The evaluations passed, so a person with approval authority can sign this version."
+                  : "Not signed, and nothing has been evaluated yet."}
+            </p>
+          )}
+          <div className="mr-sign">
+            <input
+              type="text"
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder="Note for the signature, e.g. why you accepted the evidence"
+              aria-label="Note for the signature"
+            />
+            <button
+              type="button"
+              onClick={() => void act(selected, "approve")}
+              disabled={busy !== "" || blocking.length > 0 || !tested}
+              title={
+                blocking.length > 0
+                  ? `Blocked by ${blocking.join(", ")}`
+                  : tested
+                    ? `Sign ${selected.file} as ${actingAs}`
+                    : "Run the evaluations first"
+              }
+            >
+              {busy === `${selected.id}:approve` ? "Signing…" : selected.approval.status === "approved" ? "Re-sign" : "Sign"}
+            </button>
+          </div>
           <p className="mr-foot">
             {selected.file} · sha256 {selected.sha256.slice(0, 12)}… · {selected.declared_model} ·{" "}
             {selected.exposure.reconciliations.toLocaleString()} reconciliations, {selected.exposure.variances} variances in reach

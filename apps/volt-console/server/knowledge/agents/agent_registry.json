@@ -1,5 +1,5 @@
 {
- "generated": "2026-12-08T16:49:35+00:00",
+ "generated": "2026-12-08T18:09:10+00:00",
  "as_of": "2026-12-08",
  "source": [
   "agents/recon-agent.md",
@@ -21,7 +21,7 @@
   "evaluations_expected": 12,
   "evaluations_run": 0,
   "rules_in_force": 84,
-  "control_gates": 0
+  "control_gates": 67
  },
  "agents": [
   {
