@@ -58,11 +58,11 @@ export function Overview({
 
       <div className="pa-strip">
         <Kpi label="Events" value={num(view.counts.events.product)} hint={`of ${num(view.counts.events.global)}`} from={source("events")} />
-        <Kpi label="Bookable" value={num(view.counts.bookable.product)} hint={`of ${num(view.counts.bookable.global)}`} from="snapshot" />
-        <Kpi label="Verified" value={num(view.evidence.verified)} hint={`${num(view.evidence.gap)} gap`} from="snapshot" />
-        <Kpi label="FIM lines" value={num(view.fim.counts.inUse)} hint={`of ${num(view.fim.counts.total)}`} from="snapshot" />
+        <Kpi label="Bookable" value={num(view.counts.bookable.product)} hint={`of ${num(view.counts.bookable.global)}`} from={source("bookable")} />
+        <Kpi label="Verified" value={num(view.evidence.verified)} hint={`${num(view.evidence.gap)} gap`} from={source("evidence")} />
+        <Kpi label="FIM lines" value={num(view.fim.counts.inUse)} hint={`of ${num(view.fim.counts.total)}`} from={source("fimLines")} />
         <Kpi label="Journals" value={num(view.book?.journals ?? view.counts.journals.product)} hint={view.book?.origin === "sample" ? "sample book" : "posted"} from={source("journals")} />
-        <Kpi label="Gates" value={`${view.dashboards.gates.passed}/${view.dashboards.gates.total}`} hint="passing" from="snapshot" />
+        <Kpi label="Gates" value={`${view.dashboards.gates.passed}/${view.dashboards.gates.total}`} hint="passing" from={source("gates")} />
         <div className="pa-strip-refs">
           <span className="pa-strip-label">Standards cited</span>
           {standards.map((standard) => (

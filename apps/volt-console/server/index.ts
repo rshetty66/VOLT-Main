@@ -93,6 +93,8 @@ import { closeCalendarRouter } from "./closeCalendar.js";
 import { warehouseRouter } from "./warehouse.js";
 import { experienceRouter } from "./experience.js";
 import { productViewRouter } from "./productView.js";
+import { startLiveRefresh } from "./liveView.js";
+import { warehouseStatus } from "./warehouse.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
 import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productArchitecture, productRoute, registrySummary, searchRegistry, standardsRecord, stationCard } from "./gsibExplore.js";
@@ -449,6 +451,10 @@ app.use("/api/gsib", referenceArchitectureRouter());
 app.use("/api/gsib", productBooksRouter());
 // The whole Product screen in one read: per-product series beside their portfolio totals.
 app.use("/api/gsib", productViewRouter());
+
+// Keep the warehouse reads warm, so the first reader after a quiet spell does not wait on a cold
+// serverless warehouse. Only when a warehouse is configured; otherwise there is nothing to warm.
+if (warehouseStatus().configured) startLiveRefresh();
 app.use("/api/access", accessRouter());
 app.use("/api/audit", auditRouter());
 app.use("/api/usage", costRouter());

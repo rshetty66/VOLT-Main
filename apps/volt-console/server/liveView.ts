@@ -93,6 +93,31 @@ export interface LiveSource {
 
 let cache: { at: number; source: LiveSource } | null = null;
 const TTL_MS = 60_000;
+let refresher: NodeJS.Timeout | null = null;
+
+/**
+ * Keep the cache warm.
+ *
+ * A serverless warehouse cold-starts, and the first read of thirteen statements took 7.8 seconds in
+ * production — long enough that a reader thinks the screen is broken. This refreshes the cache in the
+ * background just inside its own TTL, so the reader always hits a warm cache and a failed refresh
+ * simply leaves the last good one in place.
+ */
+export const startLiveRefresh = (everyMs = 50_000): void => {
+  if (refresher) return;
+  refresher = setInterval(() => {
+    loadLiveSource().catch(() => {
+      // a background refresh that fails changes nothing: the last good read stays cached
+    });
+  }, everyMs);
+  refresher.unref?.();
+  void loadLiveSource().catch(() => undefined);
+};
+
+export const stopLiveRefresh = (): void => {
+  if (refresher) clearInterval(refresher);
+  refresher = null;
+};
 
 /** Test hook: the next call goes back to the warehouse. */
 export const clearLiveCache = (): void => {
@@ -596,12 +621,15 @@ export async function liveProductView(
         byFigure: {
           events: "live",
           bookable: "live",
+          evidence: "live",
           journals: "live",
           journalLines: "live",
           fimLines: "live",
           gates: "live",
           accounts: "live",
           instruments: "live",
+          closeCalendar: "live",
+          workQueue: "live",
           breaks: "snapshot",
         },
         statements: source.statements,
