@@ -93,7 +93,7 @@ describe("architecture drawing", () => {
       expect(svg).toContain("Consolidation: OneStream (new)");
       expect(svg).toContain("Sources: SAP ECC (retire), Oracle EBS (kept)");
       expect(svg).toContain("SAP ECC -&gt; OneStream: journals");
-      expect(svg).toMatch(/<line [^>]*stroke="#(ff5722|e64a19)"/); // a retired system is struck through
+      expect(svg).toMatch(/<line [^>]*stroke="#(e0452b|ff5722|e64a19)"/); // a retired system is struck through in sindoor
       expect(svg).toContain("Data flow");
       expect((svg.match(/<path d="M [^"]+" fill="none"/g) ?? []).length).toBe(4); // two flows, each a halo and a line
       expect(svg).not.toContain("NaN");

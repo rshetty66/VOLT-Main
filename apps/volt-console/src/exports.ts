@@ -60,7 +60,7 @@ export function mermaidSources(markdown: string): string[] {
  * first; this is the belt for anything that slips past it.
  */
 const brokenBox = (kind: string) =>
-  `<div style="border:1px solid #d4af37;border-radius:4px;padding:12px 16px;background:rgba(212,175,55,0.08);color:#d4af37;font-family:Inter,sans-serif;font-size:13px;line-height:1.5"><b>${kind} failed to render</b><br>Fix its JSON and rebuild the file before sending.</div>`;
+  `<div style="border:1px solid #e8b94a;border-radius:4px;padding:12px 16px;background:rgba(212,175,55,0.08);color:#e8b94a;font-family:Inter,sans-serif;font-size:13px;line-height:1.5"><b>${kind} failed to render</b><br>Fix its JSON and rebuild the file before sending.</div>`;
 
 /**
  * A deliverable's title: its first "# " heading, else the first line of the request with at least two words (a stray

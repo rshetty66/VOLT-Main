@@ -14,7 +14,7 @@ const FALLBACK: Benchmarks = {
   benchmarks: [], sources: [],
 };
 
-const STATUS_COLOR: Record<string, string> = { none: "#4fd0d8", fresh: "#4fd0d8", revalidated: "#4fd0d8", stale: "#E8B45A", "stale-kept": "#E8B45A" };
+const STATUS_COLOR: Record<string, string> = { none: "#7c90e8", fresh: "#7c90e8", revalidated: "#7c90e8", stale: "#E8B45A", "stale-kept": "#E8B45A" };
 
 /** One metric card: the bars (labelled by publisher, value as published) on a shared scale, or the
  * raw text chips when nothing parses. Click a bar to hand the comparison to the assistant. */
@@ -116,7 +116,7 @@ export function BenchmarksSection({ products, onAsk }: { products: DesignerProdu
         <div className="row" style={{ gap: 6 }}>
           <span className={`micro ${anyLive ? "" : "muted"}`}
                 style={{ fontSize: 9.5, padding: "2px 8px", borderRadius: 999, border: "1px solid var(--line)",
-                         color: anyLive ? "#4fd0d8" : "var(--text-dim)" }}>
+                         color: anyLive ? "#7c90e8" : "var(--text-dim)" }}>
             {loading ? "searching..." : anyLive ? "live web search" : "fallback ranges"}
           </span>
           <button className="btn ghost sm" onClick={() => load(true)} disabled={loading}
@@ -134,7 +134,7 @@ export function BenchmarksSection({ products, onAsk }: { products: DesignerProdu
         return (
           <div key={p.segment} style={{ marginBottom: 12 }}>
             {products.length > 1 && (
-              <div className="micro" style={{ fontSize: 9.5, color: "#d4af37", textTransform: "uppercase", letterSpacing: 0.8, margin: "6px 0 2px" }}>{p.label}</div>
+              <div className="micro" style={{ fontSize: 9.5, color: "#e8b94a", textTransform: "uppercase", letterSpacing: 0.8, margin: "6px 0 2px" }}>{p.label}</div>
             )}
             {/* The narrative: what the retrieval covers, then the so-what. Derived from the rows alone. */}
             <div style={{ borderLeft: "4px solid #D04A02", background: "#1E1712", padding: "7px 10px", margin: "6px 0 8px", fontSize: 11 }}>
@@ -153,7 +153,7 @@ export function BenchmarksSection({ products, onAsk }: { products: DesignerProdu
                   const textOnly = rows.filter((r) => !visuals.some((v) => v.metric === r.metric && v.bars.some((bar) => bar.row === r)));
                   return (
                     <div key={family}>
-                      <div className="micro" style={{ fontSize: 9, color: "#d4af37", textTransform: "uppercase", letterSpacing: 0.8, margin: "2px 0 4px" }}>{family}</div>
+                      <div className="micro" style={{ fontSize: 9, color: "#e8b94a", textTransform: "uppercase", letterSpacing: 0.8, margin: "2px 0 4px" }}>{family}</div>
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 6 }}>
                         {visuals.map((v) => (
                           <MetricCard key={v.metric} metric={v.metric} unit={v.unit} bars={v.bars} scale={v.scale} product={p.label} onAsk={onAsk} />
@@ -201,7 +201,7 @@ export function BenchmarksSection({ products, onAsk }: { products: DesignerProdu
                         <td className="muted mono" style={{ padding: "2px 6px", borderBottom: "1px solid var(--line)", fontSize: 9.5 }}>{r.as_of}</td>
                         <td style={{ padding: "2px 6px", borderBottom: "1px solid var(--line)", maxWidth: 200 }}>
                           {r.url
-                            ? <a href={r.url} target="_blank" rel="noreferrer" className="mono" style={{ fontSize: 9.5, color: "var(--cyan, #00e5ff)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "inline-block", maxWidth: 190 }} title={r.url}>{r.source_name || r.url}</a>
+                            ? <a href={r.url} target="_blank" rel="noreferrer" className="mono" style={{ fontSize: 9.5, color: "var(--cyan, #ff9e2c)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "inline-block", maxWidth: 190 }} title={r.url}>{r.source_name || r.url}</a>
                             : <span className="muted mono" style={{ fontSize: 9.5 }}>{r.source_name}</span>}
                         </td>
                       </tr>
@@ -212,7 +212,7 @@ export function BenchmarksSection({ products, onAsk }: { products: DesignerProdu
                   <div className="micro muted" style={{ marginTop: 4, fontSize: 9 }}>
                     Sources: {b.sources.map((s, i) => (
                       <span key={i}>{i > 0 && " · "}{s.url
-                        ? <a href={s.url} target="_blank" rel="noreferrer" style={{ color: "var(--cyan, #00e5ff)" }}>{s.name || s.url}</a>
+                        ? <a href={s.url} target="_blank" rel="noreferrer" style={{ color: "var(--cyan, #ff9e2c)" }}>{s.name || s.url}</a>
                         : s.name}</span>
                     ))}
                   </div>

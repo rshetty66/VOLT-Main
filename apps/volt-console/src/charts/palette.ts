@@ -28,43 +28,44 @@ export interface Palette {
 
 const font = "Inter, system-ui, -apple-system, Segoe UI, sans-serif";
 
-/** Brand colours (shared/brand.ts): quartile bands run from cyan (top) through indigo and gold to orange (bottom). */
+/** Black ground with the Sanatan Dharma hues: quartile bands run from neel (top) through chandan and
+ *  swarna to sindoor (bottom). No green anywhere. See src/styles.css for the matching tokens. */
 export const DARK: Palette = {
   bg: "#000000",
-  ink: "#e6eaf2",
-  muted: "#a9b1c7",
-  grid: "rgba(255,255,255,0.12)",
-  band: ["#0a4b57", "#2a3250", "#554a1d", "#6a2a14"],
-  series: "#00e5ff",
-  series2: "#d4af37",
-  negative: "#ff5722",
-  pass: "#00e5ff",
-  fail: "#ff5722",
-  notRun: "#6c7694",
-  positive: "#4fd0d8",
-  negInk: "#ff8a65",
-  tile: "#0d1017",
-  cats: ["#00e5ff", "#d4af37", "#ff5722", "#8c9eff", "#4fd0d8", "#a9b1c7"],
+  ink: "#f7eddd",
+  muted: "#c9ae86",
+  grid: "rgba(244,226,196,0.14)",
+  band: ["#1a2450", "#3b2f1e", "#4a3a12", "#4d1c12"],
+  series: "#ff9e2c",
+  series2: "#e8b94a",
+  negative: "#e0452b",
+  pass: "#e8b94a",
+  fail: "#e0452b",
+  notRun: "#8a7a63",
+  positive: "#8f9ede",
+  negInk: "#f0775c",
+  tile: "#0a0805",
+  cats: ["#ff9e2c", "#e8b94a", "#7c90e8", "#de7fa0", "#d3b58a", "#e0452b"],
   font,
 };
 
-/** For downloads: dark indigo, gold and orange read on white; cyan is used as its darker shade for contrast. */
+/** For downloads: the same hues darkened to read on a white page. */
 export const LIGHT: Palette = {
-  bg: "#ffffff",
-  ink: "#1a1e2e",
-  muted: "#5a6278",
-  grid: "#d9dce6",
-  band: ["#c9f4fb", "#e4e7f1", "#f4ead0", "#fdd9cb"],
-  series: "#1a1e2e",
-  series2: "#0097a7",
-  negative: "#ff5722",
-  pass: "#0097a7",
-  fail: "#ff5722",
-  notRun: "#8a90a5",
-  positive: "#0f7b83",
-  negInk: "#c2410c",
-  tile: "#f5f6fa",
-  cats: ["#1a1e2e", "#0097a7", "#a8841c", "#e64a19", "#5c6bc0", "#6b7280"],
+  bg: "#fffdf8",
+  ink: "#1b1208",
+  muted: "#6b5540",
+  grid: "#e6d8c1",
+  band: ["#dfe2f6", "#efe6d5", "#f6ecd2", "#f8ddd3"],
+  series: "#1b1208",
+  series2: "#a8551a",
+  negative: "#b3301a",
+  pass: "#8a6412",
+  fail: "#b3301a",
+  notRun: "#8a7a63",
+  positive: "#3f4a9e",
+  negInk: "#b3301a",
+  tile: "#f7f0e4",
+  cats: ["#1b1208", "#a8551a", "#3f4a9e", "#a8446a", "#8a6412", "#b3301a"],
   font,
 };
 

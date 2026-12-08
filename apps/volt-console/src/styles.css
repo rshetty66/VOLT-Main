@@ -1,30 +1,33 @@
-/* VOLT palette, second pass (2026-12): layered navy rather than flat black, so the
-   architecture reads as depth - sources furthest back, consumption nearest - and the
-   accent stops competing with every figure. Indigo leads, amber and coral carry
-   attention, teal and violet identify layers. No green anywhere. See shared/brand.ts. */
+/* VOLT palette, third pass (2026-12): black ground, Sanatan Dharma colours.
+   Kesar (saffron) leads every action and every selected thing. Swarna (gold) draws
+   the rules and marks what is verified. Sindoor (vermilion) is reserved for a gap
+   and nothing else. Neel (indigo), chandan (sandalwood) and kamal (lotus) identify
+   the architecture layers, and shankh (conch) is the text. No green anywhere.
+   See docs/design/product-evidence-wireframe.html. */
 :root {
-  --void: #070b16;
-  --surface: #0b1224;
-  --elevated: #101a33;
-  --surface-2: #14203e;
-  --border: #263558;
-  --muted: #8f9dbe; /* 5.6:1 on --surface, 4.9:1 on --elevated */
-  --body: #b6c2dc;
-  --heading: #eaf0ff;
-  --primary: #f3f6ff;
-  --accent: #7c8cf8;
-  --gold: #e8b056;
-  --orange: #ef7d63;
-  --teal: #4fd0d8;
-  --violet: #b39dff;
-  --on-light: #070b16;
-  --line: rgba(255, 255, 255, 0.1);
-  --line-strong: rgba(255, 255, 255, 0.2);
-  --ok: var(--teal);
-  --warn: var(--orange);
+  --void: #000000;
+  --surface: #000000;
+  --elevated: #0a0805;
+  --surface-2: #12100a;
+  --border: rgba(232, 185, 74, 0.28);
+  --muted: #c9ae86; /* 8.4:1 on --void, 7.6:1 on --elevated */
+  --body: #e4d6c0;
+  --heading: #f7eddd;
+  --primary: #f7eddd;
+  --accent: #ff9e2c;   /* kesar */
+  --gold: #e8b94a;     /* swarna */
+  --orange: #e0452b;   /* sindoor, attention and gaps only */
+  --teal: #7c90e8;     /* neel */
+  --violet: #de7fa0;   /* kamal */
+  --chandan: #d3b58a;
+  --on-light: #0a0805;
+  --line: rgba(244, 226, 196, 0.12);
+  --line-strong: rgba(244, 226, 196, 0.24);
+  --ok: #e8b94a;
+  --warn: #e0452b;
   --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --tint-02: rgba(255, 255, 255, 0.02); --tint-04: rgba(255, 255, 255, 0.04); --tint-05: rgba(255, 255, 255, 0.05); --tint-06: rgba(255, 255, 255, 0.06); --tint-08: rgba(255, 255, 255, 0.08);
+  --tint-02: rgba(255, 158, 44, 0.03); --tint-04: rgba(255, 158, 44, 0.05); --tint-05: rgba(255, 158, 44, 0.07); --tint-06: rgba(255, 158, 44, 0.09); --tint-08: rgba(255, 158, 44, 0.12);
   /* One type scale and one spacing scale for every page. */
   /* Compact by 1.5px; labels, metadata and prose never drop below 12px. */
   --fs-1: 10.5px; --fs-2: 10.5px; --fs-3: 11px; --fs-4: 11px; --fs-5: 11.5px; --fs-6: 13.5px; --fs-7: 15.5px; --fs-8: 19px;
@@ -35,9 +38,9 @@
 }
 /* Light theme: set with the Theme button; remembered per browser. */
 :root[data-theme="light"] {
-  --void: #f5f7fb; --surface: #ffffff; --elevated: #eef1f8; --surface-2: #f1f4fa; --border: #c3cadd;
-  --muted: #566078; --body: #333b52; --heading: #0f1424; --primary: #0a0d14;
-  --accent: #4353c8; --gold: #8a6d12; --orange: #c2410c; --teal: #0f7b83; --violet: #6b4bd8;
+  --void: #f7f0e4; --surface: #fffdf8; --elevated: #f1e7d6; --surface-2: #efe3cf; --border: #d6bf9c;
+  --muted: #6b5540; --body: #3d2f20; --heading: #1b1208; --primary: #1b1208;
+  --accent: #b5641a; --gold: #8a6412; --orange: #b3301a; --teal: #3f4a9e; --violet: #a8446a; --chandan: #8a6b47;
   --on-light: #ffffff; --ok: #0f7b83; --warn: #c2410c;
   --line: rgba(15, 20, 36, 0.12); --line-strong: rgba(15, 20, 36, 0.28);
   --tint-02: rgba(15, 20, 36, 0.02); --tint-04: rgba(15, 20, 36, 0.04); --tint-05: rgba(15, 20, 36, 0.05); --tint-06: rgba(15, 20, 36, 0.06); --tint-08: rgba(15, 20, 36, 0.08);
@@ -566,7 +569,7 @@ html, body, #root { height: 100%; }
 .settings-menu > summary::-webkit-details-marker { display: none; }
 /* Agent Stage: live agents under a running chat (src/components/AgentStage.tsx). Hard-coded hues match the stage art on both themes. */
 /* Agent Stage: a compact agent-flow graph under a running chat (AgentStage.tsx). Each node keeps its colour in --c. */
-.agent-stage { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #050608; color: #e6eaf2; }
+.agent-stage { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #050608; color: #f7eddd; }
 .as-flow { display: block; width: 100%; height: auto; max-height: 260px; }
 .as-col { font: 600 7px var(--font); letter-spacing: 0.12em; fill: #8c95ae; }
 .as-edge { fill: none; stroke: rgba(255, 255, 255, 0.14); stroke-width: 1.3; }
@@ -588,15 +591,15 @@ html, body, #root { height: 100%; }
 .as-node.active .as-think, .as-node.active .as-think-l { opacity: 1; }
 .as-node.active .as-think { animation: as-flow 1.2s linear infinite; }
 .as-node text { paint-order: stroke; stroke: #050608; stroke-width: 3px; stroke-linejoin: round; }
-.as-name { font: 600 8.5px var(--font); fill: #e6eaf2; }
-.as-cap { font: 400 7.5px var(--font); fill: #a9b1c7; }
+.as-name { font: 600 8.5px var(--font); fill: #f7eddd; }
+.as-cap { font: 400 7.5px var(--font); fill: #c9ae86; }
 .as-tick { font: 700 9px var(--font); fill: var(--c); }
-.as-node.failed .as-tick { fill: #ff5722; }
+.as-node.failed .as-tick { fill: #e0452b; }
 .as-dot { fill: var(--c); filter: drop-shadow(0 0 4px var(--c)); }
 .as-ticker { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
-.as-hand { font-size: 11px; color: #a9b1c7; background: #1a1e2e; border: 1px solid #3a4262; border-radius: 999px; padding: 2px 9px; animation: as-pop 0.35s ease-out; }
-.as-hand b { color: #e6eaf2; font-weight: 600; }
-.as-hand .as-count { color: #00e5ff; font-weight: 700; }
+.as-hand { font-size: 11px; color: #c9ae86; background: #1a1e2e; border: 1px solid #3a4262; border-radius: 999px; padding: 2px 9px; animation: as-pop 0.35s ease-out; }
+.as-hand b { color: #f7eddd; font-weight: 600; }
+.as-hand .as-count { color: #ff9e2c; font-weight: 700; }
 @keyframes as-pop { from { opacity: 0; transform: translateY(4px); } }
 .agent-stage .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; padding: 0; border: 0; }
 .agent-stage.paused * { animation-play-state: paused !important; }
@@ -796,7 +799,7 @@ button.chip { font: inherit; font-size: var(--fs-3); }
 .fv-chat > * { min-width: 0; }
 .fv-att, .fv-lib { display: flex; flex-wrap: wrap; gap: 4px; }
 .fv-lib { max-height: 120px; overflow: auto; flex-direction: column; }
-.fv-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #124f5c; color: #4fd0d8; border-radius: 4px; padding: 0 5px; font-size: 10.5px; }
+.fv-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #124f5c; color: #7c90e8; border-radius: 4px; padding: 0 5px; font-size: 10.5px; }
 .fv-chip button { border: 0; background: none; color: inherit; cursor: pointer; padding: 0; font-size: 10px; }
 @media (max-width: 1000px) {
   .fv-wrap { grid-template-columns: 1fr; }
@@ -1445,3 +1448,12 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .pv-book thead th { white-space: normal; line-height: 1.25; }
 .pv-book-status { font-size: 10px; white-space: nowrap; }
 .pv-book thead th { font-size: 9.5px; letter-spacing: 0.04em; }
+/* Vermilion is the gap colour, so the consumption layer takes sandalwood instead: a layer
+   accent should never read as a warning. */
+.pv-band-consume { --band: var(--chandan); }
+.pv-band-source { --band: var(--violet); }
+.pv-band-contract { --band: var(--teal); }
+.pv-band-engine { --band: var(--accent); }
+.pv-band-ledger { --band: var(--gold); }
+/* The lane arrows are decorative but still need to be seen: sandalwood, not a hairline grey. */
+.pv-stage-arrow { color: var(--chandan); }

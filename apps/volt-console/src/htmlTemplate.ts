@@ -162,7 +162,7 @@ export function kpiStrip(spec: ChartSpec): string {
 
 export const CSS = `
 :root{--bg:#000;--p1:#000;--p2:#0b0d12;--p3:#161a24;--bd:#323a55;--tx:#eef1f7;--mu:#b3bad0;--dim:#8e96ae;
---cyan:#00e5ff;--gold:#d4af37;--orange:#ff5722;--good:#4fd0d8;--bad:#ff8a65;--ease:cubic-bezier(.16,1,.3,1);
+--cyan:#ff9e2c;--gold:#e8b94a;--orange:#e0452b;--good:#7c90e8;--bad:#ff8a65;--ease:cubic-bezier(.16,1,.3,1);
 --vv-accent:var(--cyan);--vv-on-accent:var(--bg);--vv-ink:#dce0ea;--vv-muted:var(--mu);--vv-line:var(--bd);--vv-panel:var(--p1);--vv-tip-bg:var(--p2);--vv-bad:var(--bad)}
 *{box-sizing:border-box}
 html{color-scheme:dark}
@@ -224,7 +224,7 @@ tr:last-child td{border-bottom:0}
 .page .vp-step{animation-delay:calc(var(--vp-i,0) * 80ms)}
 @keyframes build{from{opacity:0;transform:translateY(10px)}}
 .tone{display:inline-block;padding:1px 9px;border-radius:999px;font-weight:600;font-size:12.5px}
-.tone.high{background:#ff5722;color:#0a0d14}.tone.mid{background:#d4af37;color:#0a0d14}.tone.low{background:#00e5ff;color:#0a0d14}
+.tone.high{background:#e0452b;color:#0a0d14}.tone.mid{background:#e8b94a;color:#0a0d14}.tone.low{background:#ff9e2c;color:#0a0d14}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--p2);padding:1px 5px;border-radius:3px;font-size:.92em}
 pre{background:var(--p1);padding:14px;overflow:auto}pre code{background:none;padding:0}
 blockquote{margin:14px 0;padding:10px 14px;background:var(--p1);border:1px solid var(--bd);color:var(--mu)}

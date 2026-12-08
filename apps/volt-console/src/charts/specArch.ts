@@ -31,7 +31,7 @@ function shade(hex: string, f: number): string {
 
 /** Layer accents from the brand board; the light set is for white pages, the dark set for the console. */
 const LAYER_COLOURS = {
-  dark: ["#00e5ff", "#8c9eff", "#d4af37", "#3a8fa3", "#a9b1c7", "#ff5722", "#4fd0d8"],
+  dark: ["#ff9e2c", "#7c90e8", "#e8b94a", "#3a8fa3", "#c9ae86", "#e0452b", "#7c90e8"],
   light: ["#0097a7", "#3d4a8f", "#b8921c", "#5a6278", "#00838f", "#e64a19", "#16707d"],
 };
 
@@ -52,7 +52,7 @@ interface Chip {
 export function archSvg(spec: ArchSpec, p: Palette): string {
   const light = p.bg.toLowerCase() === "#ffffff";
   const colours = light ? LAYER_COLOURS.light : LAYER_COLOURS.dark;
-  const statusColour: Record<ArchStatus, string> = { new: light ? "#00838f" : "#00e5ff", keep: p.muted, retire: light ? "#e64a19" : "#ff5722" };
+  const statusColour: Record<ArchStatus, string> = { new: light ? "#00838f" : "#ff9e2c", keep: p.muted, retire: light ? "#e64a19" : "#e0452b" };
   const text = (x: number, y: number, s: string, o: { size?: number; fill?: string; weight?: number; anchor?: string; halo?: boolean } = {}) =>
     `<text x="${n1(x)}" y="${n1(y)}" font-family="${esc(p.font)}" font-size="${o.size ?? 12}" fill="${o.fill ?? p.muted}"${o.weight ? ` font-weight="${o.weight}"` : ""}${o.anchor ? ` text-anchor="${o.anchor}"` : ""}${o.halo ? ` stroke="${p.bg}" stroke-width="4" paint-order="stroke" stroke-linejoin="round"` : ""}>${esc(s)}</text>`;
 
