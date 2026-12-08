@@ -74,6 +74,7 @@
 }
 .pa-link:hover { color: var(--pa-ink); }
 .pa-ok-text { color: var(--pa-ok); }
+.pa-warn-block { border: 1px solid var(--pa-bad); border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
 .pa-warn-text { color: var(--pa-bad); font-size: 12.5px; }
 .pa-skeleton { color: var(--pa-muted); font-size: 13px; padding: 16px; }
 
@@ -534,7 +535,67 @@
 }
 .pa-ref:hover { color: var(--pa-ink); }
 
+
+/* Flows: the process view, the bands, and the lifecycle */
+.pa-inline { border-bottom: 0; padding: 0; background: none; margin-bottom: 8px; }
+.pa-pv { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px; align-items: stretch; }
+.pa-pv-days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-column: 2; gap: 6px; margin-bottom: 2px; }
+.pa-pv-days span {
+  color: var(--pa-muted); font-family: var(--mono); font-size: 10px; text-align: center;
+  border-bottom: 1px solid var(--pa-line); padding-bottom: 3px;
+}
+.pa-pv-lane { display: contents; }
+.pa-pv-lane-name {
+  display: flex; flex-direction: column; gap: 2px; text-align: left; background: var(--pa-card);
+  border: 1px solid var(--pa-line); border-radius: 6px; padding: 6px 8px; cursor: pointer;
+  font: 500 10.5px/1.25 var(--font); color: var(--pa-body); grid-column: 1;
+}
+.pa-pv-lane-name b { color: var(--pa-accent-deep); font-family: var(--mono); font-size: 9.5px; font-weight: 500; }
+.pa-pv-lane.on .pa-pv-lane-name { border-color: var(--pa-accent); background: var(--pa-tint); color: var(--pa-ink); }
+.pa-pv-cells { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; grid-column: 2; }
+.pa-pv-cell { display: flex; flex-direction: column; gap: 4px; min-height: 34px; }
+.pa-pv-step {
+  display: flex; flex-direction: column; gap: 2px; text-align: left; background: var(--pa-card);
+  border: 1px solid var(--pa-line); border-radius: 6px; padding: 5px 6px; cursor: pointer;
+  font: 400 10px/1.25 var(--font); color: var(--pa-body);
+}
+.pa-pv-step:hover { border-color: var(--pa-accent); }
+.pa-pv-n { color: var(--pa-accent); font-family: var(--mono); font-size: 9px; }
+.pa-pv-name { color: var(--pa-ink); font-weight: 600; font-size: 10.5px; }
+.pa-pv-tech { color: var(--pa-muted); font-size: 9px; }
+.pa-pv-pcf { color: var(--pa-accent-deep); font-family: var(--mono); font-size: 8.5px; }
+.pa-pv-marker { color: var(--pa-info); font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+.pa-figure-title { margin: 4px 0 8px; font-size: 12.5px; color: var(--pa-ink); font-weight: 600; }
+.pa-bands { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; align-items: start; }
+.pa-band { border: 1px solid var(--pa-line); border-radius: 8px; padding: 8px; background: var(--pa-card); }
+.pa-band-name {
+  display: block; color: var(--pa-accent-deep); font-size: 10px; letter-spacing: 0.05em;
+  text-transform: uppercase; margin-bottom: 6px;
+}
+.pa-band-boxes { display: flex; flex-direction: column; gap: 4px; }
+.pa-band-box { background: var(--pa-paper); border: 1px solid var(--pa-line); border-radius: 5px; padding: 5px 6px; font-size: 10px; color: var(--pa-body); }
+.pa-payloads { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 10px 0 0; font-size: 10px; color: var(--pa-muted); }
+.pa-payload { border: 1px solid var(--pa-line); border-radius: 999px; padding: 2px 8px; color: var(--pa-body); }
+.pa-legend-inline { margin-top: 6px; }
+
+.pa-lifecycle { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.pa-life-stage {
+  background: var(--pa-card); border: 1px solid var(--pa-line); border-left: 3px solid var(--pa-neutral);
+  border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px;
+}
+.pa-life-stage.high { border-left-color: var(--pa-accent); }
+.pa-life-stage.moderate { border-left-color: var(--pa-info); }
+.pa-life-name { color: var(--pa-ink); font-size: 12px; font-weight: 600; }
+.pa-life-tag { color: var(--pa-muted); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+.pa-life-note { color: var(--pa-body); font-size: 10.5px; }
+
 @media (max-width: 1080px) {
+  /* The names stay down to 900px. A rail of unlabelled icons is a rail nobody can find FIM in. */
+  .pa { grid-template-columns: 176px minmax(0, 1fr); }
+  .pa.has-drawer { grid-template-columns: 176px minmax(0, 1fr) min(420px, 46vw); }
+}
+@media (max-width: 900px) {
   .pa { grid-template-columns: 56px minmax(0, 1fr); }
   .pa.has-drawer { grid-template-columns: 56px minmax(0, 1fr) min(420px, 52vw); }
   .pa .pa-rail-label { display: none; }

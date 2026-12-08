@@ -17,6 +17,7 @@ import { EvidenceDrawer } from "../components/EvidenceDrawer";
 import { actorHeaders, onActorChange } from "../actor";
 import { chartPalette, type Palette } from "./chart";
 import { DatasetsTab } from "./DatasetsTab";
+import { FlowsTab } from "./FlowsTab";
 import { GovernanceTab } from "./GovernanceTab";
 import { tabCommentary } from "./narrative";
 import { Overview } from "./Overview";
@@ -320,6 +321,7 @@ export function ProductArchitecture() {
           )}
           {level.tab === "business" && <BusinessEvents view={view} palette={palette} onEvent={openEvent} />}
           {level.tab === "accounting" && <AccountingEvents view={view} palette={palette} onEvent={openEvent} />}
+          {level.tab === "flows" && <FlowsTab view={view} onEvent={openEvent} />}
           {level.tab === "orchestration" && <Orchestration view={view} palette={palette} onStage={setStage} onEvent={openEvent} />}
           {level.tab === "fim" && <Fim view={view} palette={palette} />}
           {level.tab === "lineage" && <Lineage view={view} palette={palette} onEvent={openEvent} selected={selected} />}

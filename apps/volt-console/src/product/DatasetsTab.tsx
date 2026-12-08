@@ -24,6 +24,16 @@ interface WarehouseStatus {
   reason: string;
 }
 
+interface Probe {
+  found: boolean;
+  warehouse_id: string | null;
+  state?: string;
+  name?: string;
+  known?: { id: string; name: string; state: string; serverless?: boolean }[];
+  error?: string;
+  fix?: string;
+}
+
 interface StatementResult {
   mode: string;
   columns: { name: string; type?: string }[];
@@ -42,6 +52,7 @@ export function DatasetsTab({ view, palette }: { view: ProductView; palette: Pal
   const [tables, setTables] = useState<string[]>([]);
   const [preview, setPreview] = useState<StatementResult | null>(null);
   const [problem, setProblem] = useState("");
+  const [probe, setProbe] = useState<Probe | null>(null);
   const [busy, setBusy] = useState("");
 
   const run = useCallback(async (statement: string): Promise<StatementResult | null> => {
@@ -54,8 +65,15 @@ export function DatasetsTab({ view, palette }: { view: ProductView; palette: Pal
     const body = (await response.json()) as StatementResult & { error?: string; reason?: string };
     if (!response.ok) {
       setProblem(body.error ?? body.reason ?? `The warehouse answered ${response.status}.`);
+      // A refused statement is usually a wrong warehouse id; ask the control plane which ids exist
+      // rather than leaving a bare error on screen.
+      void fetch("/api/warehouse/probe")
+        .then((answer) => (answer.ok ? answer.json() : Promise.reject(new Error(String(answer.status)))))
+        .then((answer: Probe) => setProbe(answer))
+        .catch(() => setProbe(null));
       return null;
     }
+    setProbe(null);
     return body;
   }, []);
 
@@ -208,7 +226,24 @@ export function DatasetsTab({ view, palette }: { view: ProductView; palette: Pal
             </Note>
           </>
         )}
-        {problem && <p className="pa-warn-text">{problem}</p>}
+        {problem && (
+          <div className="pa-warn-block">
+            <p className="pa-warn-text">{problem}</p>
+            {probe?.fix && <p className="pa-small">{probe.fix}</p>}
+            {probe?.known && probe.known.length > 0 && (
+              <ul className="pa-facts">
+                {probe.known.slice(0, 8).map((row) => (
+                  <li key={row.id}>
+                    <span>
+                      {row.name} <em className="pa-muted">{row.state}</em>
+                    </span>
+                    <b className="pa-mono">{row.id}</b>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </Card>
 
       <Card
