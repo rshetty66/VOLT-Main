@@ -494,11 +494,12 @@
    "have": [
     "152 FIM lines across 18 L1 processes",
     "9 dimensions on every account",
-    "12 cross-system key concepts with cardinality and pitfalls"
+    "12 cross-system key concepts with cardinality and pitfalls",
+    "A lexical index over the standards, inventory and method text, every hit citing its file and key path"
    ],
    "gap": [
     "No live warehouse connection: the book is a committed snapshot",
-    "Unstructured content is not vectorised"
+    "No embeddings, so the index matches words rather than meaning"
    ],
    "proof": [
     {
@@ -523,11 +524,13 @@
    "have": [
     "Recon, variance and journal-entry agents with prompts and tools",
     "An evidence drawer on every selection",
-    "Proof badges that separate verified from defined from gap"
+    "Proof badges that separate verified from defined from gap",
+    "Runs that actually execute, traced step by step with the rows they read",
+    "Two of the three refuse in this build, naming the field that is missing rather than inventing it"
    ],
    "gap": [
-    "Agent runs are not traced to an experiment yet",
-    "No model risk register wired to the agent catalogue"
+    "A run is traced to a file and a step list, not to an experiment or an eval harness",
+    "No model risk committee has approved any agent, so all three are marked not approved"
    ],
    "proof": [
     {
@@ -541,6 +544,10 @@
     {
      "label": "Variance analyses",
      "value": "135"
+    },
+    {
+     "label": "Evaluations run",
+     "value": "0 of 12"
     }
    ]
   },
@@ -609,11 +616,12 @@
     "Standards basis on every event: IFRS and US GAAP with the divergence rated",
     "Rule coverage measured against FIM lines, gaps shown rather than hidden",
     "Segregation of duties: agents propose, people approve, and nobody approves their own work",
-    "A hash-chained audit trail per action, refusals included"
+    "A hash-chained audit trail per action, refusals included",
+    "A model risk register generated from the agent files, hash-checked at load, rating each agent and naming the evaluations not yet run"
    ],
    "gap": [
     "The trail lives in memory or a local file, not in a durable store",
-    "No model risk register wired to the agent catalogue"
+    "No drift monitoring and no production sample review for any agent"
    ],
    "proof": [
     {

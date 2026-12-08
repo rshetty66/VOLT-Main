@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { BasisSearch } from "./BasisSearch";
 import {
   PROOF_LABEL,
   controlsEvidence,
@@ -251,6 +252,7 @@ export function EvidenceDrawer({ event, card, stage, book, consumers, gates, sna
               {standards.missing.field}
             </span>
           </p>
+          <BasisSearch seed={standards.ifrs.ref !== "—" ? `IFRS ${standards.ifrs.ref}` : "IFRS 9"} />
         </section>
       )}
 

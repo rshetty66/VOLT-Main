@@ -2029,3 +2029,92 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .gv-route { font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gv-rows { font-family: var(--mono); color: var(--muted); text-align: right; }
 .gv-usd { font-family: var(--mono); color: var(--gold); text-align: right; }
+
+/* Model risk register and traced runs (Governance). The register is the Intelligence layer's
+   claim made checkable: every entry is derived from the agent file, and the hash is shown so a
+   register that drifted from its agent is visible rather than trusted. */
+.mr { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; display: flex; flex-direction: column; gap: 8px; }
+.mr-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.mr-counts { font-family: var(--mono); font-size: 8px; text-transform: uppercase; color: var(--chandan); margin-left: auto; }
+.mr-agents { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.mr-agents li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center;
+  border: 1px solid var(--line); border-left: 2px solid var(--line-strong); border-radius: 6px; padding: 5px 8px;
+}
+.mr-agents li.on { border-left-color: var(--accent); background: var(--tint-04); }
+.mr-pick {
+  display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; cursor: pointer;
+  color: var(--heading); font-size: var(--fs-5); text-align: left; font-family: inherit;
+}
+.mr-name { font-weight: 600; }
+.mr-chip {
+  font-family: var(--mono); font-size: 8px; text-transform: uppercase; letter-spacing: 0.04em;
+  border: 1px solid var(--line-strong); border-radius: 999px; padding: 0 5px; color: var(--muted);
+}
+.mr-chip.high { color: var(--orange); border-color: var(--orange); }
+.mr-chip.medium { color: var(--gold); border-color: var(--gold); }
+.mr-chip.low { color: var(--teal); border-color: var(--teal); }
+.mr-chip.no { color: var(--orange); border-color: var(--orange); }
+.mr-chip.ok { color: var(--gold); border-color: var(--gold); }
+.mr-may { grid-column: 1; font-family: var(--mono); font-size: 8px; color: var(--muted); line-height: 1.4; }
+.mr-run {
+  grid-row: 1 / span 2; align-self: center; background: var(--tint-06); border: 1px solid var(--accent);
+  color: var(--accent); border-radius: 5px; padding: 3px 9px; font-family: var(--mono); font-size: 8px;
+  text-transform: uppercase; cursor: pointer;
+}
+.mr-run:disabled { opacity: 0.45; cursor: not-allowed; }
+.mr-detail { border-top: 1px solid var(--line); padding-top: 7px; }
+.mr-label { display: block; font-family: var(--mono); font-size: 8px; text-transform: uppercase; color: var(--chandan); margin-top: 6px; }
+.mr-detail p { margin: 2px 0 0; font-size: var(--fs-3); color: var(--body); line-height: 1.5; }
+.mr-needs, .mr-evals { margin: 3px 0 0; padding-left: 14px; font-size: var(--fs-2); color: var(--body); line-height: 1.5; }
+.mr-evals { list-style: none; padding-left: 0; display: flex; flex-wrap: wrap; gap: 3px 10px; }
+.mr-evals li { display: flex; align-items: center; gap: 4px; }
+.mr-foot { margin: 6px 0 0; font-family: var(--mono); font-size: 8px; color: var(--muted); }
+.mr-runs { display: flex; flex-direction: column; gap: 5px; }
+.mr-runlist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.mr-runlist > li { border: 1px solid var(--line); border-radius: 6px; }
+.mr-runlist > li.on { border-color: var(--line-strong); background: var(--tint-02); }
+.mr-runhead {
+  display: grid; grid-template-columns: 108px 66px minmax(96px, 140px) minmax(0, 1fr) auto; gap: 7px; align-items: baseline;
+  width: 100%; background: none; border: 0; padding: 5px 8px; cursor: pointer; text-align: left; font-family: inherit; color: var(--body);
+}
+.mr-seq { font-family: var(--mono); font-size: 8px; color: var(--accent); }
+.mr-agent { font-size: var(--fs-2); color: var(--heading); }
+.mr-verdict { font-size: var(--fs-2); color: var(--body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mr-when { font-family: var(--mono); font-size: 8px; color: var(--muted); }
+.mr-trace { border-top: 1px solid var(--line); padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; }
+.mr-trace table { width: 100%; border-collapse: collapse; font-size: 8.5px; }
+.mr-trace th {
+  text-align: left; font-family: var(--mono); font-size: 8px; text-transform: uppercase; color: var(--chandan);
+  border-bottom: 1px solid var(--line-strong); padding: 2px 5px; font-weight: 500;
+}
+.mr-trace td { padding: 2px 5px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--body); line-height: 1.45; }
+.mr-step-n { font-family: var(--mono); color: var(--muted); width: 16px; }
+.mr-tool { display: block; font-family: var(--mono); font-size: 7.5px; color: var(--teal); }
+.mr-in { font-family: var(--mono); font-size: 8px; color: var(--chandan); }
+.mr-tracefoot { display: flex; flex-wrap: wrap; gap: 4px 12px; font-family: var(--mono); font-size: 8px; color: var(--muted); }
+.mr-cites { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.mr-cites li { display: flex; gap: 8px; align-items: baseline; font-size: 8px; color: var(--body); }
+.mr-cites code { font-family: var(--mono); font-size: 7.5px; color: var(--chandan); }
+
+/* The basis search in the Standards tab: a claim is only worth the passage behind it. */
+.bs { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 7px; display: flex; flex-direction: column; gap: 5px; }
+.bs-bar { display: flex; align-items: center; gap: 6px; }
+.bs-label { font-family: var(--mono); font-size: 8px; text-transform: uppercase; color: var(--chandan); }
+.bs-bar input {
+  flex: 1 1 auto; min-width: 0; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 5px;
+  color: var(--body); font-family: var(--font); font-size: var(--fs-2); padding: 3px 7px;
+}
+.bs-bar input:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.bs-bar button, .bs-seeds button {
+  background: var(--tint-06); border: 1px solid var(--line-strong); color: var(--accent); border-radius: 5px;
+  font-family: var(--mono); font-size: 8px; text-transform: uppercase; padding: 3px 7px; cursor: pointer;
+}
+.bs-seeds { display: flex; flex-wrap: wrap; gap: 4px; }
+.bs-seeds button { color: var(--muted); }
+.bs-hits { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.bs-hits li { border-left: 2px solid var(--chandan); padding-left: 7px; display: flex; flex-direction: column; gap: 2px; }
+.bs-where { font-family: var(--mono); font-size: 8px; color: var(--chandan); }
+.bs-hits p { margin: 0; font-size: var(--fs-2); color: var(--body); line-height: 1.5; }
+.bs-matched { font-family: var(--mono); font-size: 7.5px; color: var(--muted); }
+.bs-note { margin: 0; font-size: 8px; color: var(--muted); line-height: 1.45; }

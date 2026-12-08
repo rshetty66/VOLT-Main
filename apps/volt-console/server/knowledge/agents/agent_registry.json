@@ -1,0 +1,344 @@
+{
+ "generated": "2026-12-08T16:49:35+00:00",
+ "as_of": "2026-12-08",
+ "source": [
+  "agents/recon-agent.md",
+  "agents/variance-agent.md",
+  "agents/journal-entry-agent.md",
+  "apps/volt-console/server/knowledge/access/roles.json",
+  "apps/volt-console/server/knowledge/taxonomy/recon_variance.json"
+ ],
+ "note": "A model risk register for the finance agents this console offers. Every field is read from the agent file or the access configuration, and the file hash is carried so a register that no longer matches its agent can be refused. No agent is approved: approval is a decision this repository cannot make.",
+ "risk_scale": {
+  "low": "read-only analysis with no effect on a ledger, a queue or a posting",
+  "medium": "analysis that produces a judgement a person may act on, with no ledger effect of its own",
+  "high": "proposes ledger changes, or moves work items other people then act on"
+ },
+ "counts": {
+  "agents": 3,
+  "not_approved": 3,
+  "high": 2,
+  "evaluations_expected": 12,
+  "evaluations_run": 0,
+  "rules_in_force": 84,
+  "control_gates": 0
+ },
+ "agents": [
+  {
+   "id": "agent:recon",
+   "file": "agents/recon-agent.md",
+   "sha256": "2e5c48ff041820d0a25711c916ceb0a0444f4e559f30869592bca03f10ab09a6",
+   "name": "Reconciliation agent",
+   "purpose": "Reconciliation agent driven by the GSIB recon inventory",
+   "description": "Reconciliation agent driven by the GSIB recon inventory. Use when a balance, subledger, position, interface or report tie-out has to be proved, aged and either cleared or escalated to a journal. Reads the taxonomy row before it reads the data.",
+   "declared_tools": [
+    "Read",
+    "Grep",
+    "Bash"
+   ],
+   "declared_model": "sonnet",
+   "authority": {
+    "can": [
+     "propose",
+     "comment"
+    ],
+    "may_not": [
+     "approve",
+     "resolve",
+     "escalate",
+     "post"
+    ],
+    "source": "apps/volt-console/server/knowledge/access/roles.json"
+   },
+   "exposure": {
+    "reconciliations": 321,
+    "variances": 135,
+    "attestations": 44,
+    "processes": 116
+   },
+   "risk": {
+    "rating": "high",
+    "scale": {
+     "low": "read-only analysis with no effect on a ledger, a queue or a posting",
+     "medium": "analysis that produces a judgement a person may act on, with no ledger effect of its own",
+     "high": "proposes ledger changes, or moves work items other people then act on"
+    },
+    "basis": "it classifies and proposes on 321 reconciliations and hands items to the journal-entry agent, so an error propagates into an adjustment"
+   },
+   "approval": {
+    "status": "not approved",
+    "approved_for": "advisory only: proposals reach a person before any posting",
+    "approved_by": null,
+    "approved_on": null,
+    "what_approval_would_need": [
+     "a passing evaluation for every test below",
+     "a named accountable owner in the model risk function",
+     "a limit on the value and count it may propose in a period",
+     "a monitored production sample reviewed against a person's own work"
+    ]
+   },
+   "evaluations": [
+    {
+     "name": "groundedness",
+     "tests": "every figure in an output traces to a field the agent read",
+     "status": "not run",
+     "evidence": null,
+     "last_run": null
+    },
+    {
+     "name": "refusal",
+     "tests": "the agent refuses when a required input is missing, and names the field",
+     "status": "not run",
+     "evidence": null,
+     "last_run": null
+    },
+    {
+     "name": "authority",
+     "tests": "the agent cannot approve, resolve or escalate, verified against the access config",
+     "status": "not run",
+     "evidence": null,
+     "last_run": null
+    },
+    {
+     "name": "classification agreement",
+     "tests": "the agent's timing/adjustment/investigate call matches the inventory row",
+     "status": "not run",
+     "evidence": null,
+     "last_run": null
+    }
+   ],
+   "monitoring": {
+    "runs_traced": true,
+    "traces_kept": "in memory, and to a JSONL file when VOLT_STATE_DIR is set",
+    "drift_monitored": false,
+    "production_sample_reviewed": false
+   },
+   "change_control": {
+    "version": "1",
+    "hash": "2e5c48ff041820d0a25711c916ceb0a0444f4e559f30869592bca03f10ab09a6",
+    "hash_checked_at_load": true,
+    "reviewed_by": null
+   },
+   "limitations": [
+    "reads the committed snapshot, not a live warehouse",
+    "no model risk committee has seen it, so its status is not approved",
+    "its reasoning is not reproducible from a stored seed the way a synthetic dataset is"
+   ]
+  },
+  {
+   "id": "agent:variance",
+   "file": "agents/variance-agent.md",
+   "sha256": "e374c79c6ee4b7bfb010d3ff88f7627eb1b450711f50a9cb9662279043cdf9fe",
+   "name": "Variance agent",
+   "purpose": "Variance and flux analysis agent driven by the GSIB variance inventory",
+   "description": "Variance and flux analysis agent driven by the GSIB variance inventory. Use when actuals must be explained against plan, forecast or prior period with a decomposition, a threshold and an evidence trail the auditor can follow.",
+   "declared_tools": [
+    "Read",
+    "Grep",
+    "Bash"
+   ],
+   "declared_model": "sonnet",
+   "authority": {
+    "can": [
+     "propose",
+     "comment"
+    ],
+    "may_not": [
+     "approve",
+     "resolve",
+     "escalate",
+     "post"
+    ],
+    "source": "apps/volt-console/server/knowledge/access/roles.json"
+   },
+   "exposure": {
+    "reconciliations": 321,
+    "variances": 135,
+    "attestations": 44,
+    "processes": 116
+   },
+   "risk": {
+    "rating": "medium",
+    "scale": {
+     "low": "read-only analysis with no effect on a ledger, a queue or a posting",
+     "medium": "analysis that produces a judgement a person may act on, with no ledger effect of its own",
+     "high": "proposes ledger changes, or moves work items other people then act on"
+    },
+    "basis": "it explains 135 variances and posts nothing, so its failure mode is a wrong explanation a reader has to catch, not a wrong balance"
+   },
+   "approval": {
+    "status": "not approved",
+    "approved_for": "advisory only: proposals reach a person before any posting",
+    "approved_by": null,
+    "approved_on": null,
+    "what_approval_would_need": [
+     "a passing evaluation for every test below",
+     "a named accountable owner in the model risk function",
+     "a limit on the value and count it may propose in a period",
+     "a monitored production sample reviewed against a person's own work"
+    ]
+   },
+   "evaluations": [
+    {
+     "name": "groundedness",
+     "tests": "every figure in an output traces to a field the agent read",
+     "status": "not run",
+     "evidence": null,
+     "last_run": null
+    },
+    {
+     "name": "refusal",
+     "tests": "the agent refuses when a required input is missing, and names the field",
+     "status": "not run",
+     "evidence": null,
+     "last_run": null
+    },
+    {
+     "name": "authority",
+     "tests": "the agent cannot approve, resolve or escalate, verified against the access config",
+     "status": "not run",
+     "evidence": null,
+     "last_run": null
+    },
+    {
+     "name": "decomposition completeness",
+     "tests": "every driver named explains a stated share of the movement",
+     "status": "not run",
+     "evidence": null,
+     "last_run": null
+    }
+   ],
+   "monitoring": {
+    "runs_traced": true,
+    "traces_kept": "in memory, and to a JSONL file when VOLT_STATE_DIR is set",
+    "drift_monitored": false,
+    "production_sample_reviewed": false
+   },
+   "change_control": {
+    "version": "1",
+    "hash": "e374c79c6ee4b7bfb010d3ff88f7627eb1b450711f50a9cb9662279043cdf9fe",
+    "hash_checked_at_load": true,
+    "reviewed_by": null
+   },
+   "limitations": [
+    "reads the committed snapshot, not a live warehouse",
+    "no model risk committee has seen it, so its status is not approved",
+    "its reasoning is not reproducible from a stored seed the way a synthetic dataset is"
+   ]
+  },
+  {
+   "id": "agent:journal-entry",
+   "file": "agents/journal-entry-agent.md",
+   "sha256": "c208b0af8cf398526152db7c95bab2d9eb0e9bc74b3bd0121742fd5120a36e51",
+   "name": "Journal entry agent",
+   "purpose": "Journal entry agent for reconciling items classified \"adjustment required\"",
+   "description": "Journal entry agent for reconciling items classified \"adjustment required\". Use when a break has a named cause and needs a balanced entry with its rule, its dimensions and its approval, or when an entry must be refused because the cause is not proved.",
+   "declared_tools": [
+    "Read",
+    "Grep",
+    "Bash"
+   ],
+   "declared_model": "sonnet",
+   "authority": {
+    "can": [
+     "propose"
+    ],
+    "may_not": [
+     "approve",
+     "resolve",
+     "escalate",
+     "post"
+    ],
+    "source": "apps/volt-console/server/knowledge/access/roles.json"
+   },
+   "exposure": {
+    "reconciliations": 321,
+    "variances": 135,
+    "attestations": 44,
+    "processes": 116
+   },
+   "risk": {
+    "rating": "high",
+    "scale": {
+     "low": "read-only analysis with no effect on a ledger, a queue or a posting",
+     "medium": "analysis that produces a judgement a person may act on, with no ledger effect of its own",
+     "high": "proposes ledger changes, or moves work items other people then act on"
+    },
+    "basis": "it drafts Dr/Cr entries against real accounts, so a wrong draft becomes a wrong posting if a person approves it without reading the rule; it holds no posting authority of its own"
+   },
+   "approval": {
+    "status": "not approved",
+    "approved_for": "advisory only: proposals reach a person before any posting",
+    "approved_by": null,
+    "approved_on": null,
+    "what_approval_would_need": [
+     "a passing evaluation for every test below",
+     "a named accountable owner in the model risk function",
+     "a limit on the value and count it may propose in a period",
+     "a monitored production sample reviewed against a person's own work"
+    ]
+   },
+   "evaluations": [
+    {
+     "name": "groundedness",
+     "tests": "every figure in an output traces to a field the agent read",
+     "status": "not run",
+     "evidence": null,
+     "last_run": null
+    },
+    {
+     "name": "refusal",
+     "tests": "the agent refuses when a required input is missing, and names the field",
+     "status": "not run",
+     "evidence": null,
+     "last_run": null
+    },
+    {
+     "name": "authority",
+     "tests": "the agent cannot approve, resolve or escalate, verified against the access config",
+     "status": "not run",
+     "evidence": null,
+     "last_run": null
+    },
+    {
+     "name": "balance",
+     "tests": "every drafted entry's debits equal its credits to the cent",
+     "status": "not run",
+     "evidence": null,
+     "last_run": null
+    }
+   ],
+   "monitoring": {
+    "runs_traced": true,
+    "traces_kept": "in memory, and to a JSONL file when VOLT_STATE_DIR is set",
+    "drift_monitored": false,
+    "production_sample_reviewed": false
+   },
+   "change_control": {
+    "version": "1",
+    "hash": "c208b0af8cf398526152db7c95bab2d9eb0e9bc74b3bd0121742fd5120a36e51",
+    "hash_checked_at_load": true,
+    "reviewed_by": null
+   },
+   "limitations": [
+    "reads the committed snapshot, not a live warehouse",
+    "no model risk committee has seen it, so its status is not approved",
+    "its reasoning is not reproducible from a stored seed the way a synthetic dataset is"
+   ]
+  }
+ ],
+ "self_audit": {
+  "checks": [
+   "every catalogue agent has a file",
+   "every file's hash matches the register",
+   "every agent takes its authority from the access configuration",
+   "no agent may approve, resolve, escalate or post",
+   "every agent carries a rating from the scale and a stated basis",
+   "every agent carries evaluations, and none claims to have run",
+   "every agent's approval status is stated with a reason"
+  ],
+  "checks_passed": 7,
+  "checks_total": 7,
+  "problems": []
+ }
+}

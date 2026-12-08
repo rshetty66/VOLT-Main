@@ -85,6 +85,9 @@ import { accessRouter } from "./access.js";
 import { auditRouter } from "./audit.js";
 import { costMeter, costRouter } from "./cost.js";
 import { workflowRouter } from "./workflow.js";
+import { agentRegistryRouter } from "./agentRegistry.js";
+import { agentRunsRouter } from "./agentRuns.js";
+import { retrievalRouter } from "./retrieval.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
 import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productArchitecture, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
@@ -443,6 +446,12 @@ app.use("/api/access", accessRouter());
 app.use("/api/audit", auditRouter());
 app.use("/api/usage", costRouter());
 app.use("/api/workflow", express.json({ limit: "4kb" }), workflowRouter());
+// The agent catalogue as a model risk register, and the runs that actually executed.
+// /api/agents/:id already serves the prompt catalogue, so the register and its runs live under their
+// own prefix rather than shadowing it.
+app.use("/api/model-risk", express.json({ limit: "4kb" }), agentRegistryRouter(), agentRunsRouter());
+// A lexical index over the standards and method text the repository already holds.
+app.use("/api/retrieval", retrievalRouter());
 app.use("/api/finance", financeRouter());
 // Adjustments: people-only. The model is never offered these; the service owns the write.
 app.use("/api/adjustments", adjustmentsRouter((req) => requestUser(security, req)));

@@ -401,8 +401,12 @@ def main() -> None:
                 f"{book['fim_lines']} FIM lines across {len(l1)} L1 processes",
                 f"{len(dims)} dimensions on every account",
                 f"{len(keys)} cross-system key concepts with cardinality and pitfalls",
+                "A lexical index over the standards, inventory and method text, every hit citing its file and key path",
             ],
-            "gap": ["No live warehouse connection: the book is a committed snapshot", "Unstructured content is not vectorised"],
+            "gap": [
+                "No live warehouse connection: the book is a committed snapshot",
+                "No embeddings, so the index matches words rather than meaning",
+            ],
             "proof": [
                 {"label": "Taxonomy lines", "value": str(book["fim_lines"])},
                 {"label": "Archetypes", "value": str(len(archetypes))},
@@ -414,12 +418,22 @@ def main() -> None:
             "p": "Intelligence",
             "name": "AI, ML and agentic capability",
             "d": "Agents that plan, call tools and finish a finance task, under evaluation and with a human on the high-stakes decision.",
-            "have": ["Recon, variance and journal-entry agents with prompts and tools", "An evidence drawer on every selection", "Proof badges that separate verified from defined from gap"],
-            "gap": ["Agent runs are not traced to an experiment yet", "No model risk register wired to the agent catalogue"],
+            "have": [
+                "Recon, variance and journal-entry agents with prompts and tools",
+                "An evidence drawer on every selection",
+                "Proof badges that separate verified from defined from gap",
+                "Runs that actually execute, traced step by step with the rows they read",
+                "Two of the three refuse in this build, naming the field that is missing rather than inventing it",
+            ],
+            "gap": [
+                "A run is traced to a file and a step list, not to an experiment or an eval harness",
+                "No model risk committee has approved any agent, so all three are marked not approved",
+            ],
             "proof": [
                 {"label": "Agents", "value": "3"},
                 {"label": "Reconciliations they run", "value": "321"},
                 {"label": "Variance analyses", "value": "135"},
+                {"label": "Evaluations run", "value": "0 of 12"},
             ],
         },
         {
@@ -463,10 +477,11 @@ def main() -> None:
                 "Rule coverage measured against FIM lines, gaps shown rather than hidden",
                 "Segregation of duties: agents propose, people approve, and nobody approves their own work",
                 "A hash-chained audit trail per action, refusals included",
+                "A model risk register generated from the agent files, hash-checked at load, rating each agent and naming the evaluations not yet run",
             ],
             "gap": [
                 "The trail lives in memory or a local file, not in a durable store",
-                "No model risk register wired to the agent catalogue",
+                "No drift monitoring and no production sample review for any agent",
             ],
             "proof": [
                 {"label": "Control gates", "value": str(book["gates"])},
