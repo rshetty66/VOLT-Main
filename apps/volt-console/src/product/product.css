@@ -719,6 +719,16 @@
 .pa-lin-narrative { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--pa-line); }
 .pa-lin-narrative p { margin: 0; color: var(--pa-body); font-size: 12px; line-height: 1.55; max-width: 118ch; }
 .pa-lin-narrative p:first-child { color: var(--pa-ink); }
+.pa-lin-coverage {
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  border-left: 2px solid var(--pa-warn);
+  border-radius: 0 6px 6px 0;
+  background: var(--pa-tint);
+  color: var(--pa-body);
+  font-size: 12px;
+  line-height: 1.5;
+}
 
 .pa-lin-edges { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; max-height: 240px; overflow-y: auto; }
 .pa-lin-edges li {

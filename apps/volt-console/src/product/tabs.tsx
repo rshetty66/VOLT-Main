@@ -31,6 +31,7 @@ interface LineageGraph {
   observed: { source: string; sourceColumn: string; target: string; targetColumn: string; rows: number }[];
   lastObserved: string | null;
   narrative: string[];
+  coverage: { prdId: string; catalogued: number; posted: number; example: string | null };
 }
 import { StandardsPanel } from "./Standards";
 import { money, num, type ProductView, type ViewEvent } from "./types";
@@ -388,7 +389,7 @@ export function Fim({ view, palette }: { view: ProductView; palette: Palette }) 
  * time, and the answer names the tables, the key columns and which hops have a recorded write. When
  * the read fails the tab says so and shows nothing rather than the older shape.
  */
-function LiveLineage({ evtId }: { evtId: string }) {
+function LiveLineage({ evtId, onTrace }: { evtId: string; onTrace?: (evtId: string) => void }) {
   const [graph, setGraph] = useState<LineageGraph | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
@@ -452,6 +453,21 @@ function LiveLineage({ evtId }: { evtId: string }) {
         ))}
       </div>
 
+      {graph.hops.find((hop) => hop.id === "journal")?.value === "no line" && graph.coverage.posted > 0 && (
+        <p className="pa-lin-coverage">
+          One event, not a broken product: {graph.coverage.posted} of {graph.coverage.prdId}&apos;s{" "}
+          {graph.coverage.catalogued} catalogued events carry journal lines.
+          {graph.coverage.example && onTrace && (
+            <>
+              {" "}
+              <button type="button" className="pa-link" onClick={() => onTrace(graph.coverage.example as string)}>
+                Trace {graph.coverage.example}
+              </button>
+            </>
+          )}
+        </p>
+      )}
+
       {graph.observed.length > 0 && (
         <details className="pa-fold">
           <summary>
@@ -475,7 +491,9 @@ function LiveLineage({ evtId }: { evtId: string }) {
 }
 
 export function Lineage({ view, palette, onEvent, selected }: { view: ProductView; palette: Palette; onEvent: (event: ViewEvent) => void; selected: ViewEvent | null }) {
-  const event = selected ?? view.events[0] ?? null;
+  // Open on an event that posts, so the first thing a controller sees is a chain with a journal in
+  // it. The design-only event is still one click away, and it says so on its own line.
+  const event = selected ?? view.events.find((row) => row.evidence === "verified") ?? view.events[0] ?? null;
   const steps = event
     ? [
         { key: "source", label: "Source system", value: event.primarySystem, note: "the system of record that captured it" },
@@ -510,7 +528,13 @@ export function Lineage({ view, palette, onEvent, selected }: { view: ProductVie
         title={`Lineage for ${event.evtId}, from the warehouse`}
         hint="each hop is a table and the key that carries the link; a hop marked recorded has a column edge in system.access, a hop marked declared rests on the registry key alone"
       >
-        <LiveLineage evtId={event.evtId} />
+        <LiveLineage
+          evtId={event.evtId}
+          onTrace={(evtId) => {
+            const next = view.events.find((row) => row.evtId === evtId);
+            if (next) onEvent(next);
+          }}
+        />
         <div className="pa-row-actions">
           <button type="button" className="pa-link" onClick={() => onEvent(event)}>
             Open the evidence drawer (all seven tabs)
@@ -521,7 +545,7 @@ export function Lineage({ view, palette, onEvent, selected }: { view: ProductVie
           }} aria-label="Trace another event">
             {view.events.map((row) => (
               <option key={row.evtId} value={row.evtId}>
-                {row.evtId} · {row.business}
+                {row.evtId} · {row.business} · {row.evidence}
               </option>
             ))}
           </select>
