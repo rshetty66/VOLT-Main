@@ -34,6 +34,7 @@ interface Probe {
   error?: string;
   fix?: string;
   calls?: { url: string; status: number; contentType: string; first: string }[];
+  token?: { length: number; prefix: string; looksLikePat: boolean; whitespace: boolean; quotes: boolean } | null;
 }
 
 interface StatementResult {
@@ -232,6 +233,24 @@ export function DatasetsTab({ view, palette }: { view: ProductView; palette: Pal
           <div className="pa-warn-block">
             <p className="pa-warn-text">{problem}</p>
             {probe?.fix && <p className="pa-small">{probe.fix}</p>}
+            {probe?.token && (
+              <ul className="pa-facts">
+                <li>
+                  <span>Token</span>
+                  <b className="pa-mono">
+                    {probe.token.prefix}… · {probe.token.length} chars · {probe.token.looksLikePat ? "looks like a PAT" : "not a PAT prefix"}
+                  </b>
+                </li>
+                <li>
+                  <span>Token carries whitespace</span>
+                  <b className={probe.token.whitespace ? "pa-warn-text" : "pa-ok-text"}>{probe.token.whitespace ? "yes — a newline or space was pasted" : "no"}</b>
+                </li>
+                <li>
+                  <span>Token carries quotes</span>
+                  <b className={probe.token.quotes ? "pa-warn-text" : "pa-ok-text"}>{probe.token.quotes ? "yes — pasted with quotes" : "no"}</b>
+                </li>
+              </ul>
+            )}
             {probe?.calls && probe.calls.length > 0 && (
               <ul className="pa-facts">
                 {probe.calls.map((call) => (
