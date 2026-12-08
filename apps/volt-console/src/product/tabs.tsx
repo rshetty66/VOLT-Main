@@ -6,7 +6,7 @@
  * Tables appear only where a person asked for rows — Drilldown, and the drawer — and never more than
  * ten at a time.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ActivityPanel } from "../components/ActivityPanel";
 import { ProductBooks } from "../components/ProductBooks";
 import { SubledgerPanel } from "../components/SubledgerPanel";
@@ -14,6 +14,24 @@ import { TaxonomyPanel } from "../components/TaxonomyPanel";
 import { Chart, Progress, barOption, donutOption, heatmapOption, lineOption, sankeyOption, scatterOption, treemapOption, useOption, type Palette } from "./chart";
 import { Card, Count, EmptyLane, Legend, Note, StatusChip, TenRows } from "./ui";
 import { treatmentLinks } from "./narrative";
+
+/** GET /api/gsib/lineage/event/:id — the chain, and which hops the warehouse actually recorded. */
+interface LineageGraph {
+  hops: {
+    id: string;
+    layer: string;
+    label: string;
+    table: string | null;
+    column: string | null;
+    value: string;
+    observed: { fromTable: string; fromColumn: string; toColumn: string; rows: number }[];
+    evidenced: boolean;
+    note: string;
+  }[];
+  observed: { source: string; sourceColumn: string; target: string; targetColumn: string; rows: number }[];
+  lastObserved: string | null;
+  narrative: string[];
+}
 import { StandardsPanel } from "./Standards";
 import { money, num, type ProductView, type ViewEvent } from "./types";
 
@@ -363,6 +381,99 @@ export function Fim({ view, palette }: { view: ProductView; palette: Palette }) 
 
 /* ── Lineage ───────────────────────────────────────────────────────────────── */
 
+/**
+ * The chain as the warehouse records it, fetched for the event on screen.
+ *
+ * Deliberately a separate read from the product payload: lineage is a question about one event at a
+ * time, and the answer names the tables, the key columns and which hops have a recorded write. When
+ * the read fails the tab says so and shows nothing rather than the older shape.
+ */
+function LiveLineage({ evtId }: { evtId: string }) {
+  const [graph, setGraph] = useState<LineageGraph | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    setGraph(null);
+    setProblem(null);
+    fetch(`/api/gsib/lineage/event/${encodeURIComponent(evtId)}`)
+      .then(async (response) => {
+        const body = await response.json().catch(() => null);
+        if (!live) return;
+        if (!response.ok || !body || body.error) {
+          setProblem(body?.error ?? `The lineage read failed (${response.status}).`);
+          return;
+        }
+        setGraph(body as LineageGraph);
+      })
+      .catch((failure: Error) => live && setProblem(`The lineage read failed: ${failure.message}`));
+    return () => {
+      live = false;
+    };
+  }, [evtId]);
+
+  if (problem) return <p className="pa-warn-text">{problem}</p>;
+  if (!graph) return <p className="pa-skeleton">Reading the lineage from the warehouse…</p>;
+
+  return (
+    <>
+      <div className="pa-lin-row" role="list" aria-label={`Lineage for ${evtId}`}>
+        {graph.hops.map((hop, index) => (
+          <div className="pa-lin-cell" key={hop.id}>
+            <div className={`pa-lin-hop ${hop.layer}${hop.evidenced ? " recorded" : ""}`} role="listitem">
+              <span className="pa-lin-layer">{hop.layer}</span>
+              <strong className="pa-lin-label">{hop.label}</strong>
+              <span className="pa-lin-value">{hop.value}</span>
+              {hop.table && (
+                <span className="pa-lin-table" title={`${hop.table}.${hop.column ?? ""}`}>
+                  {hop.table.replace(/^workspace\./, "")}.{hop.column}
+                </span>
+              )}
+              <span className={`pa-lin-proof ${hop.evidenced ? "recorded" : "declared"}`}>
+                {hop.evidenced ? `recorded · ${hop.observed.length} edge${hop.observed.length === 1 ? "" : "s"}` : "declared key"}
+              </span>
+              <span className="pa-lin-note">{hop.note}</span>
+            </div>
+            {index < graph.hops.length - 1 && (
+              <span className="pa-lin-link" aria-hidden="true">
+                <svg viewBox="0 0 34 12" width="34" height="12" preserveAspectRatio="none">
+                  <line x1="0" y1="6" x2="26" y2="6" />
+                  <path d="M26 1 L34 6 L26 11 Z" />
+                </svg>
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="pa-lin-narrative">
+        {graph.narrative.map((sentence) => (
+          <p key={sentence.slice(0, 40)}>{sentence}</p>
+        ))}
+      </div>
+
+      {graph.observed.length > 0 && (
+        <details className="pa-fold">
+          <summary>
+            The recorded column edges ({graph.observed.length})
+            {graph.lastObserved && <span className="pa-fold-note">latest {graph.lastObserved}</span>}
+          </summary>
+          <ul className="pa-lin-edges">
+            {graph.observed.slice(0, 12).map((edge, index) => (
+              <li key={`${edge.source}-${edge.sourceColumn}-${edge.target}-${edge.targetColumn}-${index}`}>
+                <span>{edge.source.replace(/^workspace\./, "")}.{edge.sourceColumn}</span>
+                <b>→</b>
+                <span>{edge.target.replace(/^workspace\./, "")}.{edge.targetColumn}</span>
+                <em>{edge.rows}</em>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
+  );
+}
+
 export function Lineage({ view, palette, onEvent, selected }: { view: ProductView; palette: Palette; onEvent: (event: ViewEvent) => void; selected: ViewEvent | null }) {
   const event = selected ?? view.events[0] ?? null;
   const steps = event
@@ -392,18 +503,14 @@ export function Lineage({ view, palette, onEvent, selected }: { view: ProductVie
     return <EmptyLane what="No event to trace" reason="This product has no event in the registry, so there is no lineage to draw." />;
   }
 
+
   return (
     <div className="pa-tab">
-      <Card title={`Lineage for ${event.evtId}`} hint="source record, contract, rule, journal, ledger account, consumer — each step is what the registry carries">
-        <ol className="pa-lineage">
-          {steps.map((step) => (
-            <li key={step.key}>
-              <span className="pa-lineage-label">{step.label}</span>
-              <b>{step.value}</b>
-              <span className="pa-lineage-note">{step.note}</span>
-            </li>
-          ))}
-        </ol>
+      <Card
+        title={`Lineage for ${event.evtId}, from the warehouse`}
+        hint="each hop is a table and the key that carries the link; a hop marked recorded has a column edge in system.access, a hop marked declared rests on the registry key alone"
+      >
+        <LiveLineage evtId={event.evtId} />
         <div className="pa-row-actions">
           <button type="button" className="pa-link" onClick={() => onEvent(event)}>
             Open the evidence drawer (all seven tabs)

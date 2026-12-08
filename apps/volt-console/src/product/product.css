@@ -685,3 +685,50 @@
   border: 1px solid var(--pa-line); color: var(--pa-muted);
 }
 .pa-from.live { border-color: var(--pa-ok); color: var(--pa-ok); }
+
+/* ── Lineage: the chain as the warehouse records it ───────────────────────────
+   A hop with a recorded column edge is drawn solid, a hop that rests on a registry
+   key is drawn dashed. The difference is the whole point: one is evidence, the other
+   is a definition, and a diagram that draws them alike is decoration. */
+.pa-lin-row { display: flex; align-items: stretch; overflow-x: auto; padding-bottom: 6px; }
+.pa-lin-cell { display: flex; align-items: stretch; flex: 1 0 168px; min-width: 0; }
+.pa-lin-hop {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px;
+  background: var(--pa-card); border: 1px dashed var(--pa-line); border-radius: 9px; padding: 9px 10px;
+  position: relative; overflow: hidden; font: 400 11px/1.3 var(--font); color: var(--pa-body);
+}
+.pa-lin-hop::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--pa-neutral); }
+.pa-lin-hop.recorded { border-style: solid; border-color: var(--pa-accent); background: linear-gradient(180deg, rgba(255, 158, 44, 0.07), transparent 48%), var(--pa-card); }
+.pa-lin-hop.recorded::before { background: var(--pa-accent); }
+.pa-lin-layer { font: 600 8.5px/1 var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--pa-muted); }
+.pa-lin-label { font-size: 11.5px; font-weight: 600; color: var(--pa-ink); line-height: 1.15; }
+.pa-lin-value { font-size: 12px; color: var(--pa-ink); font-family: var(--mono); letter-spacing: -0.01em; }
+.pa-lin-table { font-size: 9.5px; color: var(--pa-muted); font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pa-lin-proof {
+  align-self: flex-start; margin-top: 2px; padding: 2px 6px; border-radius: 999px;
+  font: 600 8.5px/1.3 var(--mono); letter-spacing: 0.05em; text-transform: uppercase;
+}
+.pa-lin-proof.recorded { border: 1px solid var(--pa-ok); color: var(--pa-ok); }
+.pa-lin-proof.declared { border: 1px dashed var(--pa-neutral); color: var(--pa-neutral); }
+.pa-lin-note { font-size: 9.5px; color: var(--pa-muted); line-height: 1.35; margin-top: auto; }
+.pa-lin-link { display: flex; align-items: center; justify-content: center; width: 34px; flex: none; color: var(--pa-accent); }
+.pa-lin-link svg { width: 100%; height: 12px; overflow: visible; }
+.pa-lin-link line { stroke: currentColor; stroke-width: 1.3; stroke-dasharray: 3 3; opacity: 0.8; animation: paMarch 0.9s linear infinite; }
+.pa-lin-link path { fill: currentColor; }
+
+.pa-lin-narrative { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--pa-line); }
+.pa-lin-narrative p { margin: 0; color: var(--pa-body); font-size: 12px; line-height: 1.55; max-width: 118ch; }
+.pa-lin-narrative p:first-child { color: var(--pa-ink); }
+
+.pa-lin-edges { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; max-height: 240px; overflow-y: auto; }
+.pa-lin-edges li {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  background: var(--pa-paper); border: 1px solid var(--pa-line); border-radius: 5px; padding: 4px 8px;
+  font: 400 10.5px/1.35 var(--mono); color: var(--pa-body);
+}
+.pa-lin-edges b { color: var(--pa-accent); }
+.pa-lin-edges em { margin-left: auto; color: var(--pa-accent-deep); font-style: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pa-lin-link line { animation: none; }
+}
