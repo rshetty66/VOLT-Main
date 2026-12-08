@@ -18,6 +18,7 @@
  *   GET /api/gsib/products/:id/view   one product, or ALL for the portfolio
  */
 import { warehouseFacts, type LiveFacts } from "./warehouseFacts.js";
+import { liveProductView } from "./liveView.js";
 import express from "express";
 import { GsibEvent, GsibRegistry, loadGsibRegistry } from "./gsib.js";
 import { scopeFor, mayRead } from "./access.js";
@@ -698,16 +699,23 @@ export function productView(
 
 export const productViewRouter = () => {
   const router = express.Router();
+  // Every figure on the screen now comes from the warehouse. The snapshot builder below is kept for
+  // the daily-snapshot work, but it is not on this path: a stale figure served as current is worse
+  // than an error, and the payload names any figure the warehouse could not answer.
   router.get("/products/:id/view", async (req, res) => {
-    // Read the warehouse first: the payload is synchronous, and a figure either came from the book
-    // or from the committed snapshot, so the two cannot be interleaved in the response.
-    const live = await warehouseFacts().catch(() => null);
-    const result = productView(String(req.params.id), res.locals.actor as string | undefined, live);
-    if ("error" in result) {
-      res.status(result.status).json({ error: result.error });
-      return;
+    try {
+      const result = await liveProductView(String(req.params.id), res.locals.actor as string | undefined);
+      if ("error" in result) {
+        res.status(result.status).json({ error: result.error });
+        return;
+      }
+      res.json(result);
+    } catch (failure) {
+      res.status(502).json({
+        error: `the warehouse read failed: ${(failure as Error).message}`,
+        note: "no number is served rather than an older one; try Refresh, or read the Datasets tab for the connection",
+      });
     }
-    res.json(result);
   });
   return router;
 };

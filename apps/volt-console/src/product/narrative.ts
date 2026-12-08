@@ -90,7 +90,7 @@ export function tabCommentary(view: ProductView, tab: TabId): string {
     case "drilldown":
       return `Every row behind the figures, filtered and ten at a time, each row opening its evidence.`;
     case "datasets":
-      return `What this screen reads: the Databricks catalogs and tables when a warehouse is connected, and the committed snapshot when it is not.`;
+      return `What this screen reads: the Databricks tables behind every figure, with each read listed and its duration.`;
     case "dashboards":
       return `Breaks, gates and the queue. Breaks are portfolio grain: the inventory is kept by tower and reconciliation, not by application.`;
     case "governance":
