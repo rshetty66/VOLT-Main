@@ -2,7 +2,7 @@ import { toast } from "../ui";
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { CatalogResponse, RunKind, RunRequest } from "../../shared/events";
-import { evidenceGates } from "../../shared/research";
+import { runGates } from "../gates";
 import { RUN_STATUS_LABEL, runStatus, summariseWork, type Run } from "../runState";
 import { cad, modelName, modelsLine, modelsOf } from "../usage";
 import { Markdown } from "./Markdown";
@@ -433,8 +433,8 @@ function RunView({ run, versions = [], onStop, onRegenerate }: { run: Run; versi
   const [source, setSource] = useState<Run["sources"][number] | null>(null);
   const work = summariseWork(run);
   const status = runStatus(run);
-  // The research engine's gates, run on the finished answer against the run's source register.
-  const gates = run.state !== "running" && run.tier && run.text.trim() ? evidenceGates(run.text, run.sources, run.tier,false) : [];
+  // The research engine's gates, run on the finished answer against the run's source register and the figures its tools returned.
+  const gates = run.state !== "running" && run.tier && run.text.trim() ? runGates(run) : [];
   const openGates = gates.filter((g) => !g.pass);
   const stage = useStageOpen(run.state === "running");
   // Every specialist, shown as a card of key points once its workstream is finished.

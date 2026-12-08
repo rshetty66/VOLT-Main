@@ -68,7 +68,9 @@ Every deliverable is built to be audited, not just read. A run is classified Qui
 
 - **Source register.** Each tool result the agents can rely on (an APQC benchmark, a calculation, a VOLT skill pack) is recorded with a key (`S01`, `S02`, ...) and returned to the model with that key. `S01` is always the client's own request. The model may cite only those keys; anything unsupported must be tagged `[INFERENCE]` or `[ASSUMPTION]`. The register is appended to every download from the record, not written by the model.
 - **Confidence.** Findings carry `(Confidence: HIGH|MEDIUM|LOW, as of YYYY-MM)` from `0.40 evidence + 0.25 source quality + 0.20 recency + 0.15 agreement` (`shared/research.ts`).
-- **Gates, checked by code** on every draft: G1 citation (no keys outside the register, few uncited figures), G2 source diversity, G3 contradictions, G4 confidence and residue, G5 method and gaps, G6 deliverable. A failed draft goes back once with the gate messages. The run header shows `tier, sources, gates passed`.
+- **Gates, checked by code** on every draft: G1 citation (no keys outside the register, few uncited figures), G2 source diversity, G3 contradictions, G4 confidence and residue, G5 method and gaps, G6 deliverable, G7 number provenance. A failed draft goes back once with the gate messages. The run header shows `tier, sources, gates passed`.
+- **Number provenance (G7).** A figure stated with no source key and no tag is checked against every figure the run's own tools returned, compared by magnitude: "42 million" meets `42000000`, and a rounding difference (42.1 against 42.0 million) still matches, so the gate is precise about invention and indifferent to phrasing. It fails when the number came from nowhere, and the fix is to use the figure a tool returned or tag the claim `[INFERENCE]` or `[ASSUMPTION]`. Deterministic, no model call: the console shows it beside the other gates, and `npm run eval` scores it. `shared/provenance.ts` holds it.
+- **Critics: three, in parallel, on every deliverable.** Contradiction (two claims that cannot both be true), standard of proof (would a reviewer at a bank act on this as written), redundancy (what to cut). Each is a fresh-context call that never saw how the draft was made, and each returns findings only, never a rewrite. Their findings join the failing gates in the single hand-back the partner review performs, so a fluent draft that passes every mechanical check still has to survive three hostile readers. `shared/critique.ts` holds the charters; `server/critics.ts` runs them.
 - **Output.** A sixth section, `## 6. Evidence and method` (scope and method, evidence map, contradictions, gaps, residue), and a **Research bundle (.zip)** download: query, full report, executive brief, contradictions, residue, `sources/registry.jsonl`, gate results and the search log.
 - **Web sources** are on by default (`VOLT_WEB_RESEARCH=off` turns them off). On Claude, every agent gets the API's `web_search` and `web_fetch`; on Mistral-hosted models, the platform's built-in `web_search` runs before the answer. Each page found or read joins the register with its URL, and when the answer cites a page through the API's own citations, the console adds that page's key after the sentence. A key therefore always points at a page that was retrieved; the model is told never to type a URL, and to search before marking anything `[Verify]`. Cost: USD 10 per 1,000 Claude searches plus tokens (a fetch costs only tokens); the Mistral search bills on the La Plateforme side. `VOLT_WEB_MAX_SEARCHES` (default 20) is a soft cap per run, so about USD 0.20 of searches at most. The organisation's admin must also allow web search and web fetch in the Claude Console.
 - **AnimationChart** is opt-in: set `ANIMATIONCHART_API_KEY` (AnimationChart, Profile, Connect AI, Create key) and a request that asks for an animated chart or diagram gives the lead agent the AnimationChart MCP server through Claude's MCP connector. The agent returns the AnimationChart editor link. Without the key, on any other request, or if the server fails, VOLT draws its own charts. AnimationChart stores the diagrams in its own cloud (Supabase, region not stated) and publishes no SOC 2 or ISO 27001, so the agent is told to send only labels and figures, never client names or identifiers; check with the client before using it on client data.
@@ -115,3 +117,24 @@ Conversation ids are issued by the server, expire after 6 hours idle, and only o
 npm test            # catalog, routing, Skill Finder, analytics, tool schemas, and the live agent loop against a mocked Messages API
 npm run typecheck
 ```
+
+## Evals
+
+Tests prove the code runs. Evals ask whether the answer was any good, and keep asking on every commit.
+
+```bash
+npm run eval                                        # offline: routing and tools real, prose simulated, needs no key
+npm run eval -- --live                              # the same briefs against the model, for a release gate
+npm run eval -- --brief coa-design-schedule-i       # one brief while you work on it
+npm run eval -- --live --check                      # exit 1 if the gate rate falls or citations get worse
+```
+
+`evals/briefs.json` is the golden set: sixteen briefs across close and chart of accounts, credit and IFRS, value case,
+and architecture. Each one names the failure it exists to catch, so a brief that catches nothing gets removed rather than
+kept for its score. Add a brief only with the failure you have in mind.
+
+A run is scored by `shared/eval.ts`, which calls the same `evidenceGates` the run is held to, so a score cannot drift
+from the standard. Each run records its tier, words, sources, source types, citations, dangling or uncited citations,
+tool calls and errors, the gates it failed, tokens spent and duration, to `evals/runs/<stamp>-<mode>.jsonl` (git-ignored)
+together with the answer text, so a score can be recomputed without paying for the run again. Demo and live records are
+kept apart and never compared: the demo scorecard proves the harness works, not that the answers do.

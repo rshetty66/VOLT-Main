@@ -12,6 +12,7 @@
     "start": "NODE_ENV=production tsx server/index.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
+    "eval": "tsx scripts/eval.ts",
     "add-user": "tsx scripts/add-user.ts",
     "warehouse:check": "tsx server/warehouseCheck.ts"
   },

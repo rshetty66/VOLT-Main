@@ -28,7 +28,8 @@ import { CLIENT_OUTPUT, editorialBlocker, processLeak, wantsLongReport } from ".
 import { missingViews, needsViews, trialBalanceGap } from "../shared/views.js";
 import { deliverablePatternGuide } from "./deliverablePatterns.js";
 import { MISTRAL_WEB_GUIDE, SourceRegistry, WEB_RESEARCH_GUIDE, registerMistralCitations, registerWebBlock, sourceForTool, webCitationKeys } from "./research.js";
-import { evidenceGates } from "../shared/research.js";
+import { gatesFor } from "../shared/gates.js";
+import { runCritics } from "./critics.js";
 import { GOAL_GUIDE, PLAN_TOOL, goalToolDefs, planGoal } from "./goals.js";
 import { KNOWLEDGE_TOOL, asksForKnowledge, knowledgeNote, knowledgeToolDef, runKnowledgeTool } from "./knowledge.js";
 import { ANIMATION_GUIDE, MCP_BETA, animationChartEnabled, animationChartParams, asksForAnimation, stripMcpBlocks } from "./animationChart.js";
@@ -336,6 +337,8 @@ async function runAgentLoop(opts: LoopOptions): Promise<string> {
 
     // Execute every tool call of this turn concurrently; reply with all results in one message.
     const results = await Promise.all(toolUses.map((tu) => executeTool(catalog, lane, tu, emit, signal, opts.registry, opts.specialistTier)));
+    // G7 judges a stated figure against what the tools actually returned, so the result text is kept for the review pass.
+    for (const r of results) opts.registry.toolText.push(typeof r.content === "string" ? r.content : JSON.stringify(r.content ?? ""));
     messages.push({ role: "user", content: searchCapNote ? [...results, { type: "text", text: searchCapNote }] : results });
   }
   emit({ type: "error", lane, message: `Stopped after ${MAX_TURNS} turns.` });
@@ -776,7 +779,16 @@ async function reviewDraft(loop: LoopOptions, draft: string, prompt: string, alw
   const editorial=editorialBlocker(draft);
   if (!deliverable && !ledgerGap && !editorial) return draft;
   const depth = assessDepth(draft);
-  const evidence = deliverable ? evidenceGates(draft, loop.registry.sources, loop.registry.tier,false).filter((g) => !g.pass) : [];
+  // Three fresh-context critics in parallel: contradiction, standard of proof, redundancy. They find what the gates
+  // cannot (a fluent draft that passes every mechanical check), so they run whenever a client deliverable is being written.
+  const critics = deliverable ? await runCritics(prompt, draft, loop.signal) : [];
+  const criticGaps = critics.flatMap((c) => c.findings.map((f) => `${c.name} critic: ${f}`));
+  for (const c of critics) {
+    const counts = { inputTokens: c.inputTokens, outputTokens: c.outputTokens, cacheReadTokens: 0 };
+    loop.emit({ type: "usage", lane: loop.lane, ...counts, model: c.model, costUsd: estimateCost(c.model, counts) });
+  }
+  if (critics.length) loop.emit({ type: "status", lane: loop.lane, text: `Critics: ${criticGaps.length ? `${criticGaps.length} finding${criticGaps.length === 1 ? "" : "s"} from ${critics.length} of 3` : "no findings from 3 reviewers"}` });
+  const evidence = deliverable ? gatesFor(draft, loop.registry.sources, loop.registry.tier, loop.registry.toolText.join("\n"), false).filter((g) => !g.pass) : [];
   const fitGaps=wantsLongReport(prompt)?depth.gaps:[];
   // Rakesh's standing rules hold at any length: the required views on a finance transformation deck or POV, no notes
   // about how the file was made, and a real trial balance when one is asked for (2026-11-29).
@@ -787,14 +799,14 @@ async function reviewDraft(loop: LoopOptions, draft: string, prompt: string, alw
   }
   if(deliverable && /\b(plan|roadmap|recommendations?)\b/i.test(prompt) && !/\b(owner|accountable|responsib\w*|lead|led by)\b/i.test(draft))
     fitGaps.push("Identify the accountable role for the proposed action, or state who must assign it.");
-  const report={...depth,gaps:[...fitGaps,...evidence.map(g=>g.detail),...[ledgerGap,editorial].filter((s):s is string=>!!s)]};
+  const report={...depth,gaps:[...fitGaps,...evidence.map(g=>g.detail),...criticGaps,...[ledgerGap,editorial].filter((s):s is string=>!!s)]};
   if (!report.gaps.length) return draft;
   // A file the user asked for is already built from this draft; a rewrite would replace the chat answer but not the file,
   // and costs minutes more.
   if (!ledgerGap && madeFile(loop.messages)) return draft;
   // A rewrite costs about two minutes, so it is kept for a draft that is too short, has fewer than two visuals, cites sources that do not exist,
   // or misquotes a ledger figure. Smaller gaps are left to the reader's review.
-  if (!editorial && !ledgerGap && !fitGaps.length && depth.words >= MIN_WORDS && depth.visuals >= 2 && !evidence.some((g) => g.id === "G1")) return draft;
+  if (!editorial && !ledgerGap && !fitGaps.length && !criticGaps.length && depth.words >= MIN_WORDS && depth.visuals >= 2 && !evidence.some((g) => g.id === "G1" || g.id === "G7")) return draft;
   if (lateForRewrite(Date.now() - loop.registry.startedAt, runBudgetMs())) {
     loop.emit({ type: "status", lane: loop.lane, text: `Partner review: ${report.gaps.length} gap${report.gaps.length === 1 ? "" : "s"} found, but the run is near its time limit, so the draft is kept as written` });
     return draft;
