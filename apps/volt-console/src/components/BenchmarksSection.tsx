@@ -14,7 +14,7 @@ const FALLBACK: Benchmarks = {
   benchmarks: [], sources: [],
 };
 
-const STATUS_COLOR: Record<string, string> = { none: "#22c55e", fresh: "#22c55e", revalidated: "#22c55e", stale: "#E8B45A", "stale-kept": "#E8B45A" };
+const STATUS_COLOR: Record<string, string> = { none: "#4fd0d8", fresh: "#4fd0d8", revalidated: "#4fd0d8", stale: "#E8B45A", "stale-kept": "#E8B45A" };
 
 /** One metric card: the bars (labelled by publisher, value as published) on a shared scale, or the
  * raw text chips when nothing parses. Click a bar to hand the comparison to the assistant. */
@@ -116,7 +116,7 @@ export function BenchmarksSection({ products, onAsk }: { products: DesignerProdu
         <div className="row" style={{ gap: 6 }}>
           <span className={`micro ${anyLive ? "" : "muted"}`}
                 style={{ fontSize: 9.5, padding: "2px 8px", borderRadius: 999, border: "1px solid var(--line)",
-                         color: anyLive ? "#22c55e" : "var(--text-dim)" }}>
+                         color: anyLive ? "#4fd0d8" : "var(--text-dim)" }}>
             {loading ? "searching..." : anyLive ? "live web search" : "fallback ranges"}
           </span>
           <button className="btn ghost sm" onClick={() => load(true)} disabled={loading}

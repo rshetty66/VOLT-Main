@@ -78,7 +78,7 @@ import { mountDesignDocs } from "./designDocs.js";
 import { financeRouter } from "./finance.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
-import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
+import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productArchitecture, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
 import { analyticsReport, type BookSeries } from "./quantAnalytics.js";
 import { scopeSchema } from "../shared/scope.js";
 import { MAX_PRIOR_ANSWER_CHARS, MAX_PRIOR_TURNS } from "../shared/followUp.js";
@@ -590,6 +590,14 @@ app.get("/api/gsib/products/:id/route", (req, res) => {
   const route = productRoute(gsibExplorer(), String(req.params.id).toUpperCase());
   if (!route) return void res.status(404).json({ error: `no product ${req.params.id} in the registry` });
   res.json(route);
+});
+
+// The product's banking reference architecture as five bands of chips, each chip carrying the
+// events that produced it so the orchestration below it can be filtered without a second read.
+app.get("/api/gsib/products/:id/architecture", (req, res) => {
+  const arch = productArchitecture(gsibExplorer(), String(req.params.id).toUpperCase());
+  if (!arch) return void res.status(404).json({ error: `no product ${req.params.id} in the registry` });
+  res.json(arch);
 });
 
 app.get("/api/gsib/events/:id/card", (req, res) => {

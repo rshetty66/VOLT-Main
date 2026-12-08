@@ -91,7 +91,7 @@ function describe(spec: ChartSpec): string {
   return `${spec.type} chart. ${spec.note ? `${spec.note}. ` : ""}${series}.`.slice(0, 600);
 }
 
-const RAG = ["#e5534b", "#f0b429", "#3fb67a"];
+const RAG = ["#e5534b", "#f0b429", "#3f9ea6"];
 const RAG_INK = "#10131c";
 
 export function specSvg(spec: ChartSpec, p: Palette, o: DrawOptions = {}): string {
