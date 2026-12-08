@@ -1882,3 +1882,56 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
   .ra-rail-note { display: none; }
   .ra-facts { grid-template-columns: 1fr; }
 }
+
+/* ---------------------------------------------------- sample books (products with no posting) */
+.sb { display: flex; flex-direction: column; gap: 9px; }
+.sb-banner {
+  margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px;
+  font-size: var(--fs-2); color: var(--muted); line-height: 1.5;
+}
+.sb-chip {
+  font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--gold); border: 1px solid var(--gold); border-radius: 999px; padding: 1px 7px;
+  white-space: nowrap;
+}
+.sb-totals {
+  display: flex; flex-wrap: wrap; gap: 16px; align-items: baseline;
+  border-bottom: 1px solid var(--line); padding-bottom: 7px;
+  font-size: var(--fs-2); color: var(--muted);
+}
+.sb-totals b { font-family: var(--mono); font-size: 14px; color: var(--gold); font-weight: 500; }
+.sb-src { margin-left: auto; font-family: var(--mono); font-size: 8px; text-transform: uppercase; color: var(--chandan); }
+
+.sb-table-wrap { max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.sb-table { width: 100%; border-collapse: collapse; }
+.sb-table th {
+  position: sticky; top: 0; z-index: 1; background: var(--elevated); text-align: left;
+  font-size: 8px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted);
+  padding: 6px; border-bottom: 1px solid var(--line-strong); white-space: nowrap;
+}
+.sb-table td {
+  font-size: 10.5px; padding: 4px 6px; border-bottom: 1px solid var(--line); color: var(--heading);
+  white-space: nowrap; max-width: 200px; overflow: hidden; text-overflow: ellipsis;
+}
+.sb-table tbody tr { cursor: pointer; }
+.sb-table tbody tr:hover td { background: var(--tint-05); }
+.sb-table tbody tr.on td { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.sb-table .r { text-align: right; }
+.sb-table .mono { font-family: var(--mono); color: var(--gold); }
+.sb-table .strong { font-family: var(--mono); }
+.sb-table .muted { color: var(--muted); }
+.sb-status { color: var(--gold); border-color: var(--gold); }
+
+.sb-book { border: 1px solid var(--accent); border-radius: 8px; background: var(--elevated); padding: 9px 11px; display: flex; flex-direction: column; gap: 6px; }
+.sb-book-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sb-book-head h4 { margin: 0; font-size: var(--fs-5); color: var(--heading); }
+.sb-toggle { margin-left: auto; display: flex; gap: 4px; }
+.sb-toggle button {
+  cursor: pointer; font-family: var(--font); font-size: 9px; color: var(--muted);
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 5px; padding: 2px 7px;
+}
+.sb-toggle button.on { color: var(--accent); border-color: var(--accent); }
+.sb-book-note { margin: 0; font-size: var(--fs-2); color: var(--muted); line-height: 1.45; max-width: var(--measure); }
+.sb-book-facts { margin: 0; font-size: 8.5px; letter-spacing: 0.03em; color: var(--muted); }
+.sb-book-facts code { font-family: var(--mono); color: var(--chandan); }
+.sb-more { margin: 4px 8px; font-size: 8.5px; color: var(--muted); }

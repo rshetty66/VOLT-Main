@@ -5,6 +5,7 @@ import { SubledgerPanel } from "./SubledgerPanel";
 import { TaxonomyPanel } from "./TaxonomyPanel";
 import { ActivityPanel } from "./ActivityPanel";
 import { ReferenceArchitecture } from "./ReferenceArchitecture";
+import { ProductBooks } from "./ProductBooks";
 import { proofStatus, PROOF_LABEL, type BookRow, type EvidenceCard } from "../gsibEvidence";
 import {
   gaapSeverityOf,
@@ -179,6 +180,7 @@ export function ProductView() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [book, setBook] = useState<Coverage | null>(null);
   const [prdId, setPrdId] = useState(DEFAULT_PRODUCT);
+  const [sampleIds, setSampleIds] = useState<Set<string>>(new Set());
   const [arch, setArch] = useState<Architecture | null>(null);
   const [route, setRoute] = useState<ExplorerRoute | null>(null);
   const [selected, setSelected] = useState<ExplorerStationEvent | null>(null);
@@ -200,6 +202,17 @@ export function ProductView() {
       if (o.status === "fulfilled") setOverview(o.value as Overview);
       if (b.status === "fulfilled") setBook(b.value as Coverage);
     })();
+  }, []);
+
+  // Which products have a sample book in place of a posting, so the book says Sample and not
+  // Design only. A failed call leaves the set empty and the table falls back to its own status.
+  useEffect(() => {
+    void fetch("/api/gsib/product-books")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`sample books: HTTP ${r.status}`))))
+      .then((body: { books?: { prd_id: string }[] }) =>
+        setSampleIds(new Set((body.books ?? []).map((row) => row.prd_id))),
+      )
+      .catch(() => setSampleIds(new Set()));
   }, []);
 
   useEffect(() => {
@@ -335,6 +348,7 @@ export function ProductView() {
             <a href="#pv-layers">Layers</a>
             <a href="#pv-orchestration">Orchestration</a>
             <a href="#pv-book">Book</a>
+            <a href="#pv-sample">Sample books</a>
             <a href="#pv-processes">Processes</a>
             <a href="#pv-taxonomy">Inventory</a>
             <a href="#pv-activity">Breaks</a>
@@ -537,9 +551,23 @@ export function ProductView() {
                 rows={book.rows}
                 selected={prdId}
                 onPick={setPrdId}
-                caption={`${book.rows.length} lines · ${book.posted} posting · ${book.uninstantiated} with no instrument yet`}
+                samples={sampleIds}
+                caption={`${book.rows.length} lines · ${book.posted} posting · ${book.uninstantiated} with a sample book in place of a posting`}
               />
             )}
+          </section>
+
+          <section className="pv-section" id="pv-sample">
+            <div className="pv-section-head">
+              <h2>Sample books &middot; the products with nothing posted yet</h2>
+              <p>
+                Twelve products have their events in the registry and no instrument in the warehouse. Each gets a sample
+                book built from its own events, using the debit and credit accounts those events declare, so the product
+                can be opened and read. It is marked as a sample everywhere it appears: nothing here is a posting.
+              </p>
+              <span className="right">click a product to open its instruments and journals</span>
+            </div>
+            <ProductBooks seedProduct={prdId} />
           </section>
 
           <section className="pv-section" id="pv-processes">
@@ -657,11 +685,13 @@ function BookTable({
   selected,
   onPick,
   caption,
+  samples,
 }: {
   rows: CoverageRow[];
   selected: string;
   onPick: (prdId: string) => void;
   caption: string;
+  samples: Set<string>;
 }) {
   const order = useMemo(() => [...rows].sort((a, b) => a.product.localeCompare(b.product)), [rows]);
   return (
@@ -714,8 +744,17 @@ function BookTable({
               <td className="r">{row.accounts}</td>
               <td className="r">{row.fim_lines}</td>
               <td>
-                <span className={`pv-book-status${row.status === "POSTED" ? " posted" : ""}`} title={row.status}>
-                  {row.status === "POSTED" ? "Posted" : "Design only"}
+                <span
+                  className={`pv-book-status${row.status === "POSTED" ? " posted" : ""}`}
+                  title={
+                    row.status === "POSTED"
+                      ? "posted in the warehouse snapshot"
+                      : samples.has(row.product)
+                        ? "no warehouse posting; a sample book is available below"
+                        : row.status
+                  }
+                >
+                  {row.status === "POSTED" ? "Posted" : samples.has(row.product) ? "Sample" : "Design only"}
                 </span>
               </td>
             </tr>
