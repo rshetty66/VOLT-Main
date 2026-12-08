@@ -17,7 +17,7 @@ const withServer = async (mount: (app: express.Express) => void, run: (base: str
   }
 };
 
-const ENV = ["DATABRICKS_HOST", "DATABRICKS_TOKEN", "DATABRICKS_WAREHOUSE_ID"];
+const ENV = ["DATABRICKS_HOST", "DATABRICKS_TOKEN", "DATABRICKS_WAREHOUSE_ID", "VOLT_DATABRICKS_WAREHOUSE"];
 const saved = Object.fromEntries(ENV.map((key) => [key, process.env[key]]));
 
 const unsetAll = () => {
@@ -120,6 +120,21 @@ describe("what may be sent", () => {
 });
 
 describe("with a warehouse configured", () => {
+  it("accepts VOLT_DATABRICKS_WAREHOUSE, the name the ledger service already uses", () => {
+    process.env.DATABRICKS_HOST = "https://dbc-1234.cloud.databricks.com";
+    process.env.DATABRICKS_TOKEN = "dapi-not-a-real-token";
+    process.env.VOLT_DATABRICKS_WAREHOUSE = "ledger-warehouse-id";
+    const status = warehouseStatus();
+    expect(status.mode).toBe("live");
+    expect(status.warehouse_id_from).toBe("VOLT_DATABRICKS_WAREHOUSE");
+  });
+
+  it("prefers the seam's own name when both are set, and says which it read", () => {
+    configure();
+    process.env.VOLT_DATABRICKS_WAREHOUSE = "ledger-warehouse-id";
+    expect(warehouseStatus().warehouse_id_from).toBe("DATABRICKS_WAREHOUSE_ID");
+  });
+
   it("never returns the token, and redacts the host", () => {
     configure();
     const status = warehouseStatus();
