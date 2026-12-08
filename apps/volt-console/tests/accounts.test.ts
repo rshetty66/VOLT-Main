@@ -34,11 +34,11 @@ function post(body: unknown) {
 
 describe("password accounts", () => {
   it("stores a scrypt hash, never the password, and checks it", () => {
-    setPassword("Rakesh", PW);
+    setPassword("Tester", PW);
     const raw = fs.readFileSync(path.join(dir, "users.json"), "utf8");
     expect(raw).not.toContain(PW);
-    expect(verifyPassword("rakesh", PW)).toEqual({ ok: true, username: "Rakesh" });
-    expect(verifyPassword("Rakesh", "wrong password!")).toEqual({ ok: false, locked: false });
+    expect(verifyPassword("tester", PW)).toEqual({ ok: true, username: "Tester" });
+    expect(verifyPassword("Tester", "wrong password!")).toEqual({ ok: false, locked: false });
     expect(verifyPassword("nobody", PW)).toEqual({ ok: false, locked: false });
   });
 
@@ -57,18 +57,18 @@ describe("password accounts", () => {
   });
 
   it("bootstraps only names that do not exist yet and never resets a password", () => {
-    setPassword("rakesh", PW);
-    expect(bootstrapUsers("rakesh:another password,ana:ana password 1")).toEqual(["ana"]);
-    expect(verifyPassword("rakesh", PW).ok).toBe(true);
-    expect(listUsernames().sort()).toEqual(["ana", "rakesh"]);
+    setPassword("tester", PW);
+    expect(bootstrapUsers("tester:another password,ana:ana password 1")).toEqual(["ana"]);
+    expect(verifyPassword("tester", PW).ok).toBe(true);
+    expect(listUsernames().sort()).toEqual(["ana", "tester"]);
   });
 });
 
 describe("password sessions", () => {
   it("signs the session and rejects a tampered, expired or orphaned one", () => {
-    setPassword("rakesh", PW);
-    const v = makeSession(SECRET, "rakesh", 60_000, 0);
-    expect(readSession(SECRET, v, 1)).toBe("rakesh");
+    setPassword("tester", PW);
+    const v = makeSession(SECRET, "tester", 60_000, 0);
+    expect(readSession(SECRET, v, 1)).toBe("tester");
     expect(readSession(SECRET, v, 60_001)).toBeUndefined();
     expect(readSession("x".repeat(40), v, 1)).toBeUndefined();
     const forged = `${Buffer.from("admin").toString("base64url")}.${v.split(".").slice(1).join(".")}`;
@@ -77,12 +77,12 @@ describe("password sessions", () => {
   });
 
   it("signs in through /api/login, then the cookie opens the API and names the user", () => {
-    setPassword("rakesh", PW);
-    expect(post({ username: "rakesh", password: "wrong one here" }).status).toBe(401);
-    const ok = post({ username: "Rakesh", password: PW });
+    setPassword("tester", PW);
+    expect(post({ username: "tester", password: "wrong one here" }).status).toBe(401);
+    const ok = post({ username: "Tester", password: PW });
     expect(ok.status).toBe(200);
     const cookie = `${SESSION_COOKIE}=${ok.cookies[SESSION_COOKIE]}`;
-    expect(requestUser(cfg(), { headers: { cookie } })).toBe("rakesh");
+    expect(requestUser(cfg(), { headers: { cookie } })).toBe("tester");
     let status = 0;
     let passed = false;
     const res = { status(n: number) { status = n; return this; }, json() { return this; } } as unknown as Response;

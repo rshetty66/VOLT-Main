@@ -11,6 +11,7 @@
  */
 import { useMemo } from "react";
 import { Architecture } from "./Architecture";
+import { businessNarrative, standardsInUse, treatmentLinks } from "./narrative";
 import { Chart, donutOption, useOption, type Palette } from "./chart";
 import { Card, Count, EmptyLane, Kpi, Note, StatusChip } from "./ui";
 import { num, ofGlobal, type LayerChip, type ProductView } from "./types";
@@ -86,6 +87,37 @@ export function Overview({
             layers are on the same path; open a layer to reach the events behind it.
           </Note>
         )}
+      </Card>
+
+      <Card title="What this application does, in words" hint="written from the fields on this screen: no figure here appears that the tabs below do not carry">
+        <div className="pa-narrative">
+          {businessNarrative(view).map((paragraph) => (
+            <p key={paragraph.slice(0, 40)}>{paragraph}</p>
+          ))}
+        </div>
+        <ul className="pa-links">
+          {standardsInUse(view).slice(0, 6).map((standard) => (
+            <li key={standard.code}>
+              <a href={standard.href} target="_blank" rel="noreferrer" title={`${standard.events} events cite this standard`}>
+                {standard.code}
+              </a>
+              <span>{num(standard.events)}</span>
+            </li>
+          ))}
+          {view.events[0] && (
+            <li>
+              <a href={treatmentLinks(view.events[0])[0].href} target="_blank" rel="noreferrer">
+                Treatment record
+              </a>
+              <span>JSON</span>
+            </li>
+          )}
+        </ul>
+        <Note>
+          The standards links go to the IFRS Foundation and the FASB codification; the reference text is the registry's, not a paraphrase.
+          The treatment record is this repository's own card for the event. There is no policy document in this build, so a policy claim
+          would rest on the divergence record alone.
+        </Note>
       </Card>
 
       <div className="pa-kpis">

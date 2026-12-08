@@ -104,14 +104,14 @@ describe("constraints on a change", () => {
 describe("configuring the calendar", () => {
   it("accepts a valid change, names who made it, and says why", () => {
     const result = configure({
-      actor: "rakesh",
+      actor: "group.controller",
       reason: "the intercompany desk closes early this month",
       dates: { BD0: "2026-12-01", BD3: "2026-12-04" },
     });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.view.mode).toBe("configured");
-    expect(result.view.configured_by).toBe("rakesh");
+    expect(result.view.configured_by).toBe("group.controller");
     expect(result.view.reason).toContain("intercompany desk");
     expect(result.view.dates.BD0).toBe("2026-12-01");
     expect(result.view.checks.every((check) => check.result === "pass")).toBe(true);
@@ -121,7 +121,7 @@ describe("configuring the calendar", () => {
     const proposed = closeStage(aNonP1).stage as string;
     const next = STAGES[Math.min(STAGES.indexOf(proposed as never) + 1, STAGES.length - 1)];
     const result = configure({
-      actor: "rakesh",
+      actor: "group.controller",
       reason: "the tower asked for it a day later",
       placements: { [aNonP1.rec_id]: next },
     });
@@ -134,7 +134,7 @@ describe("configuring the calendar", () => {
   });
 
   it("records a refusal with the rule it broke, and changes nothing", () => {
-    const result = configure({ actor: "rakesh", dates: { BD0: "2026-12-05" } });
+    const result = configure({ actor: "group.controller", dates: { BD0: "2026-12-05" } });
     expect(result.ok).toBe(false);
     const view = calendarView();
     expect(view.mode).toBe("proposed by rule");
@@ -142,19 +142,19 @@ describe("configuring the calendar", () => {
     expect(view.refused[0].detail).toContain("weekend");
     const entry = tail(5).find((row) => row.action === "configure-calendar");
     expect(entry?.outcome).toBe("denied");
-    expect(entry?.actor).toBe("rakesh");
+    expect(entry?.actor).toBe("group.controller");
   });
 
   it("audits an accepted change against the person who made it", () => {
-    configure({ actor: "rakesh", reason: "one day earlier", dates: { BD0: "2026-12-01" } });
+    configure({ actor: "group.controller", reason: "one day earlier", dates: { BD0: "2026-12-01" } });
     const entry = tail(5).find((row) => row.action === "configure-calendar");
     expect(entry?.outcome).toBe("allowed");
     expect(entry?.detail).toContain("one day earlier");
   });
 
   it("merges a second change into the first rather than replacing it", () => {
-    configure({ actor: "rakesh", reason: "first", dates: { BD0: "2026-12-01" } });
-    configure({ actor: "rakesh", reason: "second", dates: { BD1: "2026-12-02" } });
+    configure({ actor: "group.controller", reason: "first", dates: { BD0: "2026-12-01" } });
+    configure({ actor: "group.controller", reason: "second", dates: { BD1: "2026-12-02" } });
     const view = calendarView();
     expect(view.dates.BD0).toBe("2026-12-01");
     expect(view.dates.BD1).toBe("2026-12-02");
@@ -181,7 +181,7 @@ describe("the calendar over HTTP", () => {
       const response = await fetch(`${base}/api/close/calendar`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ actor: "rakesh", dates: { BD2: "2026-12-01", BD1: "2026-12-04" } }),
+        body: JSON.stringify({ actor: "group.controller", dates: { BD2: "2026-12-01", BD1: "2026-12-04" } }),
       });
       expect(response.status).toBe(422);
       const body = (await response.json()) as { problems: string[] };
@@ -194,13 +194,13 @@ describe("the calendar over HTTP", () => {
       const response = await fetch(`${base}/api/close/calendar`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ actor: "rakesh", reason: "tested", dates: { BD0: "2026-12-01" } }),
+        body: JSON.stringify({ actor: "group.controller", reason: "tested", dates: { BD0: "2026-12-01" } }),
       });
       expect(response.status).toBe(200);
       const body = (await response.json()) as { ok: boolean; calendar: { mode: string; configured_by: string } };
       expect(body.ok).toBe(true);
       expect(body.calendar.mode).toBe("configured");
-      expect(body.calendar.configured_by).toBe("rakesh");
+      expect(body.calendar.configured_by).toBe("group.controller");
     });
   });
 });

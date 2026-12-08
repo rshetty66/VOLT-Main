@@ -142,7 +142,7 @@ describe("the model risk register", () => {
 
 describe("tracing an agent run", () => {
   it("runs the reconciliation agent on real breaks and records each step", () => {
-    const run = runAgent("agent:recon", "", "rakesh");
+    const run = runAgent("agent:recon", "", "group.controller");
     expect(run.status).toBe("completed");
     expect(run.steps.length).toBeGreaterThanOrEqual(5);
     expect(run.steps[0].step).toBe("read the inventory row");
@@ -154,7 +154,7 @@ describe("tracing an agent run", () => {
   });
 
   it("ties both sides out on the rows it read, and says whether the total holds", () => {
-    const run = runAgent("agent:recon", "", "rakesh");
+    const run = runAgent("agent:recon", "", "group.controller");
     const findings = run.findings as {
       tie_out: { holds: boolean; rows_checked: number; rows_tied: number; side_a: number; side_b: number; net_difference: number };
     };
@@ -166,7 +166,7 @@ describe("tracing an agent run", () => {
 
   it("moves a work item through the same transition a person uses, and leaves it for a person", () => {
     const before = workflowQueue().filter((item) => item.state === "open").length;
-    const run = runAgent("agent:recon", "", "rakesh");
+    const run = runAgent("agent:recon", "", "group.controller");
     if (run.proposal) {
       const item = workflowQueue().find((row) => row.id === run.proposal!.work_item)!;
       expect(item.state).toBe("proposed");
@@ -180,15 +180,15 @@ describe("tracing an agent run", () => {
   });
 
   it("audits the run against the requester", () => {
-    const run = runAgent("agent:recon", "", "rakesh");
+    const run = runAgent("agent:recon", "", "group.controller");
     const entries = tail(20);
     const found = entries.find((entry) => entry.action === "agent-run");
     expect(found?.object).toContain(run.id);
-    expect(found?.actor).toBe("rakesh");
+    expect(found?.actor).toBe("group.controller");
   });
 
   it("refuses to explain a variance whose drivers carry no amount, and names the missing field", () => {
-    const run = runAgent("agent:variance", "", "rakesh");
+    const run = runAgent("agent:variance", "", "group.controller");
     expect(run.status).toBe("refused");
     expect(run.verdict).toContain("escalate");
     expect((run.findings as { missing_field: string }).missing_field).toBe("driver amount");
@@ -197,7 +197,7 @@ describe("tracing an agent run", () => {
   });
 
   it("refuses to draft an entry with no account pair, rather than inventing one", () => {
-    const run = runAgent("agent:journal-entry", "", "rakesh");
+    const run = runAgent("agent:journal-entry", "", "group.controller");
     expect(run.status).toBe("refused");
     expect((run.findings as { missing_field: string }).missing_field).toBe("debit and credit account");
     expect((run.findings as { account_pair: string | null }).account_pair).toBeNull();
@@ -206,7 +206,7 @@ describe("tracing an agent run", () => {
 
   it("cites the files every figure came from", () => {
     for (const agent of ["agent:recon", "agent:variance", "agent:journal-entry"]) {
-      const run = runAgent(agent, "", "rakesh");
+      const run = runAgent(agent, "", "group.controller");
       expect(run.cites.length).toBeGreaterThanOrEqual(2);
       for (const cite of run.cites) {
         expect(cite.from.length).toBeGreaterThan(0);
@@ -216,19 +216,19 @@ describe("tracing an agent run", () => {
   });
 
   it("counts the rows it read so a run's cost is not guessed", () => {
-    const run = runAgent("agent:recon", "", "rakesh");
+    const run = runAgent("agent:recon", "", "group.controller");
     expect(run.cost.rows_read).toBeGreaterThan(0);
   });
 
   it("keeps runs newest first and bounded", () => {
-    for (let index = 0; index < 3; index += 1) runAgent("agent:recon", "", "rakesh");
+    for (let index = 0; index < 3; index += 1) runAgent("agent:recon", "", "group.controller");
     const runs = agentRuns();
     expect(runs).toHaveLength(3);
     expect(runs[0].started_at >= runs[2].started_at).toBe(true);
   });
 
   it("refuses an agent that is not runnable, and names the ones that are", () => {
-    expect(() => runAgent("agent:marketing", "", "rakesh")).toThrowError(/no runnable agent/);
+    expect(() => runAgent("agent:marketing", "", "group.controller")).toThrowError(/no runnable agent/);
   });
 
   it("serves a run over HTTP and reports the storage it kept it in", async () => {
@@ -246,7 +246,7 @@ describe("tracing an agent run", () => {
           await fetch(`${base}/api/model-risk/agent:recon/run`, {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ actor: "rakesh" }),
+            body: JSON.stringify({ actor: "group.controller" }),
           })
         ).json()) as { ok: boolean; run: { id: string; steps: unknown[] } };
         expect(run.ok).toBe(true);
@@ -267,7 +267,7 @@ describe("tracing an agent run", () => {
 
 describe("the run against the snapshot it read", () => {
   it("proposes on a reconciliation that really has open breaks", () => {
-    const run = runAgent("agent:recon", "", "rakesh");
+    const run = runAgent("agent:recon", "", "group.controller");
     const findings = run.findings as { rec_id: string; open: number };
     const activity = activitySnapshot()!;
     const open = activity.breaks.filter((row) => row.rec_id === findings.rec_id && row.status !== "cleared");

@@ -34,8 +34,8 @@ beforeEach(() => {
 describe("the trail on disk", () => {
   it("reads back a trail it wrote, and the chain still holds", () => {
     const file = tempTrail();
-    record({ actor: "rakesh", role: "group-controller", action: "propose", object: "WI-0001" });
-    record({ actor: "rakesh", role: "group-controller", action: "approve", object: "WI-0001" });
+    record({ actor: "group.controller", role: "group-controller", action: "propose", object: "WI-0001" });
+    record({ actor: "group.controller", role: "group-controller", action: "approve", object: "WI-0001" });
     const entries = tail(10).reverse();
     writeTrail(file, entries);
 
@@ -47,8 +47,8 @@ describe("the trail on disk", () => {
 
   it("names the entry where an edited file stops holding", () => {
     const file = tempTrail();
-    record({ actor: "rakesh", role: "group-controller", action: "propose", object: "WI-0001" });
-    record({ actor: "rakesh", role: "group-controller", action: "approve", object: "WI-0001" });
+    record({ actor: "group.controller", role: "group-controller", action: "propose", object: "WI-0001" });
+    record({ actor: "group.controller", role: "group-controller", action: "approve", object: "WI-0001" });
     const entries = tail(10).reverse();
     entries[0].detail = "edited after the fact";
     writeTrail(file, entries);
@@ -60,7 +60,7 @@ describe("the trail on disk", () => {
   it("names the entry where one line was removed", () => {
     const file = tempTrail();
     for (let index = 0; index < 3; index += 1) {
-      record({ actor: "rakesh", role: "group-controller", action: "comment", object: `WI-000${index}` });
+      record({ actor: "group.controller", role: "group-controller", action: "comment", object: `WI-000${index}` });
     }
     const entries = tail(10).reverse();
     writeTrail(file, [entries[0], entries[2]]);
@@ -79,7 +79,7 @@ describe("the trail on disk", () => {
 
   it("stops at a half-written last line instead of calling it tampering", () => {
     const file = tempTrail();
-    record({ actor: "rakesh", role: "group-controller", action: "propose", object: "WI-0001" });
+    record({ actor: "group.controller", role: "group-controller", action: "propose", object: "WI-0001" });
     const entries = tail(10).reverse();
     fs.writeFileSync(file, `${JSON.stringify(entries[0])}\n{"seq":2,"at":"2026-`, "utf8");
     const read = readTrail(file);
@@ -103,7 +103,7 @@ describe("what the trail states about itself", () => {
   });
 
   it("reports durability and the chain on the audit payload", async () => {
-    record({ actor: "rakesh", role: "group-controller", action: "propose", object: "WI-0001" });
+    record({ actor: "group.controller", role: "group-controller", action: "propose", object: "WI-0001" });
     await withServer((app) => app.use("/api/audit", auditRouter()), async (base) => {
       const body = (await (await fetch(`${base}/api/audit?limit=5`)).json()) as {
         chain: { ok: boolean };
@@ -118,8 +118,8 @@ describe("what the trail states about itself", () => {
   });
 
   it("keeps the chain verifiable after entries are read back", () => {
-    record({ actor: "rakesh", role: "group-controller", action: "propose", object: "WI-0001" });
-    record({ actor: "rakesh", role: "group-controller", action: "approve", object: "WI-0001" });
+    record({ actor: "group.controller", role: "group-controller", action: "propose", object: "WI-0001" });
+    record({ actor: "group.controller", role: "group-controller", action: "approve", object: "WI-0001" });
     expect(verify()).toMatchObject({ ok: true, entries: 2, brokenAt: null });
   });
 });

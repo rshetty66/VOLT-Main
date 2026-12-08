@@ -73,7 +73,7 @@
   }
  },
  "users": {
-  "rakesh": "group-controller",
+  "group.controller": "group-controller",
   "analyst.demo": "analyst",
   "controller.demo": "controller",
   "cfo.demo": "cfo",

@@ -36,7 +36,7 @@ html,body,.reveal-viewport{background:var(--bg);color:var(--tx)}
 .measuring .reveal .slides{position:static;inline-size:1280px;block-size:auto;transform:none}
 .measuring .reveal .slides>section{display:block!important;position:relative!important;inset:auto!important;inline-size:1280px;block-size:720px;transform:none!important;opacity:1!important;visibility:visible!important}
 .reveal .slides>section.cover{display:flex!important;flex-direction:column;justify-content:center;background:radial-gradient(900px 520px at 85% 15%,#0f2a33 0,transparent 70%)}
-/* One sans family for titles and text (Rakesh, 2026-11-27); the PowerPoint export keeps its own fonts. */
+/* One sans family for titles and text (2026-11-27); the PowerPoint export keeps its own fonts. */
 .reveal h1,.reveal h2{font-family:inherit;color:var(--tx);text-transform:none;letter-spacing:-.01em;text-wrap:balance;margin:0}
 .reveal .detail h4{font-family:inherit;font-weight:650}
 .reveal h1{font-size:46px;font-weight:750;line-height:1.08;max-inline-size:1040px}
