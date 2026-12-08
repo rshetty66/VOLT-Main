@@ -26,12 +26,14 @@ interface WarehouseStatus {
 
 interface Probe {
   found: boolean;
+  host?: string | null;
   warehouse_id: string | null;
-  state?: string;
   name?: string;
-  known?: { id: string; name: string; state: string; serverless?: boolean }[];
+  state?: string;
+  known?: { id: string; name: string; state: string }[];
   error?: string;
   fix?: string;
+  calls?: { url: string; status: number; contentType: string; first: string }[];
 }
 
 interface StatementResult {
@@ -230,6 +232,18 @@ export function DatasetsTab({ view, palette }: { view: ProductView; palette: Pal
           <div className="pa-warn-block">
             <p className="pa-warn-text">{problem}</p>
             {probe?.fix && <p className="pa-small">{probe.fix}</p>}
+            {probe?.calls && probe.calls.length > 0 && (
+              <ul className="pa-facts">
+                {probe.calls.map((call) => (
+                  <li key={call.url}>
+                    <span className="pa-mono pa-small">{call.url}</span>
+                    <b className={call.status === 200 ? "pa-ok-text" : "pa-warn-text"}>
+                      {call.status} · {call.contentType || "no content type"}
+                    </b>
+                  </li>
+                ))}
+              </ul>
+            )}
             {probe?.known && probe.known.length > 0 && (
               <ul className="pa-facts">
                 {probe.known.slice(0, 8).map((row) => (
