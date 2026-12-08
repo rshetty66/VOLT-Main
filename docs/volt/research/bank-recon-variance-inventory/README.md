@@ -42,8 +42,8 @@ and 26 bank extension processes.
 | Report and disclosure tie-out | 30 |
 | Subledger to GL | 27 |
 | Interface and data completeness | 25 |
-| Position and holdings | 21 |
 | Recalculation | 24 |
+| Position and holdings | 21 |
 | Roll-forward | 17 |
 | Intercompany and eliminations | 13 |
 
@@ -120,13 +120,15 @@ Suggested exception-handling defaults for every reconciliation. The bank's recon
 
 | Basis | Meaning | Reconciliations | Variance analyses |
 | --- | --- | ---: | ---: |
-| REG | Tied to a regulation or regulator guidance that was located (see `Sources`) | 24 | 12 |
+| REG | Tied to a regulation or regulator guidance that was located (see `Sources`) | 24 | 3 |
 | STD | Required by an accounting standard (IFRS / IAS; US GAAP ASC for US entities) | 88 | 8 |
-| IND | Industry practice for this bank profile | 217 | 116 |
+| IND | Industry practice for this bank profile | 217 | 125 |
 
 On a variance row, STD means the standard requires that movement or reconciliation in the disclosures, for example
-the ECL allowance, Level 3, provisions, pension, deferred tax and CSM roll-forwards. Comparisons to plan, forecast or
-prior period, and MD&A analysis, are IND.
+the ECL allowance, Level 3, provisions, pension, deferred tax and CSM roll-forwards. REG means the cited source requires
+that analysis: VaR backtesting and the P&L attribution test (OSFI CAR Chapter 9), and the Pillar 3 key metrics
+commentary (Basel DIS20). Comparisons to plan, forecast or prior period, and MD&A analysis, are IND. An IND variance row
+can still cite a source; there the source sets the topic (a return or a ratio) but does not require the analysis.
 
 The named bank's internal inventory is not public. IND rows are what a bank of this profile typically runs, not a
 confirmed list of its controls.

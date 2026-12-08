@@ -246,9 +246,19 @@ VAR_PATTERNS = {
 }
 BASIS = {
     "REG": "Regulation or regulator guidance (source located, see Source IDs)",
-    "STD": "Accounting standard (IFRS / IAS; US GAAP ASC for US entities). On a variance row: the standard requires that movement or reconciliation in the disclosures",
+    "STD": "Accounting standard (IFRS / IAS; US GAAP ASC for US entities)",
     "IND": "Industry practice for this bank profile (not confirmed for the named bank)",
 }
+# Added to the basis text of variance rows only.
+BASIS_VAR_NOTE = {
+    "REG": "On a variance row: the cited source requires that analysis",
+    "STD": "On a variance row: the standard requires that movement or reconciliation in the disclosures",
+}
+
+
+def basis_text(code, variance=False):
+    note = BASIS_VAR_NOTE.get(code) if variance else None
+    return f"{BASIS[code]}. {note}" if note else BASIS[code]
 PRIORITY = {
     "P1": "Key control: ICFR key or regulatory return input; reviewed by Controller or function head",
     "P2": "Material operational control; reviewed by team lead",
@@ -443,13 +453,13 @@ rec("R2R", "Financial Statement Preparation and consolidation", DC, "Entity tria
     "Monthly", FR, ICFR, "IND", "", "BAL", "P1")
 rec("R2R", "Financial Statement Preparation and consolidation", RC, "Consolidation proof: entities + eliminations + adjustments = consolidated trial balance",
     "Consolidation components (entity TBs, eliminations, adjustments)", "Consolidated trial balance", "Account",
-    "Monthly", FR, ICFR, "IND", "", "RCALC", "P1")
+    "Monthly", FR, ICFR, "IND", "", "ZERO", "P1")
 rec("R2R", "Financial Statement Preparation and consolidation", TX, "Top-side and consolidation adjustments register vs posted adjustments",
     "Adjustment register with approvals", "Consolidation journals", "Adjustment id",
     "Quarterly", FR, ICFR, "IND", "", "TXN", "P1")
 rec("R2R", "Financial Statement Preparation and consolidation", RC, "IFRS primary ledger vs US GAAP and local GAAP difference ledgers",
     "IFRS ledger balances", "GAAP ledger = IFRS + GAAP adjustments", "Entity x account",
-    "Quarterly", FR, ICFR + "; US GAAP reporting of US IHC", "IND", "", "RCALC", "P1")
+    "Quarterly", FR, ICFR + "; US GAAP reporting of US IHC", "IND", "", "ZERO", "P1")
 rec("R2R", "Financial Statement Preparation and consolidation", TO, "Consolidated trial balance to primary financial statements",
     "Consolidated trial balance with statement mapping", "Balance sheet, income statement, OCI, changes in equity, cash flow", "Statement line",
     "Quarterly", FR, ICFR, "IND", "", "TIE", "P1")
@@ -1537,7 +1547,7 @@ var("PCV", IPV, WK_, "Valuation adjustments walk (CVA, FVA, bid-offer, model res
     "Adjustment type, desk", "Walk: market moves, new trades, methodology changes", "Monthly", "Valuation committee", PC, "IFRS 13", "IND", "",
     "WALK", "Valuation adjustment engines")
 var("PCV", IPV, WK_, "Day-1 P&L deferral movement", "Opening to closing", "Deferred day-1 P&L", "Desk",
-    "Walk: new deferrals, amortisation, releases", "Quarterly", "Controller", PC, "IFRS 9", "STD", "", "WALK", "Deferral register")
+    "Walk: new deferrals, amortisation, releases", "Quarterly", "Controller", PC, "IFRS 7; IFRS 9", "STD", "", "WALK", "Deferral register")
 var("PCV", FVH, WK_, "Level 3 instruments movement analysis", "Opening to closing", "Level 3 balances",
     "Instrument class", "Walk: purchases, sales, transfers, gains and losses", "Quarterly", "Controller, Audit Committee", PC, "IFRS 13", "STD", "",
     "WALK", "Level 3 inventory")
@@ -1571,30 +1581,30 @@ var("TRE", "Process and oversee foreign currency transactions", DD_, "Structural
 # --- Regulatory Reporting, Capital and Liquidity ------------------------------
 var("REG", CLL, WK_, "CET1 ratio walk", "Opening to closing and vs plan", "CET1 capital, RWA, CET1 ratio", "Enterprise",
     "Walk: earnings, dividends, share issuance and buybacks, RWA by driver, AOCI, FX, regulatory changes", "Quarterly",
-    EXEC + ", OSFI", TREAS + " / " + RGR, "OSFI BCAR; capital management", "REG", "S01", "WALK", "BCAR, capital plan", "ATT-15, ATT-25")
+    EXEC + ", OSFI", TREAS + " / " + RGR, "OSFI BCAR; capital management", "IND", "S01", "WALK", "BCAR, capital plan", "ATT-15, ATT-25")
 var("REG", CLL, WK_, "RWA flow analysis by driver (credit, market, operational)", "Opening to closing",
     "RWA", "Risk type, segment", "Walk: book size, book quality, model updates, methodology and policy, acquisitions and disposals, FX",
     "Quarterly", "CFO, CRO, OSFI", RGR, "OSFI BCAR; Pillar 3", "IND", "S04", "WALK", "BCAR, RWA engines", "ATT-15, ATT-19")
 var("REG", CLL, WK_, "Leverage ratio walk", "Opening to closing", "Tier 1 capital, leverage exposure", "Enterprise",
-    "Walk: capital drivers vs exposure drivers", "Quarterly", "CFO, OSFI", RGR, "OSFI leverage requirements", "REG", "S01", "WALK", "Leverage return",
+    "Walk: capital drivers vs exposure drivers", "Quarterly", "CFO, OSFI", RGR, "OSFI leverage requirements", "IND", "S01", "WALK", "Leverage return",
     "ATT-15")
 var("REG", CLL, WK_, "LCR walk", "Opening to closing", "HQLA, net cash outflows, LCR", "Enterprise, currency",
-    "Walk: HQLA, outflows, inflows", "Monthly", "ALCO, OSFI", TREAS, "OSFI LAR", "REG", "S01; S02", "WALK", "LCR return", "ATT-15")
+    "Walk: HQLA, outflows, inflows", "Monthly", "ALCO, OSFI", TREAS, "OSFI LAR", "IND", "S01; S02", "WALK", "LCR return", "ATT-15")
 var("REG", CLL, WK_, "NSFR walk", "Opening to closing", "Available and required stable funding", "Enterprise",
-    "Walk: funding and asset drivers", "Quarterly", "ALCO, OSFI", TREAS, "OSFI LAR", "REG", "S01", "WALK", "NSFR return", "ATT-15")
+    "Walk: funding and asset drivers", "Quarterly", "ALCO, OSFI", TREAS, "OSFI LAR", "IND", "S01", "WALK", "NSFR return", "ATT-15")
 var("REG", CLL, WK_, "TLAC ratio walk", "Opening to closing", "TLAC, TLAC ratio", "Enterprise",
     "Walk: issuance, maturities, capital, RWA", "Quarterly", "ALCO, OSFI", TREAS, "OSFI TLAC requirements", "IND", "", "WALK", "TLAC return")
 var("REG", CLL, AP_, "Capital plan vs actual (issuance, buybacks, dividends)", "Actual vs plan", "Capital actions and ratios", "Enterprise",
     "Plan tracking", "Quarterly", "Board, ALCO", TREAS, "Capital management (ICAAP)", "IND", "", "FCST", "Capital plan, actuals", "ATT-25")
 var("REG", OPR, RE_, "Pre-filing analytical review of OSFI returns (period-over-period movements explained)", "Current vs prior period",
     "M4, P3, K4, BCAR, leverage and liquidity return lines", "Return, line", "Threshold movement review and validation edits",
-    "Each filing", "Regulatory Reporting leadership", RGR, "OSFI returns; assurance guideline", "REG", "S01; S03", "EDIT", "Returns, GL",
+    "Each filing", "Regulatory Reporting leadership", RGR, "OSFI returns; assurance guideline", "IND", "S01; S03", "EDIT", "Returns, GL",
     "ATT-18, ATT-15, ATT-44")
 var("REG", OPR, AN_, "Large exposures vs limits and movement", "Current vs limits and prior quarter", "Exposures to counterparty groups",
     "Counterparty group", "Limit monitoring", "Quarterly", "Risk Committee", RGR, "OSFI large exposure limits", "IND", "", "ANOM",
     "Large exposures return")
 var("REG", P3D, FX_, "Pillar 3 key metrics movement commentary", "Current vs prior quarter", "Key metrics (capital, RWA, leverage, liquidity)",
-    "Template", "Threshold movement commentary", "Quarterly", "Disclosure Committee", RGR, "OSFI Pillar 3 Disclosure Guideline", "REG", "S04",
+    "Template", "Threshold movement commentary", "Quarterly", "Disclosure Committee", RGR, "OSFI Pillar 3 Disclosure Guideline; Basel DIS20 (KM1)", "REG", "S04; S25",
     "FLUX", "Pillar 3 templates", "ATT-19")
 var("REG", DIU, FX_, "Insured deposits and premium inputs vs prior year", "Current vs prior year", "Insured deposits, premium scoring inputs",
     "Deposit category", "Threshold flux", "Annual", "CFO", RGR, "CDIC by-laws", "IND", "", "FLUX", "CDIC returns", "ATT-21")
@@ -1606,13 +1616,13 @@ var("REG", USR, RE_, "FR Y-14 data quality: anomalies and breaks vs FR Y-9C", "C
     "Federal Reserve FR Y-14", "IND", "S12", "EDIT", "FR Y-14, FR Y-9C", "ATT-26")
 var("REG", USR, BT_, "Stress test projections vs actual results (US stress test and ICAAP)", "Projections vs realised", "PPNR, losses, capital",
     "Portfolio, line", "Projection backtest", "Annual", "Board, Risk Committee", "Stress Testing", "Federal Reserve stress test (Category III); ICAAP",
-    "REG", "S11", "BKT", "Stress test projections, actuals", "ATT-30, ATT-25")
+    "IND", "S11", "BKT", "Stress test projections, actuals", "ATT-30, ATT-25")
 var("REG", BDR, FX_, "Broker-dealer net capital and customer reserve movements", "Current vs prior period", "Net capital, reserve requirement",
     "Entity", "Threshold flux", "Weekly and monthly", "Broker-dealer CFO", "Broker-Dealer Finance", "SEC Rules 15c3-1 and 15c3-3", "IND", "S19",
     "FLUX", "Net capital and reserve computations", "ATT-33")
 var("REG", CLM, DD_, "Financed emissions year over year (exposure vs emissions-intensity drivers)", "Current vs prior year",
     "Financed emissions", "Sector, geography", "Attribution decomposition", "Annual", "Sustainability committee", "Sustainability Finance",
-    "OSFI Climate Risk Returns; Guideline B-15", "REG", "S05; S24", "DRV", "Climate risk returns, loan book", "ATT-23")
+    "OSFI Climate Risk Returns; Guideline B-15", "IND", "S05; S24", "DRV", "Climate risk returns, loan book", "ATT-23")
 
 # --- Tax --------------------------------------------------------------------
 var("TAX", TWP, DD_, "Effective tax rate vs plan and prior year", "Actual vs plan and prior year", "Effective tax rate",
@@ -1627,7 +1637,7 @@ var("TAX", "Preparation of annual provision to return reconciliation", DD_, "Pro
     "ATT-35")
 var("TAX", "Tax planning data support and analytics", AP_, "Pillar Two top-up tax and GloBE ETR by jurisdiction vs estimate", "Actual vs estimate",
     "GloBE ETR, top-up tax", "Jurisdiction", "Jurisdictional variance", "Quarterly and annual", "CFO, Audit Committee", TAXF,
-    "Global Minimum Tax Act (Pillar Two)", "REG", "S20", "FCST", "GloBE computations", "ATT-36")
+    "Global Minimum Tax Act (Pillar Two)", "IND", "S20", "FCST", "GloBE computations", "ATT-36")
 var("TAX", TWP, FX_, "Non-recoverable indirect tax cost vs plan", "Actual vs plan and prior year", "GST/HST/QST and US sales tax cost",
     "Entity, tax type", "Threshold flux", "Quarterly", "CFO", TAXF, "Excise Tax Act", "IND", "", "FLUX", "Indirect tax returns, GL")
 var("TAX", "Monitor intercompany transactions and financial results", FX_, "Jurisdictional profit mix vs prior year (CbCR view)", "Current vs prior year",
@@ -1680,7 +1690,7 @@ var("IR", "Support for preparation of Materials", DD_, "MD&A results drivers: re
     "Current vs prior quarter and prior year", "Revenue, PCL, expenses, net income", SEGS, "Driver commentary", "Quarterly", "Disclosure Committee",
     "Financial Reporting / Investor Relations", "Continuous disclosure; IFRS 8", "IND", "S07", "DRV", "Segment results", "ATT-08")
 var("IR", "Support for preparation of Materials", FX_, "Non-GAAP adjusting items trend by item", "Current vs prior periods", "Adjusting items",
-    "Item, segment", "Threshold flux", "Quarterly", "Disclosure Committee", "Financial Reporting / Investor Relations", "NI 52-112", "REG", "S14",
+    "Item, segment", "Threshold flux", "Quarterly", "Disclosure Committee", "Financial Reporting / Investor Relations", "NI 52-112", "IND", "S14",
     "FLUX", "Adjusting items register", "ATT-14")
 var("IR", "Support for preparation of Materials", FX_, "Dividend payout ratio vs target range", "Actual vs target range", "Dividend payout ratio",
     "Enterprise", "Range monitoring", "Quarterly", "Board", "Investor Relations / " + TREAS, "Capital management", "IND", "", "FLUX",
@@ -1792,10 +1802,10 @@ ATTS = [
      "OSFI Assurance on Capital, Leverage and Liquidity Returns guideline", "REG", "S01; S02",
      "Evidence pack per return; edit and movement review status"),
     ("ATT-16", "Internal audit opinion on capital and liquidity return processes", LR, "Chief Auditor", "OSFI",
-     "Every three years (per OSFI guideline)", "Processes and controls over key returns", "Return reconciliations and controls",
+     "Periodic, per OSFI guideline (cycle to confirm)", "Processes and controls over key returns", "Return reconciliations and controls",
      "OSFI assurance guideline", "REG", "S01; S02; S03", "Provide control and reconciliation evidence"),
     ("ATT-17", "External audit opinion on key ratio numerators and denominators", LR, "External auditor", "OSFI",
-     "Annual (within 90 days of year-end)", "Numerator and denominator of key ratios", "BCAR, leverage and liquidity reconciliations",
+     "Annual (to confirm against the guideline)", "Numerator and denominator of key ratios", "BCAR, leverage and liquidity reconciliations",
      "OSFI assurance guideline", "REG", "S01; S02", "Provide reconciliation evidence and lineage"),
     ("ATT-18", "Sign-off of other OSFI returns (M4, P3, K4 and others)", LR, "Report owner and approver", "OSFI (filing system)",
      "Per filing", "Return accurate and reviewed", "Return-to-GL reconciliations and movement reviews",
@@ -1883,8 +1893,10 @@ SRC_STATUS = f"Located by web search on {AS_OF}; key facts confirmed from search
 SOURCES = [
     ("S01", "OSFI - Assurance on Capital, Leverage and Liquidity Returns Guideline (2022)",
      "https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/assurance-capital-leverage-liquidity-returns-guideline-2022",
-     "Scope (BCAR, leverage, LCR, NSFR, NCCF; insurers' capital returns); senior management attestation; internal audit opinion"
-     " every three years; external audit opinion annually, within 90 days of year-end"),
+     "Scope (BCAR, leverage, LCR, NSFR, NCCF; insurers' capital returns); external audit opinion on the numerator and"
+     " denominator of key ratios; senior management attestation on the returns; internal audit opinion on the processes and"
+     " controls used to prepare them; Category II and III SMSBs may provide external audit opinions biennially (review cycle"
+     " and filing deadline not confirmed)"),
     ("S02", "OSFI - Assurance on Capital, Leverage and Liquidity Returns Guideline: Clarifications",
      "https://osfi-bsif.gc.ca/en/guidance/guidance-library/assurance-capital-leverage-liquidity-returns-guideline-clarifications",
      "Auditor opinion on numerator and denominator separately; liquidity attestation for quarter-end month"),
@@ -1913,10 +1925,10 @@ SOURCES = [
     ("S10", "Bank of Montreal - Form 6-K Q1 2026 (SEC EDGAR)",
      "https://www.sec.gov/Archives/edgar/data/927971/000092797126000059/bmo-20260131_d2.htm",
      "Operating segments plus Corporate Services"),
-    ("S11", "BMO Financial Corp - 2026 Dodd-Frank stress test disclosure; Federal Reserve 2026 SCB letter",
+    ("S11", "BMO Financial Corp - 2026 Dodd-Frank stress test disclosure; Federal Reserve 2026 SCB actions for BMO",
      "https://www.bmo.com/ir/files/F26%20Files/2026BFCBBNAStressTest.pdf",
      "US IHC is Category III ($250bn+ assets) and subject to supervisory and company-run stress tests; Federal Reserve sets its"
-     " stress capital buffer (2026 SCB letter)"),
+     " stress capital buffer; in February 2026 it deferred the 2026 SCB notices to 2027, so the current buffer carries over"),
     ("S12", "Federal Register - FR Y-14 CFO attestation final rule (81 FR, 21 Jan 2016)",
      "https://www.govinfo.gov/content/pkg/FR-2016-01-21/html/2016-01043.htm",
      "CFO attestation for LISCC firms; proposals to extend; applicability to other categories not confirmed"),
@@ -1950,9 +1962,14 @@ SOURCES = [
     ("S22", "Basel Committee - BCBS 239 Principles and implementation progress",
      "https://www.bis.org/bcbs/publ/d559.pdf",
      "Risk data aggregation and risk reporting principles; data lineage remains a challenge"),
-    ("S24", "OSFI - Guideline B-15 Climate Risk Management (final, March 2023)",
-     "https://www.osfi-bsif.gc.ca/en/news/osfi-issues-new-guideline-climate-risk-management",
-     "Climate risk management and climate-related financial disclosure expectations for FRFIs; effective fiscal year-end 2024 for D-SIBs"),
+    ("S24", "OSFI - Guideline B-15 Climate Risk Management (final guideline and consultation response)",
+     "https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/osfi-issues-final-guideline-b-15-responds-consultation-feedback",
+     "Climate risk management and climate-related financial disclosure expectations for FRFIs (except foreign bank branches);"
+     " effective fiscal year-end 2024 for D-SIBs and IAIGs"),
+    ("S25", "Basel Framework - DIS: Disclosure requirements (DIS20 overview of risk management, key prudential metrics and RWA)",
+     "https://www.bis.org/committees/bcbs/basel-framework/standard/dis?allChapters=true",
+     "KM1 key metrics: banks are expected to add narrative commentary explaining any significant change in each metric"
+     " compared with previous quarters, including the key drivers"),
     ("S23", "Supplied Finance Process Taxonomy (one-page PDF, seven towers, shared service vs retained)",
      "Uploaded by the user in this session",
      "Tower and L2 process names and delivery model used for every row"),
@@ -1979,7 +1996,7 @@ def build():
         att = r["attestations"] or (CASCADE if r["priority"] == "P1" else "ATT-11")
         r2 = dict(id=rid, tower_name=TOWERS[r["tower"]], anchor=anchor, model=model,
                   reviewer=REVIEWER[r["priority"]], tolerance=REC_PATTERNS[r["pattern"]][2],
-                  pattern_name=REC_PATTERNS[r["pattern"]][0], basis_text=BASIS[r["basis"]], **r)
+                  pattern_name=REC_PATTERNS[r["pattern"]][0], basis_text=basis_text(r["basis"]), **r)
         r2["attestations"] = att
         recon_rows.append(r2)
 
@@ -1996,7 +2013,7 @@ def build():
         default_att = "ATT-09" if v["tower"] in ("FPA", "IR") else "ATT-10"
         v2 = dict(id=vid, tower_name=TOWERS[v["tower"]], anchor=anchor, model=model,
                   threshold=VAR_PATTERNS[v["pattern"]][2], pattern_name=VAR_PATTERNS[v["pattern"]][0],
-                  basis_text=BASIS[v["basis"]], **v)
+                  basis_text=basis_text(v["basis"], variance=True), **v)
         v2["attestations"] = v["attestations"] or default_att
         var_rows.append(v2)
 
@@ -2278,7 +2295,7 @@ def write_workbook(recon_rows, var_rows, path):
     headers = ["List", "Code", "Name", "Meaning", "Default tolerance or threshold"]
     rows = [["Recon pattern", k, v[0], v[1], v[2]] for k, v in REC_PATTERNS.items()]
     rows += [["Variance pattern", k, v[0], v[1], v[2]] for k, v in VAR_PATTERNS.items()]
-    rows += [["Basis", k, k, v, ""] for k, v in BASIS.items()]
+    rows += [["Basis", k, k, basis_text(k, variance=True), ""] for k in BASIS]
     rows += [["Priority", k, k, v, REVIEWER[k]] for k, v in PRIORITY.items()]
     rows += [["Cascade level", "", lvl, "Attestation cascade level", ""] for lvl in (L1, L2_, L3, L4, L5, LR)]
     table(cd, headers, rows, [18, 8, 30, 80, 50])
@@ -2325,7 +2342,7 @@ def main():
         extension_processes=[dict(tower=t, l2=l2, closest_taxonomy_item=a, suggested_model=m) for t, l2, a, m in EXT_PROCESSES],
         codes=dict(recon_patterns={k: dict(name=v[0], meaning=v[1], tolerance=v[2]) for k, v in REC_PATTERNS.items()},
                    variance_patterns={k: dict(name=v[0], meaning=v[1], threshold=v[2]) for k, v in VAR_PATTERNS.items()},
-                   basis=BASIS, priority=PRIORITY),
+                   basis={k: basis_text(k, variance=True) for k in BASIS}, priority=PRIORITY),
         reconciliations=recon_rows,
         variance_analyses=var_rows,
         attestations=[dict(zip(["id", "name", "level", "signatory", "recipient", "frequency", "what", "evidenced_by",
