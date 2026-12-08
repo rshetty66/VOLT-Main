@@ -24,16 +24,34 @@ export type WarehouseStatus = {
   configured: boolean;
   host: string | null;
   warehouse_id_set: boolean;
+  /** The variable the warehouse id was read from, so an empty seat is never a mystery. */
+  warehouse_id_from: string | null;
   token_set: boolean;
   allowed_statements: string[];
   reason: string;
 };
 
+/**
+ * Both names are accepted for the warehouse id: DATABRICKS_WAREHOUSE_ID is the seam's own, and
+ * VOLT_DATABRICKS_WAREHOUSE is what the ledger service in render.yaml already carries. One token and
+ * one host serving two services should not need the id typed twice under two names.
+ */
+const WAREHOUSE_KEYS = ["DATABRICKS_WAREHOUSE_ID", "VOLT_DATABRICKS_WAREHOUSE"] as const;
+
 const env = () => {
   const host = process.env.DATABRICKS_HOST?.trim() ?? "";
   const token = process.env.DATABRICKS_TOKEN?.trim() ?? "";
-  const warehouse = process.env.DATABRICKS_WAREHOUSE_ID?.trim() ?? "";
-  return { host, token, warehouse };
+  let warehouse = "";
+  let warehouseKey: string | null = null;
+  for (const key of WAREHOUSE_KEYS) {
+    const value = process.env[key]?.trim() ?? "";
+    if (value) {
+      warehouse = value;
+      warehouseKey = key;
+      break;
+    }
+  }
+  return { host, token, warehouse, warehouseKey };
 };
 
 const redactHost = (host: string): string => {
@@ -63,13 +81,14 @@ export function readOnly(statement: string): { ok: true } | { ok: false; reason:
 }
 
 export const warehouseStatus = (): WarehouseStatus => {
-  const { host, token, warehouse } = env();
+  const { host, token, warehouse, warehouseKey } = env();
   const configured = Boolean(host && token && warehouse);
   return {
     mode: configured ? "live" : "snapshot",
     configured,
     host: host ? redactHost(host) : null,
     warehouse_id_set: Boolean(warehouse),
+    warehouse_id_from: warehouseKey,
     token_set: Boolean(token),
     allowed_statements: ALLOWED.map((keyword) => keyword.toUpperCase()),
     reason: configured
@@ -77,7 +96,7 @@ export const warehouseStatus = (): WarehouseStatus => {
       : `Snapshot: ${[
           host ? "" : "DATABRICKS_HOST",
           token ? "" : "DATABRICKS_TOKEN",
-          warehouse ? "" : "DATABRICKS_WAREHOUSE_ID",
+          warehouse ? "" : "DATABRICKS_WAREHOUSE_ID (or VOLT_DATABRICKS_WAREHOUSE)",
         ]
           .filter(Boolean)
           .join(", ")} not set, so every figure on this screen comes from the committed snapshot.`,
