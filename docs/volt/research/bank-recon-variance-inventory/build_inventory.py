@@ -1741,7 +1741,7 @@ var("OPS", PAY, AN_, "Payment exceptions trend (rejects, returns, repairs)", "Cu
 var("REG", USR, WK_, "US IHC CET1 ratio walk and stress capital buffer headroom", "Opening to closing and vs requirement",
     "CET1 capital, RWA, CET1 ratio vs minimum plus stress capital buffer", "US IHC, US bank",
     "Walk: earnings, distributions, capital actions, RWA drivers; headroom to requirement", "Quarterly", "US IHC board, Federal Reserve",
-    "US Regulatory Reporting / US Treasury", "Federal Reserve capital rules; stress capital buffer", "IND", "S11", "WALK",
+    "US Regulatory Reporting / US Treasury", "Federal Reserve capital rules; stress capital buffer", "IND", "S11; S26", "WALK",
     "FR Y-9C HC-R, capital plan", "ATT-27, ATT-30")
 
 # ---------------------------------------------------------------------------
@@ -1912,7 +1912,8 @@ SOURCES = [
      "Climate Risk Returns effective FY2024 for D-SIBs; exposures and financed emissions (Scopes 1-3)"),
     ("S06", "OSFI - CAR 2024 Chapter 9 Market Risk; implementation letter",
      "https://www.osfi-bsif.gc.ca/sites/default/files/2023-12/car24_chpt9.pdf",
-     "Revised market risk and CVA chapters effective fiscal Q1-2024; internal models approach and backtesting sections"),
+     "Revised market risk and CVA chapters effective fiscal Q1-2024; internal models approach (9.6), including backtesting and"
+     " P&L attribution test requirements (9.6.3)"),
     ("S07", "BMO Financial Group - 2025 Annual Report, MD&A",
      "https://blue.www.bmo.com/ir/archive/en/bmo_ar2025_MDA.pdf",
      "Four operating segments from Q4 2025; DC&P and ICFR effective; NI 52-109 and Exchange Act certification; KPMG ICFR audit"),
@@ -1925,10 +1926,9 @@ SOURCES = [
     ("S10", "Bank of Montreal - Form 6-K Q1 2026 (SEC EDGAR)",
      "https://www.sec.gov/Archives/edgar/data/927971/000092797126000059/bmo-20260131_d2.htm",
      "Operating segments plus Corporate Services"),
-    ("S11", "BMO Financial Corp - 2026 Dodd-Frank stress test disclosure; Federal Reserve 2026 SCB actions for BMO",
+    ("S11", "BMO Financial Corp - 2026 Dodd-Frank stress test disclosure",
      "https://www.bmo.com/ir/files/F26%20Files/2026BFCBBNAStressTest.pdf",
-     "US IHC is Category III ($250bn+ assets) and subject to supervisory and company-run stress tests; Federal Reserve sets its"
-     " stress capital buffer; in February 2026 it deferred the 2026 SCB notices to 2027, so the current buffer carries over"),
+     "US IHC is Category III ($250bn+ assets) and subject to supervisory and company-run stress tests"),
     ("S12", "Federal Register - FR Y-14 CFO attestation final rule (81 FR, 21 Jan 2016)",
      "https://www.govinfo.gov/content/pkg/FR-2016-01-21/html/2016-01043.htm",
      "CFO attestation for LISCC firms; proposals to extend; applicability to other categories not confirmed"),
@@ -1970,6 +1970,10 @@ SOURCES = [
      "https://www.bis.org/committees/bcbs/basel-framework/standard/dis?allChapters=true",
      "KM1 key metrics: banks are expected to add narrative commentary explaining any significant change in each metric"
      " compared with previous quarters, including the key drivers"),
+    ("S26", "Federal Reserve - 2026 stress capital buffer actions for BMO Financial Corp (press release of 4 February 2026)",
+     "https://www.federalreserve.gov/supervisionreg/files/2026-scb-actions-bmo.pdf",
+     "In February 2026 the Federal Reserve extended to 1 October 2027 the deadlines for notice of stress capital buffer"
+     " requirements calculated in 2026; BMO Financial Corp stays subject to its current stress capital buffer until then"),
     ("S23", "Supplied Finance Process Taxonomy (one-page PDF, seven towers, shared service vs retained)",
      "Uploaded by the user in this session",
      "Tower and L2 process names and delivery model used for every row"),
@@ -2132,7 +2136,7 @@ def write_workbook(recon_rows, var_rows, path):
         ("Sources: regulatory and company sources located for this inventory.", BODY_FONT),
         ("", BODY_FONT),
         ("Reading the Basis column", H2),
-        ("REG: tied to a regulation or regulator guidance that was located (see Source IDs). STD: required by an accounting standard (IFRS / IAS; US GAAP ASC for US entities); on a variance row, the standard requires that movement or reconciliation in the disclosures, while plan, forecast and management analyses are IND."
+        ("REG: tied to a regulation or regulator guidance that was located (see Source IDs); on a variance row, the cited source requires that analysis. STD: required by an accounting standard (IFRS / IAS; US GAAP ASC for US entities); on a variance row, the standard requires that movement or reconciliation in the disclosures, while plan, forecast and management analyses are IND."
          " IND: industry practice for this bank profile. The named bank's internal reconciliation and variance inventory is not public, so"
          " IND rows are what such a bank typically runs, not a confirmed list of its controls.", BODY_FONT),
         ("", BODY_FONT),

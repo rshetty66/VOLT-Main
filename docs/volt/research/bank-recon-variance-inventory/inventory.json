@@ -11785,7 +11785,7 @@
    "owner": "US Regulatory Reporting / US Treasury",
    "driver": "Federal Reserve capital rules; stress capital buffer",
    "basis": "IND",
-   "sources": "S11",
+   "sources": "S11; S26",
    "pattern": "WALK",
    "inputs": "FR Y-9C HC-R, capital plan",
    "attestations": "ATT-27, ATT-30"
@@ -13146,7 +13146,7 @@
    "id": "S06",
    "title": "OSFI - CAR 2024 Chapter 9 Market Risk; implementation letter",
    "url": "https://www.osfi-bsif.gc.ca/sites/default/files/2023-12/car24_chpt9.pdf",
-   "supports": "Revised market risk and CVA chapters effective fiscal Q1-2024; internal models approach and backtesting sections"
+   "supports": "Revised market risk and CVA chapters effective fiscal Q1-2024; internal models approach (9.6), including backtesting and P&L attribution test requirements (9.6.3)"
   },
   {
    "id": "S07",
@@ -13174,9 +13174,9 @@
   },
   {
    "id": "S11",
-   "title": "BMO Financial Corp - 2026 Dodd-Frank stress test disclosure; Federal Reserve 2026 SCB actions for BMO",
+   "title": "BMO Financial Corp - 2026 Dodd-Frank stress test disclosure",
    "url": "https://www.bmo.com/ir/files/F26%20Files/2026BFCBBNAStressTest.pdf",
-   "supports": "US IHC is Category III ($250bn+ assets) and subject to supervisory and company-run stress tests; Federal Reserve sets its stress capital buffer; in February 2026 it deferred the 2026 SCB notices to 2027, so the current buffer carries over"
+   "supports": "US IHC is Category III ($250bn+ assets) and subject to supervisory and company-run stress tests"
   },
   {
    "id": "S12",
@@ -13255,6 +13255,12 @@
    "title": "Basel Framework - DIS: Disclosure requirements (DIS20 overview of risk management, key prudential metrics and RWA)",
    "url": "https://www.bis.org/committees/bcbs/basel-framework/standard/dis?allChapters=true",
    "supports": "KM1 key metrics: banks are expected to add narrative commentary explaining any significant change in each metric compared with previous quarters, including the key drivers"
+  },
+  {
+   "id": "S26",
+   "title": "Federal Reserve - 2026 stress capital buffer actions for BMO Financial Corp (press release of 4 February 2026)",
+   "url": "https://www.federalreserve.gov/supervisionreg/files/2026-scb-actions-bmo.pdf",
+   "supports": "In February 2026 the Federal Reserve extended to 1 October 2027 the deadlines for notice of stress capital buffer requirements calculated in 2026; BMO Financial Corp stays subject to its current stress capital buffer until then"
   },
   {
    "id": "S23",
