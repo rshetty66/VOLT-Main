@@ -31,8 +31,8 @@ function shade(hex: string, f: number): string {
 
 /** Layer accents from the brand board; the light set is for white pages, the dark set for the console. */
 const LAYER_COLOURS = {
-  dark: ["#00e5ff", "#8c9eff", "#d4af37", "#3a8fa3", "#a9b1c7", "#ff5722", "#2fd49a"],
-  light: ["#0097a7", "#3d4a8f", "#b8921c", "#5a6278", "#00838f", "#e64a19", "#1b8a5a"],
+  dark: ["#00e5ff", "#8c9eff", "#d4af37", "#3a8fa3", "#a9b1c7", "#ff5722", "#4fd0d8"],
+  light: ["#0097a7", "#3d4a8f", "#b8921c", "#5a6278", "#00838f", "#e64a19", "#16707d"],
 };
 
 /** What happens to a system: new is cyan, kept is neutral, retired is orange and struck through. */

@@ -162,7 +162,7 @@ export function kpiStrip(spec: ChartSpec): string {
 
 export const CSS = `
 :root{--bg:#000;--p1:#000;--p2:#0b0d12;--p3:#161a24;--bd:#323a55;--tx:#eef1f7;--mu:#b3bad0;--dim:#8e96ae;
---cyan:#00e5ff;--gold:#d4af37;--orange:#ff5722;--good:#2fd49a;--bad:#ff8a65;--ease:cubic-bezier(.16,1,.3,1);
+--cyan:#00e5ff;--gold:#d4af37;--orange:#ff5722;--good:#4fd0d8;--bad:#ff8a65;--ease:cubic-bezier(.16,1,.3,1);
 --vv-accent:var(--cyan);--vv-on-accent:var(--bg);--vv-ink:#dce0ea;--vv-muted:var(--mu);--vv-line:var(--bd);--vv-panel:var(--p1);--vv-tip-bg:var(--p2);--vv-bad:var(--bad)}
 *{box-sizing:border-box}
 html{color-scheme:dark}

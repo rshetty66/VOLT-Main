@@ -287,8 +287,8 @@ export const VIZ_SCRIPT = `
    * The walkthrough lights the step's systems and draws a flow from the step in which both of its ends are lit; going
    * back rebuilds the state from step 1, so it is always exact. Keys: Left, Right, Space, Home.
    */
-  var COA = { thin: ['#5f8a54', 'Thin GL segment'], thick: ['#c99a2e', 'Thick sub-ledger dimension'], analytical: ['#d9cfb0', 'Analytical dimension'] };
-  var GROUP = ['#2c5f6e', '#a63a02', '#8c6400', '#9c2f45', '#4f6b2f'];
+  var COA = { thin: ['#3f8f96', 'Thin GL segment'], thick: ['#c99a2e', 'Thick sub-ledger dimension'], analytical: ['#d9cfb0', 'Analytical dimension'] };
+  var GROUP = ['#2c5f6e', '#a63a02', '#8c6400', '#9c2f45', '#5b4b7a'];
   function arch(fig){
     var svg = fig.querySelector('svg.va'); if (!svg || fig.__arch) return; fig.__arch = 1;
     var json = function(a, d){ try { return JSON.parse(svg.getAttribute(a) || d); } catch (e) { return JSON.parse(d); } };

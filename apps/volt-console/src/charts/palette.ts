@@ -41,10 +41,10 @@ export const DARK: Palette = {
   pass: "#00e5ff",
   fail: "#ff5722",
   notRun: "#6c7694",
-  positive: "#2fd49a",
+  positive: "#4fd0d8",
   negInk: "#ff8a65",
   tile: "#0d1017",
-  cats: ["#00e5ff", "#d4af37", "#ff5722", "#8c9eff", "#2fd49a", "#a9b1c7"],
+  cats: ["#00e5ff", "#d4af37", "#ff5722", "#8c9eff", "#4fd0d8", "#a9b1c7"],
   font,
 };
 
@@ -61,7 +61,7 @@ export const LIGHT: Palette = {
   pass: "#0097a7",
   fail: "#ff5722",
   notRun: "#8a90a5",
-  positive: "#13895f",
+  positive: "#0f7b83",
   negInk: "#c2410c",
   tile: "#f5f6fa",
   cats: ["#1a1e2e", "#0097a7", "#a8841c", "#e64a19", "#5c6bc0", "#6b7280"],

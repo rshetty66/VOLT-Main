@@ -46,7 +46,7 @@ export function Ring({ done, total, size = 18 }: { done: number; total: number; 
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true" focusable="false">
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line-strong)" strokeWidth="2" />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--ok-ring, #3fb950)" strokeWidth="2" strokeDasharray={c} strokeDashoffset={c * (1 - (total ? done / total : 0))} strokeLinecap="round" transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--ok-ring, var(--teal))" strokeWidth="2" strokeDasharray={c} strokeDashoffset={c * (1 - (total ? done / total : 0))} strokeLinecap="round" transform={`rotate(-90 ${size / 2} ${size / 2})`} />
     </svg>
   );
 }
