@@ -1,0 +1,186 @@
+{
+ "note": "Where each role lands, and why. The Experience layer said every role landed on the same screen with only the data narrowed. This is the decision that fixes it: a role owns an order, an anchor to land on, and a sentence saying why. The server resolves the caller's role from roles.json, so this file can never widen what someone may read; it only decides what they see first.",
+ "version": "1",
+ "sections": {
+  "pv-reference": {
+   "label": "Reference",
+   "title": "Banking reference architecture",
+   "is": "the DFRA band, the medallion stages and the rails a product is assembled from"
+  },
+  "pv-layers": {
+   "label": "Layers",
+   "title": "Six layers",
+   "is": "the six DFRA layers, what this build has in each and what it does not"
+  },
+  "pv-orchestration": {
+   "label": "Orchestration",
+   "title": "Orchestration",
+   "is": "the lifecycle stages and the events that flow through them, left to right"
+  },
+  "pv-book": {
+   "label": "Book",
+   "title": "The book",
+   "is": "the accounts, instruments and journals the warehouse holds for this product"
+  },
+  "pv-sample": {
+   "label": "Sample books",
+   "title": "Sample books",
+   "is": "the twelve design-only products, with a sample book built from their own registry events"
+  },
+  "pv-processes": {
+   "label": "Processes",
+   "title": "Subledger processes",
+   "is": "invoices, fixed assets, allocations, intercompany and the close, by process"
+  },
+  "pv-taxonomy": {
+   "label": "Inventory",
+   "title": "Reconciliation and variance inventory",
+   "is": "the 321 reconciliations and the close calendar, configurable under enforced rules"
+  },
+  "pv-activity": {
+   "label": "Breaks",
+   "title": "Breaks and variances",
+   "is": "the open breaks, their ageing and the quarter-on-quarter comparatives"
+  },
+  "pv-governance": {
+   "label": "Governance",
+   "title": "Governance",
+   "is": "who you are, the work routed to you, the model risk register, the audit trail and the cost"
+  }
+ },
+ "roles": {
+  "analyst": {
+   "lands_on": "pv-activity",
+   "why": "An analyst works the breaks. They land on the open exceptions routed to them, with the book one click away to check a balance against.",
+   "order": [
+    "pv-activity",
+    "pv-book",
+    "pv-processes",
+    "pv-taxonomy",
+    "pv-layers",
+    "pv-orchestration",
+    "pv-reference",
+    "pv-governance"
+   ],
+   "hidden": [
+    "pv-sample"
+   ]
+  },
+  "controller": {
+   "lands_on": "pv-governance",
+   "why": "A tower controller approves, so they land on the queue that is waiting for them, then on the breaks and the book those items refer to.",
+   "order": [
+    "pv-governance",
+    "pv-activity",
+    "pv-book",
+    "pv-processes",
+    "pv-taxonomy",
+    "pv-layers",
+    "pv-orchestration",
+    "pv-reference",
+    "pv-sample"
+   ],
+   "hidden": []
+  },
+  "group-controller": {
+   "lands_on": "pv-book",
+   "why": "A group controller signs the book, so they land on what posted, with the layers and the orchestration that produced it behind it.",
+   "order": [
+    "pv-book",
+    "pv-governance",
+    "pv-layers",
+    "pv-orchestration",
+    "pv-reference",
+    "pv-processes",
+    "pv-taxonomy",
+    "pv-activity",
+    "pv-sample"
+   ],
+   "hidden": []
+  },
+  "cfo": {
+   "lands_on": "pv-reference",
+   "why": "The CFO is answering a board question, so they land on the architecture that stands behind every number, then on the product measures and the book.",
+   "order": [
+    "pv-reference",
+    "pv-book",
+    "pv-layers",
+    "pv-activity",
+    "pv-taxonomy",
+    "pv-orchestration",
+    "pv-processes",
+    "pv-sample",
+    "pv-governance"
+   ],
+   "hidden": []
+  },
+  "auditor": {
+   "lands_on": "pv-governance",
+   "why": "An auditor tests the evidence, so they land on the trail and the register, then on the layers and the inventory that the evidence is drawn from. They see no partner measures: audit reads postings, not a performance view.",
+   "order": [
+    "pv-governance",
+    "pv-layers",
+    "pv-taxonomy",
+    "pv-book",
+    "pv-activity",
+    "pv-sample",
+    "pv-reference",
+    "pv-orchestration",
+    "pv-processes"
+   ],
+   "hidden": []
+  }
+ },
+ "partner_strip": {
+  "audience": "the business partner reading product performance",
+  "shown_for": [
+   "analyst",
+   "controller",
+   "group-controller",
+   "cfo"
+  ],
+  "note": "Counts come from the warehouse coverage in this snapshot. Value comes from the sample books only, because the posted rows carry counts and not amounts, and every figure says which of the two it is.",
+  "measures": [
+   {
+    "id": "journals",
+    "label": "Journals",
+    "from": "coverage",
+    "kind": "count"
+   },
+   {
+    "id": "instruments",
+    "label": "Instruments",
+    "from": "coverage",
+    "kind": "count"
+   },
+   {
+    "id": "events",
+    "label": "Events",
+    "from": "coverage",
+    "kind": "count"
+   },
+   {
+    "id": "accounts",
+    "label": "Accounts",
+    "from": "coverage",
+    "kind": "count"
+   },
+   {
+    "id": "fim_lines",
+    "label": "FIM lines",
+    "from": "coverage",
+    "kind": "count"
+   },
+   {
+    "id": "posting_value",
+    "label": "Gross posting value",
+    "from": "book",
+    "kind": "money"
+   }
+  ]
+ },
+ "no_screen_roles": [
+  "agent"
+ ],
+ "no_screen_note": "An agent has no screen of its own: it works through the work queue and its runs are traced under Governance. Naming that here keeps the policy complete instead of leaving one actor with an unexplained layout."
+}

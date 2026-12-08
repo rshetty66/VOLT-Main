@@ -7,7 +7,9 @@ import { ActivityPanel } from "./ActivityPanel";
 import { ReferenceArchitecture } from "./ReferenceArchitecture";
 import { ProductBooks } from "./ProductBooks";
 import { Governance } from "./Governance";
+import { PartnerStrip } from "./PartnerStrip";
 import { actorHeaders, onActorChange } from "../actor";
+import { LandingBanner, type Landing } from "./LandingBanner";
 import { proofStatus, PROOF_LABEL, type BookRow, type EvidenceCard } from "../gsibEvidence";
 import {
   gaapSeverityOf,
@@ -194,6 +196,8 @@ export function ProductView() {
   const [openBands, setOpenBands] = useState<BandId[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // Which role this screen belongs to, decided by the server from the actor, not by the browser.
+  const [landing, setLanding] = useState<Landing | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -220,9 +224,27 @@ export function ProductView() {
           .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`finance coverage: HTTP ${r.status}`))))
           .then((body: Coverage) => setBook(body))
           .catch((e) => setError(errText(e)));
+        void fetch("/api/experience/landing", { headers: actorHeaders() })
+          .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`landing: HTTP ${r.status}`))))
+          .then((body: Landing) => setLanding(body))
+          .catch(() => setLanding(null));
       }),
     [],
   );
+
+  useEffect(() => {
+    void fetch("/api/experience/landing", { headers: actorHeaders() })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`landing: HTTP ${r.status}`))))
+      .then((body: Landing) => setLanding(body))
+      .catch(() => setLanding(null));
+  }, []);
+
+  /** The policy's position for a section. A section the policy does not order keeps its own place. */
+  const orderOf = (id: string): number => {
+    const index = landing?.order.findIndex((section) => section.id === id) ?? -1;
+    return index >= 0 ? index : 50;
+  };
+  const hiddenFor = (id: string): boolean => landing?.hidden.includes(id) ?? false;
 
   // Which products have a sample book in place of a posting, so the book says Sample and not
   // Design only. A failed call leaves the set empty and the table falls back to its own status.
@@ -372,15 +394,24 @@ export function ProductView() {
             ))}
           </select>
           <nav className="pv-jump" aria-label="Sections">
-            <a href="#pv-reference">Reference</a>
-            <a href="#pv-layers">Layers</a>
-            <a href="#pv-orchestration">Orchestration</a>
-            <a href="#pv-book">Book</a>
-            <a href="#pv-sample">Sample books</a>
-            <a href="#pv-processes">Processes</a>
-            <a href="#pv-taxonomy">Inventory</a>
-            <a href="#pv-activity">Breaks</a>
-            <a href="#pv-governance">Governance</a>
+            {(landing?.order.length
+              ? landing.order.filter((section) => !section.hidden)
+              : [
+                  { id: "pv-reference", label: "Reference" },
+                  { id: "pv-layers", label: "Layers" },
+                  { id: "pv-orchestration", label: "Orchestration" },
+                  { id: "pv-book", label: "Book" },
+                  { id: "pv-sample", label: "Sample books" },
+                  { id: "pv-processes", label: "Processes" },
+                  { id: "pv-taxonomy", label: "Inventory" },
+                  { id: "pv-activity", label: "Breaks" },
+                  { id: "pv-governance", label: "Governance" },
+                ]
+            ).map((section) => (
+              <a key={section.id} href={`#${section.id}`}>
+                {section.label}
+              </a>
+            ))}
           </nav>
           {summary && (
             <p className="pv-count">
@@ -392,7 +423,11 @@ export function ProductView() {
 
       {error && <p className="pv-error">{error}</p>}
 
+      <LandingBanner landing={landing} />
+
       {overview && <CfoStrip data={overview} />}
+
+      {landing?.partner_strip.shown && <PartnerStrip onPick={(product: string) => setPrdId(product)} />}
 
       {bookRow && (
         <p className="pv-bookline">
@@ -405,7 +440,7 @@ export function ProductView() {
 
       <div className="pv-body">
         <div className="pv-stack">
-          <section className="pv-section" id="pv-reference">
+          <section className="pv-section" id="pv-reference" style={{ order: orderOf("pv-reference") }} hidden={hiddenFor("pv-reference")}>
             <div className="pv-section-head">
               <h2>Banking reference architecture &middot; the DFRA spine</h2>
               <p>
@@ -418,7 +453,7 @@ export function ProductView() {
             <ReferenceArchitecture />
           </section>
 
-          <section className="pv-section" id="pv-layers">
+          <section className="pv-section" id="pv-layers" style={{ order: orderOf("pv-layers") }} hidden={hiddenFor("pv-layers")}>
             <div className="pv-section-head">
               <h2>This product through the five layers</h2>
               <p>
@@ -482,7 +517,7 @@ export function ProductView() {
               })}
           </section>
 
-          <section className="pv-section" id="pv-orchestration">
+          <section className="pv-section" id="pv-orchestration" style={{ order: orderOf("pv-orchestration") }} hidden={hiddenFor("pv-orchestration")}>
             <div className="pv-section-head">
               <h2>Orchestration</h2>
               <p>Four lanes, left to right and top to bottom: each event enters at the top and leaves reported.</p>
@@ -566,7 +601,7 @@ export function ProductView() {
                 );
               })}
           </section>
-          <section className="pv-section" id="pv-book">
+          <section className="pv-section" id="pv-book" style={{ order: orderOf("pv-book") }} hidden={hiddenFor("pv-book")}>
             <div className="pv-section-head">
               <h2>The book · all 26 products</h2>
               <p>
@@ -594,7 +629,7 @@ export function ProductView() {
             )}
           </section>
 
-          <section className="pv-section" id="pv-sample">
+          <section className="pv-section" id="pv-sample" style={{ order: orderOf("pv-sample") }} hidden={hiddenFor("pv-sample")}>
             <div className="pv-section-head">
               <h2>Sample books &middot; the products with nothing posted yet</h2>
               <p>
@@ -607,7 +642,7 @@ export function ProductView() {
             <ProductBooks seedProduct={prdId} />
           </section>
 
-          <section className="pv-section" id="pv-processes">
+          <section className="pv-section" id="pv-processes" style={{ order: orderOf("pv-processes") }} hidden={hiddenFor("pv-processes")}>
             <div className="pv-section-head">
               <h2>Finance processes · subledger and close</h2>
               <p>
@@ -619,7 +654,7 @@ export function ProductView() {
             <SubledgerPanel />
           </section>
 
-          <section className="pv-section" id="pv-taxonomy">
+          <section className="pv-section" id="pv-taxonomy" style={{ order: orderOf("pv-taxonomy") }} hidden={hiddenFor("pv-taxonomy")}>
             <div className="pv-section-head">
               <h2>Reconciliation and variance inventory · the close calendar</h2>
               <p>
@@ -632,7 +667,7 @@ export function ProductView() {
             <TaxonomyPanel />
           </section>
 
-          <section className="pv-section" id="pv-activity">
+          <section className="pv-section" id="pv-activity" style={{ order: orderOf("pv-activity") }} hidden={hiddenFor("pv-activity")}>
             <div className="pv-section-head">
               <h2>Breaks, variances and comparatives · one quarter of the book</h2>
               <p>
@@ -645,7 +680,7 @@ export function ProductView() {
             </div>
             <ActivityPanel />
           </section>
-          <section className="pv-section" id="pv-governance">
+          <section className="pv-section" id="pv-governance" style={{ order: orderOf("pv-governance") }} hidden={hiddenFor("pv-governance")}>
             <div className="pv-section-head">
               <h2>Governance &middot; scope, queue, audit and cost</h2>
               <p>

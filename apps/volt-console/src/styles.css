@@ -2148,3 +2148,56 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .cc-moved, .cc-refused { margin: 0; padding: 0; list-style: none; font-size: 8px; color: var(--body); display: flex; flex-direction: column; gap: 2px; }
 .cc-moved li { font-family: var(--mono); color: var(--gold); }
 .cc-refused li { display: grid; grid-template-columns: 56px 90px minmax(0, 1fr); gap: 6px; font-family: var(--mono); color: var(--muted); }
+
+/* The landing strip: which role this screen belongs to, what it lands on and why. */
+.pv-landing {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px;
+  border: 1px solid var(--line); border-left: 2px solid var(--accent); border-radius: 6px;
+  padding: 6px 10px; margin: 0 0 var(--sp-3); background: var(--tint-02);
+}
+.pv-landing-who { font-family: var(--mono); font-size: 9px; text-transform: uppercase; color: var(--accent); }
+.pv-landing-who em { font-style: normal; color: var(--orange); text-transform: none; }
+.pv-landing-what { font-size: var(--fs-3); color: var(--body); }
+.pv-landing-what b { color: var(--heading); }
+.pv-landing-why { font-family: var(--mono); font-size: 8px; color: var(--muted); margin-left: auto; }
+.pv-landing-warn { flex-basis: 100%; font-size: 8px; color: var(--orange); }
+
+/* The partner strip: product measures with their provenance, not a pitch. */
+.ps { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; display: flex; flex-direction: column; gap: 6px; }
+.ps-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ps-head h2 { margin: 0; font-size: var(--fs-6); color: var(--heading); }
+.ps-scope { margin-left: auto; font-family: var(--mono); font-size: 8px; color: var(--chandan); }
+.ps-table { overflow-x: auto; }
+.ps table { width: 100%; border-collapse: collapse; font-size: var(--fs-2); }
+.ps th {
+  text-align: left; font-family: var(--mono); font-size: 8px; text-transform: uppercase; color: var(--chandan);
+  border-bottom: 1px solid var(--line-strong); padding: 3px 6px; font-weight: 500; white-space: nowrap;
+}
+.ps th.r { text-align: right; }
+.ps th button {
+  background: none; border: 0; padding: 0; cursor: pointer; color: inherit;
+  font: inherit; text-transform: inherit; letter-spacing: inherit;
+}
+.ps th button.on { color: var(--accent); }
+.ps th button:hover { color: var(--heading); }
+.ps td { padding: 2px 6px; border-bottom: 1px solid var(--line); color: var(--body); vertical-align: baseline; }
+.ps td.r { text-align: right; font-family: var(--mono); }
+.ps tfoot td { border-bottom: none; border-top: 1px solid var(--line-strong); color: var(--gold); font-family: var(--mono); font-size: 8px; padding-top: 4px; }
+.ps tfoot td.r { text-align: right; }
+.ps-group { display: block; font-size: 8px; color: var(--muted); }
+.ps-pick {
+  background: none; border: 0; padding: 0; cursor: pointer; color: var(--accent);
+  font-family: var(--mono); font-size: 9px; text-decoration: underline; text-underline-offset: 2px;
+}
+.ps-pick:hover { color: var(--heading); }
+.ps-status {
+  font-family: var(--mono); font-size: 8px; text-transform: uppercase; border: 1px solid var(--line-strong);
+  border-radius: 999px; padding: 0 5px; color: var(--muted);
+}
+.ps-status.posted { color: var(--gold); border-color: var(--gold); }
+.ps-status.no-instruments { color: var(--orange); border-color: var(--orange); }
+.ps-bal { display: block; font-family: var(--mono); font-size: 7.5px; color: var(--teal); }
+.ps-note { margin: 0; font-size: 8px; color: var(--muted); line-height: 1.45; }
+.ps-src { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.ps-src code { font-family: var(--mono); font-size: 7.5px; color: var(--chandan); }
+.ps-empty { margin: 0; font-size: var(--fs-2); color: var(--muted); font-style: italic; }
