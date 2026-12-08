@@ -179,8 +179,8 @@ export function EvidenceDrawer({ event, card, stage, book, consumers, gates, sna
               </div>
               <p className="pv-rule-note">
                 Debits equal credits by construction: both legs come from one rule, and the sample amounts are illustrative.
-                <span className="pv-missing" title="the snapshot aggregates journals by product and archetype; it carries no journal id">
-                  posted journal ids
+                <span className="pv-missing" title="this drawer shows the rule's template; the posted lines and their ids are in the Lineage tab for this event">
+                  ids in Lineage
                 </span>
               </p>
             </>

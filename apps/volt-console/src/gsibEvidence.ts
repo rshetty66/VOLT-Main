@@ -122,7 +122,9 @@ export function lineageSteps(input: EvidenceInput): LineageStep[] {
       value: `${input.event.primarySystem || "no system of record"} \u00b7 ${input.event.evtId}`,
       detail: "the event as captured, before any accounting",
       done: Boolean(input.event.primarySystem),
-      missing: input.event.primarySystem ? [{ field: "feed name, last load, records received vs landed", why: "the registry carries the system, not the interface" }] : undefined,
+      missing: input.event.primarySystem
+        ? [{ field: "no feed stats", why: "the registry carries the system, not the interface: no feed name, last load or landed count" }]
+        : undefined,
     },
     {
       label: "Contract",
@@ -135,14 +137,14 @@ export function lineageSteps(input: EvidenceInput): LineageStep[] {
       value: `${input.event.arcId} \u00b7 ${rule ? `Dr ${rule.debitAccount} / Cr ${rule.creditAccount}` : "no posting rule"}`,
       detail: "the archetype and the accounts it derives",
       done: Boolean(rule),
-      missing: rule ? [{ field: "rule id, version and trigger condition", why: "the registry carries the archetype, not its version" }] : undefined,
+      missing: rule ? [{ field: "no rule version", why: "the registry carries the archetype, not the rule id, its version or the condition that fires it" }] : undefined,
     },
     {
       label: "Journal line",
       value: hasJournal ? `${e?.drCoa || e?.debitAccount || "\u2014"} \u2192 ${e?.crCoa || e?.creditAccount || "\u2014"}` : "no journal: status event",
       detail: hasJournal ? "the two legs and their 9-dimension strings" : "this event is carried for its lifecycle stage",
       done: hasJournal,
-      missing: hasJournal ? [{ field: "posted journal ids", why: "the snapshot aggregates journals by product and archetype" }] : undefined,
+      missing: hasJournal ? [{ field: "posted journal ids", why: "this drawer shows the rule's template; the posted lines and their ids are in the Lineage tab for this event" }] : undefined,
     },
     {
       label: "Ledger account",
@@ -181,7 +183,7 @@ export function controlsEvidence(gates: EvidenceInput["gates"]): {
   return {
     rows,
     scope: gates ? `${gates.passed} of ${gates.total} gates pass across the book` : "the control gates were not read",
-    missing: { field: "which gates apply to this event", why: "the snapshot carries the gate list, not its scope" },
+    missing: { field: "no gate scope", why: "this drawer shows the product's gate count; the per-event gate list is not joined to it yet" },
   };
 }
 
@@ -193,7 +195,7 @@ export function standardsEvidence(card: EvidenceCard | null, event: EvidenceEven
     usGaap: { ref: e?.usGaapRef || "\u2014", entry: e?.usGaapEntry || "\u2014" },
     severity: (card?.diff?.severity || event.gaapSeverity || e?.ifrsVsGaap || "").trim() || "not flagged",
     difference: card?.diff?.difference || e?.differenceNote || event.differenceNote || "",
-    missing: { field: "policy choice and its id", why: "the policy is described in prose, not keyed" } as MissingField,
+    missing: { field: "no policy id", why: "the policy choice is described in prose, not keyed to an identifier" } as MissingField,
   };
 }
 
