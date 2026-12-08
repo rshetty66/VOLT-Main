@@ -105,10 +105,13 @@ describe("lineageSteps", () => {
   it("names the fields the data does not carry instead of leaving blanks", () => {
     const steps = lineageSteps(input());
     const missing = steps.flatMap((s) => s.missing ?? []).map((m) => m.field);
-    expect(missing.join(" ")).toContain("feed name");
-    expect(missing.join(" ")).toContain("rule id, version");
+    expect(missing.join(" ")).toContain("no feed stats");
+    expect(missing.join(" ")).toContain("no rule version");
     expect(missing.join(" ")).toContain("posted journal ids");
     for (const step of steps) for (const m of step.missing ?? []) expect(m.why.length).toBeGreaterThan(10);
+    // Each one is a tag, not a phrase: past ~24 characters it wraps inside the mono chip and reads
+    // as an unfinished placeholder rather than a named absence.
+    for (const step of steps) for (const m of step.missing ?? []) expect(m.field.length).toBeLessThanOrEqual(24);
   });
 
   it("says a status event has no journal rather than showing dashes", () => {
@@ -141,7 +144,7 @@ describe("controlsEvidence", () => {
     const controls = controlsEvidence({ passed: 67, total: 67, failing: [] });
     expect(controls.scope).toBe("67 of 67 gates pass across the book");
     expect(controls.rows).toEqual([]);
-    expect(controls.missing.field).toContain("which gates apply");
+    expect(controls.missing.field).toContain("no gate scope");
   });
 
   it("lists the failing gates when there are any", () => {
