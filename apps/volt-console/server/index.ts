@@ -88,6 +88,8 @@ import { workflowRouter } from "./workflow.js";
 import { agentRegistryRouter } from "./agentRegistry.js";
 import { agentRunsRouter } from "./agentRuns.js";
 import { retrievalRouter } from "./retrieval.js";
+import { closeCalendarRouter } from "./closeCalendar.js";
+import { warehouseRouter } from "./warehouse.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
 import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productArchitecture, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
@@ -452,6 +454,12 @@ app.use("/api/workflow", express.json({ limit: "4kb" }), workflowRouter());
 app.use("/api/model-risk", express.json({ limit: "4kb" }), agentRegistryRouter(), agentRunsRouter());
 // A lexical index over the standards and method text the repository already holds.
 app.use("/api/retrieval", retrievalRouter());
+// The close calendar: the rule's proposal until a controller configures its own, with the
+// constraints enforced on the server rather than described on the screen.
+app.use("/api/close", express.json({ limit: "16kb" }), closeCalendarRouter());
+// The Databricks seam: live statements when the three environment variables are set, and a stated
+// snapshot when they are not.
+app.use("/api/warehouse", express.json({ limit: "16kb" }), warehouseRouter());
 app.use("/api/finance", financeRouter());
 // Adjustments: people-only. The model is never offered these; the service owns the write.
 app.use("/api/adjustments", adjustmentsRouter((req) => requestUser(security, req)));

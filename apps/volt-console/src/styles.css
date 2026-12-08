@@ -2118,3 +2118,33 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .bs-hits p { margin: 0; font-size: var(--fs-2); color: var(--body); line-height: 1.5; }
 .bs-matched { font-family: var(--mono); font-size: 7.5px; color: var(--muted); }
 .bs-note { margin: 0; font-size: 8px; color: var(--muted); line-height: 1.45; }
+
+/* The close calendar's own configuration (Taxonomy). A rule's proposal is a default, not the
+   bank's decision; this is where a controller replaces it, and where a refusal is shown. */
+.cc { border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
+.cc-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cc-by { font-family: var(--mono); font-size: 8px; color: var(--chandan); }
+.cc-store { margin-left: auto; font-family: var(--mono); font-size: 7.5px; color: var(--muted); }
+.cc-dates { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+@media (max-width: 1200px) { .cc-dates { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cc-dates label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cc-dates label span { font-family: var(--mono); font-size: 8px; color: var(--chandan); }
+.cc-dates input {
+  min-width: 0; background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 4px;
+  color: var(--body); font-family: var(--mono); font-size: 8px; padding: 2px 4px;
+}
+.cc-dates input:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.cc-bar { display: flex; gap: 6px; align-items: center; }
+.cc-bar input {
+  flex: 1 1 auto; min-width: 0; background: var(--surface-2); border: 1px solid var(--line-strong);
+  border-radius: 5px; color: var(--body); font-family: var(--font); font-size: var(--fs-2); padding: 3px 7px;
+}
+.cc-bar button {
+  background: var(--tint-06); border: 1px solid var(--accent); color: var(--accent); border-radius: 5px;
+  font-family: var(--mono); font-size: 8px; text-transform: uppercase; padding: 3px 9px; cursor: pointer;
+}
+.cc-bar button:disabled { opacity: 0.5; cursor: progress; }
+.cc-problems { margin: 0; padding-left: 15px; font-size: var(--fs-2); color: var(--orange); line-height: 1.5; }
+.cc-moved, .cc-refused { margin: 0; padding: 0; list-style: none; font-size: 8px; color: var(--body); display: flex; flex-direction: column; gap: 2px; }
+.cc-moved li { font-family: var(--mono); color: var(--gold); }
+.cc-refused li { display: grid; grid-template-columns: 56px 90px minmax(0, 1fr); gap: 6px; font-family: var(--mono); color: var(--muted); }

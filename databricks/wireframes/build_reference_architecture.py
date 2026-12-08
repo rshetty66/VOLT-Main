@@ -385,10 +385,11 @@ def main() -> None:
                 "Node service and React console, one deployment",
                 "Session-scoped access, and a role scope enforced on every scoped read",
                 "Query cost metered per route and labelled an estimate",
+                "A Databricks SQL seam: read-only statements run against the warehouse when its three credentials are set, and nothing is pretended when they are not",
             ],
             "gap": [
                 "One role table, not per-tenant isolation: two banks cannot share this instance",
-                "Cost is modelled from rows and bytes, not taken from the warehouse's own billing",
+                "No warehouse credentials in this build, so cost comes from the route meter rather than the warehouse's own billing",
             ],
             "proof": [{"label": "API routes", "value": "47"}, {"label": "Knowledge files", "value": "44"}],
         },
@@ -404,7 +405,7 @@ def main() -> None:
                 "A lexical index over the standards, inventory and method text, every hit citing its file and key path",
             ],
             "gap": [
-                "No live warehouse connection: the book is a committed snapshot",
+                "The query path is built and unconfigured here, so the book is still the committed snapshot",
                 "No embeddings, so the index matches words rather than meaning",
             ],
             "proof": [
@@ -446,10 +447,11 @@ def main() -> None:
                 "Eight close days with the inventory placed on them by a stated rule",
                 "Subledger processes: invoices, fixed assets, allocations, intercompany, close",
                 "A work queue that routes by size and age, with states and duties enforced",
+                "A close calendar a controller configures, under enforced constraints: days in order, no weekend, a move needs a reason and no more than two stages, and a P1 control may not land after BD3",
             ],
             "gap": [
                 "Routing is a rule table in code, not a configurable process engine",
-                "Close calendar is still proposed by rule, not the bank's own",
+                "Calendar changes are audited but not versioned, so no two calendars can be compared",
             ],
             "proof": [
                 {"label": "Events", "value": str(len(events))},
@@ -478,9 +480,10 @@ def main() -> None:
                 "Segregation of duties: agents propose, people approve, and nobody approves their own work",
                 "A hash-chained audit trail per action, refusals included",
                 "A model risk register generated from the agent files, hash-checked at load, rating each agent and naming the evaluations not yet run",
+                "A trail written to a file, fsynced per entry and re-verified when the process starts",
             ],
             "gap": [
-                "The trail lives in memory or a local file, not in a durable store",
+                "A file survives a restart and not a deploy on this host; there is no append-only store behind it",
                 "No drift monitoring and no production sample review for any agent",
             ],
             "proof": [
