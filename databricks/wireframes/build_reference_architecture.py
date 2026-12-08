@@ -425,16 +425,18 @@ def main() -> None:
                 "Proof badges that separate verified from defined from gap",
                 "Runs that actually execute, traced step by step with the rows they read",
                 "Two of the three refuse in this build, naming the field that is missing rather than inventing it",
+                "Twelve evaluations that execute against the data, recounting their own subject instead of trusting it",
+                "A signature that binds a named person to the exact file hash they tested",
             ],
             "gap": [
-                "A run is traced to a file and a step list, not to an experiment or an eval harness",
-                "No model risk committee has approved any agent, so all three are marked not approved",
+                "A run is traced to a file and a step list; the evaluations are a harness in code, not an experiment tracker",
+                "Two of the three agents cannot be signed: the variance agent fails decomposition, and the journal agent has no entry to balance",
             ],
             "proof": [
                 {"label": "Agents", "value": "3"},
                 {"label": "Reconciliations they run", "value": "321"},
                 {"label": "Variance analyses", "value": "135"},
-                {"label": "Evaluations run", "value": "0 of 12"},
+                {"label": "Evaluations", "value": "12 defined, run on demand"},
             ],
         },
         {
@@ -481,6 +483,7 @@ def main() -> None:
                 "A hash-chained audit trail per action, refusals included",
                 "A model risk register generated from the agent files, hash-checked at load, rating each agent and naming the evaluations not yet run",
                 "A trail written to a file, fsynced per entry and re-verified when the process starts",
+                "Approval as an act: a person with approval authority, evaluations with no failures, and the file hash bound, so an edited agent stops being signed",
             ],
             "gap": [
                 "A file survives a restart and not a deploy on this host; there is no append-only store behind it",

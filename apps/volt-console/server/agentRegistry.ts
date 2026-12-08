@@ -7,18 +7,25 @@
  * matches. A register that drifts from the code is worse than no register, because it certifies the
  * wrong thing.
  *
- * The register never says an agent is approved: nothing in this repository can approve one. It says
- * what each agent may do, what it would touch, how it is rated, and which evaluations are still not
- * run.
+ * The register never approves an agent by itself: a repository cannot sign off its own model. Approval
+ * is an act recorded here, and it has conditions — a person with approval authority, evaluations that
+ * ran with no failures, and the same file hash the evaluation ran against. Change the agent afterwards
+ * and the signature no longer matches, so it stops counting instead of aging into a false assurance.
  *
- *   GET /api/model-risk/registry       the register, with its self-audit result
- *   GET /api/model-risk/registry/:id   one agent
+ *   GET  /api/model-risk/registry             the register, with its self-audit result
+ *   GET  /api/model-risk/registry/:id         one agent
+ *   POST /api/model-risk/registry/:id/approve a person signs one agent version, on evidence
+ *   GET  /api/model-risk/approvals            who signed what, against which hash, and whether it holds
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
+import { can, scopeFor } from "./access.js";
+import { record } from "./audit.js";
+import { evaluationResults } from "./agentEvals.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REGISTER_FILE = path.join(HERE, "knowledge/agents/agent_registry.json");
@@ -71,6 +78,118 @@ export type AgentRegister = {
 let register: AgentRegister | null = null;
 let attempted = false;
 let loadError = "";
+
+const stateDir =
+  process.env.VOLT_STATE_DIR?.trim() || (process.env.VITEST ? "" : path.join(os.tmpdir(), "volt-console-state"));
+const APPROVALS_FILE = stateDir ? path.join(stateDir, "model-approvals.json") : "";
+
+export type Approval = {
+  agent: string;
+  hash: string;
+  approved_by: string;
+  approved_on: string;
+  note: string;
+  evidence: { pass: number; fail: number; inconclusive: number; at: string };
+};
+
+let approvals: Approval[] = [];
+let approvalsLoaded = false;
+
+function loadApprovals(): Approval[] {
+  if (approvalsLoaded) return approvals;
+  approvalsLoaded = true;
+  if (!APPROVALS_FILE) return approvals;
+  try {
+    approvals = JSON.parse(fs.readFileSync(APPROVALS_FILE, "utf8")) as Approval[];
+  } catch {
+    approvals = [];
+  }
+  return approvals;
+}
+
+function persistApprovals(): void {
+  if (!APPROVALS_FILE) return;
+  try {
+    fs.mkdirSync(path.dirname(APPROVALS_FILE), { recursive: true });
+    fs.writeFileSync(APPROVALS_FILE, `${JSON.stringify(approvals, null, 1)}\n`, "utf8");
+  } catch (failure) {
+    console.warn(`[agent-registry] could not write ${APPROVALS_FILE}: ${(failure as Error).message}`);
+  }
+}
+
+/** Every approval on record, newest first. */
+export const approvalRecords = (): Approval[] => [...loadApprovals()].reverse();
+
+/** The approval that still counts: one whose hash matches the agent file as it stands. */
+function liveApproval(agentId: string, hash: string): Approval | null {
+  return loadApprovals().find((row) => row.agent === agentId && row.hash === hash) ?? null;
+}
+
+export type ApproveResult =
+  | { ok: true; approval: Approval }
+  | { ok: false; status: number; reason: string; blocking?: string[] };
+
+/**
+ * Sign one agent version. Every refusal here is a reason a real approval process would also give, and
+ * each one is audited with the same weight as the success.
+ */
+export function approveAgent(agentId: string, actor: string, note: string): ApproveResult {
+  const row = load();
+  if (!row) return { ok: false, status: 503, reason: "the agent register has not been built" };
+  const id = agentId.startsWith("agent:") ? agentId : `agent:${agentId.replace(/-agent$/, "")}`;
+  const entry = row.agents.find((agent) => agent.id === id);
+  if (!entry) return { ok: false, status: 404, reason: `no agent ${agentId} in the register` };
+
+  const scope = scopeFor(actor);
+  const deny = (status: number, reason: string, blocking?: string[]): ApproveResult => {
+    record({ actor, role: scope.role, action: "agent-approve", object: id, detail: reason, outcome: "denied" });
+    return { ok: false, status, reason, blocking };
+  };
+
+  if (scope.kind === "agent") return deny(403, "an agent may not approve an agent");
+  if (!can(scope, "approve")) return deny(403, `the ${scope.label} holds no approval authority`);
+
+  const evidence = evaluationResults().filter((result) => result.agent === id);
+  if (evidence.length === 0) {
+    return deny(409, "no evaluation has been run for this agent, so there is nothing to approve on");
+  }
+  const failing = evidence.filter((result) => result.outcome === "fail").map((result) => result.name);
+  if (failing.length > 0) {
+    return deny(
+      409,
+      `${failing.length} evaluation(s) failed: ${failing.join(", ")}; an approval on a failing test would be a false assurance`,
+      failing,
+    );
+  }
+
+  const currentHash = hashOf(entry.file);
+  if (currentHash === null) return deny(409, `${entry.file} cannot be read, so the version to sign cannot be identified`);
+
+  const counts = {
+    pass: evidence.filter((result) => result.outcome === "pass").length,
+    fail: 0,
+    inconclusive: evidence.filter((result) => result.outcome === "inconclusive").length,
+    at: evidence[0].at,
+  };
+  const approval: Approval = {
+    agent: id,
+    hash: currentHash,
+    approved_by: actor,
+    approved_on: new Date().toISOString(),
+    note: note.trim() || "no note stated",
+    evidence: counts,
+  };
+  approvals = [...loadApprovals().filter((existing) => !(existing.agent === id && existing.hash === currentHash)), approval];
+  persistApprovals();
+  record({
+    actor,
+    role: scope.role,
+    action: "agent-approve",
+    object: id,
+    detail: `signed ${entry.file} at ${currentHash.slice(0, 12)} on ${counts.pass} pass and ${counts.inconclusive} inconclusive: ${approval.note}`,
+  });
+  return { ok: true, approval };
+}
 
 export const agentRegisterError = (): string => loadError;
 
@@ -147,8 +266,44 @@ export const agentRegistryRouter = () => {
       return;
     }
     const problems = auditRegister(row);
+    // The generator writes "not run" for every evaluation, because a generator cannot run one. What
+    // has actually been run is merged in here, so the register reports results rather than its zeros.
+    const outcomes = evaluationResults();
+    const signed = row.agents.map((agent) => {
+      const approval = liveApproval(agent.id, agent.sha256);
+      const evaluations = agent.evaluations.map((test) => {
+        const found = outcomes.find((result) => result.agent === agent.id && result.name === test.name);
+        return found
+          ? { ...test, status: found.outcome, evidence: found.detail, last_run: found.at }
+          : test;
+      });
+      return {
+        ...agent,
+        evaluations,
+        approval: approval
+          ? {
+              ...agent.approval,
+              status: "approved",
+              approved_by: approval.approved_by,
+              approved_on: approval.approved_on,
+              note: approval.note,
+              evidence: approval.evidence,
+            }
+          : agent.approval,
+      };
+    });
+    const approvedCount = signed.filter((agent) => agent.approval.status === "approved").length;
     res.json({
       ...row,
+      agents: signed,
+      counts: {
+        ...row.counts,
+        not_approved: signed.length - approvedCount,
+        approved: approvedCount,
+        evaluations_run: outcomes.length,
+        evaluations_failed: outcomes.filter((result) => result.outcome === "fail").length,
+        evaluations_inconclusive: outcomes.filter((result) => result.outcome === "inconclusive").length,
+      },
       self_audit: { ...row.self_audit, checks_passed: problems.length === 0 ? row.self_audit.checks_total : null, problems },
       audit: { ok: problems.length === 0, problems },
     });
@@ -166,10 +321,61 @@ export const agentRegistryRouter = () => {
       res.status(404).json({ error: `no agent ${wanted}`, known: row.agents.map((entry) => entry.id) });
       return;
     }
-    res.json({ agent, audit: { ok: auditRegister(row).length === 0 } });
+    const approval = liveApproval(agent.id, agent.sha256);
+    res.json({
+      agent: approval
+        ? {
+            ...agent,
+            approval: {
+              ...agent.approval,
+              status: "approved",
+              approved_by: approval.approved_by,
+              approved_on: approval.approved_on,
+              note: approval.note,
+              evidence: approval.evidence,
+            },
+          }
+        : agent,
+      audit: { ok: auditRegister(row).length === 0 },
+    });
+  });
+
+  router.post("/registry/:id/approve", (req, res) => {
+    const body = (req.body ?? {}) as { actor?: string; note?: string };
+    const actor = String(body.actor ?? res.locals.actor ?? "").trim();
+    if (!actor) {
+      res.status(401).json({ error: "An approval needs a name against it", detail: "Send { actor } or sign in." });
+      return;
+    }
+    const outcome = approveAgent(String(req.params.id), actor, String(body.note ?? ""));
+    if (outcome.ok) {
+      res.json({ ok: true, approval: outcome.approval });
+      return;
+    }
+    res.status(outcome.status).json({ ok: false, error: outcome.reason, blocking: outcome.blocking ?? [] });
+  });
+
+  router.get("/approvals", (_req, res) => {
+    const rows = approvalRecords();
+    const row = load();
+    res.json({
+      total: rows.length,
+      storage: APPROVALS_FILE || "memory only, for the life of this process",
+      approvals: rows.map((approval) => {
+        const agent = row?.agents.find((entry) => entry.id === approval.agent);
+        return { ...approval, file: agent?.file ?? null, still_current: agent ? agent.sha256 === approval.hash : false };
+      }),
+    });
   });
 
   return router;
+};
+
+/** Test only: pretend a signature was made against a different version of the file. */
+export const staleApprovalForTest = (agentId: string): void => {
+  const rows = loadApprovals();
+  approvals = rows.map((row) => (row.agent === agentId ? { ...row, hash: "0".repeat(64) } : row));
+  approvalsLoaded = true;
 };
 
 /** Test hook: forget the loaded register so a rebuilt file is read again. */
@@ -177,4 +383,12 @@ export const resetAgentRegister = (): void => {
   register = null;
   attempted = false;
   loadError = "";
+  approvals = [];
+  approvalsLoaded = false;
+  if (!APPROVALS_FILE) return;
+  try {
+    fs.rmSync(APPROVALS_FILE, { force: true });
+  } catch {
+    // Nothing to remove is the same as removed.
+  }
 };
