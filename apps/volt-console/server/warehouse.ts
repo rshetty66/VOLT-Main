@@ -196,56 +196,80 @@ export async function runStatement(statement: string, limit = 100): Promise<Stat
 export async function warehouseProbe(): Promise<{
   mode: "live" | "snapshot";
   configured: boolean;
+  host: string | null;
   warehouse_id: string | null;
   found: boolean;
-  state?: string;
-  name?: string;
-  known?: { id: string; name: string; state: string; serverless?: boolean }[];
+  known?: { id: string; name: string; state: string }[];
   error?: string;
   fix?: string;
+  calls: { url: string; status: number; contentType: string; first: string }[];
 }> {
   const status = warehouseStatus();
   if (!status.configured) {
-    return { mode: "snapshot", configured: false, warehouse_id: null, found: false, error: status.reason };
+    return { mode: "snapshot", configured: false, host: null, warehouse_id: null, found: false, error: status.reason, calls: [] };
   }
   const { host, token, warehouse: id } = env();
-  const base = host.startsWith("http") ? host : `https://${host}`;
-  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-
-  const single = await fetch(`${base}/api/2.0/sql/warehouses/${encodeURIComponent(id)}`, { headers });
-  if (single.ok) {
-    const body = (await single.json()) as { id?: string; name?: string; state?: string; enable_serverless_compute?: boolean };
+  const base = (host.startsWith("http") ? host : `https://${host}`).replace(/\/+$/, "");
+  if (!/^https?:\/\//.test(base) || !base.includes(".")) {
     return {
       mode: "live",
       configured: true,
+      host: redactHost(host),
       warehouse_id: id,
-      found: true,
-      state: body.state,
-      name: body.name,
+      found: false,
+      error: `DATABRICKS_HOST does not look like a workspace URL: ${JSON.stringify(host).slice(0, 80)}`,
+      fix: "it must be the workspace origin, for example https://dbc-1234abcd-5678.cloud.databricks.com, with no path and no trailing slash.",
+      calls: [],
     };
   }
 
-  const list = await fetch(`${base}/api/2.0/sql/warehouses`, { headers });
-  const known = list.ok
-    ? ((await list.json()) as { warehouses?: { id: string; name: string; state: string; enable_serverless_compute?: boolean }[] }).warehouses?.map(
-        (row) => ({ id: row.id, name: row.name, state: row.state, serverless: row.enable_serverless_compute }),
-      ) ?? []
-    : undefined;
+  const call = async (url: string) => {
+    const response = await fetch(url, { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
+    const text = await response.text();
+    return {
+      url: url.replace(base, "{host}"),
+      status: response.status,
+      contentType: response.headers.get("content-type") ?? "",
+      first: text.replace(/\s+/g, " ").slice(0, 140),
+    };
+  };
 
-  const answer = `the workspace answered ${single.status} for warehouse ${id}`;
+  const single = await call(`${base}/api/2.0/sql/warehouses/${encodeURIComponent(id)}`);
+  const calls = [single];
+  if (single.status === 200) {
+    const body = JSON.parse(single.first.length > 0 ? single.first : "{}") as { name?: string; state?: string };
+    return { mode: "live", configured: true, host: redactHost(base), warehouse_id: id, found: true, known: undefined, calls, error: undefined, fix: undefined };
+  }
+
+  const list = await call(`${base}/api/2.0/sql/warehouses`);
+  calls.push(list);
+  let known: { id: string; name: string; state: string }[] | undefined;
+  if (list.status === 200) {
+    try {
+      const parsed = JSON.parse(list.first.length > 0 ? list.first : "{}") as { warehouses?: { id: string; name: string; state: string }[] };
+      known = parsed.warehouses?.map((row) => ({ id: row.id, name: row.name, state: row.state }));
+    } catch {
+      known = undefined;
+    }
+  }
+
+  const html = calls.some((row) => row.contentType.includes("html"));
   return {
     mode: "live",
     configured: true,
+    host: redactHost(base),
     warehouse_id: id,
     found: false,
     known,
-    error: answer,
-    fix:
-      single.status === 404
+    calls,
+    error: `the control plane answered ${single.status} for warehouse ${id}`,
+    fix: html
+      ? "one of these calls came back as HTML, which means the URL is not the workspace API: check DATABRICKS_HOST is the workspace origin (https://dbc-….cloud.databricks.com) and that the token belongs to that workspace."
+      : single.status === 404
         ? known && known.length > 0
-          ? `that id is not a warehouse in this workspace; the token can see ${known.length} of them, listed here. Put one of those ids in DATABRICKS_WAREHOUSE_ID.`
-          : "that id is not a warehouse in this workspace, and the token cannot list warehouses either — it needs CAN_USE on the warehouse and permission to list them."
-        : "the control plane refused the read; check that the token belongs to this host and has not expired.",
+          ? `that id is not a warehouse here; the token can see ${known.length}, listed here. Put one of those ids in DATABRICKS_WAREHOUSE_ID.`
+          : "that id is not a warehouse here, and the token cannot list warehouses: it needs CAN_USE on the warehouse, and the token must belong to this workspace."
+        : "the control plane refused the read: the token may be expired, from another workspace, or lack the SQL warehouse permission.",
   };
 }
 
