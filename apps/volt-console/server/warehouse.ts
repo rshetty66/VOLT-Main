@@ -193,6 +193,38 @@ export async function runStatement(statement: string, limit = 100): Promise<Stat
  * GET for the configured id, and when that is a 404, the list of ids the token can see. Ids and
  * names are not secret; the token never leaves this process.
  */
+/**
+ * The answers, read into one sentence.
+ *
+ * A wrong address and a rejected token both end in an HTML sign-in page, so the probe compares four
+ * reads instead of guessing: the warehouse with its redirects followed, the same read with them
+ * manual, the token's own identity, and the identity read with no credential at all.
+ */
+const verdictOf = (
+  withToken: { status: number; contentType: string; first: string },
+  redirectCheck: { status: number; location?: string },
+  me: { status: number; contentType: string; first: string },
+  anonymous: { status: number; contentType: string; first: string },
+): string => {
+  const isHtml = (row: { contentType: string; first: string }) =>
+    row.contentType.includes("html") || row.first.trimStart().startsWith("<");
+  if (me.status === 200 && !isHtml(me)) {
+    return `The token authenticates: /api/2.0/preview/scim/v2/Me answered ${me.status} in JSON, so the credential is good and only the warehouse id or its CAN_USE permission is in question.`;
+  }
+  if (redirectCheck.status >= 300 && redirectCheck.status < 400) {
+    return `The token is not being accepted: a read was redirected (${redirectCheck.status}) to ${
+      redirectCheck.location ?? "a login page"
+    } instead of answering. Create a personal access token in this workspace (Settings, Developer, Access tokens), or use a service principal's OAuth client id and secret.`;
+  }
+  if (isHtml(withToken) && isHtml(anonymous)) {
+    return `The address is not serving the API: the same call answers with the HTML sign-in page with a credential (${withToken.status}) and without one (${anonymous.status}), so the request never reaches the SQL API. Check DATABRICKS_HOST is the workspace origin from the browser address bar, not an account-console page or a SQL HTTP path.`;
+  }
+  if (isHtml(withToken)) {
+    return `The API is reachable but the token is not read: with a credential the answer is the sign-in page (${withToken.status}), with none it is JSON (${anonymous.status}). A token from another workspace, or one that has been revoked, behaves exactly like this.`;
+  }
+  return `The workspace answered with a credential (${withToken.status}) and without one (${anonymous.status}), and Me answered ${me.status}. Nothing here yet proves a statement can run.`;
+};
+
 export async function warehouseProbe(): Promise<{
   mode: "live" | "snapshot";
   configured: boolean;
@@ -202,7 +234,9 @@ export async function warehouseProbe(): Promise<{
   known?: { id: string; name: string; state: string }[];
   error?: string;
   fix?: string;
-  calls: { url: string; status: number; contentType: string; first: string }[];
+  calls: { url: string; status: number; contentType: string; first: string; location?: string; server?: string }[];
+  /** One sentence naming the fault, read from the calls above. */
+  verdict?: string;
   token: { length: number; prefix: string; looksLikePat: boolean; whitespace: boolean; quotes: boolean } | null;
 }> {
   const status = warehouseStatus();
@@ -234,38 +268,66 @@ export async function warehouseProbe(): Promise<{
     };
   }
 
-  const call = async (url: string) => {
+  const call = async (url: string, opts: { auth?: boolean; manual?: boolean } = {}) => {
+    const auth = opts.auth ?? true;
     const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json" },
+      // manual redirects, so a 302 to the workspace sign-in shows up as a 302 with a Location
+      // instead of being followed into a 200 that reads like a successful answer
+      redirect: opts.manual ? "manual" : "follow",
+      headers: {
+        ...(auth ? { Authorization: `Bearer ${token}` } : {}),
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
     });
     const text = await response.text();
     return {
       url: url.replace(base, "{host}"),
       status: response.status,
       contentType: response.headers.get("content-type") ?? "",
+      location: response.headers.get("location") ?? undefined,
+      server: response.headers.get("server") ?? undefined,
       first: text.replace(/\s+/g, " ").slice(0, 140),
     };
   };
 
   const single = await call(`${base}/api/2.0/sql/warehouses/${encodeURIComponent(id)}`);
-  const calls = [single];
+  // Two more reads, because one answer cannot tell a wrong address from a rejected token: Me is the
+  // token's own identity, the anonymous call is the same read with no credential at all, and the
+  // manual-redirect read exposes a bounce to the sign-in page instead of hiding it in a 200.
+  const redirectCheck = await call(`${base}/api/2.0/sql/warehouses/${encodeURIComponent(id)}`, { manual: true });
+  const me = await call(`${base}/api/2.0/preview/scim/v2/Me`);
+  const anonymous = await call(`${base}/api/2.0/preview/scim/v2/Me`, { auth: false });
+  const calls = [single, redirectCheck, me, anonymous];
 
   // A workspace UI host answers 200 with its HTML shell for any path, so a 200 that is HTML is not a
   // successful API read — treating it as one is how a wrong host looks like a working connection.
   const isHtml = (row: { contentType: string; first: string }) =>
     row.contentType.includes("html") || row.first.trimStart().startsWith("<");
   if (single.status === 200 && !isHtml(single)) {
-    return { mode: "live", configured: true, host: redactHost(base), warehouse_id: id, found: true, calls, token: tokenShape, error: undefined, fix: undefined };
+    return {
+      mode: "live",
+      configured: true,
+      host: base,
+      warehouse_id: id,
+      found: true,
+      calls,
+      token: tokenShape,
+      verdict: verdictOf(single, redirectCheck, me, anonymous),
+      error: undefined,
+      fix: undefined,
+    };
   }
   if (isHtml(single)) {
     return {
       mode: "live",
       configured: true,
-      host: redactHost(base),
+      host: base,
       warehouse_id: id,
       found: false,
       calls,
       token: tokenShape,
+      verdict: verdictOf(single, redirectCheck, me, anonymous),
       error: `the host answered ${single.status} with HTML, not the SQL API`,
       fix:
         "DATABRICKS_HOST must be the workspace origin of a Databricks workspace (https://dbc-xxxx.cloud.databricks.com or https://adb-xxxx.azuredatabricks.net), not a proxy, a UI path, or a docs page. Check the address bar when you are inside the workspace, and that the token was created in the same workspace.",
@@ -294,6 +356,7 @@ export async function warehouseProbe(): Promise<{
     known,
     calls,
     token: tokenShape,
+    verdict: verdictOf(single, redirectCheck, me, anonymous),
     error: `the control plane answered ${single.status} for warehouse ${id}`,
     fix: html
       ? "one of these calls came back as HTML, which means the URL is not the workspace API: check DATABRICKS_HOST is the workspace origin (https://dbc-….cloud.databricks.com) and that the token belongs to that workspace."

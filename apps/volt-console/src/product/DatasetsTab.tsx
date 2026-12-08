@@ -33,7 +33,9 @@ interface Probe {
   known?: { id: string; name: string; state: string }[];
   error?: string;
   fix?: string;
-  calls?: { url: string; status: number; contentType: string; first: string }[];
+  calls?: { url: string; status: number; contentType: string; first: string; location?: string }[];
+  /** One sentence naming what is wrong, read from the calls themselves. */
+  verdict?: string;
   token?: { length: number; prefix: string; looksLikePat: boolean; whitespace: boolean; quotes: boolean } | null;
 }
 
@@ -232,6 +234,11 @@ export function DatasetsTab({ view, palette }: { view: ProductView; palette: Pal
         {problem && (
           <div className="pa-warn-block">
             <p className="pa-warn-text">{problem}</p>
+            {probe?.verdict && (
+              <p className="pa-verdict">
+                <b>Verdict</b> {probe.verdict}
+              </p>
+            )}
             {probe?.fix && <p className="pa-small">{probe.fix}</p>}
             {probe?.token && (
               <ul className="pa-facts">
