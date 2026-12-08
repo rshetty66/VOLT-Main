@@ -22,6 +22,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import express from "express";
+import { scopeFor, scoped } from "./access.js";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
@@ -242,9 +243,25 @@ export const financeRouter = () => {
     });
   });
 
+  /**
+   * The book, filtered to what the caller may read.
+   *
+   * The scope comes from the signed-in user (server/access.ts). An unrecognised caller gets the
+   * narrowest role, so a missing user row hides rows rather than exposing them, and the response
+   * says what was withheld so nobody reads a short table as a complete one.
+   */
   router.get("/coverage", requireSnapshot, (_req, res) => {
     const c = snapshot!.coverage;
-    res.json({ generated: snapshot!.generated, ...c });
+    const scope = scopeFor(String(res.locals.actor ?? ""));
+    const rows = scoped(scope, c.rows as { lob?: string }[]);
+    const withheld = c.rows.length - rows.length;
+    res.json({
+      generated: snapshot!.generated,
+      ...c,
+      rows,
+      scoped_to: { actor: scope.actor, role: scope.role, label: scope.label, lobs: scope.lobs },
+      withheld,
+    });
   });
 
   const LineageQuery = z.object({

@@ -468,12 +468,12 @@
    "d": "The ground everything else stands on: where the platform runs, who can reach it and what it costs.",
    "have": [
     "Node service and React console, one deployment",
-    "Session-scoped access to every read endpoint",
-    "Every figure read from a committed file, not a live credential"
+    "Session-scoped access, and a role scope enforced on every scoped read",
+    "Query cost metered per route and labelled an estimate"
    ],
    "gap": [
-    "No tenant isolation or row-level security in this build",
-    "Cost per query is not metered"
+    "One role table, not per-tenant isolation: two banks cannot share this instance",
+    "Cost is modelled from rows and bytes, not taken from the warehouse's own billing"
    ],
    "proof": [
     {
@@ -552,11 +552,12 @@
    "have": [
     "10 lifecycle stages carrying 394 events",
     "Eight close days with the inventory placed on them by a stated rule",
-    "Subledger processes: invoices, fixed assets, allocations, intercompany, close"
+    "Subledger processes: invoices, fixed assets, allocations, intercompany, close",
+    "A work queue that routes by size and age, with states and duties enforced"
    ],
    "gap": [
-    "No workflow engine: routing is presented, not executed",
-    "Close calendar is proposed, not the bank's own"
+    "Routing is a rule table in code, not a configurable process engine",
+    "Close calendar is still proposed by rule, not the bank's own"
    ],
    "proof": [
     {
@@ -584,7 +585,7 @@
     "Ask, with prompts that adapt to what was clicked"
    ],
    "gap": [
-    "Role-based views are not separated by permission",
+    "Every role lands on the same screen; the scope narrows the data, not the layout",
     "No embedded analytics for a business partner"
    ],
    "proof": [
@@ -604,13 +605,15 @@
    "name": "The non-negotiable",
    "d": "Governance as its own layer, because a capability that cannot be governed will be unwound.",
    "have": [
-    "12 automated control gates with pass or fail",
+    "67 automated control gates with pass or fail, plus 12 registry consistency checks",
     "Standards basis on every event: IFRS and US GAAP with the divergence rated",
-    "Rule coverage measured against FIM lines, gaps shown rather than hidden"
+    "Rule coverage measured against FIM lines, gaps shown rather than hidden",
+    "Segregation of duties: agents propose, people approve, and nobody approves their own work",
+    "A hash-chained audit trail per action, refusals included"
    ],
    "gap": [
-    "No segregation-of-duties model over agent actions",
-    "Audit trail is per snapshot, not per posting"
+    "The trail lives in memory or a local file, not in a durable store",
+    "No model risk register wired to the agent catalogue"
    ],
    "proof": [
     {
