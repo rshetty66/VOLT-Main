@@ -294,7 +294,7 @@ export function App() {
     ["usage", "Usage", "Token usage", ""],
     ["health", "Health", "Capability Health", missing],
   ];
-  const banner = !present && !bannerOff ? (!live ? { text: "VOLT is in demo mode: routing is real, the written analysis is simulated.", cta: "", go: undefined } : null) : null;
+  const banner = !present && !bannerOff && view !== "console" ? (!live ? { text: "VOLT is in demo mode: routing is real, the written analysis is simulated.", cta: "", go: undefined } : null) : null;
 
   return (
     <div className="app">
@@ -320,7 +320,7 @@ export function App() {
           <span className="pill admin-only" title="Estimated spend on the chats saved in this project and this session, at list price">
             <Icon name="coin" size={16} /> {cad(spend)}
           </span>
-          {progress.done < progress.total && (
+          {progress.done < progress.total && view !== "console" && (
             <button className="pill" title="Setup progress: open the checklist" onClick={() => (setView("console"), window.dispatchEvent(new Event("volt:setup-open")))}>
               <Ring done={progress.done} total={progress.total} /> ({progress.done}/{progress.total})
             </button>
