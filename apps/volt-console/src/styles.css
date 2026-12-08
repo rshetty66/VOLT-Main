@@ -914,7 +914,7 @@ button.chip { font: inherit; font-size: var(--fs-3); }
 .lifecycle-card { display: grid; gap: var(--sp-3); }
 .lifecycle-head { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: baseline; justify-content: space-between; }
 .lifecycle-head h2 { margin: 0; font-size: var(--fs-7); color: var(--heading); }
-.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-2); }
+.flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-2); align-items: start; }
 .station { display: grid; gap: var(--sp-2); align-content: start; border: 1px solid var(--line); border-radius: 8px; padding: var(--sp-2); min-width: 0; }
 .station.dim { opacity: 0.3; }
 .station-hd { display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; }
@@ -934,8 +934,8 @@ button.chip { font: inherit; font-size: var(--fs-3); }
 .lane { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; border-top: 1px dashed var(--line); padding-top: var(--sp-2); }
 .syschip { font-size: var(--fs-2); }
 .lane-meta { font-size: var(--fs-2); }
-.rail { position: sticky; top: var(--sp-4); max-height: calc(100vh - 90px); overflow: auto; display: grid; gap: var(--sp-3); align-content: start; }
-.rail-tabs { display: flex; gap: var(--sp-1); position: sticky; top: 0; background: var(--surface); z-index: 1; padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line); }
+.rail { position: sticky; top: var(--sp-4); max-height: calc(100vh - 90px); overflow: auto; display: grid; gap: var(--sp-3); align-content: start; background: var(--surface); z-index: 1; }
+.rail-tabs { display: flex; gap: var(--sp-1); background: var(--surface); padding-bottom: var(--sp-2); border-bottom: 1px solid var(--line); }
 .rtab { flex: 1; font: 500 var(--fs-4)/1.3 var(--font); color: var(--muted); background: none; border: none; border-bottom: 2px solid transparent; padding: var(--sp-1) var(--sp-2); cursor: pointer; }
 .rtab.active { color: var(--heading); border-bottom-color: var(--accent); }
 .rail-body { display: grid; gap: var(--sp-3); }
@@ -1004,33 +1004,75 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .fin-canvas .card { background: rgba(6, 9, 18, 0.62); backdrop-filter: blur(2px); }
 :root[data-theme="light"] .fin-canvas .card { background: rgba(255, 255, 255, 0.8); }
 
-.fin-lineage { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: var(--sp-3); align-items: start; }
-@media (max-width: 1200px) { .fin-lineage { grid-template-columns: minmax(0, 1fr); } }
-
+/* The graph takes the full width; the detail sits under it, because squeezing a five-column picture into two thirds
+   of the screen is what made it unreadable. */
+.fin-lineage { display: grid; gap: var(--sp-3); }
 .fin-graph-wrap {
   border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
-  background: radial-gradient(700px 300px at 50% 0%, rgba(127, 166, 255, 0.10), transparent 72%);
+  background: radial-gradient(900px 320px at 50% 0%, rgba(127, 166, 255, 0.08), transparent 72%);
 }
 .fin-graph { display: block; width: 100%; height: auto; }
-.fin-col-title { fill: var(--heading); font: 600 11px var(--font); letter-spacing: 0.1em; }
-.fin-col-note { fill: var(--muted); font: 400 10px var(--font); }
-.fin-node-label { fill: var(--heading); font: 500 10.5px var(--font); pointer-events: none; }
-.fin-node-value { fill: var(--body); font: 400 9.5px var(--font); pointer-events: none; }
-.fin-caption { margin: 0; padding: 8px 12px; border-top: 1px solid var(--line); font-size: var(--fs-3); }
 
-.fin-rail { display: flex; flex-direction: column; gap: var(--sp-2); }
-.fin-rail-card { padding: var(--sp-3); }
-.fin-rail-title { font-size: var(--fs-2); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.fin-legend {
+  display: flex; align-items: center; gap: var(--sp-3) var(--sp-4); flex-wrap: wrap;
+  padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: var(--fs-3); color: var(--muted);
+}
+.fin-legend-line { flex: 1 1 420px; min-width: 260px; }
+.fin-legend-line b { color: var(--body); }
+.fin-legend-key { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-2); letter-spacing: 0.04em; text-transform: uppercase; }
+.fin-legend-key i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+.fin-col-title { fill: var(--heading); font: 600 10.5px var(--font); letter-spacing: 0.1em; }
+.fin-col-note { fill: var(--muted); font: 400 9.5px var(--font); }
+.fin-node-code { fill: var(--muted); font: 500 9px var(--mono); letter-spacing: 0.02em; pointer-events: none; }
+.fin-node-label { fill: var(--heading); font: 500 11px var(--font); pointer-events: none; }
+.fin-node-value { fill: var(--body); font: 500 9.5px var(--mono); pointer-events: none; }
+.fin-caption { margin: 0; padding: 9px 12px; border-top: 1px solid var(--line); font-size: var(--fs-3); color: var(--muted); }
+
+.fin-rail { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); align-items: start; }
+@media (max-width: 1200px) { .fin-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 800px) { .fin-rail { grid-template-columns: 1fr; } }
+.fin-card {
+  background: rgba(6, 9, 18, 0.62); border: 1px solid var(--line); border-radius: 10px;
+  padding: var(--sp-3); display: grid; gap: 6px; align-content: start; min-width: 0;
+}
+:root[data-theme="light"] .fin-card { background: rgba(255, 255, 255, 0.86); }
+.fin-rail-title { font-size: var(--fs-2); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .fin-rail-head { font-size: var(--fs-2); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.fin-rail-note { margin: 0 0 6px; font-size: var(--fs-3); }
-.fin-rail-stat { margin-top: 6px; font-size: var(--fs-4); }
-.fin-rail-table { font-size: var(--fs-3); }
-.fin-rail-table td { padding: 5px 0; border-bottom: 1px solid var(--line); }
-.fin-rail-acc { font-size: var(--fs-2); }
-.fin-dr { color: #7FA6FF; font-family: var(--mono); font-size: var(--fs-3); }
-.fin-cr { color: #E0705A; font-family: var(--mono); font-size: var(--fs-3); }
+.fin-rail-name { font-size: var(--fs-6); color: var(--heading); line-height: 1.3; }
+.fin-rail-code { font: 500 10.5px var(--mono); color: var(--muted); }
+.fin-rail-stat { font-size: var(--fs-3); color: var(--body); }
+.fin-rail-stat b { color: var(--heading); font-family: var(--mono); }
+.fin-rail-note { margin: 0; font-size: var(--fs-3); }
+.fin-relate { display: grid; gap: 4px; border-top: 1px dotted var(--line); padding-top: 6px; }
+.fin-relate p { margin: 0; font-size: var(--fs-2); color: var(--body); line-height: 1.5; overflow-wrap: anywhere; }
+.fin-relate-label { display: inline-block; margin-right: 4px; font: 600 9px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+.fin-rule-table { width: 100%; border-collapse: collapse; font-size: var(--fs-3); }
+.fin-rule-table td { padding: 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.fin-rule-table tr:last-child td { border-bottom: 0; }
+.fin-dr { color: #7FA6FF; font-family: var(--mono); font-size: var(--fs-2); }
+.fin-cr { color: #E0705A; font-family: var(--mono); font-size: var(--fs-2); }
+.fin-acc { display: block; margin: 1px 0 3px; color: var(--muted); font-size: var(--fs-2); line-height: 1.3; }
+.fin-legs { text-align: right; font-family: var(--mono); color: var(--body); white-space: nowrap; }
 
 .fin-domain-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-3); }
 .fin-domain-list li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
 .fin-swatch { width: 10px; height: 10px; border-radius: 3px; }
-.fin-domain-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-domain-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--body); }
+
+/* Lineage table: the data, not the drawing of it. Sticky head so a 150-row read keeps its column labels. */
+.fin-table-wrap { max-height: 620px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+.fin-table { font-size: var(--fs-3); }
+.fin-table thead th {
+  position: sticky; top: 0; z-index: 1; background: var(--surface);
+  border-bottom: 1px solid var(--line-strong); white-space: nowrap;
+}
+.fin-table td { vertical-align: top; }
+.fin-table tbody tr:hover td { background: var(--card-hover); }
+.fin-table .mono { color: var(--primary); }
+.fin-num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+.fin-rule { white-space: nowrap; }
+/* Denser rows: nine rows on screen beats four, and the second line of each cell is a caption, not a paragraph. */
+.fin-table th, .fin-table td { padding: 7px 9px; }
+.fin-table .muted { font-size: var(--fs-2); }
