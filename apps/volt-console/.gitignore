@@ -6,3 +6,5 @@ dist/
 *.env
 *.env.txt
 data/
+# Eval records are per-machine output, not source
+evals/runs/

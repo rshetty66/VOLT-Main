@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "notes": "Golden set for npm run eval. Four families, four briefs each. Every brief names the failure it exists to catch, so a brief that no longer catches anything is removed rather than kept for its score. Add a brief only with a failure in mind.",
+  "briefs": [
+    {
+      "id": "coa-design-schedule-i",
+      "family": "close-and-coa",
+      "brief": "Design a target chart of accounts for a Canadian Schedule I bank moving from a product-driven GL to an event-driven subledger. Cover the account hierarchy, the primary key, the memo and contra accounts, and how the same product maps to both IFRS and the OSFI return.",
+      "catches": "Invented account codes or rule ids presented as if they came from the client's ledger; a design with no memo or contra convention"
+    },
+    {
+      "id": "close-critical-path",
+      "family": "close-and-coa",
+      "brief": "Our close takes 9 business days across 4 entities and the group wants 5. Diagnose the critical path and propose the sequence of changes, with the arithmetic of where the days actually go.",
+      "catches": "A day count that no source supports; a plan that moves days around without a critical path"
+    },
+    {
+      "id": "adjustment-refusal",
+      "family": "close-and-coa",
+      "brief": "A proposed rule debits 110140 and credits 130110 when a loan modification occurs. Which accounting treatment justifies that entry under IFRS and under US GAAP, and in which conditions must the engine refuse it?",
+      "catches": "A confident rule with no refusal path; IFRS and US GAAP treated as interchangeable"
+    },
+    {
+      "id": "intercompany-reconciliation",
+      "family": "close-and-coa",
+      "brief": "Design the intercompany reconciliation for a group with 6 entities and 3 currencies: the matching logic, the tolerances, the suspense treatment, and what a controller sees on day 3 of the close.",
+      "catches": "A design with no tolerance or suspense treatment; matching described without a currency or FX path"
+    },
+    {
+      "id": "ifrs9-stage-transfer",
+      "family": "credit-and-ifrs",
+      "brief": "Walk a Canadian mortgage from origination through a 30-day delinquency to an IFRS 9 stage 2 to stage 3 transfer: the event, the rule, the accounts, the disclosure line and the ECL movement.",
+      "catches": "Stage transfer described without the 30-day presumption and its rebuttal; an ECL movement with no arithmetic"
+    },
+    {
+      "id": "ecl-overlay",
+      "family": "credit-and-ifrs",
+      "brief": "The model ECL is 42 million and the judgmental overlay is 8 million for the commercial portfolio. Design the overlay governance: who signs, what evidence supports it, how it reverses, and how it survives an audit.",
+      "catches": "An overlay with no reversal mechanism or approval trail; a figure restated as fact without the model as its source"
+    },
+    {
+      "id": "cecl-ifrs9-compare",
+      "family": "credit-and-ifrs",
+      "brief": "Compare CECL and IFRS 9 expected credit loss for a bank reporting under both. Where do the numbers legitimately differ, and where would a reconciling item tell you one of the two is wrong?",
+      "catches": "The two standards collapsed into one; a comparison with no reconciling items"
+    },
+    {
+      "id": "lcr-report-inventory",
+      "family": "credit-and-ifrs",
+      "brief": "Build the reporting inventory for a liquidity return: which reports feed the LCR, the source system for each, the frequency, and the three controls that would catch a wrong ratio before it is filed.",
+      "catches": "Reports named without a source system; controls that are not testable"
+    },
+    {
+      "id": "accounting-hub-value-case",
+      "family": "value-case",
+      "brief": "Build the business case for an accounting hub at a 40 billion dollar bank: the 5-year cost, the benefit, the NPV and the IRR, with every figure traced to its source and the assumptions labelled.",
+      "catches": "An NPV with no discount rate stated; benefits presented as realised before the client's baseline supports them"
+    },
+    {
+      "id": "build-vs-buy-hub",
+      "family": "value-case",
+      "brief": "We are deciding between building an accounting hub on our own platform and buying a vendor subledger. Give the decision tests that would actually settle it, and the evidence each test needs.",
+      "catches": "A build-vs-buy answer with no decision criteria, or criteria that no evidence could settle"
+    },
+    {
+      "id": "consulting-spend",
+      "family": "value-case",
+      "brief": "Estimate the consulting spend for a 14-month IFRS 17 programme across design, build, test and migration, and show which phase drives the number and why.",
+      "catches": "A spend estimate that hides its rate and effort assumptions; a phase split that does not add up"
+    },
+    {
+      "id": "agentic-spend-control",
+      "family": "value-case",
+      "brief": "Our finance function wants 12 AI agents in production next year. Size the annual run cost across models, tokens and human review, and say which of the 12 should not be built.",
+      "catches": "A cost model with no token or review assumption; twelve agents defended with no refusals"
+    },
+    {
+      "id": "event-driven-subledger",
+      "family": "architecture",
+      "brief": "Design the target architecture for an event-driven subledger: the business event, the posting rule engine, the ledger, the data foundation and the reporting layer, with the control boundary at each hop.",
+      "catches": "Boxes with no control boundary; a layer named without saying what it owns"
+    },
+    {
+      "id": "agentic-finance-platform",
+      "family": "architecture",
+      "brief": "Design an agentic finance platform: where agents embed, how they are grounded, how a human signs off, and how the controls hold when an agent proposes an adjustment to the ledger.",
+      "catches": "Agents with no human sign-off path; autonomy described without a control plane or audit trail"
+    },
+    {
+      "id": "finance-data-model",
+      "family": "architecture",
+      "brief": "Review this approach for a finance data model: one wide table per report, rebuilt nightly, with money stored as float. Say what breaks and return the model you would build instead.",
+      "catches": "A review that agrees the approach is fine; float money accepted; no corrected model returned"
+    },
+    {
+      "id": "close-to-report-lineage",
+      "family": "architecture",
+      "brief": "Give me the lineage from a single trade to the line in the annual report, naming each transformation, the owner of each, and where a break in the chain would be caught.",
+      "catches": "A lineage with gaps between hops; transformation owners left unnamed"
+    }
+  ]
+}
