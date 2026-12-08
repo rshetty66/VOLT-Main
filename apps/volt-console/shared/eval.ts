@@ -8,6 +8,7 @@
  */
 import { classifyDepth, citedKeys, uncitedFigures, type SourceRecord, type Tier } from "./research.js";
 import { gatesFor } from "./gates.js";
+import { coverageReport } from "./coverage.js";
 import type { RunMode, VoltEvent } from "./events.js";
 
 /** One brief in the golden set: the ask, and the failure it exists to catch. */
@@ -60,6 +61,8 @@ export interface Scorecard {
   cited: number;
   dangling: number;
   uncitedFigures: number;
+  /** Share of the tool results' own vocabulary that survived into the answer: the consolidation ratio. */
+  coverage: number;
   consults: number;
   toolCalls: number;
   toolErrors: number;
@@ -79,6 +82,8 @@ export interface Summary {
   cited: number;
   dangling: number;
   uncitedFigures: number;
+  /** Mean consolidation ratio across the run: 1 means nothing the tools returned was summarised away. */
+  coverage: number;
   gatesPassed: number;
   gatesTotal: number;
   gateRate: number | null;
@@ -100,6 +105,7 @@ const METRICS: (keyof Summary)[] = [
   "cited",
   "dangling",
   "uncitedFigures",
+  "coverage",
   "gatesPassed",
   "gatesTotal",
   "gateRate",
@@ -186,6 +192,7 @@ export function scoreRun(facts: {
     cited: cited.length,
     dangling: cited.filter((k) => !known.has(k)).length,
     uncitedFigures: uncitedFigures(answer).length,
+    coverage: collected.toolText.trim() ? coverageReport([{ key: "tools", label: "tool results", text: collected.toolText }], answer, 24).rate : 1,
     consults: collected.toolCalls.filter((t) => t.name === "consult_agent").length,
     toolCalls: collected.toolCalls.length,
     toolErrors: collected.toolErrors,
@@ -211,6 +218,12 @@ export function meanOf(cards: Scorecard[]): Summary {
     cited: sum((c) => c.cited),
     dangling: sum((c) => c.dangling),
     uncitedFigures: sum((c) => c.uncitedFigures),
+    // Records written before coverage existed have no value for it: average only the runs that do, and report
+    // unknown as NaN so a comparison says nothing rather than inventing a fall.
+    coverage: (() => {
+      const known = cards.filter((c) => typeof c.coverage === "number" && Number.isFinite(c.coverage));
+      return known.length ? Math.round((known.reduce((n, c) => n + c.coverage, 0) / known.length) * 1000) / 1000 : Number.NaN;
+    })(),
     gatesPassed,
     gatesTotal,
     gateRate: gatesTotal ? Math.round((gatesPassed / gatesTotal) * 1000) / 1000 : null,
@@ -221,7 +234,8 @@ export function meanOf(cards: Scorecard[]): Summary {
 
 /** The change per metric against a baseline. A missing baseline reports `change: null`, never a fake zero. */
 export function deltas(before: Summary | null, after: Summary): Delta[] {
-  const change = (a: number | null, b: number | null) => (a === null || b === null ? null : Math.round((b - a) * 1000) / 1000);
+  const change = (a: number | null, b: number | null) =>
+    a === null || b === null || !Number.isFinite(a) || !Number.isFinite(b) ? null : Math.round((b - a) * 1000) / 1000;
   return METRICS.map((metric) => ({
     metric,
     before: before ? before[metric] : null,

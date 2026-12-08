@@ -92,14 +92,14 @@ async function runOne(catalog: ReturnType<typeof loadCatalog>, brief: EvalBrief,
 }
 
 const pad = (value: string | number, width: number) => String(value).padEnd(width);
-const num = (value: number | null) => (value === null ? "-" : String(Math.round(value * 100) / 100));
+const num = (value: number | null) => (value === null || !Number.isFinite(value) ? "-" : String(Math.round(value * 100) / 100));
 
 function printCards(cards: Scorecard[]) {
   console.log("");
-  console.log([pad("brief", 30), pad("tier", 11), pad("words", 6), pad("src", 4), pad("gates", 6), pad("dangle", 7), pad("uncited", 8), pad("tok$", 7), pad("ms", 7)].join(""));
+  console.log([pad("brief", 30), pad("tier", 11), pad("words", 6), pad("src", 4), pad("gates", 6), pad("dangle", 7), pad("uncited", 8), pad("cover", 6), pad("tok$", 7), pad("ms", 7)].join(""));
   for (const c of cards) {
     const label = c.errored ? `${c.briefId} !` : c.briefId;
-    console.log([pad(label.slice(0, 29), 30), pad(c.tier, 11), pad(c.words, 6), pad(c.sources, 4), pad(`${c.gatesPassed}/${c.gatesTotal}`, 6), pad(c.dangling, 7), pad(c.uncitedFigures, 8), pad(num(c.costUsd), 7), pad(c.durationMs, 7)].join(""));
+    console.log([pad(label.slice(0, 29), 30), pad(c.tier, 11), pad(c.words, 6), pad(c.sources, 4), pad(`${c.gatesPassed}/${c.gatesTotal}`, 6), pad(c.dangling, 7), pad(c.uncitedFigures, 8), pad(num(c.coverage), 6), pad(num(c.costUsd), 7), pad(c.durationMs, 7)].join(""));
   }
 }
 

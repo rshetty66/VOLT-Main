@@ -29,6 +29,7 @@ import { missingViews, needsViews, trialBalanceGap } from "../shared/views.js";
 import { deliverablePatternGuide } from "./deliverablePatterns.js";
 import { MISTRAL_WEB_GUIDE, SourceRegistry, WEB_RESEARCH_GUIDE, registerMistralCitations, registerWebBlock, sourceForTool, webCitationKeys } from "./research.js";
 import { gatesFor } from "../shared/gates.js";
+import { clipForSynthesis, coverageGate, coverageReport, synthesisTargetWords } from "../shared/coverage.js";
 import { runCritics } from "./critics.js";
 import { GOAL_GUIDE, PLAN_TOOL, goalToolDefs, planGoal } from "./goals.js";
 import { KNOWLEDGE_TOOL, asksForKnowledge, knowledgeNote, knowledgeToolDef, runKnowledgeTool } from "./knowledge.js";
@@ -92,6 +93,8 @@ const USE_FALLBACKS = (process.env.VOLT_FALLBACKS ?? "on") !== "off";
 /** Model turns per agent. A full chart-of-accounts run (load, map, diagnose, design, check, propose, map, report) needs more than a chat answer. */
 const MAX_TURNS = Number(process.env.VOLT_MAX_TURNS) > 0 ? Number(process.env.VOLT_MAX_TURNS) : 40;
 const MAX_CONSULT_CHARS = 24_000;
+/** Characters of specialist output the workflow synthesis may read in total; each phase gets an equal share. */
+const SYNTHESIS_CHARS = Number(process.env.VOLT_SYNTHESIS_CHARS) > 0 ? Number(process.env.VOLT_SYNTHESIS_CHARS) : 60_000;
 /** Specialists a single run may consult. Each one is a full model run, so this bounds the time and the cost. */
 export const MAX_CONSULTS = Number(process.env.VOLT_MAX_CONSULTS) > 0 ? Number(process.env.VOLT_MAX_CONSULTS) : 6;
 
@@ -767,7 +770,7 @@ async function routeLead(req: RunInput, quick: boolean, session: Session, emit: 
  * The partner-review pass: when the lead agent's draft of a client deliverable falls short of the depth standard,
  * it is sent back once with the specific gaps, and the screen replaces the draft with the rewrite.
  */
-async function reviewDraft(loop: LoopOptions, draft: string, prompt: string, always = false): Promise<string> {
+async function reviewDraft(loop: LoopOptions, draft: string, prompt: string, always = false, coverageGaps: string[] = []): Promise<string> {
   if (loop.signal.aborted || !draft.trim()) return draft;
   // G7: a figure in a sentence that cites a VOLT Ledger result must appear in that result's evidence.
   const ledger = loop.ledger ? await checkLedgerFigures(draft, loop.registry, loop.signal) : null;
@@ -799,14 +802,14 @@ async function reviewDraft(loop: LoopOptions, draft: string, prompt: string, alw
   }
   if(deliverable && /\b(plan|roadmap|recommendations?)\b/i.test(prompt) && !/\b(owner|accountable|responsib\w*|lead|led by)\b/i.test(draft))
     fitGaps.push("Identify the accountable role for the proposed action, or state who must assign it.");
-  const report={...depth,gaps:[...fitGaps,...evidence.map(g=>g.detail),...criticGaps,...[ledgerGap,editorial].filter((s):s is string=>!!s)]};
+  const report={...depth,gaps:[...fitGaps,...coverageGaps,...evidence.map(g=>g.detail),...criticGaps,...[ledgerGap,editorial].filter((s):s is string=>!!s)]};
   if (!report.gaps.length) return draft;
   // A file the user asked for is already built from this draft; a rewrite would replace the chat answer but not the file,
   // and costs minutes more.
   if (!ledgerGap && madeFile(loop.messages)) return draft;
   // A rewrite costs about two minutes, so it is kept for a draft that is too short, has fewer than two visuals, cites sources that do not exist,
   // or misquotes a ledger figure. Smaller gaps are left to the reader's review.
-  if (!editorial && !ledgerGap && !fitGaps.length && !criticGaps.length && depth.words >= MIN_WORDS && depth.visuals >= 2 && !evidence.some((g) => g.id === "G1" || g.id === "G7")) return draft;
+  if (!editorial && !ledgerGap && !fitGaps.length && !criticGaps.length && !coverageGaps.length && depth.words >= MIN_WORDS && depth.visuals >= 2 && !evidence.some((g) => g.id === "G1" || g.id === "G7")) return draft;
   if (lateForRewrite(Date.now() - loop.registry.startedAt, runBudgetMs())) {
     loop.emit({ type: "status", lane: loop.lane, text: `Partner review: ${report.gaps.length} gap${report.gaps.length === 1 ? "" : "s"} found, but the run is near its time limit, so the draft is kept as written` });
     return draft;
@@ -872,14 +875,22 @@ Deliver your ${phase.name} contribution from the ${agent.name} perspective. Buil
     emit({ type: "phase_end", index, name: phase.name });
   }
 
+  // Each phase gets an equal share of the synthesis budget, and a phase that was cut says so in the prompt: a model told
+  // it is reading a truncated output can name what it could not read, where a silently clipped one looks complete.
+  const perPhase = Math.max(6_000, Math.floor(SYNTHESIS_CHARS / Math.max(1, outputs.length)));
+  const clipped = outputs.map((o) => ({ ...o, clip: clipForSynthesis(o.text, perPhase) }));
+  const sourceWords = outputs.reduce((n, o) => n + (o.text.trim().match(/\S+/g)?.length ?? 0), 0);
+  const targetWords = synthesisTargetWords(sourceWords);
   const synthesisPrompt = `You have just run the VOLT "${wf.name}" workflow for this client request:
 
 ${context}
 
 Specialist outputs, by phase:
-${outputs.map((o) => `### ${o.phase} — ${o.agent.name}\n${o.text.slice(0, 16000)}`).join("\n\n")}
+${clipped.map((o) => `### ${o.phase} - ${o.agent.name}\n${o.clip.text}${o.clip.truncated ? `\n[truncated here: ${o.clip.omitted.toLocaleString("en-US")} further characters from this phase are not in front of you, so do not imply you read them]` : ""}`).join("\n\n")}
 
-Deliver the requested artifact, organized around the recipient's needs rather than internal phases. ${CLIENT_OUTPUT} Keep source keys for supported claims. Research depth (internal): ${registry.tier}. Use the analytics tools for any figures you add.`;
+Deliver the requested artifact, organized around the recipient's needs rather than internal phases. ${CLIENT_OUTPUT} Keep source keys for supported claims. Research depth (internal): ${registry.tier}. Use the analytics tools for any figures you add.
+
+Coverage contract: ${outputs.length} workstreams ran. Every one of them appears in the deliverable with its own findings, or is dropped on the record in one line saying why it was not decision-relevant. Aim for about ${targetWords.toLocaleString("en-US")} words: the workstreams produced roughly ${sourceWords.toLocaleString("en-US")}, and a page carrying a fraction of that is a summary of their work, not a synthesis of it.`;
   session.messages.push({ role: "user", content: synthesisPrompt });
   emit({ type: "status", lane: ORCHESTRATOR_LANE, text: "Rudra is synthesising the workflow deliverable" });
   session.leadTier = higher(session.leadTier, tierForStep("synthesis"));
@@ -895,7 +906,11 @@ Deliver the requested artifact, organized around the recipient's needs rather th
     signal,
     registry,
   };
-  await reviewDraft(synthesis, await runAgentLoop(synthesis), req.prompt, true);
+  const draft = await runAgentLoop(synthesis);
+  const coverage = coverageReport(outputs.map((o) => ({ key: `${o.phase}:${o.agent.id}`, label: `${o.phase} - ${o.agent.name}`, text: o.text })), draft);
+  const coverageCheck = coverageGate(coverage);
+  emit({ type: "status", lane: ORCHESTRATOR_LANE, text: coverageCheck ? `Coverage: ${coverageCheck.detail}` : "Coverage: no distinctive workstream vocabulary to trace" });
+  await reviewDraft(synthesis, draft, req.prompt, true, coverageCheck && !coverageCheck.pass ? [coverageCheck.detail] : []);
 }
 
 export function errorMessage(err: unknown): string {
