@@ -108,7 +108,7 @@ type Transport = (args: { url: string; token: string; body: string }) => Promise
 const liveTransport: Transport = async ({ url, token, body }) => {
   const response = await fetch(url, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json" },
     body,
   });
   return { status: response.status, json: await response.json().catch(() => null) };
@@ -203,12 +203,22 @@ export async function warehouseProbe(): Promise<{
   error?: string;
   fix?: string;
   calls: { url: string; status: number; contentType: string; first: string }[];
+  token: { length: number; prefix: string; looksLikePat: boolean; whitespace: boolean; quotes: boolean } | null;
 }> {
   const status = warehouseStatus();
   if (!status.configured) {
-    return { mode: "snapshot", configured: false, host: null, warehouse_id: null, found: false, error: status.reason, calls: [] };
+    return { mode: "snapshot", configured: false, host: null, warehouse_id: null, found: false, error: status.reason, calls: [], token: null };
   }
   const { host, token, warehouse: id } = env();
+  // The shape of the token, never the token: a pasted quote, a newline or a truncated value is the
+  // commonest reason a workspace answers with its sign-in page instead of the API.
+  const tokenShape = {
+    length: token.length,
+    prefix: token.slice(0, 4),
+    looksLikePat: token.startsWith("dapi"),
+    whitespace: /\s/.test(token),
+    quotes: /["']/.test(token),
+  };
   const base = (host.startsWith("http") ? host : `https://${host}`).replace(/\/+$/, "");
   if (!/^https?:\/\//.test(base) || !base.includes(".")) {
     return {
@@ -217,6 +227,7 @@ export async function warehouseProbe(): Promise<{
       host: redactHost(host),
       warehouse_id: id,
       found: false,
+      token: tokenShape,
       error: `DATABRICKS_HOST does not look like a workspace URL: ${JSON.stringify(host).slice(0, 80)}`,
       fix: "it must be the workspace origin, for example https://dbc-1234abcd-5678.cloud.databricks.com, with no path and no trailing slash.",
       calls: [],
@@ -224,7 +235,9 @@ export async function warehouseProbe(): Promise<{
   }
 
   const call = async (url: string) => {
-    const response = await fetch(url, { headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" } });
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "Content-Type": "application/json" },
+    });
     const text = await response.text();
     return {
       url: url.replace(base, "{host}"),
@@ -242,7 +255,7 @@ export async function warehouseProbe(): Promise<{
   const isHtml = (row: { contentType: string; first: string }) =>
     row.contentType.includes("html") || row.first.trimStart().startsWith("<");
   if (single.status === 200 && !isHtml(single)) {
-    return { mode: "live", configured: true, host: redactHost(base), warehouse_id: id, found: true, calls, error: undefined, fix: undefined };
+    return { mode: "live", configured: true, host: redactHost(base), warehouse_id: id, found: true, calls, token: tokenShape, error: undefined, fix: undefined };
   }
   if (isHtml(single)) {
     return {
@@ -252,6 +265,7 @@ export async function warehouseProbe(): Promise<{
       warehouse_id: id,
       found: false,
       calls,
+      token: tokenShape,
       error: `the host answered ${single.status} with HTML, not the SQL API`,
       fix:
         "DATABRICKS_HOST must be the workspace origin of a Databricks workspace (https://dbc-xxxx.cloud.databricks.com or https://adb-xxxx.azuredatabricks.net), not a proxy, a UI path, or a docs page. Check the address bar when you are inside the workspace, and that the token was created in the same workspace.",
@@ -279,6 +293,7 @@ export async function warehouseProbe(): Promise<{
     found: false,
     known,
     calls,
+    token: tokenShape,
     error: `the control plane answered ${single.status} for warehouse ${id}`,
     fix: html
       ? "one of these calls came back as HTML, which means the URL is not the workspace API: check DATABRICKS_HOST is the workspace origin (https://dbc-….cloud.databricks.com) and that the token belongs to that workspace."
