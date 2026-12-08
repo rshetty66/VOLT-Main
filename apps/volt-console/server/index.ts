@@ -93,7 +93,7 @@ import { closeCalendarRouter } from "./closeCalendar.js";
 import { warehouseRouter } from "./warehouse.js";
 import { experienceRouter } from "./experience.js";
 import { productViewRouter } from "./productView.js";
-import { startLiveRefresh } from "./liveView.js";
+import { liveStationCard, startLiveRefresh } from "./liveView.js";
 import { warehouseStatus } from "./warehouse.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
@@ -660,10 +660,16 @@ app.get("/api/gsib/products/:id/architecture", (req, res) => {
   res.json(arch);
 });
 
-app.get("/api/gsib/events/:id/card", (req, res) => {
-  const card = stationCard(gsibExplorer(), String(req.params.id).toUpperCase());
-  if (!card) return void res.status(404).json({ error: `no event ${req.params.id} in the registry` });
-  res.json(card);
+/* The evidence card, read from the warehouse: the catalogue row, its posting rule and its
+   divergence. This is the proof surface, so it must come from the same tables as the screen. */
+app.get("/api/gsib/events/:id/card", async (req, res) => {
+  try {
+    const card = await liveStationCard(String(req.params.id));
+    if ("error" in card) return void res.status(card.status).json({ error: card.error });
+    res.json(card);
+  } catch (failure) {
+    res.status(502).json({ error: `the warehouse read failed: ${(failure as Error).message}` });
+  }
 });
 
 /* The standards basis, read from the registry: the FIM's reference column and the IFRS-vs-US-GAAP

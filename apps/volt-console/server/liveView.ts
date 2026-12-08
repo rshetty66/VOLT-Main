@@ -675,3 +675,69 @@ export async function liveProductView(
 
   return payload;
 }
+
+/**
+ * The evidence card for one event, read from the warehouse.
+ *
+ * This is the proof a controller opens: the event as the catalogue holds it, the posting rule that
+ * derives it, and the divergence between the two frameworks. Every field is the registry's own; the
+ * card adds nothing. It reads the same three tables the screen does, so the drawer and the table
+ * cannot disagree about a debit account.
+ */
+export async function liveStationCard(evtId: string): Promise<
+  | {
+      event: Record<string, unknown>;
+      postingRule: Record<string, unknown> | undefined;
+      divergence: Record<string, unknown> | undefined;
+      statements: { what: string; sql: string; rows: number; ms: number }[];
+    }
+  | { error: string; status: number }
+> {
+  // The id is a registry key, not free text: anything else cannot match a row and is refused before it
+  // reaches a statement.
+  const id = evtId.trim().toUpperCase();
+  if (!/^[A-Z0-9-]{3,24}$/.test(id)) return { error: `"${evtId}" is not an event id`, status: 400 };
+
+  const source = await loadLiveSource();
+  const row = source.events.find((candidate) => str(candidate.evt_id).toUpperCase() === id);
+  if (!row) return { error: `no event ${id} in the warehouse catalogue`, status: 404 };
+
+  const arcId = str(row.arc_id);
+  const postingRule = arcId && source.rules.has(arcId) ? await liveRule(arcId) : undefined;
+  const divergence = arcId ? source.diffs.find((candidate) => str(candidate.arc_id) === arcId) : undefined;
+
+  return {
+    event: {
+      evtId: str(row.evt_id),
+      prdId: str(row.prd_id),
+      stgId: str(row.stg_id),
+      accountingEvent: str(row.accounting_event),
+      transactionEvent: str(row.transaction_event),
+      klass: str(row.class),
+      debitAccount: str(row.debit_account),
+      debitAccountName: str(row.debit_account_name),
+      creditAccount: str(row.credit_account),
+      creditAccountName: str(row.credit_account_name),
+      ifrsEntry: str(row.ifrs_entry),
+      ifrsRef: str(row.ifrs_ref),
+      usGaapEntry: str(row.us_gaap_entry),
+      usGaapRef: str(row.us_gaap_ref),
+      divergence: str(row.ifrs_vs_gaap) || str(row.difference_note),
+      primarySystem: str(row.primary_system),
+      initiator: str(row.initiator),
+      taxonomy: [str(row.l1), str(row.l2), str(row.l3), str(row.l4), str(row.l5), str(row.l6)],
+      regReports: str(row.reg_reports_feeds),
+    },
+    postingRule: postingRule ?? undefined,
+    divergence,
+    statements: source.statements,
+  };
+}
+
+/** The posting rule for one archetype, read on demand rather than carried in the cached batch. */
+async function liveRule(arcId: string): Promise<Record<string, unknown> | undefined> {
+  const statement = `SELECT * FROM ${catalog()}.${registry()}.arc_posting_rule WHERE arc_id = '${arcId.replace(/'/g, "''")}'`;
+  const result = await runStatement(statement, 5);
+  if (result.mode !== "live") return undefined;
+  return result.rows[0];
+}
