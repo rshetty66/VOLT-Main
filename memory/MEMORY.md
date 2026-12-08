@@ -12,3 +12,4 @@ Short index only. Read this, `open-loops.md` and `decisions.md` at the start of 
 - FSDF schema and synthetic data: `apps/volt-ledger/fsdf`.
 - Goal planner: `plan_finance_goal` in `apps/volt-console/server/goals.ts` (draft PR 91).
 - PRs 80 to 90 are merged.
+- Bank reconciliation, variance analysis and attestation inventory (seed for recon and variance agents): `docs/volt/research/bank-recon-variance-inventory/` (`build_inventory.py` is the source of truth; writes `inventory.xlsx` and `inventory.json`).
