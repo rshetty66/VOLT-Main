@@ -93,7 +93,7 @@ export const sectionOf = heading;
 const FIGURE = /\d[\d,.]*\s?(%|x\b|days?\b|FTE|M\b|K\b|bps|CAD|USD)|[$€£]\s?\d/i;
 
 /** Sentences with a figure but no source key or tag: the "unsourced assertion" the citation gate exists to catch. */
-function uncitedFigures(markdown: string): string[] {
+export function uncitedFigures(markdown: string): string[] {
   const prose = markdown
     .replace(/```[\s\S]*?```/g, " ")
     .split("\n")
