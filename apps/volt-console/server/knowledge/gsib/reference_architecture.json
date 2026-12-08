@@ -1,0 +1,698 @@
+{
+ "generated": "2026-12-08",
+ "label": "Bank finance",
+ "blurb": "26 products and 394 accounting events across four systems of record, posting through one accounting engine onto a nine-dimension ledger and read by eight consumers.",
+ "source": "apps/volt-console/server/knowledge/gsib/*.csv",
+ "framework": "DFRA six layers",
+ "medallion": {
+  "Bronze": {
+   "s": "Interface records, as received",
+   "long": "Every feed lands exactly as it arrived, with the record count received against landed, so a missed file is visible before it becomes an accounting difference.",
+   "cite": [
+    "21_Field_Mapping.csv"
+   ]
+  },
+  "Silver": {
+   "s": "Conformed accounts and events",
+   "long": "Keys resolved across 12 concepts, 394 events typed to 10 stages, accounts conformed onto 9 dimensions.",
+   "cite": [
+    "19_Cross_System_Key_Matrix.csv",
+    "25_Event_Catalogue.csv"
+   ]
+  },
+  "Gold": {
+   "s": "The posted journal and the books",
+   "long": "84 rules applied to 152 FIM lines, 8,731 journals through 67 gates, read by 8 consumers.",
+   "cite": [
+    "18_Posting_Rules_ARC_to_COA.csv",
+    "39_Automated_Checks.csv"
+   ]
+  }
+ },
+ "rails": {
+  "src": [
+   {
+    "box": "Core banking",
+    "ic": "erp",
+    "tiles": [
+     {
+      "n": "Temenos Transact",
+      "ic": "erp",
+      "cat": "Core banking system",
+      "long": "alternative / partial for 10, primary system of record for 9, not applicable for 6, interface for 1 of 26 products.",
+      "what": "Holds the arrangement and the account for deposits, loans and current accounts, and runs the end-of-day that posts interest and fees.",
+      "users": "Head of Finance Operations, product controllers",
+      "cite": [
+       "23_Product_Master.csv"
+      ],
+      "counts": {
+       "Primary system of record": 9,
+       "Interface": 1,
+       "Alternative / partial": 10,
+       "Not applicable": 6
+      }
+     }
+    ]
+   },
+   {
+    "box": "General ledger",
+    "ic": "ledger",
+    "tiles": [
+     {
+      "n": "SAP (S/4HANA / FPSL / TB)",
+      "ic": "ledger",
+      "cat": "Subledger and general ledger",
+      "long": "subledger / gl for 25, primary system of record for 1 of 26 products.",
+      "what": "Receives the journal, holds the chart of accounts and the nine-dimension string, and is the ledger the statements are struck from.",
+      "users": "Group controller, financial reporting",
+      "cite": [
+       "23_Product_Master.csv"
+      ],
+      "counts": {
+       "Subledger / GL": 25,
+       "Primary system of record": 1
+      }
+     }
+    ]
+   },
+   {
+    "box": "Cards and payments",
+    "ic": "card",
+    "tiles": [
+     {
+      "n": "TSYS",
+      "ic": "card",
+      "cat": "Card management and settlement",
+      "long": "not applicable for 23, primary system of record for 2, interface for 1 of 26 products.",
+      "what": "Authorises and settles card transactions, and produces the settlement files the payment reconciliations run on.",
+      "users": "Cards product controller, payment operations",
+      "cite": [
+       "23_Product_Master.csv"
+      ],
+      "counts": {
+       "Interface": 1,
+       "Not applicable": 23,
+       "Primary system of record": 2
+      }
+     }
+    ]
+   },
+   {
+    "box": "Treasury and trading",
+    "ic": "treasury",
+    "tiles": [
+     {
+      "n": "Murex MX.3",
+      "ic": "treasury",
+      "cat": "Treasury and trading platform",
+      "long": "not applicable for 19, primary system of record for 5, interface for 1, alternative / partial for 1 of 26 products.",
+      "what": "Captures deals and positions, values them, and is the system of record for the treasury, capital markets and repo products.",
+      "users": "Treasury product control, market risk",
+      "cite": [
+       "23_Product_Master.csv"
+      ],
+      "counts": {
+       "Not applicable": 19,
+       "Interface": 1,
+       "Alternative / partial": 1,
+       "Primary system of record": 5
+      }
+     }
+    ]
+   }
+  ],
+  "ing": [
+   {
+    "box": "Interfaces and contracts",
+    "ic": "etl",
+    "tiles": [
+     {
+      "n": "Interface contracts",
+      "ic": "contract",
+      "long": "40 mapped fields across 12 cross-system key concepts, each with its cardinality and a known pitfall.",
+      "what": "Every feed lands through a named contract: the field mapping, the key it joins on and what is known to break.",
+      "users": "Data engineering, finance data controls",
+      "cite": [
+       "21_Field_Mapping.csv",
+       "19_Cross_System_Key_Matrix.csv"
+      ]
+     }
+    ]
+   },
+   {
+    "box": "Event capture",
+    "ic": "event",
+    "tiles": [
+     {
+      "n": "Accounting event catalogue",
+      "ic": "event",
+      "long": "394 events over 10 lifecycle stages, 4-161 per stage.",
+      "what": "A product event is captured once and typed to a stage, so the accounting rule that follows knows what it is looking at.",
+      "users": "Process owners, product controllers",
+      "cite": [
+       "25_Event_Catalogue.csv",
+       "24_Lifecycle_Stages.csv"
+      ]
+     }
+    ]
+   }
+  ],
+  "ppl": [
+   {
+    "box": "Accounting engine",
+    "ic": "rule",
+    "tiles": [
+     {
+      "n": "Posting rules",
+      "ic": "rule",
+      "long": "84 rules in force over 152 FIM lines; 77 lines carry one and 75 do not. The registry holds 75 rule rows across 75 archetypes.",
+      "what": "An archetype and a trigger condition produce the Dr/Cr template, once, so every product does not invent its own entry.",
+      "users": "Technical accounting, rule owners",
+      "cite": [
+       "18_Posting_Rules_ARC_to_COA.csv",
+       "28_Accounting_Archetypes.csv",
+       "30_Finance_Taxonomy_L1_L6.csv"
+      ]
+     }
+    ]
+   },
+   {
+    "box": "Ledger and measurement",
+    "ic": "ledger",
+    "tiles": [
+     {
+      "n": "Nine-dimension chart of accounts",
+      "ic": "ledger",
+      "long": "9 dimensions on every line, 102 accounts, 8,731 journals and 16,317 lines posted. 1 line sits outside the lineage.",
+      "what": "The posting lands once and carries its dimensions, which is what makes every downstream report a query rather than a rebuild.",
+      "users": "Group controller, FP&A",
+      "cite": [
+       "04_COA_Structure_9_Dim.csv"
+      ]
+     }
+    ]
+   },
+   {
+    "box": "Control",
+    "ic": "shield",
+    "tiles": [
+     {
+      "n": "Automated checks",
+      "ic": "shield",
+      "long": "67 control gates run over the journal, each with a pass or fail and a timestamp, plus 12 registry consistency checks on the design itself.",
+      "what": "Balances, dimension completeness and duplicate entries are checked before the book closes, not sampled afterwards.",
+      "users": "Controls lead, internal audit",
+      "cite": [
+       "39_Automated_Checks.csv"
+      ]
+     }
+    ]
+   }
+  ],
+  "cons": [
+   {
+    "box": "The eight consumers",
+    "ic": "chart",
+    "tiles": [
+     {
+      "n": "GL",
+      "ic": "chart",
+      "long": "116 of 152 finance taxonomy lines feed GL.",
+      "what": "Reads the same posted journal, not a copy of it.",
+      "users": "See the line's owner in the taxonomy",
+      "cite": [
+       "30_Finance_Taxonomy_L1_L6.csv"
+      ],
+      "count": 116
+     },
+     {
+      "n": "Consol",
+      "ic": "chart",
+      "long": "104 of 152 finance taxonomy lines feed Consol.",
+      "what": "Reads the same posted journal, not a copy of it.",
+      "users": "See the line's owner in the taxonomy",
+      "cite": [
+       "30_Finance_Taxonomy_L1_L6.csv"
+      ],
+      "count": 104
+     },
+     {
+      "n": "Stat",
+      "ic": "chart",
+      "long": "98 of 152 finance taxonomy lines feed Stat.",
+      "what": "Reads the same posted journal, not a copy of it.",
+      "users": "See the line's owner in the taxonomy",
+      "cite": [
+       "30_Finance_Taxonomy_L1_L6.csv"
+      ],
+      "count": 98
+     },
+     {
+      "n": "Mgt",
+      "ic": "chart",
+      "long": "121 of 152 finance taxonomy lines feed Mgt.",
+      "what": "Reads the same posted journal, not a copy of it.",
+      "users": "See the line's owner in the taxonomy",
+      "cite": [
+       "30_Finance_Taxonomy_L1_L6.csv"
+      ],
+      "count": 121
+     },
+     {
+      "n": "Reg",
+      "ic": "chart",
+      "long": "104 of 152 finance taxonomy lines feed Reg.",
+      "what": "Reads the same posted journal, not a copy of it.",
+      "users": "See the line's owner in the taxonomy",
+      "cite": [
+       "30_Finance_Taxonomy_L1_L6.csv"
+      ],
+      "count": 104
+     },
+     {
+      "n": "FP&A",
+      "ic": "chart",
+      "long": "114 of 152 finance taxonomy lines feed FP&A.",
+      "what": "Reads the same posted journal, not a copy of it.",
+      "users": "See the line's owner in the taxonomy",
+      "cite": [
+       "30_Finance_Taxonomy_L1_L6.csv"
+      ],
+      "count": 114
+     },
+     {
+      "n": "Analytics",
+      "ic": "chart",
+      "long": "94 of 152 finance taxonomy lines feed Analytics.",
+      "what": "Reads the same posted journal, not a copy of it.",
+      "users": "See the line's owner in the taxonomy",
+      "cite": [
+       "30_Finance_Taxonomy_L1_L6.csv"
+      ],
+      "count": 94
+     },
+     {
+      "n": "Ops",
+      "ic": "chart",
+      "long": "91 of 152 finance taxonomy lines feed Ops.",
+      "what": "Reads the same posted journal, not a copy of it.",
+      "users": "See the line's owner in the taxonomy",
+      "cite": [
+       "30_Finance_Taxonomy_L1_L6.csv"
+      ],
+      "count": 91
+     }
+    ]
+   }
+  ]
+ },
+ "top": [
+  {
+   "title": "Agents",
+   "ic": "agent",
+   "span": 2,
+   "cols": 1,
+   "tiles": [
+    {
+     "n": "Reconciliation agent",
+     "ic": "agent",
+     "long": "Runs the 321 reconciliations in the inventory, classifies a break as timing, adjustment or investigate, and ages it.",
+     "feeds": [
+      "Subledger",
+      "General ledger",
+      "Supporting schedules"
+     ],
+     "teams": [
+      "Tower controller",
+      "Finance operations"
+     ],
+     "cite": [
+      "recon_variance.json",
+      "process_activity.json"
+     ],
+     "reads": "/api/taxonomy/reconciliations"
+    },
+    {
+     "n": "Variance agent",
+     "ic": "agent",
+     "long": "Explains a movement against the prior quarter, the same quarter last year and plan, and flags what is outside the band.",
+     "feeds": [
+      "Management reporting",
+      "Plan and forecast"
+     ],
+     "teams": [
+      "FP&A",
+      "Segment CFOs"
+     ],
+     "cite": [
+      "recon_variance.json",
+      "process_activity.json"
+     ],
+     "reads": "/api/process-activity/variances"
+    },
+    {
+     "n": "Journal entry agent",
+     "ic": "agent",
+     "long": "Takes an archetype and a trigger, produces the entry, and refuses to post when a control gate fails.",
+     "feeds": [
+      "Posting rules",
+      "Chart of accounts",
+      "Control gates"
+     ],
+     "teams": [
+      "Technical accounting",
+      "Controls"
+     ],
+     "cite": [
+      "18_Posting_Rules_ARC_to_COA.csv",
+      "39_Automated_Checks.csv"
+     ],
+     "reads": "/api/gsib/events/:id/card"
+    }
+   ]
+  },
+  {
+   "title": "Business use cases",
+   "ic": "target",
+   "span": 3,
+   "cols": 2,
+   "tiles": [
+    {
+     "n": "Core / platform implementation (bank controls software)",
+     "ic": "case",
+     "long": "IFRS: Dev & configuration capitalised; planning, training, data conversion expensed. US GAAP: Same split (ASC 350-40).",
+     "journal": "Dr Intangible WIP; Cr AP",
+     "result": "Intangible WIP -> software",
+     "cite": [
+      "34_Consulting_Scenarios.csv"
+     ]
+    },
+    {
+     "n": "Cloud / SaaS implementation",
+     "ic": "case",
+     "long": "IFRS: Expense unless bank controls software (IFRIC SaaS agenda decision). US GAAP: Capitalise as hosting implementation cost over hosting term (ASU 2018-15).",
+     "journal": "Dr Prepaid/Expense; Cr AP",
+     "result": "Prepaid (GAAP) / expense (IFRS)",
+     "cite": [
+      "34_Consulting_Scenarios.csv"
+     ]
+    },
+    {
+     "n": "Regulatory remediation advisory",
+     "ic": "case",
+     "long": "IFRS: Expense. US GAAP: Expense (ASC 450 for fines).",
+     "journal": "Dr Expense; Cr AP",
+     "result": "None",
+     "cite": [
+      "34_Consulting_Scenarios.csv"
+     ]
+    },
+    {
+     "n": "M&A / transaction advisory",
+     "ic": "case",
+     "long": "IFRS: Expense (IFRS 3). US GAAP: Expense (ASC 805).",
+     "journal": "Dr Expense; Cr AP",
+     "result": "None",
+     "cite": [
+      "34_Consulting_Scenarios.csv"
+     ]
+    },
+    {
+     "n": "Debt / equity issuance advisory",
+     "ic": "case",
+     "long": "IFRS: Debt: EIR; equity: against equity. US GAAP: Debt discount (ASU 2015-03); APIC.",
+     "journal": "Dr Debt discount/Equity; Cr AP",
+     "result": "Contra-liability",
+     "cite": [
+      "34_Consulting_Scenarios.csv"
+     ]
+    },
+    {
+     "n": "Restructuring consulting",
+     "ic": "case",
+     "long": "IFRS: Provision when constructive obligation. US GAAP: ASC 420 when incurred.",
+     "journal": "Dr Expense; Cr Provision",
+     "result": "Provision; impairment of closed-branch assets",
+     "cite": [
+      "34_Consulting_Scenarios.csv"
+     ]
+    },
+    {
+     "n": "Branch / data-centre construction advisory",
+     "ic": "case",
+     "long": "IFRS: Capitalise directly attributable (IAS 16). US GAAP: Capitalise (ASC 360).",
+     "journal": "Dr CWIP; Cr AP",
+     "result": "CWIP -> building / leasehold improvement",
+     "cite": [
+      "34_Consulting_Scenarios.csv"
+     ]
+    },
+    {
+     "n": "Hardware / ATM roll-out project management",
+     "ic": "case",
+     "long": "IFRS: Capitalise directly attributable. US GAAP: Same.",
+     "journal": "Dr CWIP; Cr AP",
+     "result": "CWIP -> equipment",
+     "cite": [
+      "34_Consulting_Scenarios.csv"
+     ]
+    }
+   ]
+  }
+ ],
+ "layers": [
+  {
+   "n": "01",
+   "p": "Foundation",
+   "name": "Cloud, compute and security",
+   "d": "The ground everything else stands on: where the platform runs, who can reach it and what it costs.",
+   "have": [
+    "Node service and React console, one deployment",
+    "Session-scoped access to every read endpoint",
+    "Every figure read from a committed file, not a live credential"
+   ],
+   "gap": [
+    "No tenant isolation or row-level security in this build",
+    "Cost per query is not metered"
+   ],
+   "proof": [
+    {
+     "label": "API routes",
+     "value": "47"
+    },
+    {
+     "label": "Knowledge files",
+     "value": "44"
+    }
+   ]
+  },
+  {
+   "n": "02",
+   "p": "Data",
+   "name": "The finance data fabric",
+   "d": "One semantic model over subledgers, the ledger and external data, with lineage and quality instrumented from the start.",
+   "have": [
+    "152 FIM lines across 18 L1 processes",
+    "9 dimensions on every account",
+    "12 cross-system key concepts with cardinality and pitfalls"
+   ],
+   "gap": [
+    "No live warehouse connection: the book is a committed snapshot",
+    "Unstructured content is not vectorised"
+   ],
+   "proof": [
+    {
+     "label": "Taxonomy lines",
+     "value": "152"
+    },
+    {
+     "label": "Archetypes",
+     "value": "75"
+    },
+    {
+     "label": "Products",
+     "value": "26"
+    }
+   ]
+  },
+  {
+   "n": "03",
+   "p": "Intelligence",
+   "name": "AI, ML and agentic capability",
+   "d": "Agents that plan, call tools and finish a finance task, under evaluation and with a human on the high-stakes decision.",
+   "have": [
+    "Recon, variance and journal-entry agents with prompts and tools",
+    "An evidence drawer on every selection",
+    "Proof badges that separate verified from defined from gap"
+   ],
+   "gap": [
+    "Agent runs are not traced to an experiment yet",
+    "No model risk register wired to the agent catalogue"
+   ],
+   "proof": [
+    {
+     "label": "Agents",
+     "value": "3"
+    },
+    {
+     "label": "Reconciliations they run",
+     "value": "321"
+    },
+    {
+     "label": "Variance analyses",
+     "value": "135"
+    }
+   ]
+  },
+  {
+   "n": "04",
+   "p": "Process & Automation",
+   "name": "Orchestrated work",
+   "d": "Work routed to the right actor, human or machine, by complexity, risk and policy.",
+   "have": [
+    "10 lifecycle stages carrying 394 events",
+    "Eight close days with the inventory placed on them by a stated rule",
+    "Subledger processes: invoices, fixed assets, allocations, intercompany, close"
+   ],
+   "gap": [
+    "No workflow engine: routing is presented, not executed",
+    "Close calendar is proposed, not the bank's own"
+   ],
+   "proof": [
+    {
+     "label": "Events",
+     "value": "394"
+    },
+    {
+     "label": "Reconciliations",
+     "value": "321"
+    },
+    {
+     "label": "Break lines",
+     "value": "906"
+    }
+   ]
+  },
+  {
+   "n": "05",
+   "p": "Experience",
+   "name": "One intelligent surface",
+   "d": "A single place a controller or CFO works, that knows their role, their data and their intent.",
+   "have": [
+    "One Product screen with layers, orchestration, book, processes, inventory and activity",
+    "Breadcrumb, jump links and an evidence drawer",
+    "Ask, with prompts that adapt to what was clicked"
+   ],
+   "gap": [
+    "Role-based views are not separated by permission",
+    "No embedded analytics for a business partner"
+   ],
+   "proof": [
+    {
+     "label": "Sections on one screen",
+     "value": "6"
+    },
+    {
+     "label": "Drawer tabs",
+     "value": "7"
+    }
+   ]
+  },
+  {
+   "n": "06",
+   "p": "Trust & Governance",
+   "name": "The non-negotiable",
+   "d": "Governance as its own layer, because a capability that cannot be governed will be unwound.",
+   "have": [
+    "12 automated control gates with pass or fail",
+    "Standards basis on every event: IFRS and US GAAP with the divergence rated",
+    "Rule coverage measured against FIM lines, gaps shown rather than hidden"
+   ],
+   "gap": [
+    "No segregation-of-duties model over agent actions",
+    "Audit trail is per snapshot, not per posting"
+   ],
+   "proof": [
+    {
+     "label": "Control gates",
+     "value": "67"
+    },
+    {
+     "label": "Rules in force",
+     "value": "84"
+    },
+    {
+     "label": "FIM lines covered",
+     "value": "77/152"
+    }
+   ]
+  }
+ ],
+ "sources": {
+  "product_master": {
+   "t": "23_Product_Master.csv",
+   "u": "registry"
+  },
+  "lifecycle": {
+   "t": "24_Lifecycle_Stages.csv",
+   "u": "registry"
+  },
+  "events": {
+   "t": "25_Event_Catalogue.csv",
+   "u": "registry"
+  },
+  "taxonomy": {
+   "t": "30_Finance_Taxonomy_L1_L6.csv",
+   "u": "registry"
+  },
+  "archetypes": {
+   "t": "28_Accounting_Archetypes.csv",
+   "u": "registry"
+  },
+  "rules": {
+   "t": "18_Posting_Rules_ARC_to_COA.csv",
+   "u": "registry"
+  },
+  "checks": {
+   "t": "39_Automated_Checks.csv",
+   "u": "registry"
+  },
+  "scenarios": {
+   "t": "34_Consulting_Scenarios.csv",
+   "u": "registry"
+  },
+  "keys": {
+   "t": "19_Cross_System_Key_Matrix.csv",
+   "u": "registry"
+  },
+  "fields": {
+   "t": "21_Field_Mapping.csv",
+   "u": "registry"
+  },
+  "dims": {
+   "t": "04_COA_Structure_9_Dim.csv",
+   "u": "registry"
+  }
+ },
+ "totals": {
+  "rules": 84,
+  "gates": 67,
+  "fim_lines": 152,
+  "fim_lines_in_use": 77,
+  "journals": 8731,
+  "accounts": 102,
+  "instruments": 2160,
+  "posted_products": 14,
+  "design_only_products": 12,
+  "products": 26,
+  "events": 394,
+  "stages": 10,
+  "taxonomy_lines": 152,
+  "archetypes": 75,
+  "registry_rule_rows": 75,
+  "registry_checks": 12,
+  "consumers": 8,
+  "l1_processes": 18
+ },
+ "warnings": []
+}

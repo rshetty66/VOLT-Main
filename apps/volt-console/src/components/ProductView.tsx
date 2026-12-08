@@ -4,6 +4,7 @@ import { EvidenceDrawer } from "./EvidenceDrawer";
 import { SubledgerPanel } from "./SubledgerPanel";
 import { TaxonomyPanel } from "./TaxonomyPanel";
 import { ActivityPanel } from "./ActivityPanel";
+import { ReferenceArchitecture } from "./ReferenceArchitecture";
 import { proofStatus, PROOF_LABEL, type BookRow, type EvidenceCard } from "../gsibEvidence";
 import {
   gaapSeverityOf,
@@ -330,6 +331,7 @@ export function ProductView() {
             ))}
           </select>
           <nav className="pv-jump" aria-label="Sections">
+            <a href="#pv-reference">Reference</a>
             <a href="#pv-layers">Layers</a>
             <a href="#pv-orchestration">Orchestration</a>
             <a href="#pv-book">Book</a>
@@ -360,9 +362,22 @@ export function ProductView() {
 
       <div className="pv-body">
         <div className="pv-stack">
+          <section className="pv-section" id="pv-reference">
+            <div className="pv-section-head">
+              <h2>Banking reference architecture &middot; the DFRA spine</h2>
+              <p>
+                The bank&apos;s own systems, contracts, accounting engine and consumers in four rails, with the agents
+                and business use cases above them. Click any element for its evidence, including the registry file it
+                came from, and scroll to the six layers to see what this build has and what it does not.
+              </p>
+              <span className="right">every figure cites its source file</span>
+            </div>
+            <ReferenceArchitecture />
+          </section>
+
           <section className="pv-section" id="pv-layers">
             <div className="pv-section-head">
-              <h2>Banking reference architecture</h2>
+              <h2>This product through the five layers</h2>
               <p>
                 Five layers, in flow order. Each chip is a value this product&apos;s own events carry, with how many of
                 them carry it.
