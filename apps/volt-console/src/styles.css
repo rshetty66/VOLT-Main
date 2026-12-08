@@ -1590,3 +1590,63 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .pv-ev-tabs { flex-wrap: wrap; overflow-x: visible; }
 /* The breadcrumb separator is text, not a hairline: sandalwood so it passes contrast. */
 .pv-breadcrumb .sep { color: var(--chandan); }
+
+/* ------------------------------------------------- reconciliation & variance inventory */
+.tx { display: flex; flex-direction: column; gap: 10px; }
+.tx-strip {
+  display: flex; flex-wrap: wrap; gap: 16px; align-items: baseline;
+  font-size: var(--fs-2); color: var(--muted); letter-spacing: 0.03em;
+  border-bottom: 1px solid var(--line); padding-bottom: 7px;
+}
+.tx-strip b { font-family: var(--mono); font-size: 14px; color: var(--gold); font-weight: 500; }
+.tx-src { margin-left: auto; font-family: var(--mono); font-size: 8.5px; text-transform: uppercase; color: var(--chandan); }
+.tx-head { margin: 4px 0 0; font-size: var(--fs-6); color: var(--heading); display: flex; align-items: center; gap: 8px; }
+.tx-rule { margin: 0; font-size: var(--fs-2); color: var(--muted); line-height: 1.5; max-width: var(--measure); }
+
+/* The close calendar: one column per close day, so a reader can see where the load sits. */
+.tx-calendar { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 8px; }
+.tx-day {
+  display: flex; flex-direction: column; gap: 3px;
+  border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: 8px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), var(--surface) 70%);
+  padding: 7px 9px;
+}
+.tx-day-day { font-size: 8.5px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gold); }
+.tx-day-id { font-family: var(--mono); font-size: var(--fs-4); color: var(--accent); letter-spacing: 0.06em; }
+.tx-day-nums { display: flex; flex-direction: column; gap: 1px; font-size: 8.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.tx-day-nums b { font-family: var(--mono); font-size: 13px; color: var(--heading); text-transform: none; letter-spacing: 0; margin-right: 4px; }
+.tx-day-p1 { font-family: var(--mono); font-size: 8.5px; color: var(--gold); letter-spacing: 0.05em; }
+.tx-day-eg { font-family: var(--mono); font-size: 8px; color: var(--muted); line-height: 1.4; }
+.tx-day-note { font-size: 8.5px; color: var(--muted); line-height: 1.35; border-top: 1px solid var(--line); padding-top: 4px; margin-top: 2px; }
+
+.tx-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tx-filters button, .tx-filters select, .tx-filters input {
+  font-family: var(--font); font-size: var(--fs-3); color: var(--heading);
+  background: var(--elevated); border: 1px solid var(--line-strong); border-radius: 6px; padding: 4px 8px;
+}
+.tx-filters button { cursor: pointer; }
+.tx-filters button.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.tx-filters input { min-width: 170px; flex: 1 1 170px; }
+.tx-count { font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-left: auto; }
+
+.tx-table-wrap { max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.tx-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.tx-table th {
+  position: sticky; top: 0; z-index: 1; background: var(--elevated); text-align: left;
+  font-size: 8.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+  padding: 6px 8px; border-bottom: 1px solid var(--line-strong); white-space: nowrap;
+}
+.tx-table th:nth-child(1) { width: 78px; }
+.tx-table th:nth-child(3) { width: 62px; }
+.tx-table th:nth-child(7) { width: 74px; }
+.tx-table th:nth-child(8) { width: 40px; }
+.tx-table td {
+  font-size: var(--fs-3); padding: 4px 8px; border-bottom: 1px solid var(--line);
+  color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.tx-table tbody tr:hover td { background: var(--tint-05); }
+.tx-table .mono { font-family: var(--mono); color: var(--gold); }
+.tx-table .prio { font-family: var(--mono); font-size: var(--fs-2); text-align: center; }
+.tx-table .prio.p1 { color: var(--orange); }
+.tx-table .prio.p2 { color: var(--gold); }
+.tx-table .prio.p3 { color: var(--muted); }

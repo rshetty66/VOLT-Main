@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { errText } from "../netGuard";
 import { EvidenceDrawer } from "./EvidenceDrawer";
 import { SubledgerPanel } from "./SubledgerPanel";
+import { TaxonomyPanel } from "./TaxonomyPanel";
 import { proofStatus, PROOF_LABEL, type BookRow, type EvidenceCard } from "../gsibEvidence";
 import {
   gaapSeverityOf,
@@ -332,6 +333,7 @@ export function ProductView() {
             <a href="#pv-orchestration">Orchestration</a>
             <a href="#pv-book">Book</a>
             <a href="#pv-processes">Processes</a>
+            <a href="#pv-taxonomy">Inventory</a>
           </nav>
           {summary && (
             <p className="pv-count">
@@ -533,6 +535,19 @@ export function ProductView() {
               <span className="right">select a process to read its documents</span>
             </div>
             <SubledgerPanel />
+          </section>
+
+          <section className="pv-section" id="pv-taxonomy">
+            <div className="pv-section-head">
+              <h2>Reconciliation and variance inventory · the close calendar</h2>
+              <p>
+                Every reconciliation and variance analysis the finance towers run, read from the control taxonomy
+                workbook. Each row is what a recon, variance or journal-entry agent would be configured from, and the
+                close calendar places them by a stated rule rather than the bank&#39;s own timetable.
+              </p>
+              <span className="right">filter the inventory to see what an agent would own</span>
+            </div>
+            <TaxonomyPanel />
           </section>
         </div>
 
