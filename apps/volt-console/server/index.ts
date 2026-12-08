@@ -92,6 +92,7 @@ import { retrievalRouter } from "./retrieval.js";
 import { closeCalendarRouter } from "./closeCalendar.js";
 import { warehouseRouter } from "./warehouse.js";
 import { experienceRouter } from "./experience.js";
+import { productViewRouter } from "./productView.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
 import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productArchitecture, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
@@ -446,6 +447,8 @@ app.use("/api/taxonomy", taxonomyRouter());
 app.use("/api/process-activity", processActivityRouter());
 app.use("/api/gsib", referenceArchitectureRouter());
 app.use("/api/gsib", productBooksRouter());
+// The whole Product screen in one read: per-product series beside their portfolio totals.
+app.use("/api/gsib", productViewRouter());
 app.use("/api/access", accessRouter());
 app.use("/api/audit", auditRouter());
 app.use("/api/usage", costRouter());
