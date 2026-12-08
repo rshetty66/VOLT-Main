@@ -79,6 +79,7 @@ import { financeRouter } from "./finance.js";
 import { subledgerRouter } from "./subledger.js";
 import { taxonomyRouter } from "./taxonomy.js";
 import { processActivityRouter } from "./processActivity.js";
+import { referenceArchitectureRouter } from "./referenceArchitecture.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
 import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productArchitecture, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
@@ -419,6 +420,7 @@ app.use("/api/studio", studioRouter());
 app.use("/api/finance", subledgerRouter());
 app.use("/api/taxonomy", taxonomyRouter());
 app.use("/api/process-activity", processActivityRouter());
+app.use("/api/gsib", referenceArchitectureRouter());
 app.use("/api/finance", financeRouter());
 // Adjustments: people-only. The model is never offered these; the service owns the write.
 app.use("/api/adjustments", adjustmentsRouter((req) => requestUser(security, req)));
