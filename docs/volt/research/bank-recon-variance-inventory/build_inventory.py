@@ -246,7 +246,7 @@ VAR_PATTERNS = {
 }
 BASIS = {
     "REG": "Regulation or regulator guidance (source located, see Source IDs)",
-    "STD": "Accounting standard (IFRS / IAS)",
+    "STD": "Accounting standard (IFRS / IAS; US GAAP ASC for US entities). On a variance row: the standard requires that movement or reconciliation in the disclosures",
     "IND": "Industry practice for this bank profile (not confirmed for the named bank)",
 }
 PRIORITY = {
@@ -350,8 +350,8 @@ rec("R2R", "Intercompany recording/settlement and reconciliation", ICE, "Interco
 rec("R2R", "Related Party Disclosure", TO, "Related party register vs related party transactions and balances (IAS 24)",
     "Related party register (key management, directors, associates, joint ventures, pension plans)", "GL and subledger balances flagged related party",
     "Related party x account", "Quarterly", FR, "IAS 24", "STD", "", "MAP", "P1")
-rec("R2R", "Related Party Disclosure", TO, "Loans and deposits of key management personnel and directors vs disclosure",
-    "Customer master flagged as key management or director", "Loan and deposit systems", "Customer",
+rec("R2R", "Related Party Disclosure", TO, "Loans and deposits of key management personnel and directors vs IAS 24 related party note",
+    "Loan and deposit balances of customers flagged as key management or directors", "IAS 24 related party note (key management loans and deposits)", "Related party",
     "Annual", FR, "IAS 24; bank related-party rules", "IND", "", "TIE", "P2")
 rec("R2R", "Exchange Rate Maintenance", RM, "FX rate table vs approved rate source (closing and average rates)",
     "Rates loaded in GL and consolidation", "Approved market rate source snapshot", "Currency x rate type x date",
@@ -441,15 +441,15 @@ rec("R2R", "TB Scrutiny & Finalization", DC, "Finance data warehouse or reportin
 rec("R2R", "Financial Statement Preparation and consolidation", DC, "Entity trial balance vs consolidation system load",
     "Entity GL trial balances", "Consolidation system input", "Entity x account x currency",
     "Monthly", FR, ICFR, "IND", "", "BAL", "P1")
-rec("R2R", "Financial Statement Preparation and consolidation", RFC, "Consolidation proof: entities + eliminations + adjustments = consolidated trial balance",
-    "Consolidation components", "Consolidated trial balance", "Account",
-    "Monthly", FR, ICFR, "IND", "", "RF", "P1")
+rec("R2R", "Financial Statement Preparation and consolidation", RC, "Consolidation proof: entities + eliminations + adjustments = consolidated trial balance",
+    "Consolidation components (entity TBs, eliminations, adjustments)", "Consolidated trial balance", "Account",
+    "Monthly", FR, ICFR, "IND", "", "RCALC", "P1")
 rec("R2R", "Financial Statement Preparation and consolidation", TX, "Top-side and consolidation adjustments register vs posted adjustments",
     "Adjustment register with approvals", "Consolidation journals", "Adjustment id",
     "Quarterly", FR, ICFR, "IND", "", "TXN", "P1")
-rec("R2R", "Financial Statement Preparation and consolidation", RFC, "IFRS primary ledger vs US GAAP and local GAAP difference ledgers",
+rec("R2R", "Financial Statement Preparation and consolidation", RC, "IFRS primary ledger vs US GAAP and local GAAP difference ledgers",
     "IFRS ledger balances", "GAAP ledger = IFRS + GAAP adjustments", "Entity x account",
-    "Quarterly", FR, ICFR + "; US GAAP reporting of US IHC", "IND", "", "RF", "P1")
+    "Quarterly", FR, ICFR + "; US GAAP reporting of US IHC", "IND", "", "RCALC", "P1")
 rec("R2R", "Financial Statement Preparation and consolidation", TO, "Consolidated trial balance to primary financial statements",
     "Consolidated trial balance with statement mapping", "Balance sheet, income statement, OCI, changes in equity, cash flow", "Statement line",
     "Quarterly", FR, ICFR, "IND", "", "TIE", "P1")
@@ -604,9 +604,9 @@ rec("S2P", "Purchase Item creation and update", RM, "Purchase item and category 
 rec("S2P", "Purchase request processing", DC, "Approved purchase requisitions vs delegation of authority limits",
     "Requisitions with approver and amount", "Delegation of authority matrix", "Requisition",
     "Monthly", APF, ICFR, "IND", "", "CTL", "P2")
-rec("S2P", "Create RFI/RFP/RFQ", RM, "Spend above competitive-bid threshold vs sourcing events and approved exemptions",
+rec("S2P", "Create RFI/RFP/RFQ", DC, "Spend above competitive-bid threshold vs sourcing events and approved exemptions",
     "Vendor spend above policy threshold", "Sourcing event log and exemption approvals", "Vendor x category",
-    "Quarterly", APF, "Procurement policy", "IND", "", "MAP", "P3")
+    "Quarterly", APF, "Procurement policy", "IND", "", "CTL", "P3")
 rec("S2P", "PO creation", TX, "Purchase orders issued vs approved requisitions (no PO without approval; after-the-fact POs flagged)",
     "Purchase orders", "Approved requisitions", "PO x requisition",
     "Monthly", APF, ICFR, "IND", "", "TXN", "P2")
@@ -839,13 +839,13 @@ rec("TAX", "Reconciliation of direct tax accounts", TX, "Tax instalments and pay
 rec("TAX", "Reconciliation of direct tax accounts", RC, "Part VI tax (capital tax on financial institutions) vs taxable capital per financial statements",
     "Part VI computation", "Taxable capital from financial statements", "Entity",
     "Annual", TAXF, "Income Tax Act Part VI", "IND", "", "RCALC", "P2")
-rec("TAX", "Preparation of annual provision to return reconciliation", RFC, "Provision-to-return true-up by item",
+rec("TAX", "Preparation of annual provision to return reconciliation", RC, "Provision-to-return true-up by item",
     "Year-end tax provision", "Filed tax returns", "Entity x item",
-    "Annual", TAXF, "IAS 12", "STD", "", "RF", "P1", "ATT-35")
+    "Annual", TAXF, "IAS 12", "STD", "", "RCALC", "P1", "ATT-35")
 rec("TAX", "Assess tax risks and reserves for financial reporting", BS, "Uncertain tax positions register vs tax reserves (IFRIC 23)",
     "Uncertain positions register", "GL tax reserves", "Position",
     "Quarterly", TAXF, "IFRIC 23", "STD", "", "BAL", "P1")
-rec("TAX", "Tax planning data support and analytics", TO, "Pillar Two GloBE effective tax rate data by jurisdiction vs financial statements and CbCR (safe harbour tests)",
+rec("TAX", "Tax planning data support and analytics", TO, "Pillar Two GloBE effective tax rate data by jurisdiction vs financial statements and CbCR",
     "GloBE data by constituent entity", "Financial statements and country-by-country report", "Jurisdiction",
     "Annual, with quarterly estimates", TAXF, "Global Minimum Tax Act (Pillar Two)", "REG", "S20", "TIE", "P1", "ATT-36")
 rec("TAX", "Tax planning data support and analytics", RC, "Top-up tax accrual vs GloBE computation",
@@ -880,7 +880,7 @@ rec("IR", "Support for preparation of Materials", TO, "Investor data files (hist
     "Quarterly", IRF, "Disclosure accuracy", "IND", "", "TIE", "P3")
 rec("IR", "Support for preparation of Materials", TO, "Sustainability and climate report metrics vs source data (operational GHG, financed emissions)",
     "Sustainability report metrics", "Facilities, loan book and emissions data", "Metric",
-    "Annual", "Sustainability Finance", "Climate disclosure (OSFI B-15)", "IND", "S05", "TIE", "P2", "ATT-23")
+    "Annual", "Sustainability Finance", "Climate disclosure (OSFI B-15)", "IND", "S05; S24", "TIE", "P2", "ATT-23")
 rec("IR", "Support for managing Shareholder inquiries", BS, "Shares outstanding in disclosures vs transfer agent register",
     "Disclosed shares outstanding", "Transfer agent register", "Share class",
     "Quarterly", IRF, "Continuous disclosure", "IND", "", "BAL", "P2")
@@ -1058,7 +1058,7 @@ rec("REG", TRR, TX, "Canadian derivatives trade repository reports vs internal b
     "Periodic", CMOPS, "Canadian derivatives trade reporting rules", "IND", "", "TXN", "P2")
 rec("REG", CLM, RR, "OSFI Climate Risk Returns: exposures vs loan book and GL; financed emissions attribution inputs",
     "Climate risk returns", "Loan book, GL and emissions data", "Sector x geography x counterparty",
-    "Annual", "Sustainability Finance / " + RGR, "OSFI Climate Risk Returns; Guideline B-15", "REG", "S05", "TIE", "P2", "ATT-23")
+    "Annual", "Sustainability Finance / " + RGR, "OSFI Climate Risk Returns; Guideline B-15", "REG", "S05; S24", "TIE", "P2", "ATT-23")
 
 # --- Risk and Finance Data --------------------------------------------------
 FRR = "Finance-risk reconciliation"
@@ -1266,6 +1266,32 @@ rec("WIS", INS, PS, "Insurance investment portfolio: investment system vs custod
 rec("WIS", INS, RR, "LICAT capital return vs IFRS 17 balance sheet",
     "LICAT return", "IFRS 17 balance sheet", "Return line", "Quarterly", "Insurance Finance", "OSFI LICAT; assurance guideline (insurers)", "REG", "S01", "TIE", "P1", "ATT-38")
 
+# --- Added after independent verification (2026-12-08): coverage gaps -----
+rec("RDA", CRE, BS, "US GAAP CECL allowance (US IHC and US bank): CECL engine output vs US GAAP GL allowance",
+    "CECL engine output by portfolio", "US GAAP GL allowance accounts", "Portfolio x entity",
+    "Quarterly", "Credit Risk Finance (US)", "US GAAP ASC 326 (CECL); FR Y-9C and Call Report", "STD", "", "BAL", "P1", "ATT-27, ATT-28, ATT-29, ATT-10")
+rec("RDA", CRE, RC, "IFRS 9 ECL vs US GAAP CECL allowance for US entities: GAAP difference ledger adjustment",
+    "IFRS 9 ECL allowance (US entities)", "US GAAP CECL allowance and GAAP difference ledger entries", "Portfolio x entity",
+    "Quarterly", "Credit Risk Finance / " + FR, "IFRS 9; US GAAP ASC 326; multi-GAAP ledgers", "STD", "", "RCALC", "P1")
+rec("REG", USR, RR, "US regulatory capital (FR Y-9C HC-R; Call Report RC-R): capital components and RWA vs US GAAP equity and RWA engine",
+    "HC-R and RC-R capital and RWA schedules", "US GAAP equity, deductions and RWA engine output", "Schedule line",
+    "Quarterly", "US Regulatory Reporting", "Federal Reserve and OCC capital rules", "IND", "", "TIE", "P1", "ATT-27, ATT-28, ATT-44")
+rec("REG", CLL, RR, "Counterparty credit risk exposure (SA-CCR) inputs vs netting-set, collateral and trade records",
+    "SA-CCR engine inputs", "Trade, netting agreement and collateral records", "Netting set",
+    "Quarterly", RGR, "OSFI CAR counterparty credit risk", "IND", "", "BAL", "P1", OSFI_ATT)
+rec("R2R", "Effective Interest Rate (EIR) Calculations & Entry", RFC, "Acquired loans: purchase accounting fair value marks and their accretion vs GL",
+    "Acquisition fair value mark schedules by loan pool", "GL loan carrying amounts and interest income accretion", "Acquired portfolio x pool",
+    "Monthly", FR, "IFRS 3; IFRS 9 (US GAAP difference where applicable)", "STD", "", "RF", "P1")
+rec("R2R", "Financial Statement Preparation and consolidation", RM, "Consolidation scope: legal entity master and control assessments (incl. structured entities) vs consolidation system entity list",
+    "Legal entity master and IFRS 10 control assessments", "Entities in the consolidation system", "Legal entity",
+    "Quarterly", FR, "IFRS 10; IFRS 12", "STD", "", "MAP", "P1")
+rec("R2R", "Financial Statement Preparation and consolidation", TO, "Offsetting disclosure (derivatives and repos) vs master netting agreements and collateral",
+    "Offsetting disclosure table", "Netting agreements register, derivative and repo balances, collateral", "Instrument class x counterparty",
+    "Quarterly", FR, "IAS 32; IFRS 7", "STD", "", "TIE", "P2")
+rec("TRE", "Manage and reconcile cash positions", RM, "Bank account register (open and closed accounts, authorised signatories) vs bank-confirmed account lists",
+    "Treasury bank account register", "Bank account confirmations and signatory lists", "Bank account",
+    "Quarterly", TOPS, ICFR + "; payment fraud prevention", "IND", "", "MAP", "P2")
+
 # ---------------------------------------------------------------------------
 # 4. Variance analysis inventory
 #    (tower, L2, type, name, compared, measures, dimensions, method,
@@ -1304,7 +1330,7 @@ var("FPA", MR, AP_, "Consolidated P&L vs plan, forecast and prior year (reported
     "GL actuals, EPM plan and forecast, FX rates", "ATT-09")
 var("FPA", MR, AP_, "Operating segment P&L vs plan and forecast", PLUS, "Segment revenue, PCL, expenses, net income", SEGS,
     "Line-item variance with driver commentary", "Monthly", "Segment heads and segment CFOs", "Segment Finance", "IFRS 8 segments; management reporting",
-    "STD", "S07; S10", "DRV", "GL by segment, EPM plan", "ATT-09")
+    "IND", "S07; S10", "DRV", "GL by segment, EPM plan", "ATT-09")
 var("FPA", MR, DD_, "Net interest income: rate, volume and mix decomposition", "Actual vs prior year, prior quarter and plan",
     "NII by product (loans, deposits, securities, wholesale funding)", "Segment, product, currency",
     "Rate x volume x mix x day-count decomposition", "Monthly", "CFO, Treasury, segment CFOs", FPAF, "Management reporting", "IND", "", "DRV",
@@ -1393,7 +1419,7 @@ var("FPA", KPI, WK_, "ROE and return on tangible common equity walk", "Actual vs
     "Net income, average equity, intangibles")
 var("FPA", KPI, WK_, "EPS walk (reported and adjusted)", "Actual vs prior year and prior quarter", "EPS", "Enterprise",
     "Walk: net income drivers, preferred dividends, share count", "Quarterly", EXEC + ", Investor Relations", FPAF, "IAS 33; non-GAAP measures",
-    "STD", "S14", "WALK", "Net income, share data, adjusting items")
+    "IND", "S14", "WALK", "Net income, share data, adjusting items")
 var("FPA", KPI, WK_, "Book value and tangible book value per share walk", "Actual vs prior quarter", "BVPS, TBVPS", "Enterprise",
     "Walk: earnings, dividends, AOCI, buybacks, share issuance", "Quarterly", EXEC + ", Investor Relations", FPAF, "Management reporting",
     "IND", "", "WALK", "Equity roll-forward, share data")
@@ -1419,9 +1445,9 @@ var("R2R", "Close Management (Period end checklist)", FX_, "Accrual analytics: a
     "ATT-10")
 var("R2R", "Intercompany recording/settlement and reconciliation", AN_, "Intercompany differences: unmatched balances by entity pair (trend and ageing)",
     "Current vs prior periods", "Unmatched intercompany amounts", "Entity pair, currency", "Trend and ageing analysis", "Monthly", "Controller", SSR,
-    "IFRS 10 consolidation", "STD", "", "ANOM", "Intercompany matching results", "ATT-42")
+    "IFRS 10 consolidation", "IND", "", "ANOM", "Intercompany matching results", "ATT-42")
 var("R2R", "Exchange Rate Maintenance", DD_, "FX impact on balance sheet and income statement (translation and revaluation)", "Actual vs constant rates",
-    "Balances and results by currency", "Entity, currency", "FX decomposition", "Monthly", "Controller, Treasury", FR, "IAS 21", "STD", "", "DRV",
+    "Balances and results by currency", "Entity, currency", "FX decomposition", "Monthly", "Controller, Treasury", FR, "IAS 21", "IND", "", "DRV",
     "Balances by currency, rates")
 var("R2R", "Account Reconciliation", AN_, "Reconciling items trend: value, count and ageing by account", "Current vs prior periods",
     "Open reconciling items", "Account, owner, category", "Ageing buckets and trend", "Monthly", "Controller", SSR, ICFR, "IND", "", "ANOM",
@@ -1448,26 +1474,26 @@ var("R2R", "Interest Accrual on FD/Borrowings", DD_, "Yield analytics: interest 
     "Interest income and expense", "Product", "Expected-vs-actual yield test", "Monthly", "Controller", FR, ICFR, "IND", "", "DRV",
     "Average balances, rates, GL interest", "ATT-10")
 var("R2R", "Effective Interest Rate (EIR) Calculations & Entry", DD_, "EIR adjustment analysis: effective vs contractual yield", "Effective vs contractual",
-    "EIR adjustments", "Product, cohort", "Yield decomposition", "Quarterly", "Controller", FR, "IFRS 9", "STD", "", "DRV", "EIR engine output")
+    "EIR adjustments", "Product, cohort", "Yield decomposition", "Quarterly", "Controller", FR, "IFRS 9", "IND", "", "DRV", "EIR engine output")
 
 # --- Risk and Finance Data (credit, market, data) ----------------------------
 var("RDA", CRE, DD_, "Provision for credit losses vs plan and prior year (performing vs impaired)", "Actual vs plan, prior year, prior quarter",
     "PCL on performing (Stages 1-2) and impaired (Stage 3) loans", "Segment, portfolio", "Driver decomposition", "Monthly and quarterly",
-    EXEC + ", Risk Committee", "Credit Risk Finance", "IFRS 9; management reporting", "STD", "", "DRV", "ECL engine, GL", "ATT-10")
+    EXEC + ", Risk Committee", "Credit Risk Finance", "IFRS 9; management reporting", "IND", "", "DRV", "ECL engine, GL", "ATT-10")
 var("RDA", CRE, WK_, "ECL allowance walk", "Opening to closing", "Allowance by stage",
     "Portfolio, stage", "Walk: originations, derecognitions, stage transfers, remeasurement, model changes, macro changes, write-offs, FX",
     "Quarterly", "CFO, CRO, Audit Committee", "Credit Risk Finance", "IFRS 7; IFRS 9", "STD", "", "WALK", "ECL engine movements", "ATT-10, ATT-13")
 var("RDA", CRE, DD_, "Stage migration analysis (exposure and allowance)", "Current vs prior quarter", "Exposure and allowance by stage",
-    "Portfolio, risk band", "Migration matrix", "Quarterly", "CRO, CFO", "Credit Risk Finance", "IFRS 9", "STD", "", "DRV", "ECL engine staging")
+    "Portfolio, risk band", "Migration matrix", "Quarterly", "CRO, CFO", "Credit Risk Finance", "IFRS 9", "IND", "", "DRV", "ECL engine staging")
 var("RDA", CRE, DD_, "Macroeconomic scenario sensitivity of ECL", "Scenario ECL vs probability-weighted ECL", "ECL by scenario",
-    "Portfolio", "Scenario decomposition", "Quarterly", "CRO, CFO, Audit Committee", "Credit Risk Finance", "IFRS 9", "STD", "", "DRV",
+    "Portfolio", "Scenario decomposition", "Quarterly", "CRO, CFO, Audit Committee", "Credit Risk Finance", "IFRS 9", "IND", "", "DRV",
     "Scenario runs, weights")
 var("RDA", CRE, WK_, "Management overlays vs modelled ECL", "Opening to closing", "Overlay amounts", "Portfolio, overlay",
-    "Walk with rationale per overlay", "Quarterly", "CRO, CFO, Audit Committee", "Credit Risk Finance", "IFRS 9", "STD", "", "WALK", "Overlay register",
+    "Walk with rationale per overlay", "Quarterly", "CRO, CFO, Audit Committee", "Credit Risk Finance", "IFRS 9", "IND", "", "WALK", "Overlay register",
     "ATT-10")
 var("RDA", CRE, WK_, "Impaired loan formations, write-offs and repayments", "Opening to closing and vs prior quarter", "Gross impaired loans",
     "Portfolio, industry, geography", "Walk: formations, repayments, write-offs, FX", "Quarterly", "CRO, CFO", "Credit Risk Finance", "IFRS 9",
-    "STD", "", "WALK", "Loan systems, impaired loan register")
+    "IND", "", "WALK", "Loan systems, impaired loan register")
 var("RDA", CRE, FX_, "Net write-off rates by portfolio vs plan and prior year", "Actual vs plan and prior year", "Net write-offs and ratios",
     "Portfolio", "Threshold flux", "Monthly", "CRO, segment heads", "Credit Risk Finance", "Credit risk appetite", "IND", "", "FLUX",
     "Collections systems, GL")
@@ -1506,9 +1532,9 @@ var("PCV", TPL, AP_, "Desk revenue vs budget and risk limits (revenue per unit o
     "Official P&L, budgets, limits")
 var("PCV", IPV, AN_, "Independent price verification: front-office marks vs independent prices", "Front-office marks vs independent prices",
     "Price differences and IPV adjustments", "Instrument, desk", "Tolerance breaches and adjustment analysis", "Monthly",
-    "Valuation committee", PC, "IFRS 13; " + ICFR, "STD", "", "ANOM", "Marks, consensus and broker prices", "ATT-10")
+    "Valuation committee", PC, "IFRS 13; " + ICFR, "IND", "", "ANOM", "Marks, consensus and broker prices", "ATT-10")
 var("PCV", IPV, WK_, "Valuation adjustments walk (CVA, FVA, bid-offer, model reserves)", "Opening to closing", "Valuation adjustments",
-    "Adjustment type, desk", "Walk: market moves, new trades, methodology changes", "Monthly", "Valuation committee", PC, "IFRS 13", "STD", "",
+    "Adjustment type, desk", "Walk: market moves, new trades, methodology changes", "Monthly", "Valuation committee", PC, "IFRS 13", "IND", "",
     "WALK", "Valuation adjustment engines")
 var("PCV", IPV, WK_, "Day-1 P&L deferral movement", "Opening to closing", "Deferred day-1 P&L", "Desk",
     "Walk: new deferrals, amortisation, releases", "Quarterly", "Controller", PC, "IFRS 9", "STD", "", "WALK", "Deferral register")
@@ -1531,10 +1557,10 @@ var("TRE", "Process and oversee debt and investment transactions", AP_, "Funding
     "Funding register, plan")
 var("TRE", "Process and oversee debt and investment transactions", FX_, "Hedge ineffectiveness by hedge programme vs prior quarter",
     "Current vs prior quarter", "Hedge ineffectiveness", "Hedge programme", "Threshold flux", "Quarterly", "Controller, ALCO", TREAS,
-    "IFRS 9 / IAS 39 hedge accounting", "STD", "", "FLUX", "Hedge effectiveness results")
+    "IFRS 9 / IAS 39 hedge accounting", "IND", "", "FLUX", "Hedge effectiveness results")
 var("TRE", "Process and oversee debt and investment transactions", WK_, "Liquidity portfolio yield and unrealised gains and losses (AOCI) movement",
     "Opening to closing", "Portfolio yield, AOCI", "Portfolio", "Walk: rates, spreads, purchases, sales, maturities", "Monthly", "ALCO", TREAS,
-    "IFRS 9", "STD", "", "WALK", "Treasury subledger")
+    "IFRS 9", "IND", "", "WALK", "Treasury subledger")
 var("TRE", "Process and oversee debt and investment transactions", FX_, "Asset encumbrance movement", "Current vs prior quarter",
     "Encumbered and unencumbered assets", "Asset class", "Threshold flux", "Quarterly", "ALCO", TREAS, "Liquidity risk management", "IND", "",
     "FLUX", "Collateral and pledging records")
@@ -1586,18 +1612,18 @@ var("REG", BDR, FX_, "Broker-dealer net capital and customer reserve movements",
     "FLUX", "Net capital and reserve computations", "ATT-33")
 var("REG", CLM, DD_, "Financed emissions year over year (exposure vs emissions-intensity drivers)", "Current vs prior year",
     "Financed emissions", "Sector, geography", "Attribution decomposition", "Annual", "Sustainability committee", "Sustainability Finance",
-    "OSFI Climate Risk Returns; Guideline B-15", "REG", "S05", "DRV", "Climate risk returns, loan book", "ATT-23")
+    "OSFI Climate Risk Returns; Guideline B-15", "REG", "S05; S24", "DRV", "Climate risk returns, loan book", "ATT-23")
 
 # --- Tax --------------------------------------------------------------------
 var("TAX", TWP, DD_, "Effective tax rate vs plan and prior year", "Actual vs plan and prior year", "Effective tax rate",
-    "Entity, jurisdiction", "Statutory-to-effective driver decomposition", "Quarterly", "CFO, Audit Committee", TAXF, "IAS 12", "STD", "",
+    "Entity, jurisdiction", "Statutory-to-effective driver decomposition", "Quarterly", "CFO, Audit Committee", TAXF, "IAS 12", "IND", "",
     "DRV", "Tax provision, pre-tax income", "ATT-10")
 var("TAX", "Reconciliation of direct tax accounts", DD_, "Tax provision vs cash taxes paid", "Provision vs cash", "Current tax expense, cash taxes",
-    "Jurisdiction", "Timing decomposition", "Quarterly", "CFO", TAXF, "IAS 12", "STD", "", "DRV", "Tax provision, payments")
+    "Jurisdiction", "Timing decomposition", "Quarterly", "CFO", TAXF, "IAS 12", "IND", "", "DRV", "Tax provision, payments")
 var("TAX", "Calculation of deferred taxes on an annual basis", WK_, "Deferred tax movement analysis (P&L, OCI, equity)", "Opening to closing", "Deferred tax assets and liabilities",
     "Temporary difference, entity", "Walk by source of movement", "Quarterly", "Controller", TAXF, "IAS 12", "STD", "", "WALK", "Deferred tax roll-forward")
 var("TAX", "Preparation of annual provision to return reconciliation", DD_, "Provision-to-return true-up analysis by item", "Provision vs return",
-    "True-up amounts", "Entity, item", "Item-level decomposition", "Annual", "Controller", TAXF, "IAS 12", "STD", "", "DRV", "Provision, filed returns",
+    "True-up amounts", "Entity, item", "Item-level decomposition", "Annual", "Controller", TAXF, "IAS 12", "IND", "", "DRV", "Provision, filed returns",
     "ATT-35")
 var("TAX", "Tax planning data support and analytics", AP_, "Pillar Two top-up tax and GloBE ETR by jurisdiction vs estimate", "Actual vs estimate",
     "GloBE ETR, top-up tax", "Jurisdiction", "Jurisdictional variance", "Quarterly and annual", "CFO, Audit Committee", TAXF,
@@ -1610,17 +1636,17 @@ var("TAX", "Monitor intercompany transactions and financial results", FX_, "Juri
 
 # --- Acquire to Retire --------------------------------------------------------
 var("A2R", "Depreciation run", FX_, "Depreciation and amortisation vs plan and prior year", "Actual vs plan and prior year", "D&A",
-    "Asset class, segment", "Threshold flux", "Monthly", "Controller", A2RF, "IAS 16; IAS 38", "STD", "", "FLUX", "Fixed asset register, GL")
+    "Asset class, segment", "Threshold flux", "Monthly", "Controller", A2RF, "IAS 16; IAS 38", "IND", "", "FLUX", "Fixed asset register, GL")
 var("A2R", "Project Accounting", AP_, "Capital expenditure vs budget by project", "Actual vs budget and forecast", "Capex",
     "Project, programme", "Budget variance with forecast-to-complete", "Monthly", "Investment committee", A2RF, "Investment governance", "IND", "",
     "FCST", "Project ledger, budgets")
 var("A2R", "Lease Accounting (Capital and Operating)", DD_, "Premises and lease cost vs plan (IFRS 16 depreciation and interest vs rent budget)",
     "Actual vs plan", "Lease depreciation, interest, occupancy cost", "Location, segment", "Driver decomposition", "Monthly", "Real estate, CFO",
-    A2RF, "IFRS 16", "STD", "", "DRV", "Lease system, GL")
+    A2RF, "IFRS 16", "IND", "", "DRV", "Lease system, GL")
 var("A2R", "Asset impairment", FX_, "Impairments and write-downs vs prior year", "Current vs prior year", "Impairment charges", "Asset class, CGU",
-    "Threshold flux", "Quarterly", "Controller", FR, "IAS 36", "STD", "", "FLUX", "Impairment tests, GL")
+    "Threshold flux", "Quarterly", "Controller", FR, "IAS 36", "IND", "", "FLUX", "Impairment tests, GL")
 var("A2R", "Project Accounting", AP_, "Capitalised software amortisation vs plan", "Actual vs plan", "Software amortisation", "Programme",
-    "Plan variance", "Monthly", "Technology finance", A2RF, "IAS 38", "STD", "", "FCST", "Fixed asset register, plan")
+    "Plan variance", "Monthly", "Technology finance", A2RF, "IAS 38", "IND", "", "FCST", "Fixed asset register, plan")
 
 # --- Source to Pay -----------------------------------------------------------
 var("S2P", "Key Supplier Management", AP_, "Third-party spend vs budget by category", "Actual vs budget", "Third-party spend",
@@ -1652,7 +1678,7 @@ var("IR", "Support for preparation of Materials", EB_, "Actual vs disclosed fina
     "Continuous disclosure", "IND", "", "BENCH", "Results, published objectives")
 var("IR", "Support for preparation of Materials", DD_, "MD&A results drivers: reported and adjusted, quarter over quarter and year over year, by segment",
     "Current vs prior quarter and prior year", "Revenue, PCL, expenses, net income", SEGS, "Driver commentary", "Quarterly", "Disclosure Committee",
-    "Financial Reporting / Investor Relations", "Continuous disclosure; IFRS 8", "STD", "S07", "DRV", "Segment results", "ATT-08")
+    "Financial Reporting / Investor Relations", "Continuous disclosure; IFRS 8", "IND", "S07", "DRV", "Segment results", "ATT-08")
 var("IR", "Support for preparation of Materials", FX_, "Non-GAAP adjusting items trend by item", "Current vs prior periods", "Adjusting items",
     "Item, segment", "Threshold flux", "Quarterly", "Disclosure Committee", "Financial Reporting / Investor Relations", "NI 52-112", "REG", "S14",
     "FLUX", "Adjusting items register", "ATT-14")
@@ -1679,12 +1705,12 @@ var("WIS", WCA, DD_, "Brokerage trading volumes and commission revenue vs plan",
     "Trade volumes, GL")
 var("WIS", INS, DD_, "Insurance service result: expected vs actual claims and expenses (experience variance)", "Expected vs actual",
     "Insurance service result", "Portfolio", "Experience variance analysis", "Quarterly", "Insurance leadership, Appointed Actuary",
-    "Insurance Finance", "IFRS 17", "STD", "", "DRV", "IFRS 17 engine", "ATT-38")
+    "Insurance Finance", "IFRS 17", "IND", "", "DRV", "IFRS 17 engine", "ATT-38")
 var("WIS", INS, WK_, "CSM analysis of change", "Opening to closing", "Contractual service margin", "Portfolio, cohort",
     "Walk: new business, accretion, experience, assumption changes, release", "Quarterly", "Insurance leadership", "Insurance Finance", "IFRS 17",
     "STD", "", "WALK", "IFRS 17 engine")
 var("WIS", INS, DD_, "Insurance investment result and asset-liability mismatch", "Actual vs plan and prior quarter", "Investment result",
-    "Portfolio", "Driver decomposition", "Quarterly", "Insurance leadership", "Insurance Finance", "IFRS 17; IFRS 9", "STD", "", "DRV",
+    "Portfolio", "Driver decomposition", "Quarterly", "Insurance leadership", "Insurance Finance", "IFRS 17; IFRS 9", "IND", "", "DRV",
     "Investment system, IFRS 17 engine")
 
 # --- Banking Operations ------------------------------------------------------
@@ -1692,14 +1718,21 @@ var("OPS", CRD, AN_, "Fraud losses vs plan and prior period by channel", "Actual
     "Trend and threshold monitoring", "Monthly", "Fraud committee", "Fraud Operations", "Operational risk", "IND", "", "ANOM", "Fraud case system, GL")
 var("OPS", CRD, DD_, "Card interchange revenue and rewards cost ratio vs plan", "Actual vs plan", "Interchange, rewards cost", "Product",
     "Volume vs rate decomposition", "Monthly", "Cards leadership", "Cards Finance", "Management reporting", "IND", "", "DRV", "Card platform, rewards ledger")
-var("OPS", DEP, FX_, "Fee waivers and reversals vs plan", "Actual vs plan and prior period", "Fee waivers and reversals", "Product, channel",
-    "Threshold flux", "Monthly", "Retail leadership", "Segment Finance", "Management reporting", "IND", "", "FLUX", "Fee engine")
+var("OPS", DEP, AP_, "Fee waivers and reversals vs plan", "Actual vs plan and prior period", "Fee waivers and reversals", "Product, channel",
+    "Plan variance with prior-period trend", "Monthly", "Retail leadership", "Segment Finance", "Management reporting", "IND", "", "FCST", "Fee engine")
 var("OPS", PAY, AN_, "Suspense and clearing account balance trend and ageing", "Current vs prior periods", "Open items", "Account, team",
     "Ageing and trend", "Daily and monthly", "Operations leadership, Controller", "Payments Operations", ICFR, "IND", "", "ANOM",
     "Suspense account data", "ATT-11")
 var("OPS", PAY, AN_, "Payment exceptions trend (rejects, returns, repairs)", "Current vs prior periods", "Exception counts and values",
     "Rail, product", "Trend monitoring", "Daily and monthly", "Operations leadership", "Payments Operations", "Operational resilience", "IND", "",
     "ANOM", "Payment systems")
+
+# --- Added after independent verification (2026-12-08): coverage gaps -----
+var("REG", USR, WK_, "US IHC CET1 ratio walk and stress capital buffer headroom", "Opening to closing and vs requirement",
+    "CET1 capital, RWA, CET1 ratio vs minimum plus stress capital buffer", "US IHC, US bank",
+    "Walk: earnings, distributions, capital actions, RWA drivers; headroom to requirement", "Quarterly", "US IHC board, Federal Reserve",
+    "US Regulatory Reporting / US Treasury", "Federal Reserve capital rules; stress capital buffer", "IND", "S11", "WALK",
+    "FR Y-9C HC-R, capital plan", "ATT-27, ATT-30")
 
 # ---------------------------------------------------------------------------
 # 5. Attestations
@@ -1759,7 +1792,7 @@ ATTS = [
      "OSFI Assurance on Capital, Leverage and Liquidity Returns guideline", "REG", "S01; S02",
      "Evidence pack per return; edit and movement review status"),
     ("ATT-16", "Internal audit opinion on capital and liquidity return processes", LR, "Chief Auditor", "OSFI",
-     "Periodic (cycle per OSFI)", "Processes and controls over key returns", "Return reconciliations and controls",
+     "Every three years (per OSFI guideline)", "Processes and controls over key returns", "Return reconciliations and controls",
      "OSFI assurance guideline", "REG", "S01; S02; S03", "Provide control and reconciliation evidence"),
     ("ATT-17", "External audit opinion on key ratio numerators and denominators", LR, "External auditor", "OSFI",
      "Annual (within 90 days of year-end)", "Numerator and denominator of key ratios", "BCAR, leverage and liquidity reconciliations",
@@ -1780,7 +1813,7 @@ ATTS = [
      "Dormancy population and notice evidence"),
     ("ATT-23", "Climate Risk Returns and climate disclosure sign-off", LR, "Senior officer", "OSFI / public",
      "Annual", "Climate returns and disclosures accurate", "Climate return tie-outs and financed emissions analysis",
-     "OSFI Climate Risk Returns; Guideline B-15", "IND", "S05", "Exposure tie-out and emissions data lineage"),
+     "OSFI Climate Risk Returns; Guideline B-15", "IND", "S05; S24", "Exposure tie-out and emissions data lineage"),
     ("ATT-24", "BCBS 239 data owner attestations and self-assessment", L1, "Data owners, CDO", "Risk Committee / OSFI",
      "Annual and quarterly", "CDE quality, lineage and controls", "Data quality, lineage and finance-risk reconciliations",
      "BCBS 239 principles (RDARR)", "IND", "S22", "CDE scorecards and lineage coverage"),
@@ -1788,7 +1821,7 @@ ATTS = [
      "Annual", "Internal capital adequacy assessment", "Capital walks and stress tests", "OSFI ICAAP expectations", "IND", "",
      "Capital walk and plan-vs-actual evidence"),
     ("ATT-26", "FR Y-14 CFO attestation (A, Q, M)", LR, "CFO of the US IHC", "Federal Reserve",
-     "Annual and semi-annual", "Conformance with instructions, material accuracy, internal controls",
+     "Per FR Y-14 submission cycle (to confirm)", "Conformance with instructions, material accuracy, internal controls",
      "FR Y-14 to GL and FR Y-9C reconciliations", "FR Y-14 attestation rule (applicability to a Category III IHC to confirm)", "REG", "S11; S12",
      "Reconciliation and edit evidence by schedule"),
     ("ATT-27", "FR Y-9C signature", LR, "CFO of the US IHC", "Federal Reserve", "Quarterly", "Report accurate",
@@ -1850,13 +1883,15 @@ SRC_STATUS = f"Located by web search on {AS_OF}; key facts confirmed from search
 SOURCES = [
     ("S01", "OSFI - Assurance on Capital, Leverage and Liquidity Returns Guideline (2022)",
      "https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/assurance-capital-leverage-liquidity-returns-guideline-2022",
-     "Scope (BCAR, leverage, LCR, NSFR, NCCF; insurers' capital returns); senior management attestation; internal and external audit opinions"),
+     "Scope (BCAR, leverage, LCR, NSFR, NCCF; insurers' capital returns); senior management attestation; internal audit opinion"
+     " every three years; external audit opinion annually, within 90 days of year-end"),
     ("S02", "OSFI - Assurance on Capital, Leverage and Liquidity Returns Guideline: Clarifications",
      "https://osfi-bsif.gc.ca/en/guidance/guidance-library/assurance-capital-leverage-liquidity-returns-guideline-clarifications",
      "Auditor opinion on numerator and denominator separately; liquidity attestation for quarter-end month"),
     ("S03", "OSFI - Reporting Requirements for Deposit-Taking Institutions",
      "https://www.osfi-bsif.gc.ca/en/data-forms/reporting-returns/filing-financial-returns/reporting-requirements-deposit-taking-institutions",
-     "M4 monthly, P3 quarterly, K4 monthly; internal audit opinions OSFI1009/OSFI1016; filing via Regulatory Reporting System"),
+     "M4 Balance Sheet monthly, P3 income statement quarterly, K4 Deposit Liabilities monthly (deposits by sector, due within 30 days);"
+     " internal audit opinions OSFI1009/OSFI1016; filing via Regulatory Reporting System"),
     ("S04", "OSFI - Pillar 3 Disclosure Guideline for D-SIBs (2026)",
      "https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/pillar-3-disclosure-guideline-domestic-systemically-important-banks-sibs-2026",
      "Pillar 3 templates (in separate workbook); fixed-format templates"),
@@ -1880,7 +1915,8 @@ SOURCES = [
      "Operating segments plus Corporate Services"),
     ("S11", "BMO Financial Corp - 2026 Dodd-Frank stress test disclosure; Federal Reserve 2026 SCB letter",
      "https://www.bmo.com/ir/files/F26%20Files/2026BFCBBNAStressTest.pdf",
-     "US IHC is Category III ($250bn+ assets) and subject to supervisory and company-run stress tests"),
+     "US IHC is Category III ($250bn+ assets) and subject to supervisory and company-run stress tests; Federal Reserve sets its"
+     " stress capital buffer (2026 SCB letter)"),
     ("S12", "Federal Register - FR Y-14 CFO attestation final rule (81 FR, 21 Jan 2016)",
      "https://www.govinfo.gov/content/pkg/FR-2016-01-21/html/2016-01043.htm",
      "CFO attestation for LISCC firms; proposals to extend; applicability to other categories not confirmed"),
@@ -1914,6 +1950,9 @@ SOURCES = [
     ("S22", "Basel Committee - BCBS 239 Principles and implementation progress",
      "https://www.bis.org/bcbs/publ/d559.pdf",
      "Risk data aggregation and risk reporting principles; data lineage remains a challenge"),
+    ("S24", "OSFI - Guideline B-15 Climate Risk Management (final, March 2023)",
+     "https://www.osfi-bsif.gc.ca/en/news/osfi-issues-new-guideline-climate-risk-management",
+     "Climate risk management and climate-related financial disclosure expectations for FRFIs; effective fiscal year-end 2024 for D-SIBs"),
     ("S23", "Supplied Finance Process Taxonomy (one-page PDF, seven towers, shared service vs retained)",
      "Uploaded by the user in this session",
      "Tower and L2 process names and delivery model used for every row"),
@@ -1960,6 +1999,10 @@ def build():
                   basis_text=BASIS[v["basis"]], **v)
         v2["attestations"] = v["attestations"] or default_att
         var_rows.append(v2)
+
+    order = list(TOWERS)
+    recon_rows.sort(key=lambda r: (order.index(r["tower"]), r["id"]))
+    var_rows.sort(key=lambda v: (order.index(v["tower"]), v["id"]))
 
     # validation
     for rows, kind, pats in ((recon_rows, "recon", REC_PATTERNS), (var_rows, "variance", VAR_PATTERNS)):
@@ -2072,13 +2115,14 @@ def write_workbook(recon_rows, var_rows, path):
         ("Sources: regulatory and company sources located for this inventory.", BODY_FONT),
         ("", BODY_FONT),
         ("Reading the Basis column", H2),
-        ("REG: tied to a regulation or regulator guidance that was located (see Source IDs). STD: required by an accounting standard."
+        ("REG: tied to a regulation or regulator guidance that was located (see Source IDs). STD: required by an accounting standard (IFRS / IAS; US GAAP ASC for US entities); on a variance row, the standard requires that movement or reconciliation in the disclosures, while plan, forecast and management analyses are IND."
          " IND: industry practice for this bank profile. The named bank's internal reconciliation and variance inventory is not public, so"
          " IND rows are what such a bank typically runs, not a confirmed list of its controls.", BODY_FONT),
         ("", BODY_FONT),
-        ("Exception handling that applies to every reconciliation", H2),
-        ("Classify each break as timing (clears in the normal cycle, no entry), adjustment required (journal needed), or investigate (cause unknown)."
-         " Age open items 0-30, 31-60, 61-90 and 90+ days; escalate at 60 and 90 days; an unexplained difference blocks sign-off."
+        ("Exception handling: suggested defaults for every reconciliation", H2),
+        ("Suggested defaults, to be set by the bank's reconciliation policy: classify each break as timing (clears in the normal cycle, no entry),"
+         " adjustment required (journal needed), or investigate (cause unknown); age open items 0-30, 31-60, 61-90 and 90+ days; escalate at"
+         " 60 and 90 days; an unexplained difference blocks sign-off."
          " Dollar escalation thresholds are set by the bank's materiality policy; none are prescribed here.", BODY_FONT),
         ("", BODY_FONT),
         ("Caveats before client or production use", H2),

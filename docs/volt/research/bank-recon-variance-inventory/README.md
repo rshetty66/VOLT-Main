@@ -12,39 +12,39 @@ modelled on public disclosures of a bank like BMO. Facts are as of 2026-12-08.
 
 ## Counts
 
-The inventory holds 321 reconciliations, 135 variance analyses and 44 attestations. They are mapped to 89 taxonomy items
+The inventory holds 329 reconciliations, 136 variance analyses and 44 attestations. They are mapped to 89 taxonomy items
 and 26 bank extension processes.
 
 | Code | Tower | Reconciliations | Variance analyses |
 | --- | --- | ---: | ---: |
-| R2R | Record to Report | 70 | 16 |
+| R2R | Record to Report | 73 | 16 |
 | A2R | Acquire to Retire | 19 | 5 |
 | FPA | Financial Planning and Analysis | 17 | 34 |
-| TRE | Treasury | 26 | 8 |
+| TRE | Treasury | 27 | 8 |
 | TAX | Tax and Compliance | 21 | 7 |
 | IR | Investor Relations | 7 | 7 |
 | S2P | Source to Pay | 29 | 8 |
 | PCV | Product Control and Valuation (bank extension) | 14 | 7 |
-| REG | Regulatory Reporting, Capital and Liquidity (bank extension) | 39 | 16 |
-| RDA | Risk and Finance Data, BCBS 239 (bank extension) | 23 | 15 |
+| REG | Regulatory Reporting, Capital and Liquidity (bank extension) | 41 | 17 |
+| RDA | Risk and Finance Data, BCBS 239 (bank extension) | 25 | 15 |
 | OPS | Banking Operations and Payments (bank extension) | 42 | 5 |
 | WIS | Wealth and Insurance (bank extension) | 14 | 7 |
-| | **Total** | **321** | **135** |
+| | **Total** | **329** | **136** |
 
 **Reconciliations by category:**
 
 | Category | Count |
 | --- | ---: |
 | Transaction matching | 63 |
-| Balance substantiation | 41 |
-| Reference and master data | 35 |
-| Report and disclosure tie-out | 29 |
-| Regulatory return reconciliation | 29 |
+| Balance substantiation | 42 |
+| Reference and master data | 36 |
+| Regulatory return reconciliation | 31 |
+| Report and disclosure tie-out | 30 |
 | Subledger to GL | 27 |
-| Interface and data completeness | 24 |
+| Interface and data completeness | 25 |
 | Position and holdings | 21 |
-| Recalculation | 20 |
-| Roll-forward | 19 |
+| Recalculation | 24 |
+| Roll-forward | 17 |
 | Intercompany and eliminations | 13 |
 
 **Variance analyses by type:**
@@ -52,9 +52,9 @@ and 26 bank extension processes.
 | Type | Count |
 | --- | ---: |
 | Driver decomposition | 34 |
-| Flux (period over period) | 25 |
-| Walk or roll-forward | 24 |
-| Actual vs plan or forecast | 21 |
+| Walk or roll-forward | 25 |
+| Flux (period over period) | 24 |
+| Actual vs plan or forecast | 22 |
 | Anomaly and KPI monitoring | 19 |
 | External benchmark | 5 |
 | Model vs actual (backtest) | 4 |
@@ -64,8 +64,8 @@ and 26 bank extension processes.
 
 | Priority | Meaning | Count |
 | --- | --- | ---: |
-| P1 | ICFR key control or regulatory return input | 165 |
-| P2 | Material operational control | 131 |
+| P1 | ICFR key control or regulatory return input | 171 |
+| P2 | Material operational control | 133 |
 | P3 | Housekeeping | 25 |
 
 ## How it maps to the supplied process flows
@@ -101,15 +101,15 @@ and 26 bank extension processes.
 
 **Suggested build order:**
 
-1. Start with the four highest-volume patterns, which cover most rows: BAL and TXN for reconciliations, DRV and FLUX for
-   variances.
+1. Start with the four highest-volume patterns: BAL and TXN cover 152 of 329 reconciliations, and DRV and FLUX cover 60
+   of 136 variance analyses.
 2. Then build the tie-out pattern (TIE) for regulatory returns and disclosures.
 
 The attestation sheet shows where evidence flows: account owner (ATT-11) to control owner (ATT-10) to the
 sub-certification cascade (ATT-09) to the CEO and CFO certifications (ATT-01 to ATT-05). Regulatory attestations run
 alongside: OSFI ATT-15 to ATT-19, CDIC ATT-20 and ATT-21, US ATT-26 to ATT-33.
 
-Every reconciliation uses the same exception handling:
+Suggested exception-handling defaults for every reconciliation. The bank's reconciliation policy sets the real values:
 
 - **Classify each break** as timing, adjustment required, or investigate.
 - **Age open items** in buckets of 0-30, 31-60, 61-90 and 90+ days. Escalate at 60 and 90 days.
@@ -121,8 +121,12 @@ Every reconciliation uses the same exception handling:
 | Basis | Meaning | Reconciliations | Variance analyses |
 | --- | --- | ---: | ---: |
 | REG | Tied to a regulation or regulator guidance that was located (see `Sources`) | 24 | 12 |
-| STD | Required by an accounting standard (IFRS / IAS) | 83 | 32 |
-| IND | Industry practice for this bank profile | 214 | 91 |
+| STD | Required by an accounting standard (IFRS / IAS; US GAAP ASC for US entities) | 88 | 8 |
+| IND | Industry practice for this bank profile | 217 | 116 |
+
+On a variance row, STD means the standard requires that movement or reconciliation in the disclosures, for example
+the ECL allowance, Level 3, provisions, pension, deferred tax and CSM roll-forwards. Comparisons to plan, forecast or
+prior period, and MD&A analysis, are IND.
 
 The named bank's internal inventory is not public. IND rows are what a bank of this profile typically runs, not a
 confirmed list of its controls.
