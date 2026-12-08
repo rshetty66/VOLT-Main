@@ -8,6 +8,8 @@
  * ever passed off as a fact.
  */
 
+import { depthContract } from "./depth.js";
+
 export const GROUPS = ["Goal", "Scope", "Evidence", "Output"] as const;
 export type Group = (typeof GROUPS)[number];
 export const GROUP_HINT: Record<Group, string> = { Goal: "what and for whom", Scope: "boundaries", Evidence: "what VOLT may use", Output: "what comes back" };
@@ -32,16 +34,46 @@ export interface QuestionSet {
   /** The questions the answering agent must cover; {id} slots as in ask. */
   covers: string[];
   checks: string[];
+  /**
+   * The ask is a long-form argument rather than a document of record: it gets a computed depth contract, an evidence
+   * posture, a visual floor and a falsifier, and its stance is checked as hard as its figures.
+   */
+  contract?: boolean;
   questions: SetQuestion[];
 }
 
-export type QuestionType = "deck" | "case" | "market" | "vendor" | "coa" | "acct" | "close" | "other";
+export type QuestionType = "pov" | "deck" | "case" | "market" | "vendor" | "coa" | "acct" | "close" | "other";
 
 const q = (group: Group, id: string, label: string, example: string): SetQuestion => ({ id, group, label, example });
 
 export const QUESTION_SETS: QuestionSet[] = [
   {
-    id: "deck", label: "Deck or point of view", match: /\b(deck|slides?|presentation|pov|point of view|pitch)\b/i,
+    id: "pov", label: "Point-of-view page", match: /\b(pov|point of view|point-of-view|reimagine|future of finance|finance in 20\d\d|vision for finance|north star)\b/i,
+    persona: "Finance transformation partner writing a point of view for the CFO: one defensible claim, quantified, every recommendation carrying its trade-off, facts kept apart from opinion",
+    ask: "Build the {fmt}: a point of view for {aud} on {topic}, {len}, so they can {dec}.",
+    covers: [
+      "What is the one claim, why is it true now, and what tension does it resolve?",
+      "What are the three to four views that support it, and what is each one's implication for this institution?",
+      "What does it change in process, technology and the economics of the finance function, and what does it cost against what it returns?",
+      "What would prove this wrong, and what decision is asked for in the next 90 days?",
+    ],
+    checks: [
+      "A stance in the first paragraph, with the tension it resolves and no generic opener",
+      "Three to four views, each carrying its implication for the institution and the number that decides it",
+      "One reference architecture of the future state, one timeline and two charts with insight titles and units",
+      "A falsifier section, and the decision asked for with owner, KPI and kill criteria",
+      "Every figure sourced with currency and period, or marked [insert data]",
+    ],
+    contract: true,
+    questions: [
+      q("Goal", "topic", "Topic", "the future of finance to 2030"), q("Goal", "aud", "Audience", "the bank CFO"), q("Goal", "dec", "Decision asked", "approve a 90-day pilot"),
+      q("Scope", "views", "Views to argue", "four views: real-time capital and liquidity, AI-assisted forecasting, automated finance operations, new economics for bank revenue"), q("Scope", "len", "Depth", "8 sections, about 2,500 words, 8 minutes"),
+      q("Evidence", "data", "Data", "only figures I supply; mark anything else [insert data]"), q("Evidence", "src", "Sources", "dated public sources, cited; the project knowledge base if it holds relevant documents"),
+      q("Output", "fmt", "Format", "HTML page"), q("Output", "visuals", "Visuals", "reference architecture, timeline, two charts"),
+    ],
+  },
+  {
+    id: "deck", label: "Deck", match: /\b(deck|slides?|presentation|pitch)\b/i,
     persona: "Big 4 finance transformation partner writing for senior executives",
     ask: "Build a {len} deck for {aud} on {topic}, so they can {dec}.",
     covers: ["What is the one message, and what evidence supports it?", "What does the future state look like across process, business and technology?", "What does it cost, what does it return, and when?", "What are the risks, and what decision is asked for?"],
@@ -196,12 +228,56 @@ function fill(text: string, answers: Answers): string {
   });
 }
 
-/** Assembles the prompt that is sent: a rewrite of the user's question, then the answers, sources, guardrails and checks. */
+/** The computed depth contract as prompt lines: the numbers the draft and the run are both held to. */
+function contractLines(answers: Answers): string[] {
+  const c = depthContract({ views: answers.views?.value, len: answers.len?.value });
+  return [
+    `- ${c.sections} sections and ${c.wordsMin.toLocaleString("en-US")} to ${c.wordsMax.toLocaleString("en-US")} words: about ${c.skim} minutes to skim from the action titles and ${c.minutes} minutes to read closely. If the brief's own minute count is shorter than that, the skim figure is the one to honour: cut sections, not evidence.`,
+    `- ${c.views} views, one per opening section, each with the shift, its implication for this institution, the number that decides it, and the risk of arriving late.`,
+    "- Every section closes with a so-what and its trade-off; every action title is a full sentence that carries its implication.",
+  ];
+}
+
+/** What this project can actually reach, stated instead of assumed. */
+function postureLines(extras: Extras): string[] {
+  const kb = !extras.knowledge
+    ? "- Knowledge base: not offered for this request. Do not claim to have searched it."
+    : extras.kbItems.length
+      ? `- Knowledge base: search it, and cite each item used (${extras.kbItems.join(", ")}).`
+      : "- Knowledge base: search the project's knowledge base, and cite each item used.";
+  return [
+    extras.files.length ? "- Attached files: read them first, and cite by name and page." : "- No files are attached. Do not imply you read one.",
+    kb,
+    extras.web ? "- Web: search allowed. Every retrieved fact carries its source and its date." : "- Web: do not use it. Anything that would need it is written [insert data].",
+    "- Before writing any figure, check whether the user or a cited source gave it to you. If not, write [insert data]. Never estimate silently, and never round without saying so.",
+  ];
+}
+
+const VISUAL_LINES = [
+  "- One reference architecture of the future state: its layers, engines, data and controls, drawn rather than described.",
+  "- One timeline from today to the horizon, and two charts, each with an insight title, axis units and a source line.",
+  "- Draw these unless the request says NO_VISUALS. A page that argues about the future without showing the target state is an essay.",
+];
+
+const STANCE_LINES = [
+  "Open with one defensible claim, not a scene-set: by the horizon, [what changes] means [what breaks in today's model], so [the move] buys [outcome] while peers pay [the cost of waiting].",
+  "Then name the tension the claim resolves, in one sentence, and the three to four views that carry it.",
+  "Never open with \"in today's rapidly evolving landscape\", \"now more than ever\", \"will revolutionize\", a dictionary definition of the topic, a quotation, or a table of contents.",
+];
+
+/**
+ * Assembles the prompt that is sent: a rewrite of the user's question, then the answers, sources, guardrails and checks.
+ * An argumentative ask (an ask type with `contract`) also carries its stance, a computed depth contract, an evidence
+ * posture chosen from what the project can reach, a visual floor, a falsifier and the decision, because those are what
+ * separate a point of view from a tidy summary of a topic.
+ */
 export function assemblePrompt(input: { original: string; tailored: Tailored; answers: Answers; extras: Extras }): string {
   const { original, tailored, answers, extras } = input;
   const set = setFor(tailored.type);
   const more = extras.files.length > 0 || extras.context.trim().length > 0;
-  const out = ["## Ask", fill(tailored.ask, answers), `Original question: "${original.trim()}"`, "", "## Answer as", set.persona, "", "## Questions to answer", ...set.covers.map((c, i) => `${i + 1}. ${fill(c, answers)}`)];
+  const out = ["## Ask", fill(tailored.ask, answers), `Original question: "${original.trim()}"`, "", "## Answer as", set.persona, ""];
+  if (set.contract) out.push("## Stance", ...STANCE_LINES, "");
+  out.push("## Questions to answer", ...set.covers.map((c, i) => `${i + 1}. ${fill(c, answers)}`));
   for (const g of GROUPS) {
     const qs = set.questions.filter((x) => x.group === g);
     if (!qs.length) continue;
@@ -212,15 +288,21 @@ export function assemblePrompt(input: { original: string; tailored: Tailored; an
       else if (a.source === "default") out.push(`- ${x.label} (assume, confirm): ${a.value.trim()}`);
       else out.push(`- ${x.label}: ${a.value.trim()}`);
     }
+    if (set.contract && g === "Scope") out.push("", "## Depth contract", ...contractLines(answers));
   }
+  if (set.contract) out.push("", "## Evidence posture", ...postureLines(extras));
   const src: string[] = [];
   if (extras.files.length) src.push(`- Attached files (use as evidence, cite by name): ${extras.files.join(", ")}`);
   if (extras.context.trim()) src.push(`- Extra context from the user: ${extras.context.trim()}`);
   if (extras.knowledge) src.push(`- Knowledge base: allowed. ${extras.kbItems.length ? `Use only: ${extras.kbItems.join(", ")}` : "Search the whole knowledge base"}; cite each item used.`);
   src.push(extras.web ? "- Web search: allowed; cite retrieved, dated sources." : "- Web search: do not use.");
   out.push("", "## Sources and attachments", ...src);
+  if (set.contract) out.push("", "## Visuals", ...VISUAL_LINES);
   out.push("", "## Guardrails", "- Keep every fact in the original question. Never invent client names, numbers or facts.", "- Label every assumption, and answer every question above.");
   out.push("", "## Verifier checks", ...set.checks.map((c) => `- ${c}`));
+  if (set.contract) {
+    out.push("", "## Falsifier", "- One short section: what evidence would show this point of view is wrong, and which of the user's own numbers would change the recommendation.", "", "## Decision", "- Close on the decision asked for: scope of the first 90 days, the accountable owner, the first KPI, the spend, and the kill criteria that stop it.");
+  }
   return out.join("\n");
 }
 
