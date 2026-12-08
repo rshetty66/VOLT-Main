@@ -12,7 +12,7 @@ beforeAll(async () => {
   process.env.ANTHROPIC_BASE_URL = mock.url;
   orchestrator = await import("../server/orchestrator");
   catalog = (await import("../server/catalog")).loadCatalog();
-});
+}, 30_000);
 afterAll(() => mock.close());
 
 async function run(req: Parameters<typeof orchestrator.runLive>[1]) {

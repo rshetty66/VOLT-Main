@@ -76,6 +76,7 @@ import { bootstrapUsers, hasAccounts } from "./accounts.js";
 import { studioRouter } from "./studio.js";
 import { mountDesignDocs } from "./designDocs.js";
 import { financeRouter } from "./finance.js";
+import { subledgerRouter } from "./subledger.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
 import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productArchitecture, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
@@ -413,6 +414,7 @@ app.delete("/api/chats/:id", (req, res) => {
 
 app.use("/api/studio", studioRouter());
 // Finance Studio: the Databricks finance model as a read-only snapshot (coverage, lineage, FX, close, GAAP).
+app.use("/api/finance", subledgerRouter());
 app.use("/api/finance", financeRouter());
 // Adjustments: people-only. The model is never offered these; the service owns the write.
 app.use("/api/adjustments", adjustmentsRouter((req) => requestUser(security, req)));

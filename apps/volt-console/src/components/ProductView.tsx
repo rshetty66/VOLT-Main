@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { errText } from "../netGuard";
+import { EvidenceDrawer } from "./EvidenceDrawer";
+import { SubledgerPanel } from "./SubledgerPanel";
+import { proofStatus, PROOF_LABEL, type BookRow, type EvidenceCard } from "../gsibEvidence";
 import {
   gaapSeverityOf,
   type ExplorerRoute,
@@ -258,6 +261,17 @@ export function ProductView() {
   }, [summary]);
 
   const bookRow = book?.rows.find((r) => r.product === prdId);
+  // Every event of a product posts through the same book, so the proof status is per
+  // product: the rule set is the product's archetypes and the gates are the book's.
+  const chipProof = proofStatus({
+    hasRule: true,
+    bookStatus: bookRow?.status,
+    failingGates: overview?.gates.failures.length ?? 0,
+    klass: "",
+  });
+  const bookAsRow: BookRow | undefined = bookRow
+    ? { product: bookRow.product, group: bookRow.group, instruments: bookRow.instruments, journals: bookRow.journals, accounts: bookRow.accounts, fim_lines: bookRow.fim_lines, status: bookRow.status }
+    : undefined;
   const keep = useMemo(() => (filter ? new Set(filter.chip.evtIds) : null), [filter]);
   const shown = keep ? [...keep].length : route?.totalEvents ?? 0;
   const chosen = arch?.bands.find((b) => b.bandId === filter?.band);
@@ -275,6 +289,24 @@ export function ProductView() {
             Product architecture &amp; orchestration
             {arch && <span> · {arch.productGroup} · {arch.lineOfBusiness}</span>}
           </p>
+          {arch && (
+            <nav className="pv-breadcrumb" aria-label="Selection">
+              <a href="#pv-layers" className="seg">
+                {arch.prdId} · {arch.product}
+              </a>
+              <span className="sep">›</span>
+              <a href="#pv-orchestration" className="seg">
+                {selectedStage?.stage ?? "select a stage"}
+              </a>
+              <span className="sep">›</span>
+              <a href="#pv-orchestration" className="seg on">
+                {selected?.evtId ?? "no event"}
+              </a>
+              <span className="sep">›</span>
+              <span className="seg">{selected?.arcId ?? "—"}</span>
+              <span className={`pv-proof ${chipProof}`}>{PROOF_LABEL[chipProof]}</span>
+            </nav>
+          )}
           <h1>{arch ? `${arch.product}` : "Reading the lifecycle registry"}</h1>
           <p className="pv-lede">
             {arch
@@ -299,6 +331,7 @@ export function ProductView() {
             <a href="#pv-layers">Layers</a>
             <a href="#pv-orchestration">Orchestration</a>
             <a href="#pv-book">Book</a>
+            <a href="#pv-processes">Processes</a>
           </nav>
           {summary && (
             <p className="pv-count">
@@ -398,7 +431,8 @@ export function ProductView() {
                   Showing events where <strong>{filter.chip.label}</strong> ({chosen?.name.toLowerCase()})
                 </span>
                 <span className="pv-filter-count">
-                  {shown} of {route?.totalEvents ?? 0}
+                  {shown} of {route?.totalEvents ?? 0} ·{" "}
+                  {route?.totalEvents ? Math.round((shown / route.totalEvents) * 100) : 0}%
                 </span>
                 <button type="button" onClick={() => setFilter(null)}>
                   Clear
@@ -445,6 +479,7 @@ export function ProductView() {
                                   <span className="pv-evt-id">{e.evtId}</span>
                                   <span className="pv-evt-name">{e.transactionEvent}</span>
                                   <span className="pv-evt-arc">{e.arcId}</span>
+                                  <span className={`pv-proof ${chipProof}`}>{PROOF_LABEL[chipProof]}</span>
                                 </button>
                               ))}
                             </div>
@@ -487,6 +522,18 @@ export function ProductView() {
               />
             )}
           </section>
+
+          <section className="pv-section" id="pv-processes">
+            <div className="pv-section-head">
+              <h2>Finance processes · subledger and close</h2>
+              <p>
+                The product axis is the accounting event. This axis is the process that produces it: invoices and their
+                match, fixed assets, allocations, intercompany and close.
+              </p>
+              <span className="right">select a process to read its documents</span>
+            </div>
+            <SubledgerPanel />
+          </section>
         </div>
 
         <aside className="pv-detail" aria-live="polite">
@@ -522,7 +569,33 @@ export function ProductView() {
             </div>
           )}
           {selected && (
-            <EventDossier event={selected} card={card} stage={selectedStage?.stage ?? selected.accountingEvent} />
+            <EvidenceDrawer
+              event={selected}
+              card={(card as unknown as EvidenceCard) ?? null}
+              stage={selectedStage?.stage ?? selected.accountingEvent}
+              book={bookAsRow}
+              consumers={
+                arch?.bands
+                  .find((b) => b.bandId === "consume")
+                  ?.chips.filter((chip) => chip.evtIds.includes(selected.evtId))
+                  .map((chip) => chip.label) ?? []
+              }
+              gates={
+                overview
+                  ? { passed: overview.gates.passed, total: overview.gates.total, failing: overview.gates.failures.map((f) => f.gate) }
+                  : undefined
+              }
+              snapshot={
+                overview
+                  ? {
+                      generated: overview.generated,
+                      source: overview.source ?? "snapshot",
+                      liveError: overview.live_error ?? null,
+                      outsideFim: overview.journals.outside_lineage,
+                    }
+                  : undefined
+              }
+            />
           )}
         </aside>
       </div>
@@ -596,7 +669,7 @@ function BookTable({
               <td className="r">{row.fim_lines}</td>
               <td>
                 <span className={`pv-book-status${row.status === "POSTED" ? " posted" : ""}`} title={row.status}>
-                  {row.status === "POSTED" ? "Posted" : "No instrument"}
+                  {row.status === "POSTED" ? "Posted" : "Design only"}
                 </span>
               </td>
             </tr>
@@ -611,6 +684,7 @@ function BookTable({
 function CfoStrip({ data }: { data: Overview }) {
   const cells: Array<[string, string, string]> = [
     ["Products posting", `${data.products.posted} / ${data.products.total}`, `${data.products.uninstantiated} with no instrument yet`],
+    ["Evidence gap", `${data.products.uninstantiated}`, "design only: rule and events, no instrument"],
     ["Instruments", num(data.products.instruments), "in the posted book"],
     ["Journal pairs", num(data.journals.count), `${num(data.journals.lines)} lines · ${data.journals.outside_lineage} outside FIM`],
     ["Rules in force", num(data.taxonomy.rules), `${data.taxonomy.fim_lines_in_use} of ${data.taxonomy.fim_lines} FIM lines`],
