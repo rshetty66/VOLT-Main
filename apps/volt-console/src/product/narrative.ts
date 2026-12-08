@@ -90,6 +90,8 @@ export function tabCommentary(view: ProductView, tab: TabId): string {
       return `The close proposes its days by rule; the queue shows what is waiting and for whom, at portfolio grain.`;
     case "drilldown":
       return `Every row behind the figures, filtered and ten at a time, each row opening its evidence.`;
+    case "datasets":
+      return `What this screen reads: the Databricks catalogs and tables when a warehouse is connected, and the committed snapshot when it is not.`;
     case "dashboards":
       return `Breaks, gates and the queue. Breaks are portfolio grain: the inventory is kept by tower and reconciliation, not by application.`;
     case "governance":

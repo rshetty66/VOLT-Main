@@ -151,6 +151,7 @@ export const TABS = [
   { id: "lineage", label: "Lineage", hint: "source to consumer for one event" },
   { id: "process", label: "Process flows", hint: "subledger processes and the close" },
   { id: "drilldown", label: "Drilldown", hint: "every row behind a figure, ten at a time" },
+  { id: "datasets", label: "Datasets", hint: "what this screen reads: Databricks catalogs, or the committed snapshot" },
   { id: "dashboards", label: "Dashboards", hint: "breaks, gates and the queue" },
   { id: "governance", label: "Governance", hint: "evidence, the register and the trail" },
 ] as const;

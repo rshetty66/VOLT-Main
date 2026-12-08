@@ -16,6 +16,7 @@ import "./product.css";
 import { EvidenceDrawer } from "../components/EvidenceDrawer";
 import { actorHeaders, onActorChange } from "../actor";
 import { chartPalette, type Palette } from "./chart";
+import { DatasetsTab } from "./DatasetsTab";
 import { GovernanceTab } from "./GovernanceTab";
 import { tabCommentary } from "./narrative";
 import { Overview } from "./Overview";
@@ -324,6 +325,7 @@ export function ProductArchitecture() {
           {level.tab === "lineage" && <Lineage view={view} palette={palette} onEvent={openEvent} selected={selected} />}
           {level.tab === "process" && <ProcessFlows view={view} palette={palette} />}
           {level.tab === "drilldown" && <Drilldown view={view} palette={palette} onEvent={openEvent} />}
+          {level.tab === "datasets" && <DatasetsTab view={view} palette={palette} />}
           {level.tab === "dashboards" && <Dashboards view={view} palette={palette} />}
           {level.tab === "governance" && <GovernanceTab view={view} palette={palette} />}
           {level.tab === "platform" && <PlatformTab palette={palette} />}
