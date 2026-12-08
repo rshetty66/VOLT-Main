@@ -57,7 +57,8 @@ CORE_SKILLS = {
 # Skill folders maintained by hand in this repository; the import never deletes them.
 HAND_WRITTEN_SKILLS = {"volt-skill-finder", "volt-services", "design-finance-architecture", "react-bits-prototyping",
                        "rudra-commands", "ifrs-financial-reporting", "accounting-hub-page", "insta-agent",
-                       "finance-report-builder", "finance-transformation-examples", "financial-analytics"}
+                       "finance-report-builder", "finance-transformation-examples", "financial-analytics",
+                       "finance-pov-pages"}
 # Workflow commands maintained by hand in this repository; the import never deletes them and keeps their
 # workflows.json entries when the VOLT source does not define them (the agentic program lifecycle —
 # master + 8 stages — and its domain accelerators, every deliverable tied to an outcome KPI, plus the
