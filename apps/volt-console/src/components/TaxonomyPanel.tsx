@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { errText } from "../netGuard";
+import { CloseCalendarConfig } from "./CloseCalendarConfig";
 
 /**
  * Reconciliation and variance inventory, and the close calendar proposed from it.
@@ -69,12 +70,20 @@ export function TaxonomyPanel() {
   const [recons, setRecons] = useState<ReconRow[]>([]);
   const [variances, setVariances] = useState<VarianceRow[]>([]);
   const [total, setTotal] = useState(0);
+  const [calendarConfigured, setCalendarConfigured] = useState(false);
 
   useEffect(() => {
     void fetch("/api/taxonomy/recon-variance")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`taxonomy: HTTP ${r.status}`))))
       .then((body: Summary) => setSummary(body))
       .catch((e) => setError(errText(e)));
+  }, []);
+
+  useEffect(() => {
+    void fetch("/api/close/calendar")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`calendar: HTTP ${r.status}`))))
+      .then((body: { mode?: string }) => setCalendarConfigured(body.mode === "configured"))
+      .catch(() => setCalendarConfigured(false));
   }, []);
 
   useEffect(() => {
@@ -132,9 +141,11 @@ export function TaxonomyPanel() {
       </div>
 
       <h3 className="tx-head">
-        Close calendar <span className="pv-proof defined">proposed</span>
+        Close calendar{" "}
+        <span className="pv-proof defined">{calendarConfigured ? "configured" : "proposed"}</span>
       </h3>
       <p className="tx-rule">{summary.calendar.rule}</p>
+      <CloseCalendarConfig onConfigured={() => setCalendarConfigured(true)} />
       <div className="tx-calendar">
         {stages.map((stage) => (
           <div className="tx-day" key={stage.stage}>

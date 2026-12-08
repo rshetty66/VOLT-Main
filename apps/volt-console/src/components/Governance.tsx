@@ -69,7 +69,22 @@ interface Audit {
   storage: string;
   count: number;
   chain: { ok: boolean; entries: number; brokenAt: number | null };
+  durability: {
+    path: string | null;
+    durable: boolean;
+    loaded_at_boot: number;
+    chain_on_load: { ok: boolean; brokenAt: number | null } | null;
+    survives_redeploy: boolean;
+    note: string;
+  };
   entries: AuditEntry[];
+}
+
+interface Warehouse {
+  mode: "live" | "snapshot";
+  configured: boolean;
+  host: string | null;
+  reason: string;
 }
 
 interface Cost {
@@ -95,6 +110,7 @@ export function Governance() {
   const [queue, setQueue] = useState<Queue | null>(null);
   const [audit, setAudit] = useState<Audit | null>(null);
   const [cost, setCost] = useState<Cost | null>(null);
+  const [warehouse, setWarehouse] = useState<Warehouse | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState<{ kind: "ok" | "no"; text: string } | null>(null);
   const [busy, setBusy] = useState("");
@@ -104,17 +120,19 @@ export function Governance() {
 
   const load = useCallback(async () => {
     const headers = actingAs ? { "x-volt-actor": actingAs } : undefined;
-    const [s, q, a, c] = await Promise.allSettled([
+    const [s, q, a, c, w] = await Promise.allSettled([
       fetch("/api/access/me", { headers }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`access: HTTP ${r.status}`)))),
       fetch("/api/workflow/queue", { headers }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`queue: HTTP ${r.status}`)))),
       fetch("/api/audit?limit=12", { headers }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`audit: HTTP ${r.status}`)))),
       fetch("/api/usage/cost", { headers }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`cost: HTTP ${r.status}`)))),
+      fetch("/api/warehouse/status", { headers }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`warehouse: HTTP ${r.status}`)))),
     ]);
     if (s.status === "fulfilled") setScope(s.value as Scope);
     else setError(errText(s.reason));
     if (q.status === "fulfilled") setQueue(q.value as Queue);
     if (a.status === "fulfilled") setAudit(a.value as Audit);
     if (c.status === "fulfilled" && (c.value as Cost).routes.length > 0) setCost(c.value as Cost);
+    if (w.status === "fulfilled") setWarehouse(w.value as Warehouse);
   }, [actingAs]);
 
   useEffect(() => {
@@ -299,7 +317,13 @@ export function Governance() {
               ))}
             </ul>
           )}
-          <p className="gv-note">Storage: {audit?.storage ?? "unknown"}. Hash-chained: an edited entry breaks the chain.</p>
+          <p className="gv-note">
+            Storage: {audit?.storage ?? "unknown"}. Hash-chained: an edited entry breaks the chain.
+            {audit && ` ${audit.durability.note} Loaded ${audit.durability.loaded_at_boot} entries at boot`}
+            {audit?.durability.chain_on_load && !audit.durability.chain_on_load.ok
+              ? `; the file did not hold on load, breaking at entry ${audit.durability.chain_on_load.brokenAt}.`
+              : "."}
+          </p>
         </div>
 
         <div className="gv-panel">
@@ -324,8 +348,10 @@ export function Governance() {
             </ul>
           )}
           <p className="gv-note">
-            {cost?.estimate ? "Estimated, not billed: " : ""}
-            {cost?.storage ?? "in memory"}.
+            {warehouse?.mode === "live"
+              ? `Billed: reading ${warehouse.host ?? "the warehouse"} for its own usage. `
+              : "Estimated, not billed: no warehouse is configured, so this is the route meter. "}
+            <span title={warehouse?.reason ?? ""}>{cost?.storage ?? "in memory"}.</span>
           </p>
         </div>
       </div>
