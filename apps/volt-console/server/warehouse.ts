@@ -183,6 +183,72 @@ export async function runStatement(statement: string, limit = 100): Promise<Stat
   };
 }
 
+
+/**
+ * What the workspace thinks of the configured warehouse.
+ *
+ * A 404 from the Statement Execution API almost always means the id in the environment is not a
+ * warehouse this workspace knows — a pasted HTTP path, a cluster id, a deleted warehouse, or a
+ * different workspace's id. Guessing is expensive, so this asks the control plane directly: one
+ * GET for the configured id, and when that is a 404, the list of ids the token can see. Ids and
+ * names are not secret; the token never leaves this process.
+ */
+export async function warehouseProbe(): Promise<{
+  mode: "live" | "snapshot";
+  configured: boolean;
+  warehouse_id: string | null;
+  found: boolean;
+  state?: string;
+  name?: string;
+  known?: { id: string; name: string; state: string; serverless?: boolean }[];
+  error?: string;
+  fix?: string;
+}> {
+  const status = warehouseStatus();
+  if (!status.configured) {
+    return { mode: "snapshot", configured: false, warehouse_id: null, found: false, error: status.reason };
+  }
+  const { host, token, warehouse: id } = env();
+  const base = host.startsWith("http") ? host : `https://${host}`;
+  const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+
+  const single = await fetch(`${base}/api/2.0/sql/warehouses/${encodeURIComponent(id)}`, { headers });
+  if (single.ok) {
+    const body = (await single.json()) as { id?: string; name?: string; state?: string; enable_serverless_compute?: boolean };
+    return {
+      mode: "live",
+      configured: true,
+      warehouse_id: id,
+      found: true,
+      state: body.state,
+      name: body.name,
+    };
+  }
+
+  const list = await fetch(`${base}/api/2.0/sql/warehouses`, { headers });
+  const known = list.ok
+    ? ((await list.json()) as { warehouses?: { id: string; name: string; state: string; enable_serverless_compute?: boolean }[] }).warehouses?.map(
+        (row) => ({ id: row.id, name: row.name, state: row.state, serverless: row.enable_serverless_compute }),
+      ) ?? []
+    : undefined;
+
+  const answer = `the workspace answered ${single.status} for warehouse ${id}`;
+  return {
+    mode: "live",
+    configured: true,
+    warehouse_id: id,
+    found: false,
+    known,
+    error: answer,
+    fix:
+      single.status === 404
+        ? known && known.length > 0
+          ? `that id is not a warehouse in this workspace; the token can see ${known.length} of them, listed here. Put one of those ids in DATABRICKS_WAREHOUSE_ID.`
+          : "that id is not a warehouse in this workspace, and the token cannot list warehouses either — it needs CAN_USE on the warehouse and permission to list them."
+        : "the control plane refused the read; check that the token belongs to this host and has not expired.",
+  };
+}
+
 export const warehouseRouter = () => {
   const router = express.Router();
 

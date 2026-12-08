@@ -20,6 +20,15 @@ import type { LayerBand, LayerChip, ProductView } from "./types";
 const prefersReduced = () =>
   typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)").matches : false;
 
+/**
+ * Record to Report is the spine: the accounting engine is step 1, because that is where a source
+ * record becomes an accounting event. The ledger and the consumers follow it. Source systems and
+ * landing sit above the spine as the inputs that feed the engine — upstream, not steps, which is
+ * why they are drawn smaller and to the side rather than given a number they do not have.
+ */
+const R2R = ["engine", "ledger", "consume"] as const;
+const INPUTS = ["source", "contract"] as const;
+
 export function Architecture({
   view,
   onEvent,
@@ -64,11 +73,11 @@ export function Architecture({
       <header className="pa-arch-head">
         <div>
           <h4>
-            {view.product ? `${view.product.prdId} ${view.product.group}` : "Portfolio"} · architecture built from its events
+            {view.product ? `${view.product.prdId} ${view.product.group}` : "Portfolio"} · Record to Report, built from its events
           </h4>
           <p>
-            {num(view.counts.events.product)} of {num(view.counts.events.global)} events · five layers, one hand-off each. Click a layer to
-            open it, a value to trace it, an event for its evidence.
+            The accounting engine is step 1: it is where a source record becomes an accounting event. The ledger and the consumers follow it;
+            source systems and landing are the inputs above. {num(view.counts.events.product)} of {num(view.counts.events.global)} events.
           </p>
         </div>
         <div className="pa-arch-controls">
@@ -86,17 +95,44 @@ export function Architecture({
         </div>
       </header>
 
-      <div className="pa-arch-track" ref={trackRef} role="list" aria-label="Source to consumption">
-        {view.layers.map((band, index) => {
+      <div className="pa-arch-inputs">
+        <span className="pa-arch-inputs-label">Inputs</span>
+        {INPUTS.map((id) => {
+          const band = view.layers.find((row) => row.bandId === id);
+          if (!band) return null;
+          const distinct = new Set<string>();
+          for (const chip of band.chips) for (const evtId of chip.evtIds) distinct.add(evtId);
+          const isOpen = openLayer === band.bandId;
+          return (
+            <button
+              key={band.bandId}
+              type="button"
+              className={`pa-arch-input${isOpen ? " open" : ""}`}
+              onClick={() => setOpenLayer(isOpen ? null : band.bandId)}
+              title={`${band.name}: ${band.chips.length} values, ${distinct.size} distinct events`}
+            >
+              <span className="pa-arch-input-name">{band.name}</span>
+              <b>{num(distinct.size)}</b>
+            </button>
+          );
+        })}
+        <span className="pa-arch-inputs-arrow" aria-hidden="true">
+          feeds ↓
+        </span>
+      </div>
+
+      <div className="pa-arch-track" ref={trackRef} role="list" aria-label="Record to report">
+        {R2R.map((id, index) => {
+          const band = view.layers.find((row) => row.bandId === id);
+          if (!band) return null;
           const productChips = band.chips.filter((chip) => chip.events > 0);
           const shown = productChips.slice(0, 2);
-          // Distinct events, not the sum of the chips: one event can carry several values in a layer.
           const distinct = new Set<string>();
-          for (const chip of band.chips) for (const id of chip.evtIds) distinct.add(id);
+          for (const chip of band.chips) for (const evtId of chip.evtIds) distinct.add(evtId);
           const isOpen = openLayer === band.bandId;
-          const onPath = highlighted ? band.chips.some((chip) => chip.evtIds.some((id) => highlighted.has(id))) : false;
+          const onPath = highlighted ? band.chips.some((chip) => chip.evtIds.some((evtId) => highlighted.has(evtId))) : false;
           return (
-            <div className="pa-arch-cell" key={`${band.bandId}-${run}`}>
+            <div className="pa-arch-cell" key={`${band.bandId}-${run}-${index}`}>
               <button
                 type="button"
                 role="listitem"
@@ -106,7 +142,7 @@ export function Architecture({
                 aria-expanded={isOpen}
                 title={`${band.name}: ${band.chips.length} values, ${distinct.size} distinct events`}
               >
-                <span className="pa-arch-index">{String(index + 1).padStart(2, "0")}</span>
+                <span className="pa-arch-index">R2R {String(index + 1).padStart(2, "0")}</span>
                 <span className="pa-arch-name">{band.name}</span>
                 <span className="pa-arch-count">
                   <b>{num(distinct.size)}</b> events · {band.chips.length === 0 ? "no value" : `${productChips.length} of ${band.chips.length} values`}
@@ -118,7 +154,7 @@ export function Architecture({
                         key={chip.key}
                         className={`pa-arch-chip${
                           selectedChip?.band === band.bandId && selectedChip.key === chip.key ? " selected" : ""
-                        }${highlighted && chip.evtIds.some((id) => highlighted.has(id)) ? " on-path" : ""}`}
+                        }${highlighted && chip.evtIds.some((evtId) => highlighted.has(evtId)) ? " on-path" : ""}`}
                       >
                         {chip.label}
                         <b>{chip.events}</b>
@@ -131,7 +167,7 @@ export function Architecture({
                   {isOpen ? "close layer" : "open layer"}
                 </span>
               </button>
-              {index < view.layers.length - 1 && (
+              {index < R2R.length - 1 && (
                 <span className={`pa-arch-link${onPath ? " on-path" : ""}`} aria-hidden="true">
                   <svg viewBox="0 0 44 12" width="44" height="12" preserveAspectRatio="none">
                     <line x1="0" y1="6" x2="34" y2="6" />

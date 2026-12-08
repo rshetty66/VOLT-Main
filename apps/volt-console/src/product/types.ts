@@ -146,11 +146,13 @@ export const TABS = [
   { id: "overview", label: "Overview", hint: "the five layers, and what this product posts" },
   { id: "business", label: "Business events", hint: "the transaction events a product triggers" },
   { id: "accounting", label: "Accounting events", hint: "the accounting event, rule and class per business event" },
+  { id: "flows", label: "Architecture flows", hint: "the process view, the bands, the agentic platform and the lifecycle" },
   { id: "orchestration", label: "Orchestration", hint: "the ten lifecycle stages, left to right" },
   { id: "fim", label: "FIM", hint: "coverage of the finance information model" },
   { id: "lineage", label: "Lineage", hint: "source to consumer for one event" },
   { id: "process", label: "Process flows", hint: "subledger processes and the close" },
   { id: "drilldown", label: "Drilldown", hint: "every row behind a figure, ten at a time" },
+  { id: "datasets", label: "Datasets", hint: "what this screen reads: Databricks catalogs, or the committed snapshot" },
   { id: "dashboards", label: "Dashboards", hint: "breaks, gates and the queue" },
   { id: "governance", label: "Governance", hint: "evidence, the register and the trail" },
 ] as const;

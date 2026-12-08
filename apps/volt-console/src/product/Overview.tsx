@@ -89,6 +89,15 @@ export function Overview({
         )}
       </Card>
 
+      <div className="pa-kpis">
+        <Kpi label="Events" pair={view.counts.events} hint="catalogued events for this product, against the portfolio" />
+        <Kpi label="Bookable" pair={view.counts.bookable} hint="events with a posting rule and both accounts" />
+        <Kpi label="Stages used" pair={view.counts.stages} hint="lifecycle stages this product has events in" />
+        <Kpi label="FIM lines" pair={view.counts.fimLines} hint="finance information model lines its events resolve to" />
+        <Kpi label="Journals" pair={view.counts.journals} hint={view.book?.origin === "sample" ? "sample book, not posted" : "posted to the warehouse book"} />
+        <Kpi label="Control gates" value={`${view.dashboards.gates.passed} of ${view.dashboards.gates.total}`} hint={view.dashboards.gates.note} />
+      </div>
+
       <Card title="What this application does, in words" hint="written from the fields on this screen: no figure here appears that the tabs below do not carry">
         <div className="pa-narrative">
           {businessNarrative(view).map((paragraph) => (
@@ -119,15 +128,6 @@ export function Overview({
           would rest on the divergence record alone.
         </Note>
       </Card>
-
-      <div className="pa-kpis">
-        <Kpi label="Events" pair={view.counts.events} hint="catalogued events for this product, against the portfolio" />
-        <Kpi label="Bookable" pair={view.counts.bookable} hint="events with a posting rule and both accounts" />
-        <Kpi label="Stages used" pair={view.counts.stages} hint="lifecycle stages this product has events in" />
-        <Kpi label="FIM lines" pair={view.counts.fimLines} hint="finance information model lines its events resolve to" />
-        <Kpi label="Journals" pair={view.counts.journals} hint={view.book?.origin === "sample" ? "sample book, not posted" : "posted to the warehouse book"} />
-        <Kpi label="Control gates" value={`${view.dashboards.gates.passed} of ${view.dashboards.gates.total}`} hint={view.dashboards.gates.note} />
-      </div>
 
       <div className="pa-row">
         <Card title="Evidence behind these events" hint="verified: posted with a rule and both accounts · defined: the rule exists and nothing posted · gap: no rule or no account">
