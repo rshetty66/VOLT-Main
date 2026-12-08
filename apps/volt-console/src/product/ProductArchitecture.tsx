@@ -42,7 +42,9 @@ const EVIDENCE_EVENT = (event: ViewEvent): EvidenceEvent => ({
 export function ProductArchitecture() {
   const [view, setView] = useState<ProductView | null>(null);
   const [prdId, setPrdId] = useState<string>(() => localStorage.getItem("volt.product") ?? "PRD-05");
-  const [global, setGlobal] = useState<boolean>(() => localStorage.getItem("volt.scope") === "all");
+  // The screen opens on one application, always. A remembered "all products" choice would greet a
+  // returning reader with the portfolio, and the portfolio is the comparison, not the subject.
+  const [global, setGlobal] = useState<boolean>(false);
   const [stack, setStack] = useState<Level[]>([{ tab: "overview", label: "Overview" }]);
   const [collapsed, setCollapsed] = useState(false);
   const [chip, setChip] = useState<{ band: string; key: string } | null>(null);
@@ -95,7 +97,6 @@ export function ProductArchitecture() {
     setCard(null);
     setStack([{ tab: "overview", label: "Overview" }]);
     scrolls.current = {};
-    localStorage.setItem("volt.scope", global ? "all" : "product");
     if (!global) localStorage.setItem("volt.product", prdId);
   }, [prdId, global]);
 
