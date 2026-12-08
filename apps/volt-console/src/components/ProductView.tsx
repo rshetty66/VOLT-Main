@@ -3,6 +3,7 @@ import { errText } from "../netGuard";
 import { EvidenceDrawer } from "./EvidenceDrawer";
 import { SubledgerPanel } from "./SubledgerPanel";
 import { TaxonomyPanel } from "./TaxonomyPanel";
+import { ActivityPanel } from "./ActivityPanel";
 import { proofStatus, PROOF_LABEL, type BookRow, type EvidenceCard } from "../gsibEvidence";
 import {
   gaapSeverityOf,
@@ -334,6 +335,7 @@ export function ProductView() {
             <a href="#pv-book">Book</a>
             <a href="#pv-processes">Processes</a>
             <a href="#pv-taxonomy">Inventory</a>
+            <a href="#pv-activity">Breaks</a>
           </nav>
           {summary && (
             <p className="pv-count">
@@ -548,6 +550,20 @@ export function ProductView() {
               <span className="right">filter the inventory to see what an agent would own</span>
             </div>
             <TaxonomyPanel />
+          </section>
+
+          <section className="pv-section" id="pv-activity">
+            <div className="pv-section-head">
+              <h2>Breaks, variances and comparatives · one quarter of the book</h2>
+              <p>
+                What those reconciliations actually compared and what broke, the variance analyses with their
+                quarter-on-quarter and year-on-year movements, and the ageing of everything still open. The numbers are
+                synthetic and say so, but they tie: a break&rsquo;s difference sums into its tower, and the ageing buckets
+                partition the open exposure exactly.
+              </p>
+              <span className="right">switch between comparatives, breaks and variances</span>
+            </div>
+            <ActivityPanel />
           </section>
         </div>
 
