@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 import { money, shortMoney, type Architecture, type ContractRow, type MapRule, type SolutionEvent } from "../solutionView";
 
-export const C = { cyan: "#00e5ff", gold: "#d4af37", ok: "#4fd0d8", amber: "#f59e0b", red: "#f43f5e", violet: "#818cf8", line: "var(--line)", dim: "var(--text-dim)" };
+export const C = { cyan: "#ff9e2c", gold: "#e8b94a", ok: "#7c90e8", amber: "#f59e0b", red: "#f43f5e", violet: "#818cf8", line: "var(--line)", dim: "var(--text-dim)" };
 
 /** Horizontal bars with mono labels - the workhorse chart. */
 export function HBars({ rows, color = C.cyan, fmt }: { rows: { label: string; value: number; sub?: string }[]; color?: string; fmt: (v: number) => string }) {
