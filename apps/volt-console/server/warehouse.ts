@@ -256,6 +256,17 @@ export const warehouseRouter = () => {
     res.json(warehouseStatus());
   });
 
+  // A 404 from the statement API is nearly always a wrong warehouse id, so this asks the control
+  // plane instead of leaving a bare 502: the configured id, whether it exists, and the ids the
+  // token can see. Ids and names are not secret; the token never leaves this process.
+  router.get("/probe", async (_req, res) => {
+    try {
+      res.json(await warehouseProbe());
+    } catch (failure) {
+      res.status(502).json({ error: (failure as Error).message });
+    }
+  });
+
   router.post("/statement", async (req, res) => {
     const statement = String(((req.body ?? {}) as { statement?: string }).statement ?? "");
     try {
