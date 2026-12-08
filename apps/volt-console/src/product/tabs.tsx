@@ -14,6 +14,7 @@ import { TaxonomyPanel } from "../components/TaxonomyPanel";
 import { Chart, Progress, barOption, donutOption, heatmapOption, lineOption, sankeyOption, scatterOption, treemapOption, useOption, type Palette } from "./chart";
 import { Card, Count, EmptyLane, Legend, Note, StatusChip, TenRows } from "./ui";
 import { treatmentLinks } from "./narrative";
+import { StandardsPanel } from "./Standards";
 import { money, num, type ProductView, type ViewEvent } from "./types";
 
 const ACTOR_LABEL = (initiator: string): { label: string; kind: "system" | "agent" | "human" } => {
@@ -119,6 +120,7 @@ export function BusinessEvents({
 /* ── Accounting events ─────────────────────────────────────────────────────── */
 
 export function AccountingEvents({ view, palette, onEvent }: { view: ProductView; palette: Palette; onEvent: (event: ViewEvent) => void }) {
+  const [reference, setReference] = useState<string | null>(null);
   const classes = useMemo(() => {
     const map = new Map<string, { verified: number; defined: number; gap: number }>();
     for (const event of view.events) {
@@ -177,16 +179,15 @@ export function AccountingEvents({ view, palette, onEvent }: { view: ProductView
               </td>
               <td className="pa-small">
                 {treatmentLinks(event).map((link) => (
-                  <a
+                  <button
                     key={link.label}
+                    type="button"
                     className="pa-ref"
-                    href={link.href}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={link.note}
+                    onClick={() => setReference(link.code)}
+                    title={`${link.note} · opens the registry's own record`}
                   >
                     {link.kind === "treatment" ? "record" : link.kind === "policy" ? "policy" : link.kind === "usgaap" ? "US GAAP" : "IFRS"}
-                  </a>
+                  </button>
                 ))}
               </td>
             </tr>
@@ -199,6 +200,7 @@ export function AccountingEvents({ view, palette, onEvent }: { view: ProductView
           evidence drawer names the missing field for each one.
         </Note>
       )}
+      {reference && <StandardsPanel code={reference} onClose={() => setReference(null)} />}
     </div>
   );
 }
@@ -724,6 +726,18 @@ export function Dashboards({ view, palette }: { view: ProductView; palette: Pale
   const sankey = useOption(() => {
     const nodes: { name: string; depth?: number }[] = [];
     const links: { source: string; target: string; value: number }[] = [];
+    // A tall frame full of rules is what stacked the names on top of each other, so the eight
+    // busiest archetypes keep their own lane and the tail is named as a tail rather than hidden.
+    const byArchetype = new Map<string, number>();
+    for (const event of view.events) {
+      const key = event.archetype || "no rule";
+      byArchetype.set(key, (byArchetype.get(key) ?? 0) + 1);
+    }
+    const ranked = [...byArchetype.entries()].sort((a, b) => b[1] - a[1]);
+    const kept = new Set(ranked.slice(0, 8).map(([name]) => name));
+    const tail = ranked.length - kept.size;
+    const tailName = tail > 0 ? `${tail} smaller rules` : "";
+    const archetypeOf = (name: string) => (kept.has(name) ? name : tailName);
     const add = (name: string, depth: number) => {
       if (!nodes.some((node) => node.name === name)) nodes.push({ name, depth });
     };
@@ -733,7 +747,7 @@ export function Dashboards({ view, palette }: { view: ProductView; palette: Pale
       counted.set(key, (counted.get(key) ?? 0) + 1);
     };
     for (const event of view.events) {
-      const archetype = event.archetype || "no rule";
+      const archetype = archetypeOf(event.archetype || "no rule");
       const klass = `${event.klass} ${event.klassLabel}`;
       add(archetype, 0);
       add(klass, 1);
@@ -757,6 +771,7 @@ export function Dashboards({ view, palette }: { view: ProductView; palette: Pale
         unit: "FIM lines",
         stack: true,
         horizontal: true,
+        labelMax: 26,
         categories: view.fim.byL1.slice(0, 8).map((row) => row.l1),
         series: [
           { name: "Covered", values: view.fim.byL1.slice(0, 8).map((row) => row.covered), colour: palette.accent },
@@ -815,7 +830,8 @@ export function Dashboards({ view, palette }: { view: ProductView; palette: Pale
         palette,
         xUnit: "compared value ($)",
         yUnit: "break rate (bp)",
-        xFormat: (value) => money(value),
+        // Ticks carry no pennies: "$100.00bn" four times over runs together on a 250px axis.
+        xFormat: (value) => (Math.abs(value) >= 1_000_000_000 ? `$${Math.round(value / 1_000_000_000)}bn` : money(value)),
         points: d.breaks.bubble.map((row) => ({ name: row.tower, x: row.compared, y: row.breakRateBp, size: row.breaks })),
       }),
     [palette, d.breaks.bubble],
@@ -839,28 +855,28 @@ export function Dashboards({ view, palette }: { view: ProductView; palette: Pale
         {view.events.length === 0 ? (
           <EmptyLane what="No path to draw" reason="This product has no event, so there is no path from source to consumer." />
         ) : (
-          <Chart option={sankey} height={200} ariaLabel="Sankey of archetype to ledger class to consumer" />
+          <Chart option={sankey} height={300} ariaLabel="Sankey of archetype to ledger class to consumer" />
         )}
       </Card>
 
       <Card title="FIM coverage" hint="covered lines are resolved by this product's events">
-        <Chart option={fimStack} height={200} ariaLabel="FIM coverage per L1 process" />
+        <Chart option={fimStack} height={260} ariaLabel="FIM coverage per L1 process" />
       </Card>
 
       <Card title="Open breaks by ageing" hint={`${d.breaks.grain}: ${num(d.breaks.openCount)} open, ${money(d.breaks.openValue)}`}>
-        <Chart option={ageBreak} height={160} ariaLabel="Open breaks by ageing bucket" />
+        <Chart option={ageBreak} height={190} ariaLabel="Open breaks by ageing bucket" />
       </Card>
 
       <Card title="Open breaks by close day" hint="the day the reconciliation is placed on, from the inventory's own rule">
-        <Chart option={closeBreak} height={160} ariaLabel="Open breaks by close day" />
+        <Chart option={closeBreak} height={190} ariaLabel="Open breaks by close day" />
       </Card>
 
       <Card title="Break rate by tower, last eight quarters" hint="basis points of the value compared; one line per tower">
-        <Chart option={towerLine} height={170} ariaLabel="Break rate in basis points by tower over eight quarters" />
+        <Chart option={towerLine} height={260} ariaLabel="Break rate in basis points by tower over eight quarters" />
       </Card>
 
       <Card title="Compared value against break rate" hint="bubble size is the number of open breaks">
-        <Chart option={bubble} height={180} ariaLabel="Compared value against break rate in basis points" />
+        <Chart option={bubble} height={280} ariaLabel="Compared value against break rate in basis points" />
       </Card>
 
       <Card title="Control gates" hint={d.gates.note}>

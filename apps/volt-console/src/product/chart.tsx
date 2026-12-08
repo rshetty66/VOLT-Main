@@ -21,9 +21,11 @@ import {
   VisualMapComponent,
 } from "echarts/components";
 import { CanvasRenderer } from "echarts/renderers";
+import { LabelLayout } from "echarts/features";
 import type { EChartsOption } from "echarts";
 
 echarts.use([
+  LabelLayout,
   BarChart,
   LineChart,
   PieChart,
@@ -83,18 +85,55 @@ export const SERIES = (palette: Palette): string[] => [
   palette.bad,
 ];
 
-const baseGrid = (palette: Palette) => ({
-  left: 8,
-  right: 12,
-  top: 28,
-  bottom: 8,
+/**
+ * Canvas text does not inherit from the page, so every string a chart draws has to be given the
+ * screen's own face. Without this the axes fall back to the browser default (Arial on Windows) and
+ * the chart reads as a screenshot pasted into a document rather than part of it.
+ */
+const font = (): string => read("--font", 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif');
+
+/** Root text style, set on every option so nothing is left on the default face. */
+const TEXT = (palette: Palette) => ({ fontFamily: font(), fontSize: 12, color: palette.body });
+
+const TOOLTIP = (palette: Palette) => ({
+  backgroundColor: "#14100a",
+  borderColor: palette.line,
+  borderWidth: 1,
+  padding: [8, 11] as [number, number],
+  textStyle: { fontFamily: font(), fontSize: 12.5, color: palette.ink, lineHeight: 18 },
+  extraCssText: "border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,0.55)",
+});
+
+const LEGEND = (palette: Palette, scroll = false) => ({
+  top: 0,
+  type: scroll ? ("scroll" as const) : ("plain" as const),
+  textStyle: { fontFamily: font(), color: palette.body, fontSize: 11.5 },
+  itemWidth: 11,
+  itemHeight: 8,
+  itemGap: 12,
+  pageIconSize: 9,
+  pageIconColor: palette.muted,
+  pageIconInactiveColor: palette.neutral,
+  pageTextStyle: { fontFamily: font(), fontSize: 10, color: palette.muted },
+});
+
+const truncate = (value: string, max: number): string =>
+  value.length <= max ? value : `${value.slice(0, max - 1).trimEnd()}…`;
+
+
+const baseGrid = (palette: Palette, top = 32) => ({
+  left: 6,
+  right: 16,
+  top,
+  bottom: 6,
   containLabel: true,
 });
 
 const baseAxis = (palette: Palette) => ({
   axisLine: { lineStyle: { color: palette.line } },
   axisTick: { show: false },
-  axisLabel: { color: palette.muted, fontSize: 10 },
+  axisLabel: { color: palette.muted, fontSize: 11, fontFamily: font() },
+  nameTextStyle: { color: palette.muted, fontSize: 11, fontFamily: font() },
   splitLine: { lineStyle: { color: palette.line, type: "dashed" as const } },
 });
 
@@ -158,25 +197,45 @@ export function barOption(args: {
   stack?: boolean;
   horizontal?: boolean;
   max?: number;
+  /** Cut a long category label at this many characters; the tooltip still carries the whole name. */
+  labelMax?: number;
 }): EChartsOption {
-  const { palette, categories, series, unit, stack, horizontal, max } = args;
+  const { palette, categories, series, unit, stack, horizontal, max, labelMax } = args;
+  const wrap = (value: string, count: number) =>
+    value.length > count ? (value.match(new RegExp(`.{1,${count}}(\\s|$)`, "g")) ?? [value]).map((line) => line.trim()).join("\n") : value;
   const categoryAxis = {
     type: "category" as const,
     data: categories,
     ...baseAxis(palette),
-    axisLabel: { color: palette.muted, fontSize: 10, interval: 0, rotate: horizontal ? 0 : categories.length > 8 ? 32 : 0 },
+    axisLabel: {
+      color: palette.muted,
+      fontSize: 11,
+      fontFamily: font(),
+      interval: 0,
+      rotate: horizontal ? 0 : categories.length > 7 ? 28 : 0,
+      formatter: horizontal
+        ? (value: string) => (labelMax ? truncate(value, labelMax) : value)
+        : (value: string) => wrap(value, 12),
+      lineHeight: 14,
+    },
   };
   const valueAxis = {
     type: "value" as const,
     name: unit,
-    nameTextStyle: { color: palette.muted, fontSize: 9 },
     max,
     ...baseAxis(palette),
+    nameTextStyle: { color: palette.muted, fontSize: 10.5, fontFamily: font(), padding: [0, 0, 4, 0] },
   };
   return {
-    grid: baseGrid(palette),
-    tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (value) => `${Number(value).toLocaleString()} ${unit}` },
-    legend: series.length > 1 ? { top: 0, textStyle: { color: palette.body, fontSize: 10 }, itemWidth: 10, itemHeight: 8 } : undefined,
+    textStyle: TEXT(palette),
+    grid: baseGrid(palette, series.length > 1 ? 36 : 26),
+    tooltip: {
+      trigger: "axis",
+      axisPointer: { type: "shadow" },
+      ...TOOLTIP(palette),
+      valueFormatter: (value) => `${Number(value).toLocaleString()} ${unit}`,
+    },
+    legend: series.length > 1 ? { ...LEGEND(palette, series.length > 4), right: 0 } : undefined,
     xAxis: horizontal ? valueAxis : categoryAxis,
     yAxis: horizontal ? categoryAxis : valueAxis,
     series: series.map((row, index) => ({
@@ -184,8 +243,8 @@ export function barOption(args: {
       type: "bar" as const,
       stack: stack ? "total" : undefined,
       data: row.values,
-      itemStyle: { color: row.colour ?? SERIES(palette)[index % SERIES(palette).length], borderRadius: stack ? 0 : [2, 2, 0, 0] },
-      barMaxWidth: 18,
+      itemStyle: { color: row.colour ?? SERIES(palette)[index % SERIES(palette).length], borderRadius: stack ? 0 : [3, 3, 0, 0] },
+      barMaxWidth: 22,
       emphasis: { focus: "series" as const },
     })),
   };
@@ -199,18 +258,27 @@ export function lineOption(args: {
   area?: boolean;
 }): EChartsOption {
   const { palette, categories, series, unit, area } = args;
+  // A legend over the plot is what made this unreadable: the caption sits on the lines it names.
+  const legendRows = series.length > 3 ? 2 : 1;
   return {
-    grid: baseGrid(palette),
-    tooltip: { trigger: "axis", valueFormatter: (value) => `${Number(value).toLocaleString()} ${unit}` },
-    legend: { top: 0, textStyle: { color: palette.body, fontSize: 10 }, itemWidth: 10, itemHeight: 8 },
-    xAxis: { type: "category", data: categories, ...baseAxis(palette) },
-    yAxis: { type: "value", name: unit, nameTextStyle: { color: palette.muted, fontSize: 9 }, ...baseAxis(palette) },
+    textStyle: TEXT(palette),
+    grid: baseGrid(palette, 26 + legendRows * 20),
+    tooltip: { trigger: "axis", ...TOOLTIP(palette), valueFormatter: (value) => `${Number(value).toLocaleString()} ${unit}` },
+    legend: { ...LEGEND(palette, series.length > 5), padding: [0, 0, 4, 0], formatter: (name: string) => truncate(name, 30) },
+    xAxis: {
+      type: "category",
+      data: categories,
+      boundaryGap: false,
+      ...baseAxis(palette),
+      axisLabel: { color: palette.muted, fontSize: 11, fontFamily: font(), interval: categories.length > 8 ? 1 : 0 },
+    },
+    yAxis: { type: "value", name: unit, ...baseAxis(palette) },
     series: series.map((row, index) => ({
       name: row.name,
       type: "line" as const,
       data: row.values,
       smooth: true,
-      symbolSize: 4,
+      symbolSize: 5,
       lineStyle: { width: 2, color: row.colour ?? SERIES(palette)[index % SERIES(palette).length], type: row.dashed ? "dashed" : "solid" },
       itemStyle: { color: row.colour ?? SERIES(palette)[index % SERIES(palette).length] },
       areaStyle: area ? { opacity: 0.12 } : undefined,
@@ -225,7 +293,8 @@ export function sankeyOption(args: {
 }): EChartsOption {
   const { palette, nodes, links } = args;
   return {
-    tooltip: { trigger: "item", formatter: (params: unknown) => {
+    textStyle: TEXT(palette),
+    tooltip: { trigger: "item", ...TOOLTIP(palette), formatter: (params: unknown) => {
       const row = params as { dataType?: string; name?: string; value?: number; data?: { source?: string; target?: string } };
       if (row.dataType === "edge") return `${row.data?.source} → ${row.data?.target}: ${Number(row.value ?? 0)} events`;
       return `${row.name}: ${Number(row.value ?? 0)} events`;
@@ -233,15 +302,26 @@ export function sankeyOption(args: {
     series: [
       {
         type: "sankey",
-        left: 6,
-        right: 90,
-        top: 10,
-        bottom: 10,
-        nodeGap: 8,
-        nodeWidth: 9,
+        left: 4,
+        right: 128,
+        top: 12,
+        bottom: 12,
+        nodeGap: 10,
+        nodeWidth: 10,
         emphasis: { focus: "adjacency" },
-        label: { color: palette.body, fontSize: 10 },
-        lineStyle: { color: "gradient", opacity: 0.28, curveness: 0.5 },
+        // One label per node at the node's own height: too many nodes in a short frame is what
+        // stacked the names on top of each other, so the caller trims the node set and this keeps
+        // a long name on one line.
+        label: {
+          color: palette.body,
+          fontSize: 10.5,
+          fontFamily: font(),
+          lineHeight: 12,
+          distance: 5,
+          overflow: "truncate" as const,
+          width: 124,
+        },
+        lineStyle: { color: "gradient", opacity: 0.3, curveness: 0.5 },
         levels: [
           { depth: 0, itemStyle: { color: palette.accent } },
           { depth: 1, itemStyle: { color: palette.accentDeep } },
@@ -263,7 +343,9 @@ export function treemapOption(args: {
   const { palette, rows, unit } = args;
   const paletteList = SERIES(palette);
   return {
+    textStyle: TEXT(palette),
     tooltip: {
+      ...TOOLTIP(palette),
       formatter: (params: unknown) => {
         const row = params as { name?: string; value?: number; data?: { detail?: string } };
         return `${row.name}<br/>${Number(row.value ?? 0).toLocaleString()} ${unit}${row.data?.detail ? `<br/>${row.data.detail}` : ""}`;
@@ -280,7 +362,13 @@ export function treemapOption(args: {
         top: 2,
         bottom: 2,
         itemStyle: { borderColor: palette.paper, borderWidth: 2, gapWidth: 2 },
-        label: { fontSize: 10, color: palette.paper, formatter: (params: unknown) => (params as { name?: string }).name ?? "" },
+        label: {
+          fontSize: 11,
+          fontFamily: font(),
+          color: palette.paper,
+          overflow: "truncate" as const,
+          formatter: (params: unknown) => (params as { name?: string }).name ?? "",
+        },
         data: rows.map((row, index) => ({
           name: row.name,
           value: row.value,
@@ -301,22 +389,47 @@ export function scatterOption(args: {
 }): EChartsOption {
   const { palette, points, xUnit, yUnit, xFormat } = args;
   return {
-    grid: baseGrid(palette),
+    textStyle: TEXT(palette),
+    grid: { left: 6, right: 22, top: 34, bottom: 6, containLabel: true },
     tooltip: {
+      ...TOOLTIP(palette),
       formatter: (params: unknown) => {
         const row = params as { data?: { name?: string; value?: number[] } };
         const [x, y, size] = row.data?.value ?? [0, 0, 0];
         return `${row.data?.name}<br/>${(xFormat ? xFormat(x) : x.toLocaleString())} ${xUnit}<br/>${y.toLocaleString()} ${yUnit}<br/>${size.toLocaleString()} open breaks`;
       },
     },
-    xAxis: { type: "value", name: xUnit, nameTextStyle: { color: palette.muted, fontSize: 9 }, ...baseAxis(palette), axisLabel: { color: palette.muted, fontSize: 9, formatter: (value: number) => (xFormat ? xFormat(value) : value.toLocaleString()) } },
-    yAxis: { type: "value", name: yUnit, nameTextStyle: { color: palette.muted, fontSize: 9 }, ...baseAxis(palette) },
+    xAxis: {
+      type: "value",
+      name: xUnit,
+      nameLocation: "middle" as const,
+      nameGap: 24,
+      ...baseAxis(palette),
+      axisLabel: {
+        color: palette.muted,
+        fontSize: 11,
+        fontFamily: font(),
+        // Three ticks on a money axis, so labels cannot run into each other.
+        formatter: (value: number) => (xFormat ? xFormat(value) : value.toLocaleString()),
+      },
+      splitNumber: 3,
+    },
+    yAxis: { type: "value", name: yUnit, ...baseAxis(palette), splitNumber: 4 },
     series: [
       {
         type: "scatter",
-        symbolSize: (value: number[]) => Math.max(8, Math.min(42, Math.sqrt(value[2] ?? 1) * 4)),
+        symbolSize: (value: number[]) => Math.max(10, Math.min(44, Math.sqrt(value[2] ?? 1) * 4)),
         itemStyle: { color: palette.accent, opacity: 0.72, borderColor: palette.accentDeep, borderWidth: 1 },
-        label: { show: true, formatter: (params: unknown) => (params as { data?: { name?: string } }).data?.name ?? "", position: "top", color: palette.body, fontSize: 9 },
+        label: {
+          show: true,
+          formatter: (params: unknown) => (params as { data?: { name?: string } }).data?.name ?? "",
+          position: "top" as const,
+          color: palette.body,
+          fontSize: 10.5,
+          fontFamily: font(),
+        },
+        // Bubbles sit close together, so a label that would collide is dropped rather than stacked.
+        labelLayout: { hideOverlap: true },
         data: points.map((point) => ({ name: point.name, value: [point.x, point.y, point.size] })),
       },
     ],
@@ -330,11 +443,12 @@ export function donutOption(args: {
 }): EChartsOption {
   const { palette, rows, unit } = args;
   return {
-    tooltip: { trigger: "item", formatter: (params: unknown) => {
+    textStyle: TEXT(palette),
+    tooltip: { trigger: "item", ...TOOLTIP(palette), formatter: (params: unknown) => {
       const row = params as { name?: string; value?: number; percent?: number };
       return `${row.name}: ${Number(row.value ?? 0).toLocaleString()} ${unit} (${row.percent ?? 0}%)`;
     } },
-    legend: { bottom: 0, textStyle: { color: palette.body, fontSize: 9 }, itemWidth: 8, itemHeight: 8 },
+    legend: { ...LEGEND(palette), bottom: 0, top: undefined },
     series: [
       {
         type: "pie",
@@ -358,8 +472,10 @@ export function heatmapOption(args: {
 }): EChartsOption {
   const { palette, columns, rows, cells, unit } = args;
   return {
+    textStyle: TEXT(palette),
     grid: { left: 8, right: 60, top: 8, bottom: 8, containLabel: true },
     tooltip: {
+      ...TOOLTIP(palette),
       formatter: (params: unknown) => {
         const row = params as { value?: number[] };
         const [column, line, value] = row.value ?? [0, 0, 0];
@@ -376,14 +492,14 @@ export function heatmapOption(args: {
       right: 0,
       top: "middle",
       itemHeight: 70,
-      textStyle: { color: palette.muted, fontSize: 9 },
+      textStyle: { color: palette.muted, fontSize: 10.5, fontFamily: font() },
       inRange: { color: [palette.paper, palette.tint, palette.accent] },
     },
     series: [
       {
         type: "heatmap",
         data: cells.map((cell) => [cell.column, cell.row, cell.value]),
-        label: { show: true, color: palette.ink, fontSize: 9 },
+        label: { show: true, color: palette.ink, fontSize: 11, fontFamily: font(), fontWeight: 600 },
         itemStyle: { borderColor: palette.line, borderWidth: 1 },
       },
     ],

@@ -13,7 +13,7 @@
  *
  * Motion is off for anyone who asks their machine to reduce it, and can be paused or replayed.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { num } from "./types";
 import type { LayerBand, LayerChip, ProductView } from "./types";
 
@@ -23,11 +23,18 @@ const prefersReduced = () =>
 /**
  * Record to Report is the spine: the accounting engine is step 1, because that is where a source
  * record becomes an accounting event. The ledger and the consumers follow it. Source systems and
- * landing sit above the spine as the inputs that feed the engine — upstream, not steps, which is
- * why they are drawn smaller and to the side rather than given a number they do not have.
+ * landing are the inputs that feed the engine — upstream of it, so they are tagged input rather
+ * than given a number in the spine, but they sit on the same row, because a reader who cannot see
+ * where the record came from cannot trust what was posted.
  */
-const R2R = ["engine", "ledger", "consume"] as const;
-const INPUTS = ["source", "contract"] as const;
+const ORDER = ["source", "contract", "engine", "ledger", "consume"] as const;
+const SPINE = new Set(["engine", "ledger", "consume"]);
+
+const distinctOf = (band: LayerBand): number => {
+  const seen = new Set<string>();
+  for (const chip of band.chips) for (const evtId of chip.evtIds) seen.add(evtId);
+  return seen.size;
+};
 
 export function Architecture({
   view,
@@ -45,7 +52,6 @@ export function Architecture({
   const [openLayer, setOpenLayer] = useState<string | null>(null);
   const [animate, setAnimate] = useState(() => !prefersReduced());
   const [run, setRun] = useState(0);
-  const trackRef = useRef<HTMLDivElement | null>(null);
 
   const highlighted = useMemo(() => {
     if (!selectedChip) return null;
@@ -76,8 +82,9 @@ export function Architecture({
             {view.product ? `${view.product.prdId} ${view.product.group}` : "Portfolio"} · Record to Report, built from its events
           </h4>
           <p>
-            The accounting engine is step 1: it is where a source record becomes an accounting event. The ledger and the consumers follow it;
-            source systems and landing are the inputs above. {num(view.counts.events.product)} of {num(view.counts.events.global)} events.
+            Five layers on one row, read left to right. The accounting engine is step 1: it is where a source record becomes an accounting event.
+            The ledger and the consumers follow it; source systems and landing are the inputs that feed it. Every plate opens, every value
+            narrows the row to the events that carry it. {num(view.counts.events.product)} of {num(view.counts.events.global)} events.
           </p>
         </div>
         <div className="pa-arch-controls">
@@ -95,86 +102,78 @@ export function Architecture({
         </div>
       </header>
 
-      <div className="pa-arch-inputs">
-        <span className="pa-arch-inputs-label">Inputs</span>
-        {INPUTS.map((id) => {
-          const band = view.layers.find((row) => row.bandId === id);
-          if (!band) return null;
-          const distinct = new Set<string>();
-          for (const chip of band.chips) for (const evtId of chip.evtIds) distinct.add(evtId);
-          const isOpen = openLayer === band.bandId;
-          return (
-            <button
-              key={band.bandId}
-              type="button"
-              className={`pa-arch-input${isOpen ? " open" : ""}`}
-              onClick={() => setOpenLayer(isOpen ? null : band.bandId)}
-              title={`${band.name}: ${band.chips.length} values, ${distinct.size} distinct events`}
-            >
-              <span className="pa-arch-input-name">{band.name}</span>
-              <b>{num(distinct.size)}</b>
-            </button>
-          );
-        })}
-        <span className="pa-arch-inputs-arrow" aria-hidden="true">
-          feeds ↓
-        </span>
-      </div>
-
-      <div className="pa-arch-track" ref={trackRef} role="list" aria-label="Record to report">
-        {R2R.map((id, index) => {
+      <div className="pa-arch-row" role="list" aria-label="Record to report, five layers">
+        {ORDER.map((id, index) => {
           const band = view.layers.find((row) => row.bandId === id);
           if (!band) return null;
           const productChips = band.chips.filter((chip) => chip.events > 0);
-          const shown = productChips.slice(0, 2);
-          const distinct = new Set<string>();
-          for (const chip of band.chips) for (const evtId of chip.evtIds) distinct.add(evtId);
+          const shown = productChips.slice(0, 14);
+          const distinct = distinctOf(band);
           const isOpen = openLayer === band.bandId;
+          const isSpine = SPINE.has(band.bandId);
           const onPath = highlighted ? band.chips.some((chip) => chip.evtIds.some((evtId) => highlighted.has(evtId))) : false;
+          const next = index < ORDER.length - 1 ? view.layers.find((row) => row.bandId === ORDER[index + 1]) : null;
           return (
             <div className="pa-arch-cell" key={`${band.bandId}-${run}-${index}`}>
-              <button
-                type="button"
+              <div
+                className={`pa-arch-node${isSpine ? " spine" : " input"}${isOpen ? " open" : ""}${onPath ? " on-path" : ""}`}
                 role="listitem"
-                className={`pa-arch-node${isOpen ? " open" : ""}${onPath ? " on-path" : ""}`}
-                style={animate ? { animationDelay: `${index * 190}ms` } : undefined}
-                onClick={() => setOpenLayer(isOpen ? null : band.bandId)}
-                aria-expanded={isOpen}
-                title={`${band.name}: ${band.chips.length} values, ${distinct.size} distinct events`}
+                style={animate ? { animationDelay: `${index * 170}ms` } : undefined}
               >
-                <span className="pa-arch-index">R2R {String(index + 1).padStart(2, "0")}</span>
-                <span className="pa-arch-name">{band.name}</span>
-                <span className="pa-arch-count">
-                  <b>{num(distinct.size)}</b> events · {band.chips.length === 0 ? "no value" : `${productChips.length} of ${band.chips.length} values`}
-                </span>
-                {shown.length > 0 && (
-                  <span className="pa-arch-chips">
-                    {shown.map((chip) => (
-                      <span
-                        key={chip.key}
-                        className={`pa-arch-chip${
-                          selectedChip?.band === band.bandId && selectedChip.key === chip.key ? " selected" : ""
-                        }${highlighted && chip.evtIds.some((evtId) => highlighted.has(evtId)) ? " on-path" : ""}`}
-                      >
-                        {chip.label}
-                        <b>{chip.events}</b>
-                      </span>
-                    ))}
-                    {productChips.length > shown.length && <span className="pa-arch-more">+{productChips.length - shown.length}</span>}
+                <button type="button" className="pa-arch-hit" onClick={() => setOpenLayer(isOpen ? null : band.bandId)} aria-expanded={isOpen}>
+                  <span className="pa-arch-tag">
+                    <span className={`pa-arch-kind${isSpine ? " spine" : ""}`}>{String(index + 1).padStart(2, "0")}</span>
+                    <strong className="pa-arch-name">{band.name}</strong>
+                    {!isSpine && <em className="pa-arch-input-tag">input</em>}
                   </span>
-                )}
-                <span className="pa-arch-drill" aria-hidden="true">
-                  {isOpen ? "close layer" : "open layer"}
-                </span>
-              </button>
-              {index < R2R.length - 1 && (
+                  <span className="pa-arch-what">{band.note}</span>
+                </button>
+                <div className="pa-arch-chips">
+                  {shown.map((chip) => (
+                    <button
+                      type="button"
+                      key={chip.key}
+                      className={`pa-arch-chip${
+                        selectedChip?.band === band.bandId && selectedChip.key === chip.key ? " selected" : ""
+                      }${highlighted && chip.evtIds.some((evtId) => highlighted.has(evtId)) ? " on-path" : ""}`}
+                      title={chip.detail}
+                      onClick={() =>
+                        onChip(selectedChip?.band === band.bandId && selectedChip.key === chip.key ? null : { band: band.bandId, chip })
+                      }
+                    >
+                      <span className="pa-arch-chip-label">{chip.label}</span>
+                      <b>{chip.events}</b>
+                    </button>
+                  ))}
+                  {productChips.length > shown.length && (
+                    <button type="button" className="pa-arch-more" onClick={() => setOpenLayer(band.bandId)}>
+                      +{productChips.length - shown.length} more
+                    </button>
+                  )}
+                  {productChips.length === 0 && (
+                    <span className="pa-arch-none">no value in this layer for this application</span>
+                  )}
+                </div>
+                <button type="button" className="pa-arch-foot" onClick={() => setOpenLayer(isOpen ? null : band.bandId)}>
+                  <span>
+                    <b>{num(distinct)}</b> events
+                  </span>
+                  <span>
+                    {productChips.length} of {band.chips.length} values
+                  </span>
+                </button>
+              </div>
+              {next ? (
                 <span className={`pa-arch-link${onPath ? " on-path" : ""}`} aria-hidden="true">
-                  <svg viewBox="0 0 44 12" width="44" height="12" preserveAspectRatio="none">
-                    <line x1="0" y1="6" x2="34" y2="6" />
-                    <path d="M34 1 L44 6 L34 11 Z" />
+                  <svg viewBox="0 0 40 12" width="40" height="12" preserveAspectRatio="none">
+                    <line x1="0" y1="6" x2="31" y2="6" />
+                    <path d="M31 1 L40 6 L31 11 Z" />
                   </svg>
-                  {animate && <span className="pa-arch-dash" style={{ animationDelay: `${index * 190}ms` }} />}
+                  <em>{num(distinctOf(view.layers.find((row) => row.bandId === ORDER[index + 1]) ?? band))}</em>
+                  {animate && <span className="pa-arch-dash" style={{ animationDelay: `${index * 170}ms` }} />}
                 </span>
+              ) : (
+                <span className="pa-arch-link blank" aria-hidden="true" />
               )}
             </div>
           );
