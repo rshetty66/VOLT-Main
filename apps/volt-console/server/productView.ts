@@ -17,6 +17,7 @@
  *
  *   GET /api/gsib/products/:id/view   one product, or ALL for the portfolio
  */
+import { warehouseFacts, type LiveFacts } from "./warehouseFacts.js";
 import express from "express";
 import { GsibEvent, GsibRegistry, loadGsibRegistry } from "./gsib.js";
 import { scopeFor, mayRead } from "./access.js";
@@ -107,7 +108,19 @@ export type ProductViewPayload = {
   };
   book: { origin: "sample" | "posted" | "none"; journals: number; lines: number; balanced: boolean | null; note: string } | null;
   coverage: { instruments: number; journals: number; accounts: number; fimLines: number; status: string; note: string; sources: string } | null;
-  provenance: { snapshot: string; source: string; liveError: string | null; outsideFim: number };
+  provenance: {
+    snapshot: string;
+    source: string;
+    liveError: string | null;
+    outsideFim: number;
+    live?: {
+      readAt: string;
+      catalog: string;
+      error: string | null;
+      byFigure: Record<string, "live" | "snapshot">;
+      statements: { what: string; sql: string; rows: number; ms: number }[];
+    } | null;
+  };
   dashboards: {
     breaks: {
       grain: string;
@@ -258,7 +271,11 @@ function buildLayers(registry: GsibRegistry, events: GsibEvent[], global: Map<st
   });
 }
 
-export function productView(prdIdRaw: string, actor: string | undefined): ProductViewPayload | { error: string; status: number } {
+export function productView(
+  prdIdRaw: string,
+  actor: string | undefined,
+  live: LiveFacts | null = null,
+): ProductViewPayload | { error: string; status: number } {
   const registry = loadGsibRegistry();
   const scope = scopeFor(actor);
   const wanted = (prdIdRaw || "ALL").toUpperCase();
@@ -311,6 +328,19 @@ export function productView(prdIdRaw: string, actor: string | undefined): Produc
   const viewEvents = events.map((event) => toViewEvent(event, statusOf(event.prdId), ruleSet));
   const bookable = viewEvents.filter((event) => event.bookable).length;
   const globalBookable = globalEvents.filter((event) => Boolean(event.arcId) && ruleSet.has(event.arcId) && event.debitAccount && event.creditAccount).length;
+
+  /**
+   * The warehouse's own event count, where it answered. A product with no row in the catalogue is a
+   * real zero and stays a zero; a product the warehouse did not answer at all falls back to the
+   * snapshot rather than being read as nothing.
+   */
+  const liveFor = (prdId: string): number | null =>
+    live?.byFigure.events === "live" && Object.prototype.hasOwnProperty.call(live.eventsByProduct, prdId)
+      ? live.eventsByProduct[prdId]
+      : null;
+  const liveProductEvents = product ? liveFor(product.prdId) : null;
+  const liveGlobalEvents =
+    live?.byFigure.events === "live" ? readable.reduce((total, row) => total + (liveFor(row.prdId) ?? 0), 0) : null;
 
   // Global chip counts, so a chip can say "3 of 12" without the browser reconciling two reads.
   const globalChip = new Map<string, number>();
@@ -542,7 +572,12 @@ export function productView(prdIdRaw: string, actor: string | undefined): Produc
       status: statusOf(row.prdId),
     })),
     counts: {
-      events: { product: events.length, global: globalEvents.length },
+      // The warehouse wins where it answered: the catalogue's own product split, counted in SQL.
+      // Everything it did not answer stays on the committed snapshot, and byFigure says which.
+      events: {
+        product: liveProductEvents ?? events.length,
+        global: liveGlobalEvents ?? globalEvents.length,
+      },
       bookable: { product: bookable, global: globalBookable },
       stages: { product: stages.filter((stage) => stage.events > 0).length, global: registry.stages.filter((stage) => globalEvents.some((event) => event.stgId === stage.stgId)).length },
       products: { product: product ? 1 : readable.length, global: registry.products.length },
@@ -550,7 +585,7 @@ export function productView(prdIdRaw: string, actor: string | undefined): Produc
       fimLines: { product: usedFim.size, global: globalUsedFim.size },
       journals: {
         product: book?.totals.journals ?? coverageRow?.journals ?? 0,
-        global: coverage?.coverage.journal_pairs ?? 0,
+        global: live?.journals ?? coverage?.coverage.journal_pairs ?? 0,
       },
     },
     stages,
@@ -634,8 +669,17 @@ export function productView(prdIdRaw: string, actor: string | undefined): Produc
       : null,
     provenance: {
       snapshot: coverage?.generated ?? "not read",
-      source: coverage?.source ?? "snapshot",
-      liveError: coverage?.live_error ?? null,
+      source: live ? `Databricks ${live.catalog}` : coverage?.source ?? "snapshot",
+      liveError: live?.error ?? coverage?.live_error ?? null,
+      live: live
+        ? {
+            readAt: live.readAt,
+            catalog: live.catalog,
+            error: live.error,
+            byFigure: live.byFigure,
+            statements: live.statements,
+          }
+        : null,
       outsideFim: coverage?.lineage?.journals_outside_lineage ?? 0,
     },
     missing,
@@ -654,8 +698,11 @@ export function productView(prdIdRaw: string, actor: string | undefined): Produc
 
 export const productViewRouter = () => {
   const router = express.Router();
-  router.get("/products/:id/view", (req, res) => {
-    const result = productView(String(req.params.id), res.locals.actor as string | undefined);
+  router.get("/products/:id/view", async (req, res) => {
+    // Read the warehouse first: the payload is synchronous, and a figure either came from the book
+    // or from the committed snapshot, so the two cannot be interleaved in the response.
+    const live = await warehouseFacts().catch(() => null);
+    const result = productView(String(req.params.id), res.locals.actor as string | undefined, live);
     if ("error" in result) {
       res.status(result.status).json({ error: result.error });
       return;

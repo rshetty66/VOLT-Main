@@ -62,10 +62,30 @@ export function Card({
   );
 }
 
-export function Kpi({ label, value, pair, hint }: { label: string; value?: string; pair?: Pair; hint?: string }) {
+export function Kpi({
+  label,
+  value,
+  pair,
+  hint,
+  from,
+}: {
+  label: string;
+  value?: string;
+  pair?: Pair;
+  hint?: string;
+  /** "live" reads the warehouse, "snapshot" reads the committed registry. Never left implicit. */
+  from?: "live" | "snapshot";
+}) {
   return (
     <div className="pa-kpi" title={hint}>
-      <span className="pa-kpi-label">{label}</span>
+      <span className="pa-kpi-label">
+        {label}
+        {from && (
+          <em className={`pa-from ${from}`} title={from === "live" ? "read from the Databricks warehouse" : "from the committed snapshot"}>
+            {from === "live" ? "live" : "snap"}
+          </em>
+        )}
+      </span>
       <span className="pa-kpi-value">{pair ? <Count pair={pair} compact /> : value}</span>
       {hint && <span className="pa-kpi-hint">{hint}</span>}
     </div>
