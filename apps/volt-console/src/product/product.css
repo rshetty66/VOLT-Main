@@ -669,3 +669,11 @@
   .pa-top, .pa-sub, .pa-foot { padding-left: 16px; padding-right: 16px; }
   .pa-grid { grid-template-columns: 1fr; }
 }
+
+/* The probe's own conclusion, above the raw calls: one sentence before the evidence. */
+.pa-verdict {
+  margin: 2px 0 8px; padding: 8px 11px; border-inline-start: 3px solid var(--pa-accent);
+  background: var(--pa-paper); border-radius: 0 6px 6px 0; color: var(--pa-body);
+  font-size: 12px; line-height: 1.5; max-width: 110ch;
+}
+.pa-verdict b { display: block; color: var(--pa-accent); font: 600 9.5px/1 var(--mono); letter-spacing: 0.09em; text-transform: uppercase; margin-bottom: 4px; }
