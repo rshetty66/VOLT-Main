@@ -284,7 +284,13 @@ export function ProductArchitecture() {
                 {view.scope.withheldProducts} withheld
               </span>
             )}
-            <span className="pa-muted pa-small">snapshot {view.provenance.snapshot}</span>
+            {view.provenance.live ? (
+              <span className="pa-muted pa-small" title={`${view.provenance.live.catalog} · read ${view.provenance.live.readAt}`}>
+                warehouse read {new Date(view.provenance.live.readAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })} · snapshot {view.provenance.snapshot}
+              </span>
+            ) : (
+              <span className="pa-muted pa-small">snapshot {view.provenance.snapshot}</span>
+            )}
           </div>
         </header>
 

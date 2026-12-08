@@ -93,7 +93,20 @@ export interface ProductView {
   };
   book: { origin: "sample" | "posted" | "none"; journals: number; lines: number; balanced: boolean | null; note: string } | null;
   coverage: { instruments: number; journals: number; accounts: number; fimLines: number; status: string; note: string; sources: string } | null;
-  provenance: { snapshot: string; source: string; liveError: string | null; outsideFim: number };
+  provenance: {
+    snapshot: string;
+    source: string;
+    liveError: string | null;
+    outsideFim: number;
+    /** Present when a warehouse is configured: which figures came from it, and when it was read. */
+    live?: {
+      readAt: string;
+      catalog: string;
+      error: string | null;
+      byFigure: Record<string, "live" | "snapshot">;
+      statements: { what: string; sql: string; rows: number; ms: number }[];
+    } | null;
+  };
   dashboards: {
     breaks: {
       grain: string;

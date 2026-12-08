@@ -43,6 +43,8 @@ export function Overview({
   }, [selectedChip, view.layers]);
 
   const standards = standardsInUse(view).slice(0, 5);
+  /** Where the warehouse answered, the figure says so; otherwise it says snapshot rather than nothing. */
+  const source = (figure: string): "live" | "snapshot" => view.provenance.live?.byFigure[figure] ?? "snapshot";
 
   return (
     <div className="pa-overview">
@@ -55,12 +57,12 @@ export function Overview({
       />
 
       <div className="pa-strip">
-        <Kpi label="Events" value={num(view.counts.events.product)} hint={`of ${num(view.counts.events.global)}`} />
-        <Kpi label="Bookable" value={num(view.counts.bookable.product)} hint={`of ${num(view.counts.bookable.global)}`} />
-        <Kpi label="Verified" value={num(view.evidence.verified)} hint={`${num(view.evidence.gap)} gap`} />
-        <Kpi label="FIM lines" value={num(view.fim.counts.inUse)} hint={`of ${num(view.fim.counts.total)}`} />
-        <Kpi label="Journals" value={num(view.book?.journals ?? view.counts.journals.product)} hint={view.book?.origin === "sample" ? "sample book" : "posted"} />
-        <Kpi label="Gates" value={`${view.dashboards.gates.passed}/${view.dashboards.gates.total}`} hint="passing" />
+        <Kpi label="Events" value={num(view.counts.events.product)} hint={`of ${num(view.counts.events.global)}`} from={source("events")} />
+        <Kpi label="Bookable" value={num(view.counts.bookable.product)} hint={`of ${num(view.counts.bookable.global)}`} from="snapshot" />
+        <Kpi label="Verified" value={num(view.evidence.verified)} hint={`${num(view.evidence.gap)} gap`} from="snapshot" />
+        <Kpi label="FIM lines" value={num(view.fim.counts.inUse)} hint={`of ${num(view.fim.counts.total)}`} from="snapshot" />
+        <Kpi label="Journals" value={num(view.book?.journals ?? view.counts.journals.product)} hint={view.book?.origin === "sample" ? "sample book" : "posted"} from={source("journals")} />
+        <Kpi label="Gates" value={`${view.dashboards.gates.passed}/${view.dashboards.gates.total}`} hint="passing" from="snapshot" />
         <div className="pa-strip-refs">
           <span className="pa-strip-label">Standards cited</span>
           {standards.map((standard) => (
