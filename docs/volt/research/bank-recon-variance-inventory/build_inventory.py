@@ -1912,8 +1912,8 @@ SOURCES = [
      "Climate Risk Returns effective FY2024 for D-SIBs; exposures and financed emissions (Scopes 1-3)"),
     ("S06", "OSFI - CAR 2024 Chapter 9 Market Risk; implementation letter",
      "https://www.osfi-bsif.gc.ca/sites/default/files/2023-12/car24_chpt9.pdf",
-     "Revised market risk and CVA chapters effective fiscal Q1-2024; internal models approach (9.6), including backtesting and"
-     " P&L attribution test requirements (9.6.3)"),
+     "CAR 2024 Chapter 9 Market Risk: internal models approach (9.6), including backtesting and P&L attribution test"
+     " requirements (9.6.3)"),
     ("S07", "BMO Financial Group - 2025 Annual Report, MD&A",
      "https://blue.www.bmo.com/ir/archive/en/bmo_ar2025_MDA.pdf",
      "Four operating segments from Q4 2025; DC&P and ICFR effective; NI 52-109 and Exchange Act certification; KPMG ICFR audit"),
@@ -1964,13 +1964,13 @@ SOURCES = [
      "Risk data aggregation and risk reporting principles; data lineage remains a challenge"),
     ("S24", "OSFI - Guideline B-15 Climate Risk Management (final guideline and consultation response)",
      "https://www.osfi-bsif.gc.ca/en/guidance/guidance-library/osfi-issues-final-guideline-b-15-responds-consultation-feedback",
-     "Climate risk management and climate-related financial disclosure expectations for FRFIs (except foreign bank branches);"
-     " effective fiscal year-end 2024 for D-SIBs and IAIGs"),
+     "Climate risk management guideline for FRFIs (except foreign bank branches); effective fiscal year-end 2024 for D-SIBs"
+     " and IAIGs headquartered in Canada"),
     ("S25", "Basel Framework - DIS: Disclosure requirements (DIS20 overview of risk management, key prudential metrics and RWA)",
      "https://www.bis.org/committees/bcbs/basel-framework/standard/dis?allChapters=true",
      "KM1 key metrics: banks are expected to add narrative commentary explaining any significant change in each metric"
      " compared with previous quarters, including the key drivers"),
-    ("S26", "Federal Reserve - 2026 stress capital buffer actions for BMO Financial Corp (press release of 4 February 2026)",
+    ("S26", "Federal Reserve - 2026 stress capital buffer actions for BMO Financial Corp",
      "https://www.federalreserve.gov/supervisionreg/files/2026-scb-actions-bmo.pdf",
      "In February 2026 the Federal Reserve extended to 1 October 2027 the deadlines for notice of stress capital buffer"
      " requirements calculated in 2026; BMO Financial Corp stays subject to its current stress capital buffer until then"),
