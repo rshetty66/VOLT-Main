@@ -41,8 +41,11 @@ type Flow = {
 };
 export type FinanceSnapshot = {
   generated: string;
-  /** "warehouse" when read live, "snapshot" when it came off disk. */
-  source?: "warehouse" | "snapshot";
+  /** "warehouse" when read live now, "stale" when a live read is still shown because the warehouse stopped
+   *  answering, "snapshot" when it came off disk. */
+  source?: "warehouse" | "stale" | "snapshot";
+  /** Why the last live read failed, when one did. */
+  live_error?: string | null;
   generated_at?: string;
   build_seconds?: number;
   cached?: boolean;
@@ -99,7 +102,7 @@ async function refreshLive(force = false): Promise<void> {
   const body = (await response.json()) as { data?: FinanceSnapshot };
   const data = body.data;
   if (!data || !data.coverage) throw new Error("the ledger returned no dashboard");
-  snapshot = { ...data, source: "warehouse" };
+  snapshot = { ...data, source: "warehouse", live_error: null };
   liveAt = Date.now();
   liveError = "";
 }
@@ -151,6 +154,9 @@ export const financeRouter = () => {
         await refreshLive(req.query.refresh === "1");
       } catch (failure) {
         liveError = (failure as Error).message;
+        // A live figure that could not be refreshed is not a live figure any more: say so rather than keep the badge
+        // honest-looking while the number ages.
+        if (snapshot?.source === "warehouse") snapshot = { ...snapshot, source: "stale" };
       }
     }
     if (!snapshot) {
@@ -190,6 +196,7 @@ export const financeRouter = () => {
       generated: s.generated,
       generated_at: s.generated_at,
       source: s.source,
+      live_error: s.source === "snapshot" ? null : liveError || null,
       build_seconds: s.build_seconds,
       catalog: s.catalog,
       products: {

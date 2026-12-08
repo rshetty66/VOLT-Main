@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getJSON } from "../api";
 import { errText } from "../netGuard";
 import { LineageView, type LineageFlow } from "./FinanceLineageFlow";
@@ -16,7 +16,8 @@ import { LineageView, type LineageFlow } from "./FinanceLineageFlow";
 type Gate = { gate: string; status: string; detail: string };
 type Overview = {
   generated: string;
-  source?: "warehouse" | "snapshot";
+  source?: "warehouse" | "stale" | "snapshot";
+  live_error?: string | null;
   build_seconds?: number;
   products: { total: number; posted: number; uninstantiated: number; instruments: number };
   journals: { count: number; lines: number; outside_lineage: number };
@@ -87,14 +88,23 @@ export function FinanceStudio() {
           <h1>Finance Studio</h1>
           <p className="muted" style={{ margin: 0 }}>
             The Databricks finance model: product coverage, FIM lineage, rate-version reconciliation and the close.
-            Read-only, {overview?.source === "warehouse" ? "read live from Unity Catalog" : "from the snapshot on disk"}{" "}
+            Read-only,{" "}
+            {overview?.source === "warehouse"
+              ? "read live from Unity Catalog"
+              : overview?.source === "stale"
+                ? "last read live from Unity Catalog"
+                : "from the snapshot on disk"}{" "}
             {overview ? `at ${overview.generated}` : "…"}
-            {overview?.build_seconds ? ` (${overview.build_seconds}s, every query in that read)` : ""}.
+            {overview?.source === "stale"
+              ? `. The warehouse is not answering now: ${overview.live_error ?? "no reason returned"}. These figures are from that read.`
+              : overview?.build_seconds
+                ? ` (${overview.build_seconds}s, every query in that read).`
+                : "."}
           </p>
         </div>
         <div className="row">
           <span className="muted" style={{ fontSize: "var(--fs-3)" }}>
-            {overview?.source === "warehouse" ? "live" : "snapshot"}
+            {overview?.source === "warehouse" ? "live" : overview?.source === "stale" ? "stale" : "snapshot"}
           </span>
           <button className="btn" disabled={loading} onClick={() => void load(true)}>
             {loading ? "Reading…" : "Read again"}
@@ -260,7 +270,7 @@ function CoveragePanel() {
                 <td style={{ color: r.status === "POSTED" ? "var(--accent)" : "#E8C068" }}>
                   {r.status === "POSTED" ? "posted" : "not instantiated"}
                 </td>
-                <td className="muted">{r.note}</td>
+                <td className="muted">{r.status === "POSTED" ? "" : r.note}</td>
               </tr>
             ))}
           </tbody>
@@ -274,8 +284,11 @@ function LineagePanel() {
   const [product, setProduct] = useState("all");
   const [segment, setSegment] = useState("");
   const [query, setQuery] = useState("");
+  const [mode, setMode] = useState<"table" | "picture">("table");
+  const [limit, setLimit] = useState(150);
   const [data, setData] = useState<Lineage | null>(null);
   const [error, setError] = useState("");
+  const request = useRef(0);
 
   useEffect(() => {
     // The graph reads every flow in the filter, not the first page of them.
@@ -283,12 +296,16 @@ function LineagePanel() {
     if (segment) params.set("segment", segment);
     if (query.trim()) params.set("q", query.trim());
     setError("");
+    // Typing sends several reads; only the newest may land, or a slow early keystroke answers for a query the reader
+    // has already replaced.
+    const ticket = request.current + 1;
+    request.current = ticket;
     getJSON<Lineage>(`/api/finance/lineage?${params.toString()}`)
-      .then(setData)
-      .catch((f) => setError(errText(f)));
+      .then((next) => { if (request.current === ticket) setData(next); })
+      .catch((f) => { if (request.current === ticket) setError(errText(f)); });
   }, [product, segment, query]);
 
-  const topFlows = useMemo(() => data?.flows.slice(0, 60) ?? [], [data]);
+  const rows = useMemo(() => data?.flows.slice(0, limit) ?? [], [data, limit]);
 
   return (
     <div className="stack">
@@ -313,43 +330,112 @@ function LineagePanel() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
+        <div className="pills" role="tablist" aria-label="Lineage layout">
+          <button
+            className={`pill${mode === "table" ? " active" : ""}`}
+            role="tab"
+            aria-selected={mode === "table"}
+            onClick={() => setMode("table")}
+          >
+            Table
+          </button>
+          <button
+            className={`pill${mode === "picture" ? " active" : ""}`}
+            role="tab"
+            aria-selected={mode === "picture"}
+            onClick={() => setMode("picture")}
+          >
+            Picture
+          </button>
+        </div>
       </div>
 
       {error && <p className="muted">{error}</p>}
       {data && (
         <Kpis items={[
-          ["Flows in view", `${data.totals.flows} / ${data.totals.of_flows}`, `${data.totals.events} business events`],
-          ["Journals", data.totals.journals.toLocaleString(), `of ${data.totals.journals_all.toLocaleString()} in the ledger`],
+          ["Flows in view", `${data.totals.flows} / ${data.totals.of_flows}`,
+            `${data.totals.events} business ${data.totals.events === 1 ? "event" : "events"}`],
+          ["Journal legs", data.totals.journals.toLocaleString(),
+            data.totals.flows === data.totals.of_flows
+              ? `across ${data.totals.journals_all.toLocaleString()} journals in the ledger`
+              : `on ${data.totals.flows.toLocaleString()} of ${data.totals.of_flows.toLocaleString()} flows`],
           ["FIM lines touched", String(data.totals.fim_lines), `${data.totals.accounts} accounts`],
           ["Debit", money(data.totals.debit), "posted to the accounts in view"],
         ]} />
       )}
-      {data && <LineageView flows={data.flows} viewTotals={data.totals} />}
-      {data && (
-        <div className="table-wrap">
-          <table className="table">
-            <thead><tr>
-              <th>Source</th><th>Event</th><th>FIM line</th><th>Domain</th>
-              <th>Account</th><th>Statement line</th><th>Product</th><th>Segment</th><th>Journals</th>
-            </tr></thead>
-            <tbody>
-              {topFlows.map((f, index) => (
-                <tr key={`${f.src}-${f.arc}-${f.fpr}-${f.account}-${index}`}>
-                  <td>{f.src}</td>
-                  <td>{f.event}</td>
-                  <td>{f.fpr} · {f.line4 || f.domain}</td>
-                  <td className="muted">{f.domain}</td>
-                  <td>{f.account} · {f.account_name}</td>
-                  <td className="muted">{f.fs_line}</td>
-                  <td>{f.product}</td>
-                  <td>{f.segment}</td>
-                  <td>{f.journals.toLocaleString()}</td>
+
+      {data && mode === "picture" && <LineageView flows={data.flows} viewTotals={data.totals} />}
+
+      {data && mode === "table" && (
+        <>
+          <div className="fin-table-wrap">
+            <table className="table fin-table">
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Business event</th>
+                  <th>FIM line</th>
+                  <th>Domain</th>
+                  <th>Ledger account</th>
+                  <th>Statement line</th>
+                  <th>Posting rule</th>
+                  <th style={{ textAlign: "right" }}>Journals</th>
+                  <th style={{ textAlign: "right" }}>Debit</th>
                 </tr>
+              </thead>
+              <tbody>
+                {rows.map((f, index) => (
+                  <tr key={`${f.src}-${f.arc}-${f.fpr}-${f.account}-${index}`}>
+                    <td>{f.src}</td>
+                    <td>
+                      <span className="mono">{f.arc}</span>
+                      <br />
+                      <span className="muted">{f.event}</span>
+                    </td>
+                    <td>
+                      <span className="mono">{f.fpr}</span>
+                      <br />
+                      <span className="muted">{f.line4 || f.line}</span>
+                    </td>
+                    <td className="muted">{f.domain}</td>
+                    <td>
+                      <span className="mono">{f.account}</span> {f.account_name}
+                    </td>
+                    <td>{f.fs_line}</td>
+                    <td className="fin-rule">
+                      <span className="fin-dr">Dr {f.rule_dr}</span>
+                      <br />
+                      <span className="fin-cr">Cr {f.rule_cr}</span>
+                    </td>
+                    <td className="fin-num">{f.journals.toLocaleString()}</td>
+                    <td className="fin-num">{f.dr ? money(f.dr) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="row" style={{ justifyContent: "space-between" }}>
+            <span className="muted">
+              Showing {rows.length.toLocaleString()} of {data.totals.flows.toLocaleString()} flows in view, sorted by
+              journal legs
+              {data.totals.of_flows !== data.totals.flows
+                ? ` (${data.totals.of_flows.toLocaleString()} before the filter).`
+                : "."}
+            </span>
+            <span className="row">
+              {[150, 400, 1000].map((n) => (
+                <button
+                  key={n}
+                  className={`pill${limit === n ? " active" : ""}`}
+                  onClick={() => setLimit(n)}
+                  aria-pressed={limit === n}
+                >
+                  {n.toLocaleString()}
+                </button>
               ))}
-            </tbody>
-          </table>
-          {data.truncated && <p className="muted">Showing the first 60 of {data.totals.flows} flows. Narrow the filter to see more.</p>}
-        </div>
+            </span>
+          </div>
+        </>
       )}
     </div>
   );

@@ -1,15 +1,14 @@
 import { useMemo, useState } from "react";
 
 /**
- * End-to-end lineage as a ribbon graph: source system → business event → FIM
- * line → ledger account → statement line, drawn from the flows currently in
- * view.
+ * End-to-end lineage: source system → business event → FIM line → ledger account → statement line.
  *
- * Every band is a row of the lineage query. The five columns are the five keys
- * the ledger already groups by, so nothing here is a separate model: a band is
- * as thick as the journals on that leg. Each leg also carries the posting rule
- * it was produced from (Dr account → Cr account), which is what makes the FIM
- * line's accounting treatment visible rather than implied.
+ * One row is one accounting path. The five columns are the five keys the ledger already groups by, so this is not a
+ * second model of the book: it is the same rows, arranged so the chain can be followed with the eye.
+ *
+ * Volume is carried twice — by the ribbon between columns, and by the thin bar inside each box — because sizing the
+ * boxes by volume produced a picture where one heavy source was a tower and everything else was a sliver. Uniform
+ * rows keep every label readable; the ribbons still say where the weight sits.
  */
 
 export type LineageFlow = {
@@ -22,22 +21,29 @@ export type LineageFlow = {
 type ColDef = {
   id: string;
   title: string;
+  caption: string;
   /** How many of this column's nodes to draw; the rest are counted, not drawn. */
   keep: number;
-  label: (f: LineageFlow) => string;
-  sub: (f: LineageFlow) => string;
+  /** The identifier shown in mono above the name: a code, an account number, an event type. */
+  code: (f: LineageFlow) => string;
+  name: (f: LineageFlow) => string;
 };
 
 const COLS: ColDef[] = [
-  { id: "src", title: "Source system", keep: 6, label: (f) => f.src, sub: () => "feeds the event" },
-  { id: "event", title: "Business event", keep: 16, label: (f) => f.event, sub: (f) => f.arc },
-  { id: "fim", title: "FIM line", keep: 16, label: (f) => `${f.fpr} · ${f.line4 || f.line}`, sub: (f) => f.domain },
-  { id: "account", title: "Ledger account", keep: 18, label: (f) => `${f.account} · ${f.account_name}`, sub: (f) => f.fs_line },
-  { id: "fs", title: "Statement line", keep: 14, label: (f) => f.fs_line, sub: () => "what it reports to" },
+  { id:"src", title:"Source system", caption:"where it starts", keep:6,
+    code:() => "SYSTEM", name:(f) => f.src },
+  { id:"event", title:"Business event", caption:"what happened", keep:10,
+    code:(f) => f.arc, name:(f) => f.event },
+  { id:"fim", title:"FIM line", caption:"the accounting rule", keep:10,
+    code:(f) => f.fpr, name:(f) => f.line4 || f.line },
+  { id:"account", title:"Ledger account", caption:"where it posts", keep:12,
+    code:(f) => f.account, name:(f) => f.account_name },
+  { id:"fs", title:"Statement line", caption:"what it reports as", keep:10,
+    code:() => "REPORT", name:(f) => f.fs_line },
 ];
 
-/** No green anywhere: the palette is blue, coral, amber, violet, cyan, pink. */
-const PALETTE = ["#7FA6FF", "#E0705A", "#E8C068", "#A78BFA", "#5FC3E4", "#E58FC0", "#9BB0D8", "#F0A07A"];
+/** No green. Blue, coral, amber, violet, cyan, pink — one hue per column, so the eye learns the ladder. */
+const COLOUR = ["#5FC3E4", "#E8C068", "#7FA6FF", "#A78BFA", "#E0705A"];
 
 export const DOMAIN_COLOUR: Record<string, string> = {
   "Record to Report": "#7FA6FF",
@@ -51,95 +57,115 @@ export const DOMAIN_COLOUR: Record<string, string> = {
 };
 
 const W = 1180;
-const H = 760;
-const COL_W = 190;
-const GAP_X = 46;
-const LEFT = 8;
-const TOP = 46;
-const BOTTOM = 20;
-const NODE_GAP = 7;
-const MIN_H = 22;
-const GRAPH_H = H - TOP - BOTTOM;
+const NODE_W = 196;
+const GAP_X = (W - COLS.length * NODE_W) / (COLS.length - 1);
+const TOP = 58;
+const ROW_H = 44;
+const ROW_GAP = 8;
 
 type Node = {
-  id: string; col: number; label: string; sub: string; value: number;
-  colour: string; x: number; y: number; h: number;
+  id: string; col: number; code: string; name: string;
+  value: number; share: number; x: number; y: number;
 };
-type Link = { from: string; to: string; value: number; colour: string; y0: number; y1: number; width: number };
+type Link = { from: string; to: string; value: number; y0: number; y1: number; width: number; col: number };
 
-const colX = (i: number) => LEFT + i * (COL_W + GAP_X);
-const fits = (text: string, chars: number) => (text.length > chars ? `${text.slice(0, chars - 1)}…` : text);
-
-function buildGraph(flows: LineageFlow[]) {
-  const values = COLS.map(() => new Map<string, number>());
-  const subs = COLS.map(() => new Map<string, string>());
+function build(flows: LineageFlow[]) {
+  const totals = COLS.map(() => new Map<string, number>());
+  const names = COLS.map(() => new Map<string, string>());
+  const codes = COLS.map(() => new Map<string, string>());
 
   flows.forEach((f) => {
     COLS.forEach((col, ci) => {
-      const key = col.label(f) || "unassigned";
-      values[ci].set(key, (values[ci].get(key) ?? 0) + f.journals);
-      if (!subs[ci].has(key)) subs[ci].set(key, col.sub(f) || "");
+      const name = col.name(f) || "unassigned";
+      totals[ci].set(name, (totals[ci].get(name) ?? 0) + f.journals);
+      if (!names[ci].has(name)) {
+        names[ci].set(name, name);
+        codes[ci].set(name, col.code(f) || "");
+      }
     });
   });
 
-  const kept = values.map(() => new Set<string>());
+  // Which rows each column shows: its heaviest, so the picture is the book's weight rather than its long tail.
+  const order: string[][] = totals.map((column, ci) => {
+    const sorted = [...column.entries()].sort((a, b) => b[1] - a[1]);
+    return sorted.slice(0, COLS[ci].keep).map(([name]) => name);
+  });
+  const hidden = totals.map((column, ci) => column.size - order[ci].length);
+  const shown = order.map((list, ci) => new Set(list.map((name) => `${ci}:${name}`)));
+
+  // Rails before rows: a link exists between two names whether or not they are drawn yet.
+  const pairs = COLS.slice(0, -1).map(() => new Map<string, number>());
+  flows.forEach((f) => {
+    COLS.forEach((col, ci) => {
+      if (ci === COLS.length - 1) return;
+      const a = `${ci}:${col.name(f) || "unassigned"}`;
+      const b = `${ci + 1}:${COLS[ci + 1].name(f) || "unassigned"}`;
+      if (!shown[ci].has(a) || !shown[ci + 1].has(b)) return;
+      const key = `${a}→${b}`;
+      pairs[ci].set(key, (pairs[ci].get(key) ?? 0) + f.journals);
+    });
+  });
+
+  /* Order each column by what it connects to, not by size: two passes of a barycentre sort is enough to stop the
+     ribbons crossing each other into spaghetti, and the volume is on the label so nothing is lost by reordering. */
+  const neighbours = (ci: number, name: string, side: "left" | "right") => {
+    const from = side === "left" ? ci - 1 : ci + 1;
+    if (from < 0 || from >= COLS.length) return [];
+    const out: { key: string; value: number }[] = [];
+    pairs[Math.min(ci, from)].forEach((value, key) => {
+      const [a, b] = key.split("→");
+      const mine = ci < from ? a : b;
+      const other = ci < from ? b : a;
+      if (mine === `${ci}:${name}`) out.push({ key: other.split(":")[1], value });
+    });
+    return out;
+  };
+  const barycentre = (ci: number, side: "left" | "right") => {
+    const rank = new Map(order[side === "left" ? ci - 1 : ci + 1].map((n, i) => [n, i]));
+    order[ci].sort((a, b) => {
+      const mean = (name: string) => {
+        const ns = neighbours(ci, name, side);
+        const weight = ns.reduce((t, n) => t + n.value, 0);
+        if (!weight) return Number.MAX_SAFE_INTEGER;
+        return ns.reduce((t, n) => t + (rank.get(n.key) ?? 0) * n.value, 0) / weight;
+      };
+      return mean(a) - mean(b);
+    });
+  };
+  for (let pass = 0; pass < 3; pass += 1) {
+    for (let ci = 1; ci < COLS.length; ci += 1) barycentre(ci, "left");
+    for (let ci = COLS.length - 2; ci >= 0; ci -= 1) barycentre(ci, "right");
+  }
+
   const nodes: Node[] = [];
   const byId = new Map<string, Node>();
-  const hidden = COLS.map(() => 0);
-
-  COLS.forEach((col, ci) => {
-    const sorted = [...values[ci].entries()].sort((a, b) => b[1] - a[1]);
-    const top = sorted.slice(0, col.keep);
-    hidden[ci] = sorted.length - top.length;
-    const total = top.reduce((t, [, v]) => t + v, 0) || 1;
-    const avail = GRAPH_H - NODE_GAP * (top.length - 1);
-    const raw = top.map(([, v]) => Math.max(MIN_H, (v / total) * avail));
-    const scale = Math.min(1, avail / (raw.reduce((t, h) => t + h, 0) || 1));
-
-    let y = TOP;
-    top.forEach(([key, value], index) => {
-      const id = `${ci}:${key}`;
-      const colour =
-        ci === 2
-          ? DOMAIN_COLOUR[subs[ci].get(key) ?? ""] ?? PALETTE[index % PALETTE.length]
-          : PALETTE[(ci === 1 ? index + 1 : ci === 0 ? index : index + 2) % PALETTE.length];
-      const h = raw[index] * scale;
+  order.forEach((list, ci) => {
+    const columnTotal = [...totals[ci].values()].reduce((t, v) => t + v, 0) || 1;
+    list.forEach((name, row) => {
+      const value = totals[ci].get(name) ?? 0;
       const node: Node = {
-        id, col: ci, label: key, sub: subs[ci].get(key) ?? "", value,
-        colour, x: colX(ci), y, h,
+        id: `${ci}:${name}`, col: ci,
+        code: codes[ci].get(name) ?? "",
+        name, value, share: value / columnTotal,
+        x: ci * (NODE_W + GAP_X),
+        y: TOP + row * (ROW_H + ROW_GAP),
       };
-      // Which nodes this column drew, and where, for the link pass below.
-      kept[ci].add(id);
       nodes.push(node);
-      byId.set(id, node);
-      y += h + NODE_GAP;
+      byId.set(node.id, node);
     });
   });
 
-  const linkMap = new Map<string, Link>();
   const links: Link[] = [];
-  flows.forEach((f) => {
-    const keys = COLS.map((col, ci) => `${ci}:${col.label(f) || "unassigned"}`);
-    for (let i = 0; i < COLS.length - 1; i += 1) {
-      if (!kept[i].has(keys[i]) || !kept[i + 1].has(keys[i + 1])) continue;
-      const id = `${keys[i]}→${keys[i + 1]}`;
-      const existing = linkMap.get(id);
-      if (existing) existing.value += f.journals;
-      else {
-        const link: Link = {
-          from: keys[i], to: keys[i + 1], value: f.journals,
-          colour: byId.get(keys[i])?.colour ?? PALETTE[0], y0: 0, y1: 0, width: 1.5,
-        };
-        linkMap.set(id, link);
-        links.push(link);
-      }
-    }
+  pairs.forEach((map, ci) => {
+    map.forEach((value, key) => {
+      const [from, to] = key.split("→");
+      links.push({ from, to, value, y0: 0, y1: 0, width: 1, col: ci });
+    });
   });
 
-  // Stack each node's links inside its own band, ordered by where they land, so
-  // one path stays one continuous ribbon across all five columns.
+  // Layer each node's links inside its own row band, ordered by where they land, so one path stays one ribbon.
   for (let ci = 0; ci < COLS.length - 1; ci += 1) {
-    const transition = links.filter((l) => l.from.startsWith(`${ci}:`));
+    const transition = links.filter((l) => l.col === ci);
     const outs = new Map<string, Link[]>();
     const ins = new Map<string, Link[]>();
     transition.forEach((l) => {
@@ -148,63 +174,57 @@ function buildGraph(flows: LineageFlow[]) {
       outs.get(l.from)!.push(l);
       ins.get(l.to)!.push(l);
     });
-    outs.forEach((list, id) => {
-      const node = byId.get(id)!;
+    const slot = (list: Link[], node: Node, side: "y0" | "y1", neighbour: (l: Link) => string) => {
       const total = list.reduce((t, l) => t + l.value, 0) || 1;
-      list.sort((a, b) => (byId.get(a.to)?.y ?? 0) - (byId.get(b.to)?.y ?? 0));
-      let cursor = node.y;
+      list.sort((a, b) => (byId.get(neighbour(a))?.y ?? 0) - (byId.get(neighbour(b))?.y ?? 0));
+      const room = Math.max(6, ROW_H - 12);
+      let cursor = node.y + 6;
       list.forEach((l) => {
-        const slice = (l.value / total) * node.h;
-        l.y0 = cursor + slice / 2;
+        const slice = (l.value / total) * room;
+        l[side] = cursor + slice / 2;
         cursor += slice;
       });
-    });
-    ins.forEach((list, id) => {
-      const node = byId.get(id)!;
-      const total = list.reduce((t, l) => t + l.value, 0) || 1;
-      list.sort((a, b) => (byId.get(a.from)?.y ?? 0) - (byId.get(b.from)?.y ?? 0));
-      let cursor = node.y;
-      list.forEach((l) => {
-        const slice = (l.value / total) * node.h;
-        l.y1 = cursor + slice / 2;
-        cursor += slice;
-      });
-    });
+    };
+    outs.forEach((list, id) => slot(list, byId.get(id)!, "y0", (l) => l.to));
+    ins.forEach((list, id) => slot(list, byId.get(id)!, "y1", (l) => l.from));
   }
 
   const heaviest = links.reduce((t, l) => Math.max(t, l.value), 0) || 1;
   links.forEach((l) => {
-    l.width = 1.4 + (l.value / heaviest) * 30;
+    l.width = 1 + (l.value / heaviest) * 11;
   });
 
-  return { nodes, byId, links, hidden };
+  const rows = Math.max(...order.map((list) => list.length), 1);
+  return { nodes, byId, links, hidden, height: TOP + rows * (ROW_H + ROW_GAP) + 8 };
 }
 
-const bandPath = (l: Link, byId: Map<string, Node>) => {
+const band = (l: Link, byId: Map<string, Node>) => {
   const a = byId.get(l.from);
   const b = byId.get(l.to);
   if (!a || !b) return "";
-  const x0 = a.x + COL_W;
+  const x0 = a.x + NODE_W;
   const x1 = b.x;
-  const dx = Math.max(26, (x1 - x0) * 0.45);
+  const dx = Math.max(22, (x1 - x0) * 0.42);
   return `M ${x0} ${l.y0.toFixed(1)} C ${(x0 + dx).toFixed(1)} ${l.y0.toFixed(1)}, ${(x1 - dx).toFixed(1)} ${l.y1.toFixed(1)}, ${x1} ${l.y1.toFixed(1)}`;
 };
+
+const clip = (text: string, chars: number) => (text.length > chars ? `${text.slice(0, chars - 1)}…` : text);
 
 export function LineageView({ flows, viewTotals }: {
   flows: LineageFlow[];
   viewTotals: { flows: number; of_flows: number; journals: number };
 }) {
-  const { nodes, byId, links, hidden } = useMemo(() => buildGraph(flows), [flows]);
+  const graph = useMemo(() => build(flows), [flows]);
   const [hovered, setHovered] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
   const focus = hovered ?? pinned;
-  const selected = pinned ? byId.get(pinned) ?? null : null;
+  const selected = pinned ? graph.byId.get(pinned) ?? null : null;
 
   const lit = useMemo(() => {
     if (!focus) return null;
     const linkSet = new Set<Link>();
     const nodeSet = new Set<string>([focus]);
-    links.forEach((l) => {
+    graph.links.forEach((l) => {
       if (l.from === focus || l.to === focus) {
         linkSet.add(l);
         nodeSet.add(l.from);
@@ -212,11 +232,30 @@ export function LineageView({ flows, viewTotals }: {
       }
     });
     return { linkSet, nodeSet };
-  }, [focus, links]);
+  }, [focus, graph.links]);
+
+  /** The selected node's neighbours, so the rail says "how this relates" in words. */
+  const around = useMemo(() => {
+    if (!selected) return null;
+    const columnFlow = flows.filter((f) => `${selected.col}:${COLS[selected.col].name(f) || "unassigned"}` === selected.id);
+    const up = COLS[selected.col - 1];
+    const down = COLS[selected.col + 1];
+    const rank = (key: (f: LineageFlow) => string) => {
+      const m = new Map<string, number>();
+      columnFlow.forEach((f) => m.set(key(f), (m.get(key(f)) ?? 0) + f.journals));
+      return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+    };
+    return {
+      from: up ? rank((f) => up.name(f) || "unassigned") : [],
+      to: down ? rank((f) => down.name(f) || "unassigned") : [],
+      fromTitle: up?.title ?? "",
+      toTitle: down?.title ?? "",
+    };
+  }, [flows, selected]);
 
   const rules = useMemo(() => {
     const inView = selected
-      ? flows.filter((f) => `${selected.col}:${COLS[selected.col].label(f) || "unassigned"}` === selected.id)
+      ? flows.filter((f) => `${selected.col}:${COLS[selected.col].name(f) || "unassigned"}` === selected.id)
       : flows;
     const names = new Map<string, string>();
     flows.forEach((f) => names.set(f.account, f.account_name));
@@ -227,10 +266,9 @@ export function LineageView({ flows, viewTotals }: {
       row.journals += f.journals;
       grouped.set(key, row);
     });
-    return [...grouped.values()]
-      .sort((a, b) => b.journals - a.journals)
-      .slice(0, 6)
-      .map((r) => ({ ...r, drName: names.get(r.dr) ?? "", crName: names.get(r.cr) ?? "" }));
+    return [...grouped.values()].sort((a, b) => b.journals - a.journals).slice(0, 5).map((r) => ({
+      ...r, drName: names.get(r.dr) ?? "", crName: names.get(r.cr) ?? "",
+    }));
   }, [flows, selected]);
 
   const domains = useMemo(() => {
@@ -243,67 +281,58 @@ export function LineageView({ flows, viewTotals }: {
     return <p className="muted">No flow matches this filter, so there is nothing to trace.</p>;
   }
 
+  const H = graph.height;
+
   return (
     <div className="fin-lineage">
       <div className="fin-graph-wrap">
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          className="fin-graph"
-          role="img"
-          aria-label={`Lineage of ${viewTotals.flows} flows from source system to statement line`}
-        >
-          <defs>
-            <linearGradient id="fin-wash" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#7FA6FF" stopOpacity="0.2" />
-              <stop offset="52%" stopColor="#E8C068" stopOpacity="0.12" />
-              <stop offset="100%" stopColor="#E0705A" stopOpacity="0.18" />
-            </linearGradient>
-          </defs>
-          <rect x="0" y="0" width={W} height={H} fill="url(#fin-wash)" rx="12" opacity="0.5" />
+        <div className="fin-legend">
+          <span className="fin-legend-line">
+            <b>How to read it:</b> one row is one accounting path. A ribbon&rsquo;s thickness is the journal legs on that
+            path, and the bar inside each box is that box&rsquo;s share of its column. The lifecycle answers <i>when</i> an
+            event happens; this answers <i>what it posts to</i>.
+          </span>
+          {COLS.map((c, i) => (
+            <span className="fin-legend-key" key={c.id}>
+              <i style={{ background: COLOUR[i] }} />
+              {c.title}
+            </span>
+          ))}
+        </div>
 
-          {COLS.map((col, ci) => {
-            const count = nodes.filter((n) => n.col === ci).length;
-            return (
-              <g key={col.id}>
-                <text x={colX(ci)} y={20} className="fin-col-title">{col.title.toUpperCase()}</text>
-                <text x={colX(ci)} y={34} className="fin-col-note">
-                  {count} drawn{hidden[ci] ? ` · ${hidden[ci]} more in view` : ""}
-                </text>
-              </g>
-            );
-          })}
+        <svg viewBox={`0 0 ${W} ${H}`} className="fin-graph" role="img"
+          aria-label={`Lineage of ${viewTotals.flows} flows from source system to statement line`}>
+          {COLS.map((col, ci) => (
+            <g key={col.id}>
+              <text x={ci * (NODE_W + GAP_X)} y={16} className="fin-col-title">{col.title.toUpperCase()}</text>
+              <text x={ci * (NODE_W + GAP_X)} y={30} className="fin-col-note">
+                {col.caption}
+                {graph.hidden[ci] ? ` · top ${col.keep} of ${col.keep + graph.hidden[ci]}` : ""}
+              </text>
+            </g>
+          ))}
 
           <g>
-            {links.map((l) => {
+            {graph.links.map((l) => {
               const on = !lit || lit.linkSet.has(l);
               return (
-                <path
-                  key={`${l.from}${l.to}`}
-                  d={bandPath(l, byId)}
-                  fill="none"
-                  stroke={l.colour}
-                  strokeWidth={l.width}
-                  strokeLinecap="round"
-                  opacity={on ? (lit ? 0.95 : 0.42) : 0.05}
-                  style={{ transition: "opacity 120ms" }}
-                >
-                  <title>{`${byId.get(l.from)?.label ?? ""} → ${byId.get(l.to)?.label ?? ""} · ${l.value.toLocaleString()} journal legs`}</title>
+                <path key={`${l.from}${l.to}`} d={band(l, graph.byId)} fill="none"
+                  stroke={COLOUR[Number(l.from.split(":")[0])]} strokeWidth={l.width} strokeLinecap="round"
+                  opacity={on ? (lit ? 0.9 : 0.3) : 0.05} style={{ transition: "opacity 120ms" }}>
+                  <title>{`${graph.byId.get(l.from)?.name ?? ""} → ${graph.byId.get(l.to)?.name ?? ""} · ${l.value.toLocaleString()} journal legs`}</title>
                 </path>
               );
             })}
           </g>
 
           <g>
-            {nodes.map((n) => {
+            {graph.nodes.map((n) => {
               const on = !lit || lit.nodeSet.has(n.id);
               const isSel = pinned === n.id;
+              const hue = COLOUR[n.col];
               return (
-                <g
-                  key={n.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`${COLS[n.col].title}: ${n.label}, ${n.value} journal legs`}
-                  opacity={on ? 1 : 0.28}
+                <g key={n.id} role="button" tabIndex={0} opacity={on ? 1 : 0.4}
+                  aria-label={`${COLS[n.col].title}: ${n.name}, ${n.value.toLocaleString()} journal legs`}
                   style={{ cursor: "pointer" }}
                   onMouseEnter={() => setHovered(n.id)}
                   onMouseLeave={() => setHovered(null)}
@@ -315,79 +344,90 @@ export function LineageView({ flows, viewTotals }: {
                       event.preventDefault();
                       setPinned(isSel ? null : n.id);
                     }
-                  }}
-                >
-                  <rect
-                    x={n.x} y={n.y} width={COL_W} height={n.h} rx={5}
-                    fill={n.colour} fillOpacity={isSel ? 0.42 : 0.2}
-                    stroke={n.colour} strokeWidth={isSel ? 2 : 1}
-                  />
-                  <text x={n.x + 8} y={n.y + 14} className="fin-node-label">
-                    {fits(n.label, 27)}
+                  }}>
+                  <rect x={n.x} y={n.y} width={NODE_W} height={ROW_H} rx={6}
+                    fill={hue} fillOpacity={isSel ? 0.26 : 0.1}
+                    stroke={isSel ? hue : "var(--line)"} strokeWidth={isSel ? 0 : 1} />
+                  <rect x={n.x} y={n.y} width={3} height={ROW_H} rx={1.5} fill={hue} fillOpacity={0.9} />
+                  <text x={n.x + 11} y={n.y + 15} className="fin-node-code">{clip(n.code, 26)}</text>
+                  <text x={n.x + 11} y={n.y + 31} className="fin-node-label">{clip(n.name, 30)}</text>
+                  <text x={n.x + NODE_W - 9} y={n.y + 15} className="fin-node-value" textAnchor="end">
+                    {n.value.toLocaleString()}
                   </text>
-                  {n.h >= 38 && (
-                    <text x={n.x + 8} y={n.y + n.h - 6} className="fin-node-value">
-                      {n.value.toLocaleString()} legs · {fits(n.sub, 22)}
-                    </text>
-                  )}
-                  <title>{`${n.label}${n.sub ? ` · ${n.sub}` : ""} · ${n.value.toLocaleString()} journal legs`}</title>
+                  <rect x={n.x + 11} y={n.y + ROW_H - 6} width={Math.max(2, (NODE_W - 20) * n.share)}
+                    height={2} rx={1} fill={hue} fillOpacity={0.75} />
+                  <title>{`${n.name}${n.code && n.code !== "SYSTEM" && n.code !== "REPORT" ? ` (${n.code})` : ""} · ${n.value.toLocaleString()} journal legs · ${(n.share * 100).toFixed(1)}% of ${COLS[n.col].title.toLowerCase()}`}</title>
                 </g>
               );
             })}
           </g>
         </svg>
-        <p className="muted fin-caption">
-          Band width is the journal legs on that path. {viewTotals.flows} of {viewTotals.of_flows} flows in view,{" "}
-          {viewTotals.journals.toLocaleString()} legs totalled. Hover to isolate a path, click to keep it and read the
-          rule on the right.
+
+        <p className="fin-caption">
+          {viewTotals.flows.toLocaleString()} of {viewTotals.of_flows.toLocaleString()} flows in view,{" "}
+          {viewTotals.journals.toLocaleString()} legs totalled. Hover to follow one path; click to keep it. Columns show
+          their heaviest rows — narrow the product or segment filter to bring the long tail into view.
         </p>
       </div>
 
-      <aside className="fin-rail">
-        <div className="card fin-rail-card">
+      <div className="fin-rail">
+        <section className="fin-card">
           <div className="fin-rail-title">Selection</div>
           {selected ? (
             <>
               <div className="fin-rail-head">{COLS[selected.col].title}</div>
-              <strong>{selected.label}</strong>
-              {selected.sub && <div className="muted">{selected.sub}</div>}
+              <div className="fin-rail-name">{selected.name}</div>
+              {selected.code && selected.code !== "SYSTEM" && selected.code !== "REPORT" && (
+                <div className="fin-rail-code">{selected.code}</div>
+              )}
               <div className="fin-rail-stat">
-                {selected.value.toLocaleString()} journal legs
-                <span className="muted"> · {((selected.value / (viewTotals.journals || 1)) * 100).toFixed(1)}% of the view</span>
+                <b>{selected.value.toLocaleString()}</b> journal legs
+                <span className="muted"> · {(selected.share * 100).toFixed(1)}% of its column</span>
               </div>
+              {around && (around.from.length > 0 || around.to.length > 0) && (
+                <div className="fin-relate">
+                  {around.from.length > 0 && (
+                    <p><span className="fin-relate-label">comes from</span> {around.from.map(([name, v]) => `${clip(name, 30)} (${v.toLocaleString()})`).join(" · ")}</p>
+                  )}
+                  {around.to.length > 0 && (
+                    <p><span className="fin-relate-label">leads to</span> {around.to.map(([name, v]) => `${clip(name, 30)} (${v.toLocaleString()})`).join(" · ")}</p>
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <p className="muted" style={{ margin: 0 }}>
-              Nothing pinned. Click a box in any column to keep its path and read the accounting treatment behind it.
+              Nothing pinned. Click any box to keep its path; the boxes it feeds and the boxes that feed it stay lit while
+              the rest step back.
             </p>
           )}
-        </div>
+        </section>
 
-        <div className="card fin-rail-card">
+        <section className="fin-card">
           <div className="fin-rail-title">The join · posting rule</div>
-          <p className="muted fin-rail-note">
-            {selected ? `Rules behind ${selected.label}:` : "The heaviest rules in view:"}
+          <p className="fin-rail-note muted">
+            {selected ? `Rules behind ${clip(selected.name, 34)}:` : "The heaviest rules in view:"}
           </p>
-          <table className="table fin-rail-table">
+          <table className="fin-rule-table">
             <tbody>
               {rules.map((r) => (
                 <tr key={`${r.dr}-${r.cr}`}>
                   <td>
                     <span className="fin-dr">Dr {r.dr}</span>
-                    <span className="muted fin-rail-acc"> {fits(r.drName, 18)}</span>
+                    <span className="fin-acc">{r.drName}</span>
                     <br />
                     <span className="fin-cr">Cr {r.cr}</span>
-                    <span className="muted fin-rail-acc"> {fits(r.crName, 18)}</span>
+                    <span className="fin-acc">{r.crName}</span>
                   </td>
-                  <td style={{ textAlign: "right" }}>{r.journals.toLocaleString()}</td>
+                  <td className="fin-legs">{r.journals.toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </section>
 
-        <div className="card fin-rail-card">
-          <div className="fin-rail-title">FIM domains in view</div>
+        <section className="fin-card">
+          <div className="fin-rail-title">FIM domains · the filtered book</div>
           <ul className="fin-domain-list">
             {domains.map(([domain, journals]) => (
               <li key={domain}>
@@ -397,8 +437,8 @@ export function LineageView({ flows, viewTotals }: {
               </li>
             ))}
           </ul>
-        </div>
-      </aside>
+        </section>
+      </div>
     </div>
   );
 }
