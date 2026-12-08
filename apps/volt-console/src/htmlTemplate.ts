@@ -9,7 +9,7 @@ import { VIZ_CSS, VIZ_SCRIPT } from "./charts/vizScript";
  * reveal as their page opens; process flows are interactive (select a step for its detail, or play the walkthrough).
  * Everything prints, one section per page. No external fonts, scripts or images.
  *
- * The layout follows Rakesh's reference page (Generic_Future_of_Finance_Pages.html): a serif headline and lede per page,
+ * The layout follows the reference page (Generic_Future_of_Finance_Pages.html): a serif headline and lede per page,
  * a KPI strip of flat tiles, lettered section labels, card grids, a source line and a walkthrough bar under each flow.
  *
  * Design follows the Impeccable skill (.claude/skills/impeccable): colour on meaning only, one authored motion per

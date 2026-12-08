@@ -13,6 +13,7 @@ import { SubledgerPanel } from "../components/SubledgerPanel";
 import { TaxonomyPanel } from "../components/TaxonomyPanel";
 import { Chart, Progress, barOption, donutOption, heatmapOption, lineOption, sankeyOption, scatterOption, treemapOption, useOption, type Palette } from "./chart";
 import { Card, Count, EmptyLane, Legend, Note, StatusChip, TenRows } from "./ui";
+import { treatmentLinks } from "./narrative";
 import { money, num, type ProductView, type ViewEvent } from "./types";
 
 const ACTOR_LABEL = (initiator: string): { label: string; kind: "system" | "agent" | "human" } => {
@@ -155,7 +156,7 @@ export function AccountingEvents({ view, palette, onEvent }: { view: ProductView
       <Card title="The rule behind each event" hint="debit and credit accounts come from the archetype's posting rule">
         <TenRows
           rows={view.events}
-          columns={["Accounting event", "Archetype", "Class", "Debit", "Credit"]}
+          columns={["Accounting event", "Archetype", "Class", "Debit", "Credit", "Treatment and standards"]}
           render={(event) => (
             <tr key={event.evtId}>
               <td>
@@ -173,6 +174,20 @@ export function AccountingEvents({ view, palette, onEvent }: { view: ProductView
               </td>
               <td className="pa-mono">
                 {event.cr || "—"} <span className="pa-muted">{event.crName}</span>
+              </td>
+              <td className="pa-small">
+                {treatmentLinks(event).map((link) => (
+                  <a
+                    key={link.label}
+                    className="pa-ref"
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={link.note}
+                  >
+                    {link.kind === "treatment" ? "record" : link.kind === "policy" ? "policy" : link.kind === "usgaap" ? "US GAAP" : "IFRS"}
+                  </a>
+                ))}
               </td>
             </tr>
           )}

@@ -413,7 +413,7 @@ export function App() {
             <span className="rail-icon"><Icon name="help" />{steps.some((s) => !s.done) && <span className="rail-badge blue" />}</span>
             <span className="rail-label">Help</span>
           </button>
-          {/* The account card: profile, billing and usage grouped in a popover, not a bare avatar (Rakesh's SaaS rules). */}
+          {/* The account card: profile, billing and usage grouped in a popover, not a bare avatar (the console's own SaaS rules). */}
           {me ? (
             <details className="rail-account" ref={account}>
               <summary className="rail-avatar" title={`Signed in as ${me}`} aria-label={`Account menu for ${me}`}>

@@ -793,7 +793,7 @@ async function reviewDraft(loop: LoopOptions, draft: string, prompt: string, alw
   if (critics.length) loop.emit({ type: "status", lane: loop.lane, text: `Critics: ${criticGaps.length ? `${criticGaps.length} finding${criticGaps.length === 1 ? "" : "s"} from ${critics.length} of 3` : "no findings from 3 reviewers"}` });
   const evidence = deliverable ? gatesFor(draft, loop.registry.sources, loop.registry.tier, loop.registry.toolText.join("\n"), false).filter((g) => !g.pass) : [];
   const fitGaps=wantsLongReport(prompt)?depth.gaps:[];
-  // Rakesh's standing rules hold at any length: the required views on a finance transformation deck or POV, no notes
+  // The standing rules hold at any length: the required views on a finance transformation deck or POV, no notes
   // about how the file was made, and a real trial balance when one is asked for (2026-11-29).
   if(deliverable){
     const head=`${prompt}\n${draft.slice(0,600)}`;

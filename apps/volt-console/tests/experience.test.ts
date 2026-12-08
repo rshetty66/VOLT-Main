@@ -102,7 +102,7 @@ describe("the landing policy", () => {
 
 describe("what a role lands on", () => {
   it("gives the group controller the book first", () => {
-    const landing = landingFor("rakesh");
+    const landing = landingFor("group.controller");
     expect(landing.role).toBe("group-controller");
     expect(landing.lands_on).toBe("pv-book");
     expect(landing.order[0].id).toBe("pv-book");
@@ -135,7 +135,7 @@ describe("what a role lands on", () => {
   });
 
   it("carries a label and a purpose for every section it orders", () => {
-    for (const actor of ["rakesh", "someone-from-the-street"]) {
+    for (const actor of ["group.controller", "someone-from-the-street"]) {
       for (const section of landingFor(actor).order) {
         expect(section.label.length).toBeGreaterThan(0);
         expect(section.title.length).toBeGreaterThan(0);
@@ -145,16 +145,16 @@ describe("what a role lands on", () => {
   });
 
   it("shows the partner strip to every role the policy lists, and not to audit", () => {
-    expect(landingFor("rakesh").partner_strip.shown).toBe(true);
+    expect(landingFor("group.controller").partner_strip.shown).toBe(true);
     expect(landingFor("cfo.demo").partner_strip.shown).toBe(true);
     expect(landingFor("auditor.demo").partner_strip.shown).toBe(false);
-    expect(landingFor("rakesh").partner_strip.measures.length).toBeGreaterThanOrEqual(5);
+    expect(landingFor("group.controller").partner_strip.measures.length).toBeGreaterThanOrEqual(5);
   });
 });
 
 describe("the partner measures", () => {
   it("counts every product in the snapshot when the scope may read them all", () => {
-    const view = partnerMeasures("rakesh");
+    const view = partnerMeasures("group.controller");
     const coverage = financeSnapshot()!;
     expect(view.rows).toHaveLength(coverage.coverage.rows.length);
     expect(view.counts.withheld).toBe(0);
@@ -176,14 +176,14 @@ describe("the partner measures", () => {
   });
 
   it("takes its counts from the coverage rows rather than inventing them", () => {
-    const view = partnerMeasures("rakesh");
+    const view = partnerMeasures("group.controller");
     const coverage = financeSnapshot()!;
     const expected = coverage.coverage.rows.reduce((sum, row) => sum + row.journals, 0);
     expect(view.totals.journals).toBe(expected);
   });
 
   it("gives value only where a book exists, and null rather than zero where it does not", () => {
-    const view = partnerMeasures("rakesh");
+    const view = partnerMeasures("group.controller");
     const books = productBooks()!;
     const withBook = view.rows.filter((row) => row.product in books.books);
     expect(withBook.length).toBe(view.counts.with_value);
@@ -199,21 +199,21 @@ describe("the partner measures", () => {
   });
 
   it("checks every sample book it totalled, and finds it balanced", () => {
-    const view = partnerMeasures("rakesh");
+    const view = partnerMeasures("group.controller");
     const checked = view.rows.filter((row) => row.balanced !== null);
     expect(checked.length).toBeGreaterThan(0);
     for (const row of checked) expect(row.balanced).toBe(true);
   });
 
   it("names the files its figures came from", () => {
-    const view = partnerMeasures("rakesh");
+    const view = partnerMeasures("group.controller");
     expect(view.sources).toHaveLength(2);
     expect(view.sources[0]).toContain("finance.json");
     expect(view.sources[1]).toContain("product_books.json");
   });
 
   it("sorts by journals, largest first", () => {
-    const view = partnerMeasures("rakesh");
+    const view = partnerMeasures("group.controller");
     for (let index = 1; index < view.rows.length; index += 1) {
       expect(view.rows[index - 1].journals).toBeGreaterThanOrEqual(view.rows[index].journals);
     }
@@ -236,7 +236,7 @@ describe("the endpoints", () => {
 
   it("serves the measures with their counts and their scope", async () => {
     await withServer((app) => app.use("/api/experience", experienceRouter()), async (base) => {
-      const body = (await (await fetch(`${base}/api/experience/partner?actor=rakesh`)).json()) as {
+      const body = (await (await fetch(`${base}/api/experience/partner?actor=group.controller`)).json()) as {
         rows: unknown[];
         counts: { products: number };
         note: string;

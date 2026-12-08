@@ -64,7 +64,7 @@ interface Audit {
   entries: AuditEntry[];
 }
 
-const actor = () => localStorage.getItem("volt.actor") ?? "rakesh";
+const actor = () => localStorage.getItem("volt.actor") ?? "group.controller";
 
 export function GovernanceTab({ view, palette }: { view: ProductView; palette: Palette }) {
   const [register, setRegister] = useState<Register | null>(null);

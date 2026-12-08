@@ -11,8 +11,8 @@
 const KEY = "volt.actor";
 const CHANGED = "volt:actor-changed";
 
-/** The default is a configured user rather than an invented one: roles.json holds `rakesh`. */
-export const DEFAULT_ACTOR = "rakesh";
+/** The default is the group controller's demo identity: a role, not a person. */
+export const DEFAULT_ACTOR = "group.controller";
 
 export function getActor(): string {
   try {

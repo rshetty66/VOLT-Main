@@ -17,6 +17,7 @@ import { EvidenceDrawer } from "../components/EvidenceDrawer";
 import { actorHeaders, onActorChange } from "../actor";
 import { chartPalette, type Palette } from "./chart";
 import { GovernanceTab } from "./GovernanceTab";
+import { tabCommentary } from "./narrative";
 import { Overview } from "./Overview";
 import { PlatformTab } from "./PlatformTab";
 import { AccountingEvents, BusinessEvents, Dashboards, Drilldown, Fim, Lineage, Orchestration, ProcessFlows } from "./tabs";
@@ -273,10 +274,9 @@ export function ProductArchitecture() {
             </div>
           </div>
           <div className="pa-top-right">
-            <span className="pa-role" title={`the server is enforcing ${view.scope.role} on every read`}>
+            <span className="pa-role" title={`the server is enforcing this role on every read (${view.scope.actor})`}>
               {view.scope.role}
             </span>
-            <span className="pa-muted pa-small">{view.scope.actor}</span>
             {view.scope.withheldProducts > 0 && (
               <span className="pa-muted pa-small" title="products outside your line of business">
                 {view.scope.withheldProducts} withheld
@@ -299,6 +299,8 @@ export function ProductArchitecture() {
             </button>
           </div>
         </div>
+
+        <p className="pa-commentary">{tabCommentary(view, level.tab)}</p>
 
         <main className="pa-body">
           {level.tab === "overview" && (

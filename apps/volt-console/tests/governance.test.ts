@@ -21,7 +21,7 @@ const withServer = async (mount: (app: express.Express) => void, run: (base: str
 
 describe("scope", () => {
   it("gives a known user their role and the lines of business it may read", () => {
-    const scope = scopeFor("rakesh");
+    const scope = scopeFor("group.controller");
     expect(scope.role).toBe("group-controller");
     expect(scope.lobs).toContain("Retail");
     expect(scope.kind).toBe("person");
@@ -51,7 +51,7 @@ describe("scope", () => {
     expect(mayRead(analyst, "Capital Markets")).toBe(false);
     const rows = [{ lob: "Retail" }, { lob: "Capital Markets" }, { lob: "Commercial" }];
     expect(scoped(analyst, rows)).toHaveLength(1);
-    const group = scopeFor("rakesh");
+    const group = scopeFor("group.controller");
     expect(scoped(group, rows)).toHaveLength(3);
   });
 
@@ -72,7 +72,7 @@ describe("the audit trail", () => {
   beforeEach(() => resetAudit());
 
   it("chains every entry to the one before it", () => {
-    record({ actor: "rakesh", role: "group-controller", action: "propose", object: "WI-0001" });
+    record({ actor: "group.controller", role: "group-controller", action: "propose", object: "WI-0001" });
     record({ actor: "agent:recon", role: "agent", action: "propose", object: "WI-0002" });
     const chain = verify();
     expect(chain.ok).toBe(true);
@@ -81,8 +81,8 @@ describe("the audit trail", () => {
   });
 
   it("catches an edited entry, which is the point of a chain", () => {
-    record({ actor: "rakesh", role: "group-controller", action: "approve", object: "WI-0001" });
-    record({ actor: "rakesh", role: "group-controller", action: "resolve", object: "WI-0001" });
+    record({ actor: "group.controller", role: "group-controller", action: "approve", object: "WI-0001" });
+    record({ actor: "group.controller", role: "group-controller", action: "resolve", object: "WI-0001" });
     const before = verify();
     expect(before.ok).toBe(true);
     expect(tamper(1, "edited after the fact")).toBe(true);
@@ -99,7 +99,7 @@ describe("the audit trail", () => {
   });
 
   it("serves the tail and the chain state", async () => {
-    record({ actor: "rakesh", role: "group-controller", action: "comment", object: "WI-0001", detail: "looked at it" });
+    record({ actor: "group.controller", role: "group-controller", action: "comment", object: "WI-0001", detail: "looked at it" });
     await withServer(
       (app) => app.use("/api/audit", auditRouter()),
       async (base) => {
@@ -135,7 +135,7 @@ describe("the workflow engine", () => {
     // proposing their own work cannot also approve it, which the next test covers.
     const item = workflowQueue()[0];
     const agent = scopeFor("agent:recon");
-    const human = scopeFor("rakesh");
+    const human = scopeFor("group.controller");
     expect(transition(item.id, "resolve", human).ok).toBe(false);
     expect(transition(item.id, "propose", agent).ok).toBe(true);
     expect(item.state).toBe("proposed");
@@ -144,7 +144,7 @@ describe("the workflow engine", () => {
     expect(transition(item.id, "approve", human).ok).toBe(true);
     expect(transition(item.id, "resolve", human).ok).toBe(true);
     expect(item.state).toBe("resolved");
-    expect(item.approved_by).toBe("rakesh");
+    expect(item.approved_by).toBe("group.controller");
   });
 
   it("refuses an agent that tries to approve, and records the refusal", () => {
@@ -158,7 +158,7 @@ describe("the workflow engine", () => {
 
   it("refuses a proposer who then tries to approve their own work", () => {
     const item = workflowQueue()[2];
-    const controller = scopeFor("rakesh");
+    const controller = scopeFor("group.controller");
     expect(transition(item.id, "propose", controller).ok).toBe(true);
     const self = transition(item.id, "approve", controller);
     expect(self.ok).toBe(false);
@@ -167,7 +167,7 @@ describe("the workflow engine", () => {
 
   it("audits every successful transition with the actor and the state it moved", () => {
     const item = workflowQueue()[3];
-    transition(item.id, "propose", scopeFor("rakesh"), "evidence attached");
+    transition(item.id, "propose", scopeFor("group.controller"), "evidence attached");
     const entries = tail(5);
     expect(entries[0].action).toBe("propose");
     expect(entries[0].detail).toBe("evidence attached");
@@ -175,7 +175,7 @@ describe("the workflow engine", () => {
   });
 
   it("refuses an unknown work item", () => {
-    const result = transition("WI-9999", "propose", scopeFor("rakesh"));
+    const result = transition("WI-9999", "propose", scopeFor("group.controller"));
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.status).toBe(404);
   });

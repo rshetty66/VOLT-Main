@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { productView, STATUS_DEFINITIONS } from "../server/productView";
 
 const view = (id: string) => {
-  const payload = productView(id, "rakesh");
+  const payload = productView(id, "group.controller");
   if ("error" in payload) throw new Error(payload.error);
   return payload;
 };
@@ -52,7 +52,7 @@ describe("the product view payload", () => {
   });
 
   it("answers a product the registry does not carry with a 404 rather than an empty product", () => {
-    const missing = productView("PRD-99", "rakesh");
+    const missing = productView("PRD-99", "group.controller");
     expect("error" in missing && missing.status).toBe(404);
   });
 
