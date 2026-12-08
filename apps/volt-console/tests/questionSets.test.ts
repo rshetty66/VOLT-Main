@@ -5,7 +5,7 @@ import { usesKnowledge } from "../server/orchestrator";
 
 describe("question sets", () => {
   it("keeps every type under 10 questions, at most 3 per group, with known slots only", () => {
-    expect(QUESTION_SETS.map((s) => s.id).sort()).toEqual(["acct", "case", "close", "coa", "deck", "market", "other", "vendor"]);
+    expect(QUESTION_SETS.map((s) => s.id).sort()).toEqual(["acct", "case", "close", "coa", "deck", "market", "other", "pov", "vendor"]);
     for (const s of QUESTION_SETS) {
       expect(s.questions.length).toBeLessThan(10);
       for (const g of GROUPS) expect(s.questions.filter((q) => q.group === g).length).toBeLessThanOrEqual(3);
