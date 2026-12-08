@@ -722,6 +722,15 @@ export function Drilldown({ view, palette, onEvent }: { view: ProductView; palet
 
 export function Dashboards({ view, palette }: { view: ProductView; palette: Palette }) {
   const d = view.dashboards;
+  /**
+   * A chart with no rows in it draws axes, and an axis reads as zero. Where the warehouse holds no
+   * break inventory the frame says so instead, because "we have no table for this" and "there are no
+   * breaks" are different statements and only one of them is true.
+   */
+  const breakGap =
+    d.breaks.byAge.length === 0 && d.breaks.towers.length === 0
+      ? "No break inventory in the warehouse: there is no reconciliation-break table to read, so nothing is drawn rather than a chart that would read as zero."
+      : null;
 
   const sankey = useOption(() => {
     const nodes: { name: string; depth?: number }[] = [];
@@ -860,23 +869,28 @@ export function Dashboards({ view, palette }: { view: ProductView; palette: Pale
       </Card>
 
       <Card title="FIM coverage" hint="covered lines are resolved by this product's events">
-        <Chart option={fimStack} height={260} ariaLabel="FIM coverage per L1 process" />
+        <Chart
+          option={fimStack}
+          height={260}
+          ariaLabel="FIM coverage per L1 process"
+          empty={view.fim.counts.inUse === 0 ? "No event of this application resolves to a FIM line yet, so there is no coverage to draw." : null}
+        />
       </Card>
 
       <Card title="Open breaks by ageing" hint={`${d.breaks.grain}: ${num(d.breaks.openCount)} open, ${money(d.breaks.openValue)}`}>
-        <Chart option={ageBreak} height={190} ariaLabel="Open breaks by ageing bucket" />
+        <Chart option={ageBreak} height={190} ariaLabel="Open breaks by ageing bucket" empty={breakGap} />
       </Card>
 
       <Card title="Open breaks by close day" hint="the day the reconciliation is placed on, from the inventory's own rule">
-        <Chart option={closeBreak} height={190} ariaLabel="Open breaks by close day" />
+        <Chart option={closeBreak} height={190} ariaLabel="Open breaks by close day" empty={breakGap} />
       </Card>
 
       <Card title="Break rate by tower, last eight quarters" hint="basis points of the value compared; one line per tower">
-        <Chart option={towerLine} height={260} ariaLabel="Break rate in basis points by tower over eight quarters" />
+        <Chart option={towerLine} height={260} ariaLabel="Break rate in basis points by tower over eight quarters" empty={breakGap} />
       </Card>
 
       <Card title="Compared value against break rate" hint="bubble size is the number of open breaks">
-        <Chart option={bubble} height={280} ariaLabel="Compared value against break rate in basis points" />
+        <Chart option={bubble} height={280} ariaLabel="Compared value against break rate in basis points" empty={breakGap} />
       </Card>
 
       <Card title="Control gates" hint={d.gates.note}>
