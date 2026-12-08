@@ -6,11 +6,10 @@
  * caption to the screen — what this application is, what it posts, what is proved, and what to open
  * next — not as an opinion.
  *
- * The links are of two kinds. The accounting treatment lives in this repository: an event's card is
- * the record of the rule, the accounts and the divergence, so the link points at the record rather
- * than at a page that claims one. The standards themselves live with the setters, so IFRS references
- * go to the IFRS Foundation's standard list and US GAAP references to the FASB codification; the
- * reference text is shown as the registry carries it, not paraphrased.
+ * The links stay inside the application. This book's accounting treatment is its own event card, and
+ * its standards basis is the registry's: the FIM's IFRS / US GAAP reference column and the
+ * IFRS-vs-US-GAAP difference register, both read from the files the registry is built from. Nothing
+ * here sends a reader to a setter's website to make a claim this repository cannot evidence.
  */
 import { num, type ProductView, type TabId, type ViewEvent } from "./types";
 
@@ -103,39 +102,27 @@ export function tabCommentary(view: ProductView, tab: TabId): string {
   }
 }
 
-/** The IFRS Foundation publishes one page per standard; the registry carries the reference, not a URL. */
-const IFRS_PAGES: Record<string, string> = {
-  "IFRS 7": "ifrs-7-financial-instruments-disclosures",
-  "IFRS 9": "ifrs-9-financial-instruments",
-  "IFRS 13": "ifrs-13-fair-value-measurement",
-  "IFRS 15": "ifrs-15-revenue-from-contracts-with-customers",
-  "IFRS 16": "ifrs-16-leases",
-  "IFRS 17": "ifrs-17-insurance-contracts",
-  "IAS 19": "ias-19-employee-benefits",
-  "IAS 21": "ias-21-the-effects-of-changes-in-foreign-exchange-rates",
-  "IAS 32": "ias-32-financial-instruments-presentation",
-  "IAS 36": "ias-36-impairment-of-assets",
-  "IAS 37": "ias-37-provisions-contingent-liabilities-and-contingent-assets",
-  "IAS 39": "ias-39-financial-instruments-recognition-and-measurement",
-};
-
-const IFRS_LIST = "https://www.ifrs.org/issued-standards/list-of-standards/";
-const FASB = "https://asc.fasb.org/";
+const STANDARDS = (code: string): string => `/api/gsib/standards/${encodeURIComponent(code)}`;
 
 export interface ReferenceLink {
   label: string;
+  /** An in-app route. Nothing on this screen sends the reader out to a setter's website. */
   href: string;
   kind: "treatment" | "ifrs" | "usgaap" | "policy";
+  /** What to look up in the registry when this link is opened. */
+  code: string;
   note: string;
 }
 
 /**
- * Where the treatment and the standards for one event actually live.
+ * Where the treatment and the standards basis for one event actually live: in this repository.
  *
- * The first link is this repository's own record — the event card, which carries the archetype, the
- * Dr/Cr pair, the two references and the divergence. The second and third are the setters' published
- * standards. There is no policy document in this build, and the policy link says so rather than
- * pointing at a page that does not exist.
+ * The treatment record is the event's own card — the archetype, the Dr/Cr pair and the difference.
+ * An IFRS or US GAAP reference opens the registry's standards record for that code: the FIM lines
+ * that cite it and the differences recorded against the other framework. "Policy" opens the
+ * divergence register itself, because that register *is* the policy basis here: where the two
+ * frameworks part, the entry this book posts, and how the difference is rated. No link leaves the
+ * application, so no reader is sent to a page that cannot answer for this book.
  */
 export function treatmentLinks(event: ViewEvent): ReferenceLink[] {
   const links: ReferenceLink[] = [
@@ -143,35 +130,39 @@ export function treatmentLinks(event: ViewEvent): ReferenceLink[] {
       label: `Treatment record for ${event.evtId}`,
       href: `/api/gsib/events/${encodeURIComponent(event.evtId)}/card`,
       kind: "treatment",
+      code: `record:${event.evtId}`,
       note: `${event.archetype || "no archetype"} · ${event.dr || "no debit"} / ${event.cr || "no credit"} · the rule as the registry holds it`,
     },
   ];
 
   if (event.ifrs.ref) {
-    const standard = Object.keys(IFRS_PAGES).find((key) => event.ifrs.ref.toUpperCase().includes(key.toUpperCase()));
-    const named = /^(IFRS|IAS)\s/i.test(event.ifrs.ref);
+    const named = /^(IFRS|IAS)\s/i.test(event.ifrs.ref) ? event.ifrs.ref : `IFRS ${event.ifrs.ref}`;
     links.push({
-      label: named ? event.ifrs.ref : `IFRS ${event.ifrs.ref}`,
-      href: standard ? `${IFRS_LIST}${IFRS_PAGES[standard]}/` : IFRS_LIST,
+      label: named,
+      href: STANDARDS(named),
       kind: "ifrs",
-      note: event.ifrs.entry || "the IFRS entry",
+      code: named,
+      note: event.ifrs.entry || "the IFRS entry the registry carries",
     });
   }
 
   if (event.usGaap.ref) {
+    const named = /^ASC|^US GAAP/i.test(event.usGaap.ref) ? event.usGaap.ref : `US GAAP ${event.usGaap.ref}`;
     links.push({
-      label: /^ASC|^US GAAP/i.test(event.usGaap.ref) ? event.usGaap.ref : `US GAAP ${event.usGaap.ref}`,
-      href: FASB,
+      label: named,
+      href: STANDARDS(named),
       kind: "usgaap",
-      note: event.usGaap.entry || "the US GAAP entry",
+      code: named,
+      note: event.usGaap.entry || "the US GAAP entry the registry carries",
     });
   }
 
   links.push({
     label: "Policy basis",
-    href: IFRS_LIST,
+    href: STANDARDS("policy"),
     kind: "policy",
-    note: `divergence: ${event.divergence || "not rated"} · this build carries no policy document, so the divergence record is the policy evidence`,
+    code: "policy",
+    note: `divergence: ${event.divergence || "not rated"} · the divergence register is the policy evidence in this build`,
   });
 
   return links;
@@ -183,14 +174,13 @@ export function standardsInUse(view: ProductView): { code: string; events: numbe
   for (const event of view.events) {
     if (event.ifrs.ref) {
       const key = /^(IFRS|IAS)\s/i.test(event.ifrs.ref) ? event.ifrs.ref : `IFRS ${event.ifrs.ref}`;
-      const standard = Object.keys(IFRS_PAGES).find((name) => event.ifrs.ref.toUpperCase().includes(name.toUpperCase()));
-      const row = counts.get(key) ?? { code: key, events: 0, href: standard ? `${IFRS_LIST}${IFRS_PAGES[standard]}/` : IFRS_LIST, kind: "ifrs" as const };
+      const row = counts.get(key) ?? { code: key, events: 0, href: STANDARDS(key), kind: "ifrs" as const };
       row.events += 1;
       counts.set(key, row);
     }
     if (event.usGaap.ref) {
       const key = /^ASC|^US GAAP/i.test(event.usGaap.ref) ? event.usGaap.ref : `US GAAP ${event.usGaap.ref}`;
-      const row = counts.get(key) ?? { code: key, events: 0, href: FASB, kind: "usgaap" as const };
+      const row = counts.get(key) ?? { code: key, events: 0, href: STANDARDS(key), kind: "usgaap" as const };
       row.events += 1;
       counts.set(key, row);
     }

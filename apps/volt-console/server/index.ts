@@ -95,7 +95,7 @@ import { experienceRouter } from "./experience.js";
 import { productViewRouter } from "./productView.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
-import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productArchitecture, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
+import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productArchitecture, productRoute, registrySummary, searchRegistry, standardsRecord, stationCard } from "./gsibExplore.js";
 import { analyticsReport, type BookSeries } from "./quantAnalytics.js";
 import { scopeSchema } from "../shared/scope.js";
 import { MAX_PRIOR_ANSWER_CHARS, MAX_PRIOR_TURNS } from "../shared/followUp.js";
@@ -658,6 +658,16 @@ app.get("/api/gsib/events/:id/card", (req, res) => {
   const card = stationCard(gsibExplorer(), String(req.params.id).toUpperCase());
   if (!card) return void res.status(404).json({ error: `no event ${req.params.id} in the registry` });
   res.json(card);
+});
+
+/* The standards basis, read from the registry: the FIM's reference column and the IFRS-vs-US-GAAP
+   difference table. The screen links here instead of out to a setter, so a reference opens the
+   lines and divergences this book actually carries. */
+app.get("/api/gsib/standards/:code", (req, res) => {
+  const code = decodeURIComponent(String(req.params.code));
+  const record = standardsRecord(gsibExplorer(), code);
+  if (!record) return void res.status(404).json({ error: `the registry cites no line or divergence for ${code}` });
+  res.json(record);
 });
 
 app.get("/api/gsib/fim", (_req, res) => {

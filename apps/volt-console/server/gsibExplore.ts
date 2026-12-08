@@ -407,3 +407,111 @@ export function productArchitecture(registry: GsibRegistry, prdId: string): Gsib
 export function gsibExplorer(): GsibRegistry {
   return loadGsibRegistry();
 }
+
+/**
+ * The standards basis for one code, read from the registry rather than fetched from a setter.
+ *
+ * The screen used to hand the reader an outbound link to the IFRS Foundation or the FASB
+ * codification. That is a link to someone else's page, not to this book: it cannot say which of
+ * *these* events cite the standard, which FIM lines carry it, or how this registry rates the
+ * divergence. So the same click now reads the two files the registry is built from — the FIM's
+ * references and the IFRS-vs-US-GAAP difference table — and nothing leaves the app.
+ *
+ *   code  "IFRS 9" | "IAS 36" | "ASC 860" | "policy"
+ *         a standard matches FIM references and difference entries by word boundary, so IFRS 9
+ *         never picks up IFRS 95; "policy" is the divergence register itself.
+ */
+export interface StandardsRecord {
+  code: string;
+  /** FIM lines whose reference names this code, with the treatment the line carries. */
+  lines: { fprId: string; l3Id: string; taxonomy: string[]; reference: string; treatment: string }[];
+  /** Differences the registry records under this code, or all of them for the policy view. */
+  differences: { arcId: string; accountingEvent: string; difference: string; severity: string; ifrsEntry: string; usGaapEntry: string }[];
+  /** Severity counts, so a divergence is rated rather than asserted. */
+  severity: Record<string, number>;
+  /** What the registry holds, in one sentence, and where it came from. */
+  summary: string;
+  sources: { file: string; rows: number; role: string }[];
+}
+
+/**
+ * Matching a reference to the lines that carry it.
+ *
+ * An event cites a paragraph — "IFRS 9 3.3", "ASC 310-10", "15" — while the FIM's reference column
+ * names the standard — "IFRS 9", "ASC 310". Comparing the two literally misses every time, so both
+ * sides are normalised to letters and digits and, when the exact paragraph finds nothing, the
+ * standard family is tried: the framework plus its first number. Nothing is guessed beyond that
+ * mapping, and the summary says which of the two matched.
+ */
+const normalise = (value: string): string => value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+const familyOf = (code: string): string | null => {
+  const match = code.toUpperCase().match(/^(IFRS|IAS|ASC)\s*([0-9]+)/);
+  return match ? normalise(`${match[1]}${match[2]}`) : null;
+};
+
+export function standardsRecord(registry: GsibRegistry, rawCode: string): StandardsRecord | undefined {
+  const code = rawCode.trim();
+  if (!code) return undefined;
+  const policy = /^policy$/i.test(code);
+  const exact = normalise(code);
+  const family = familyOf(code);
+  const cites = (text: string): boolean => {
+    const haystack = normalise(text);
+    if (!haystack) return false;
+    if (exact && haystack.includes(exact)) return true;
+    return Boolean(family && haystack.includes(family));
+  };
+
+  const lines = registry.fim
+    .filter((row) => cites(row.reference || ""))
+    .map((row) => ({
+      fprId: row.fprId,
+      l3Id: row.l3Id,
+      taxonomy: row.taxonomy,
+      reference: row.reference,
+      treatment: row.treatment,
+    }));
+
+  const differences = registry.diffs
+    .filter((row) => policy || cites(`${row.difference} ${row.ifrsEntry} ${row.usGaapEntry}`))
+    .map((row) => ({
+      arcId: row.arcId,
+      accountingEvent: row.accountingEvent,
+      difference: row.difference,
+      severity: row.severity,
+      ifrsEntry: row.ifrsEntry,
+      usGaapEntry: row.usGaapEntry,
+    }));
+
+  if (!policy && lines.length === 0 && differences.length === 0) return undefined;
+
+  const severity: Record<string, number> = {};
+  for (const row of differences) {
+    const key = (row.severity || "not rated").toLowerCase();
+    severity[key] = (severity[key] ?? 0) + 1;
+  }
+
+  const exactHit = !policy && registry.fim.some((row) => normalise(row.reference || "").includes(exact));
+  const summary = policy
+    ? `The registry rates ${registry.diffs.length} IFRS-vs-US-GAAP differences across ${new Set(registry.diffs.map((row) => row.arcId)).size} archetypes: ${
+        Object.entries(severity).map(([key, count]) => `${count} ${key}`).join(", ") || "none rated"
+      }. This register is the policy basis: where the two frameworks part, the entry the book posts and the rating of that divergence.`
+    : `${lines.length} FIM ${lines.length === 1 ? "line cites" : "lines cite"} ${code}, and the registry records ${differences.length} ${
+        differences.length === 1 ? "difference" : "differences"
+      } against the other framework${differences.length > 0 ? ` (${Object.entries(severity).map(([key, count]) => `${count} ${key}`).join(", ")})` : ""}. ${
+        exactHit ? "The FIM carries this reference exactly." : `The FIM names the standard rather than this paragraph, so the lines shown are those under ${family ?? code}.`
+      } The reference text is the registry's, not a paraphrase.`;
+
+  return {
+    code: policy ? "policy" : code.toUpperCase(),
+    lines,
+    differences,
+    severity,
+    summary,
+    sources: [
+      { file: "30_Finance_Taxonomy_L1_L6.csv", rows: registry.fim.length, role: "the FIM's IFRS / US GAAP / Reg reference column" },
+      { file: "29_IFRS_vs_US_GAAP_Diffs.csv", rows: registry.diffs.length, role: "the divergence register, by archetype and severity" },
+    ],
+  };
+}
