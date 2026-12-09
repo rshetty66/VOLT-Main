@@ -2444,3 +2444,24 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .vw-items span { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line-strong); font-size: 10px; color: var(--body); }
 @media (max-width: 1100px) { .vw-cols { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media print { .nav.rail, header.topbar, .vw-bar, .vw-walk { display: none !important; } .vw-layer.dim { opacity: 1; } }
+.vw-life-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--sp-2); align-items: start; }
+.vw-life-col { display: grid; gap: 2px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.vw-life-col > b { color: var(--heading); font-size: var(--fs-3); margin-bottom: 2px; }
+.vw-life-head, .vw-life-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 60px); gap: 3px; align-items: center; }
+.vw-life-head span { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; text-align: center; }
+.vw-life-head span:first-child { text-align: left; }
+.vw-life-name { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--heading); }
+.vw-life-name i { font-style: normal; color: var(--muted); }
+.vw-life-row.gap .vw-life-name { color: var(--muted); }
+.vw-life-stage { text-align: center; font-size: 10px; padding: 2px 0; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); font-variant-numeric: tabular-nums; }
+.vw-life-stage.on { border-color: var(--accent); color: var(--heading); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+/* Demo bar: one use case told across the four pillars. */
+.demo-bar { display: grid; gap: 4px; margin: 0 0 var(--sp-2); padding: 6px 10px; border: 1px solid var(--accent); border-radius: 10px; background: var(--surface); font-size: var(--fs-2); }
+.demo-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.demo-name { color: var(--heading); margin-right: 4px; }
+.demo-steps { list-style: none; display: flex; gap: 4px; margin: 0 auto 0 0; padding: 0; flex-wrap: wrap; }
+.demo-steps button { font: inherit; font-size: var(--fs-2); padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line-strong); background: none; color: var(--muted); cursor: pointer; }
+.demo-steps button span { font-variant-numeric: tabular-nums; margin-right: 2px; }
+.demo-steps button.done { color: var(--body); border-color: var(--line-strong); }
+.demo-steps button.on { background: var(--accent); color: var(--on-light); border-color: var(--accent); }
+.demo-say { color: var(--heading); font-size: var(--fs-2); }

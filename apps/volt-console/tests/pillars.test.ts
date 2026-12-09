@@ -12,8 +12,7 @@ describe("four-pillar rail (UX redesign PR 1)", () => {
     expect(pillarOf("process")).toBe("process");
     expect(pillarOf("workflows")).toBe("orchestration");
     expect(pillarOf("fim")).toBe("fim");
-    expect(pillarOf("product")).toBe("fim");
-    expect(pillarOf("ledger")).toBe("fim");
+    expect(pillarOf("approvals")).toBe("orchestration");
     expect(pillarOf("console")).toBe("orchestration");
     expect(pillarOf("history")).toBe("orchestration");
     expect(pillarOf("architect")).toBe("views");
@@ -31,6 +30,11 @@ describe("four-pillar rail (UX redesign PR 1)", () => {
     const files = readdirSync(new URL("../src/components", import.meta.url));
     for (const f of ["Services", "Analytics", "FinancialAnalytics", "Studio", "SkillFinder", "ReferenceNav", "Health"]) expect(files, f).not.toContain(`${f}.tsx`);
     expect(appShell).not.toMatch(/<Agents |SkillFinder|Agent Registry/);
+  });
+
+  it("has cut the screens folded into the pillars (PR 7)", () => {
+    const files = readdirSync(new URL("../src/components", import.meta.url));
+    for (const f of ["ProductView", "FinanceStudio", "LifecycleExplorer", "LedgerReview"]) expect(files, f).not.toContain(`${f}.tsx`);
   });
 
   it("defaults to client-safe unless this browser explicitly turned it off", () => {
