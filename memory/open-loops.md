@@ -39,3 +39,4 @@ Add new items with the date. Mark finished items done with the date; never silen
 - [ ] 2026-12-09: Not live-tested: Databricks warehouse seam, adjustment approval chain with two password accounts, Mistral web search. TEST-PROMPTS 30-36 cover them. VOLT_BOOTSTRAP_USERS must be cleared on Render after first boot.
 - [ ] 2026-12-09: After cleanup, next build (proposed, not approved): ftstudio on FSDM, solution showcase phase 2, supply chain (paused), volt-ux-check (awaiting approval).
 - [x] 2026-12-09: On Rakesh's "commit to all" / "all": #305 and #306 squash-merged, #271 merged after taking main in (memory files unioned).
+- [ ] 2026-12-09: Before any real client data: restrict warehouse reads by role, add a role check to adjustment approval, and give the console a read-only Databricks principal (declined for the synthetic prototype, see decisions 2026-12-09). Draft PR #307 (session identity wins over a claimed actor; backslash-safe warehouse literals) awaits Rakesh.

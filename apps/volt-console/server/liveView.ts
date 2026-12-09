@@ -30,7 +30,7 @@
  * have supplied are reported missing, and the rest still render.
  */
 import { mayRead, scopeFor } from "./access.js";
-import { runStatement } from "./warehouse.js";
+import { runStatement, sqlString } from "./warehouse.js";
 import {
   STATUS_DEFINITIONS,
   type LayerBand,
@@ -736,7 +736,7 @@ export async function liveStationCard(evtId: string): Promise<
 
 /** The posting rule for one archetype, read on demand rather than carried in the cached batch. */
 async function liveRule(arcId: string): Promise<Record<string, unknown> | undefined> {
-  const statement = `SELECT * FROM ${catalog()}.${registry()}.arc_posting_rule WHERE arc_id = '${arcId.replace(/'/g, "''")}'`;
+  const statement = `SELECT * FROM ${catalog()}.${registry()}.arc_posting_rule WHERE arc_id = ${sqlString(arcId)}`;
   const result = await runStatement(statement, 5);
   if (result.mode !== "live") return undefined;
   return result.rows[0];

@@ -105,6 +105,12 @@ const codeOnly = (statement: string): string =>
     .replace(/`[^`]*`/g, "``")
     .trim();
 
+/**
+ * A Databricks SQL string literal. Databricks reads a backslash inside a literal as an escape, so doubling the quote
+ * alone lets `x\' OR 1=1 --` close the string early; both the backslash and the quote are escaped here.
+ */
+export const sqlString = (value: string): string => `'${value.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+
 /** Refuse anything that could write, before it is sent anywhere. The warehouse token's own grants are the second guard. */
 export function readOnly(statement: string): { ok: true } | { ok: false; reason: string } {
   const code = codeOnly(statement);

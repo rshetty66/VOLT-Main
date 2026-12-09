@@ -27,7 +27,7 @@ import path from "node:path";
 import express from "express";
 import { activitySnapshot, ageBucket } from "./processActivity.js";
 import { taxonomySnapshot } from "./taxonomy.js";
-import { can, scopeFor } from "./access.js";
+import { actorFor, can, scopeFor } from "./access.js";
 import { record } from "./audit.js";
 import { agentRegister } from "./agentRegistry.js";
 import { runAgent } from "./agentRuns.js";
@@ -416,7 +416,7 @@ export const evaluationsRouter = () => {
 
   router.post("/:id/evaluate", (req, res) => {
     const body = (req.body ?? {}) as { actor?: string };
-    const actor = String(body.actor ?? res.locals.actor ?? "").trim();
+    const actor = actorFor(res.locals, body.actor);
     if (!actor) {
       res.status(401).json({ error: "An evaluation needs a requester", detail: "Send { actor } or sign in." });
       return;

@@ -15,7 +15,7 @@
  *                   the workbook inventory. The table does not store a close day, so there is one rule.
  */
 import { closeStage } from "./taxonomy.js";
-import { runStatement } from "./warehouse.js";
+import { runStatement, sqlString } from "./warehouse.js";
 
 const catalog = (): string => process.env.VOLT_DATABRICKS_CATALOG?.trim() || "workspace";
 const closeSchema = (): string => process.env.VOLT_DATABRICKS_CLOSE_SCHEMA?.trim() || `${process.env.VOLT_DATABRICKS_SCHEMA?.trim() || "registry"}_close`;
@@ -283,12 +283,12 @@ export interface BreakRow {
 export async function breakRows(filter: { tower?: string; closeDay?: string; bucket?: string; quarter?: string; limit?: number }): Promise<{ rows: BreakRow[]; total: number; table: string }> {
   const table = breakTable();
   const where: string[] = [];
-  if (filter.tower) where.push(`l1_process = '${filter.tower.replace(/'/g, "''")}'`);
-  if (filter.quarter) where.push(`quarter = '${filter.quarter.replace(/'/g, "''")}'`);
+  if (filter.tower) where.push(`l1_process = ${sqlString(filter.tower)}`);
+  if (filter.quarter) where.push(`quarter = ${sqlString(filter.quarter)}`);
   if (filter.closeDay) {
     const categories = categoriesForDay(filter.closeDay);
     if (categories.length === 0) return { rows: [], total: 0, table };
-    where.push(`category IN (${categories.map((category) => `'${category.replace(/'/g, "''")}'`).join(", ")})`);
+    where.push(`category IN (${categories.map((category) => sqlString(category)).join(", ")})`);
   }
   if (filter.bucket) {
     const bounds: Record<string, string> = { "0-5": "age_days <= 5", "6-30": "age_days BETWEEN 6 AND 30", "31-90": "age_days BETWEEN 31 AND 90", ">90": "age_days > 90" };
