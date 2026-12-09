@@ -1,17 +1,18 @@
 import { useState } from "react";
 import { DataDashboard } from "./DataDashboard";
+import { FimLayerMap } from "./FimLayerMap";
 import { FimTrace } from "./FimTrace";
 import { FimWorkbench } from "./FimWorkbench";
 
-export type FimTab = "workbench" | "trace" | "dashboard";
+export type FimTab = "workbench" | "layers" | "trace" | "dashboard";
 
 /**
  * Tab [03] FIM architecture & process flows. Views over the same Databricks finance model (wireframes v3): the
- * Workbench, the lineage trace of one number, and the data dashboard. The 3D layer map joins as its own view next.
+ * Workbench, the 3D layer map, the lineage trace of one number, and the data dashboard.
  */
 export function FimPillar({ initial = "workbench" }: { initial?: FimTab } = {}) {
   const [tab, setTab] = useState<FimTab>(initial);
-  const tabs: [FimTab, string][] = [["workbench", "Workbench"], ["trace", "Lineage trace"], ["dashboard", "Data dashboard"]];
+  const tabs: [FimTab, string][] = [["workbench", "Workbench"], ["layers", "3D layer map"], ["trace", "Lineage trace"], ["dashboard", "Data dashboard"]];
   return (
     <div className="fim-pillar">
       <div className="wb-views" role="tablist" aria-label="FIM views">
@@ -19,7 +20,7 @@ export function FimPillar({ initial = "workbench" }: { initial?: FimTab } = {}) 
           <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
-      {tab === "workbench" ? <FimWorkbench /> : tab === "trace" ? <FimTrace /> : <DataDashboard />}
+      {tab === "workbench" ? <FimWorkbench /> : tab === "layers" ? <FimLayerMap onOpenTrace={() => setTab("trace")} /> : tab === "trace" ? <FimTrace /> : <DataDashboard />}
     </div>
   );
 }
