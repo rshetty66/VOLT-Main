@@ -17,6 +17,7 @@ import type { TemplateSummary } from "../shared/templates";
 import { applyEvent, newRun, priorTurns, type Run } from "./runState";
 import { Console } from "./components/Console";
 import { Workflows } from "./components/Workflows";
+import { ProcessFlows } from "./components/ProcessFlows";
 import { AgentDrawer } from "./components/Agents";
 import { FinanceStudio } from "./components/FinanceStudio";
 import { LifecycleExplorer } from "./components/LifecycleExplorer";
@@ -32,7 +33,7 @@ import { errText } from "./netGuard";
 import { PILLARS, pillarOf, presentDefault } from "./pillars";
 
 /** The four pillars' screens, plus the screens being folded into them (see pillars.ts) and Usage in the account menu. */
-export type View = "console" | "workflows" | "templates" | "product" | "explorer" | "finance" | "history" | "usage" | "uploads" | "ledger" | "projects" | "architect";
+export type View = "process" | "console" | "workflows" | "templates" | "product" | "explorer" | "finance" | "history" | "usage" | "uploads" | "ledger" | "projects" | "architect";
 
 export function App() {
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
@@ -451,6 +452,7 @@ export function App() {
           <Console setup={steps} onNavigate={(v) => setView(v as View)} recent={history.slice(0, 8)} onOpenRecent={openRun} catalog={catalog} runs={runs} target={target} setTarget={setTarget} live={live} onStart={start} onStop={stop} onOpenAgent={setOpenAgent} userName={me} />
         )}
         {view === "architect" && <SolutionArchitect />}
+        {view === "process" && <ProcessFlows />}
         {view === "workflows" && <Workflows key={projectId} projectId={projectId} catalog={catalog} live={live} onLaunch={start} onOpenAgent={setOpenAgent} />}
         {view === "templates" && <Templates templates={templates} refresh={refreshTemplates} activeTemplate={activeTemplate} setActiveTemplate={setActiveTemplate} />}
         {view === "product" && <ProductView />}

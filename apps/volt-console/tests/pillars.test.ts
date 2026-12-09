@@ -9,7 +9,8 @@ describe("four-pillar rail (UX redesign PR 1)", () => {
   });
 
   it("maps each pillar's screens back to it; only Usage sits outside", () => {
-    expect(pillarOf("workflows")).toBe("process");
+    expect(pillarOf("process")).toBe("process");
+    expect(pillarOf("workflows")).toBe("orchestration");
     expect(pillarOf("product")).toBe("fim");
     expect(pillarOf("ledger")).toBe("fim");
     expect(pillarOf("console")).toBe("orchestration");
