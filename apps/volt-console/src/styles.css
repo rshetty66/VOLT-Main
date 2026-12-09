@@ -2303,6 +2303,61 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .fim-table th { color: var(--muted); font-weight: 500; }
 .fim-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 
+/* FIM pillar, Dashboard tab: the whole finance model on one page. */
+.fim-pillar { display: grid; gap: var(--sp-2); }
+.fim-tabs { justify-self: start; }
+.dd { display: grid; gap: 8px; }
+.dd-kpis { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 6px; }
+.dd-kpi { display: grid; gap: 1px; padding: 6px 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.dd-kpi b { font-size: var(--fs-5); color: var(--heading); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dd-kpi span { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-kpi.flag { border-color: var(--orange); }
+.dd-kpi.flag b { color: var(--orange); }
+.dd-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.dd-panel { display: grid; gap: 6px; align-content: start; padding: 8px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.dd-panel.wide { grid-column: span 1; }
+.dd-panel h3 { margin: 0; font-size: var(--fs-3); color: var(--heading); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-panel h3 .muted { font-weight: 400; font-size: 10px; }
+.dd-bars { display: grid; gap: 3px; }
+.dd-bar { display: grid; grid-template-columns: minmax(0, 42%) 1fr 44px; gap: 6px; align-items: center; font-size: 10px; }
+.dd-bar-k { color: var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-bar-track { height: 8px; border-radius: 4px; background: var(--void); overflow: hidden; }
+.dd-bar-fill { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.6s ease; }
+.dd-bar-fill.teal { background: var(--teal); }
+.dd-bar-fill.violet { background: var(--violet); }
+.dd-bar-v { text-align: right; color: var(--heading); font-variant-numeric: tabular-nums; }
+.dd-more, .dd-legend, .dd-ok, .dd-fail { font-size: 10px; color: var(--muted); }
+.dd-ok { color: var(--teal); }
+.dd-fail { color: var(--orange); }
+.dd-cols { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; height: 170px; align-items: end; }
+.dd-colgrp { display: grid; grid-template-rows: 1fr auto auto; height: 100%; text-align: center; font-size: 10px; }
+.dd-colbars { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 100%; }
+.dd-col { width: 12px; border-radius: 3px 3px 0 0; background: var(--teal); min-height: 2px; transition: height 0.6s ease; }
+.dd-col.elim { background: var(--violet); }
+.dd-col.post { background: var(--accent); }
+.dd-col.neg { background-image: repeating-linear-gradient(45deg, transparent 0 3px, rgba(0, 0, 0, 0.45) 3px 5px); }
+.dd-colk { color: var(--muted); }
+.dd-colv { color: var(--heading); font-variant-numeric: tabular-nums; }
+.dd-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin: 0 2px 0 6px; background: var(--teal); }
+.dd-legend i.elim { background: var(--violet); }
+.dd-legend i.post { background: var(--accent); }
+.dd-close { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: 1fr; gap: 4px; height: 190px; }
+.dd-stage { position: relative; height: 100%; box-sizing: border-box; display: grid; align-content: end; justify-items: center; gap: 1px; padding: 4px 0; border-radius: 6px; background: var(--void); overflow: hidden; font-size: 10px; color: var(--body); }
+.dd-stage-fill { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(124, 144, 232, 0.55); transition: height 0.6s ease; }
+.dd-stage.open .dd-stage-fill { background: rgba(224, 69, 43, 0.4); }
+.dd-stage > b, .dd-stage > span:not(.dd-stage-fill) { position: relative; }
+.dd-stage b { color: var(--heading); }
+.dd-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+.dd-table th, .dd-table td { text-align: left; padding: 2px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 118px; }
+.dd-table th { color: var(--muted); font-weight: 500; }
+.dd-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.dd-chip { padding: 1px 5px; border-radius: 999px; font-size: 9px; border: 1px solid var(--line-strong); }
+.dd-chip.ok { color: var(--teal); border-color: var(--teal); }
+.dd-chip.gap { color: var(--orange); border-color: var(--orange); }
+@media (prefers-reduced-motion: reduce) { .dd-bar-fill, .dd-col, .dd-stage-fill { transition: none; } }
+@media (max-width: 1100px) { .dd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dd-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dd-table { table-layout: fixed; }
+.dd-table th:nth-child(1) { width: 50px; } .dd-table th:nth-child(3) { width: 38px; } .dd-table th:nth-child(4) { width: 50px; } .dd-table th:nth-child(5) { width: 78px; }
 /* Orchestration pillar: what the agents see in Databricks before anyone types. */
 .orb { display: grid; grid-template-columns: 3fr 2fr; gap: var(--sp-3); margin: 0 0 var(--sp-3); }
 .orb-col { display: grid; gap: 6px; align-content: start; min-width: 0; }
