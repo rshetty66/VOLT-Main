@@ -19,6 +19,7 @@ import { ProcessFlows } from "./components/ProcessFlows";
 import { ApprovalsInbox } from "./components/ApprovalsInbox";
 import { ViewsPillar } from "./components/ViewsPillar";
 import { DemoBar } from "./components/DemoBar";
+import { UseCaseSwitcher } from "./components/UseCaseSwitcher";
 import { USE_CASES } from "../shared/useCases";
 import { FimPillar } from "./components/FimPillar";
 import { AgentDrawer } from "./components/Agents";
@@ -56,7 +57,9 @@ export function App() {
   // The demo bar: which step of the use case is on screen (null: bar closed), and the tab that step opens.
   const [demo, setDemo] = useState<number | null>(null);
   const [focus, setFocus] = useState<{ tab: string; n: number }>({ tab: "", n: 0 });
-  const useCase = USE_CASES[0];
+  const [useCaseId, setUseCaseId] = useState(USE_CASES[0].id);
+  const useCase = USE_CASES.find((u) => u.id === useCaseId) ?? USE_CASES[0];
+
   const goDemo = (i: number) => {
     const at = Math.min(Math.max(i, 0), useCase.steps.length - 1);
     const step = useCase.steps[at];
@@ -286,7 +289,7 @@ export function App() {
   const banner = !present && !bannerOff && view !== "console" ? (!live ? { text: "VOLT is in demo mode: routing is real, the written analysis is simulated.", cta: "", go: undefined } : null) : null;
 
   return (
-    <div className="app">
+    <div className="app v2">
       <header className="topbar">
         {banner && (
           <div className="banner" role="status">
@@ -304,6 +307,25 @@ export function App() {
         )}
         <div className="brand">
           <img className="brand-mark" src="/brand/volt-mark.png" alt="VOLT" />
+        </div>
+        <UseCaseSwitcher
+          engagements={projects.length ? projects : [{ id: projectId, name: "General" }]}
+          engagementId={projectId}
+          onEngagement={(id) => void switchProject(id)}
+          useCases={USE_CASES}
+          useCaseId={useCase.id}
+          onUseCase={(id) => (setUseCaseId(id), setDemo(null))}
+        />
+        {/* The four pillars as numbered tabs, in demo order (wireframes v2): nothing else is top-level navigation. */}
+        <nav className="ptabs" aria-label="Main">
+          {PILLARS.map((p) => (
+            <button key={p.id} className={activePillar === p.id ? "on" : ""} aria-current={activePillar === p.id ? "page" : undefined} onClick={() => { setFocus((f) => ({ tab: "", n: f.n + 1 })); setView(p.view); }} title={p.full}>
+              [{p.num}] {p.label}
+            </button>
+          ))}
+        </nav>
+        <div className="wb-status" aria-label="Status">
+          Mode: <b>{live ? "Live agentic flow" : "Demo"}</b> · Scenario: <b>{useCase.name}</b> · Data: <b>Databricks</b>
         </div>
         <form
           className="command-bar"
@@ -328,14 +350,11 @@ export function App() {
               <Ring done={progress.done} total={progress.total} /> ({progress.done}/{progress.total})
             </button>
           )}
-          <button className={`pill${demo !== null ? " on" : ""}`} title={`Demo: ${useCase.name}`} onClick={() => (demo === null ? goDemo(0) : setDemo(null))}>
-            {demo === null ? "Demo" : "End demo"}
-          </button>
           <button className="pill icon plus" aria-label="New chat" title="New chat" onClick={newChat}>
             <Icon name="plus" size={18} />
           </button>
         </div>
-        <span className="usage" title={live && catalog.routing ? `VOLT picks the model for each step: Haiku triages, Sonnet answers quick asks and specialist work, Opus leads deliverables. Each answer shows the models that ran it.` : undefined}>
+        <span className="usage admin-only" title={live && catalog.routing ? `VOLT picks the model for each step: Haiku triages, Sonnet answers quick asks and specialist work, Opus leads deliverables. Each answer shows the models that ran it.` : undefined}>
           {live ? (catalog.routing ? "Auto" : modelName(catalog.model)) : "offline simulator"}
         </span>
         <details className="settings-menu admin-only" ref={settings}>
@@ -371,54 +390,12 @@ export function App() {
             )}
           </div>
         </details>
-        <label className="row body template-pick" style={{ fontSize: "var(--fs-3)" }}>
-          Project
-          <select className="select" value={projectId} onChange={(e) => void switchProject(e.target.value)}>
-            {(projects.length ? projects : [{ id: projectId, name: "General" }]).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-            <option value="new">+ New project…</option>
-          </select>
-        </label>
-        <label className="row body template-pick" style={{ fontSize: "var(--fs-3)" }}>
-          Template
-          <select className="select" value={activeTemplate} onChange={(e) => setActiveTemplate(e.target.value)}>
-            <option value="">None</option>
-            {templates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name} ({t.kind === "powerpoint" ? "PowerPoint" : t.kind === "excel" ? "Excel" : "Word"})
-              </option>
-            ))}
-          </select>
-        </label>
         <button className="btn ghost sm" onClick={() => setPresent(!present)} title={present ? "Client-safe view is on: cost, tokens, model names and admin screens are hidden. Turn it off to see them." : "Turn the client-safe view back on before showing the console to a client"} aria-pressed={present}>
           {present ? "Client-safe" : "Admin view"}
         </button>
-      </header>
-      <nav className="nav rail" aria-label="Main">
-        {PILLARS.map((p) => (
-          <button key={p.id} className={activePillar === p.id ? "active" : ""} aria-current={activePillar === p.id ? "page" : undefined} onClick={() => { setFocus((f) => ({ tab: "", n: f.n + 1 })); setView(p.view); }} title={p.full} aria-label={p.full}>
-            <span className="rail-icon">
-              <Icon name={p.icon} />
-            </span>
-            <span className="rail-label">{p.label}</span>
-          </button>
-        ))}
-        <div className="rail-foot">
-          <div className="rail-mode" title={live ? "Connected to the live models" : "Demo mode: routing is real, the written analysis is simulated"}>
-            <strong>{live ? "Live" : "Demo"}</strong>
-            <span>mode</span>
-          </div>
-          <button onClick={() => { setView("console"); localStorage.setItem("volt.setup.open", "yes"); window.dispatchEvent(new Event("volt:setup-open")); }} title="Help: reopen the Get started checklist" aria-label="Help: reopen the Get started checklist">
-            <span className="rail-icon"><Icon name="help" />{steps.some((s) => !s.done) && <span className="rail-badge blue" />}</span>
-            <span className="rail-label">Help</span>
-          </button>
-          {/* The account card: profile, billing and usage grouped in a popover, not a bare avatar (the console's own SaaS rules). */}
           {me ? (
-            <details className="rail-account" ref={account}>
-              <summary className="rail-avatar" title={`Signed in as ${me}`} aria-label={`Account menu for ${me}`}>
+            <details className="top-account" ref={account}>
+              <summary className="top-avatar" title={`Signed in as ${me}`} aria-label={`Account menu for ${me}`}>
                 <span aria-hidden="true" style={{ fontWeight: 700 }}>{me.slice(0, 1).toUpperCase()}</span>
                 <span className="presence" />
               </summary>
@@ -427,6 +404,17 @@ export function App() {
                   <b>{me}</b>
                   <span className="muted">{live ? "Live" : "Demo"} · signed in</span>
                 </div>
+                <label className="row body template-pick">
+                  Template
+                  <select className="select" value={activeTemplate} onChange={(e) => setActiveTemplate(e.target.value)}>
+                    <option value="">None</option>
+                    {templates.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name} ({t.kind === "powerpoint" ? "PowerPoint" : t.kind === "excel" ? "Excel" : "Word"})
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 {!present && (
                   <button onClick={() => (account.current && (account.current.open = false), goUsage("usage"))}>
                     <Icon name="usage" size={16} /> Usage
@@ -437,6 +425,9 @@ export function App() {
                     <Icon name="coin" size={16} /> Billing
                   </button>
                 )}
+                <button onClick={() => { account.current && (account.current.open = false); setView("console"); localStorage.setItem("volt.setup.open", "yes"); window.dispatchEvent(new Event("volt:setup-open")); }}>
+                  <Icon name="help" size={16} /> Help: get started checklist
+                </button>
                 <button onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
                   <Icon name="spark" size={16} /> {theme === "dark" ? "Light theme" : "Dark theme"}
                 </button>
@@ -453,16 +444,15 @@ export function App() {
               </div>
             </details>
           ) : (
-            <div className="rail-avatar" title="Signed in" aria-label="Signed in">
+            <div className="top-avatar" title="Signed in" aria-label="Signed in">
               <Icon name="user" size={18} />
               <span className="presence" />
             </div>
           )}
-        </div>
-      </nav>
+      </header>
       <TemplateContext.Provider value={activeTemplate}>
+      <div className="shell-body">
       <main className="main">
-        {demo !== null && <DemoBar useCase={useCase} at={demo} onGo={goDemo} onClose={() => setDemo(null)} />}
         {(view === "console" || view === "approvals" || view === "workflows") && (
           <div className="pf-toggle orch-tabs" role="tablist" aria-label="Orchestration views">
             {([["console", "Run agents"], ["approvals", "Approvals inbox"], ["workflows", "Workflows"]] as const).map(([v, label]) => (
@@ -476,7 +466,7 @@ export function App() {
         )}
         {view === "architect" && <ViewsPillar key={`v${focus.n}`} initial={(["map", "arch", "life"].includes(focus.tab) ? focus.tab : "map") as "map" | "arch" | "life"} />}
         {view === "process" && <ProcessFlows key={`p${focus.n}`} future={focus.tab === "future"} />}
-        {view === "fim" && <FimPillar key={`f${focus.n}`} initial={focus.tab === "trace" ? "trace" : "dashboard"} />}
+        {view === "fim" && <FimPillar key={`f${focus.n}`} initial={focus.tab === "trace" ? "trace" : "workbench"} />}
         {view === "workflows" && <Workflows key={projectId} projectId={projectId} catalog={catalog} live={live} onLaunch={start} onOpenAgent={setOpenAgent} />}
         {view === "templates" && <Templates templates={templates} refresh={refreshTemplates} activeTemplate={activeTemplate} setActiveTemplate={setActiveTemplate} />}
         {view === "history" && (
@@ -505,7 +495,9 @@ export function App() {
           />
         )}
       </main>
+      </div>
       </TemplateContext.Provider>
+      <DemoBar useCase={useCase} at={demo} onGo={goDemo} onClose={() => setDemo(null)} />
       {openAgent && (
         <AgentDrawer
           catalog={catalog}

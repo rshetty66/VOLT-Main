@@ -42,7 +42,7 @@ const COLS: ColDef[] = [
     code:() => "REPORT", name:(f) => f.fs_line },
 ];
 
-/** No green. Blue, coral, amber, violet, cyan, pink — one hue per column, so the eye learns the ladder. */
+/** No green. Blue, coral, amber, violet, cyan: one hue per column, so the eye learns the ladder. */
 const COLOUR = ["#5FC3E4", "#E8C068", "#7FA6FF", "#A78BFA", "#E0705A"];
 
 export const DOMAIN_COLOUR: Record<string, string> = {

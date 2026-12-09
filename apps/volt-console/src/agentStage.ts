@@ -53,10 +53,10 @@ const FIXED: Fixed[] = [
   { id: "kb", name: "Memory", role: "Skills, knowledge", x: 440, y: 185, icon: "brain", color: "#a78bfa", agent: false },
   { id: "files", name: "Builder", role: "Files", x: 575, y: 70, icon: "file", color: "#fb923c", agent: false },
   { id: "gates", name: "Verifier", role: "Evidence gates", x: 575, y: 165, icon: "shield", color: "#7c90e8", agent: false },
-  { id: "out", name: "Output", role: "Answer", x: 705, y: 115, icon: "out", color: "#f472b6", agent: false },
+  { id: "out", name: "Output", role: "Answer", x: 705, y: 115, icon: "out", color: "#4ade80", agent: false },
 ];
 const SPEC_Y = [58, 108, 158, 206];
-const SPEC_COLORS = ["#ff9e2c", "#e879f9", "#60a5fa", "#7c90e8"];
+const SPEC_COLORS = ["#ff9e2c", "#2dd4bf", "#60a5fa", "#7c90e8"];
 const SPEC_X = 290;
 
 const TOOL_STATION: Record<string, StationId> = {

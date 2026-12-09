@@ -733,7 +733,7 @@ function runSteps(run: Run) {
   ];
 }
 
-const CARD_COLORS = ["#ff9e2c", "#e879f9", "#60a5fa", "#7c90e8"];
+const CARD_COLORS = ["#ff9e2c", "#2dd4bf", "#60a5fa", "#7c90e8"];
 
 /** One card per specialist: three key points cut from its own section (no model call), the full text a click away. */
 function SectionCards({ lanes, onOpen, wide }: { lanes: Lane[]; onOpen: (l: Lane) => void; wide?: boolean }) {
