@@ -91,17 +91,34 @@ const redactHost = (host: string): string => {
 };
 
 const ALLOWED = ["select", "with", "show", "describe"];
+/** Keywords that change data, schema or grants. A WITH or SELECT may not carry one anywhere (WITH ... INSERT is valid Spark SQL). */
+const WRITES = ["insert", "update", "delete", "merge", "create", "drop", "alter", "truncate", "grant", "revoke", "copy",
+  "vacuum", "optimize", "restore"];
 
-/** Refuse anything that could write, before it is sent anywhere. */
+/** The statement with comments removed and string literals and quoted identifiers blanked, so only SQL keywords remain. */
+const codeOnly = (statement: string): string =>
+  statement
+    .replace(/\/\*[\s\S]*?(\*\/|$)/g, " ")
+    .replace(/--[^\n]*/g, " ")
+    .replace(/'(?:[^'\\]|\\.|'')*'/g, "''")
+    .replace(/"(?:[^"\\]|\\.)*"/g, '""')
+    .replace(/`[^`]*`/g, "``")
+    .trim();
+
+/** Refuse anything that could write, before it is sent anywhere. The warehouse token's own grants are the second guard. */
 export function readOnly(statement: string): { ok: true } | { ok: false; reason: string } {
-  const trimmed = statement.trim().replace(/^--.*\n/gm, "").trim();
-  if (trimmed.length === 0) return { ok: false, reason: "the statement is empty" };
-  const first = trimmed.split(/\s+/)[0]?.toLowerCase() ?? "";
+  const code = codeOnly(statement);
+  if (code.length === 0) return { ok: false, reason: "the statement is empty" };
+  const first = code.split(/[\s(]+/)[0]?.toLowerCase() ?? "";
   if (!ALLOWED.includes(first)) {
     return { ok: false, reason: `a statement must start with ${ALLOWED.join(", ")}; this one starts with "${first}"` };
   }
-  if (trimmed.includes(";") && trimmed.indexOf(";") < trimmed.trimEnd().length - 1) {
+  if (code.includes(";") && code.indexOf(";") < code.length - 1) {
     return { ok: false, reason: "one statement per call: a second statement would run unchecked" };
+  }
+  if (first === "select" || first === "with") {
+    const write = WRITES.find((keyword) => new RegExp(`\\b${keyword}\\b`, "i").test(code));
+    if (write) return { ok: false, reason: `a read may not contain ${write.toUpperCase()}` };
   }
   return { ok: true };
 }
