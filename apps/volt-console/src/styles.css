@@ -2302,3 +2302,19 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .fim-table th, .fim-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .fim-table th { color: var(--muted); font-weight: 500; }
 .fim-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Orchestration pillar: what the agents see in Databricks before anyone types. */
+.orb { display: grid; grid-template-columns: 3fr 2fr; gap: var(--sp-3); margin: 0 0 var(--sp-3); }
+.orb-col { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.orb h3 { margin: 0; font-size: var(--fs-3); color: var(--heading); font-weight: 600; }
+.orb h3 .muted { font-weight: 400; margin-left: 6px; }
+.orb-flux { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; }
+.orb-card { display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); font-size: var(--fs-2); }
+.orb-card b { font-size: var(--fs-6); color: var(--heading); font-variant-numeric: tabular-nums; }
+.orb-card .up { color: var(--teal, #2dd4bf); }
+.orb-card .down { color: var(--orange); }
+.orb-note { font-size: 10px; }
+.orb-ask { display: grid; gap: 1px; text-align: left; font: inherit; font-size: var(--fs-2); padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--surface); color: var(--body); cursor: pointer; }
+.orb-ask:hover { border-color: var(--line-strong); border-left-color: var(--accent); }
+.orb-ask b { color: var(--heading); font-weight: 600; }
+@media (max-width: 900px) { .orb { grid-template-columns: 1fr; } }
