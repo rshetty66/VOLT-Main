@@ -4,57 +4,6 @@ import { getJSON } from "../api";
 import { errText } from "../netGuard";
 import { Icon } from "./Icon";
 
-export function Agents({ catalog, onOpen }: { catalog: CatalogResponse; onOpen: (id: string) => void }) {
-  const [q, setQ] = useState("");
-  const [layer, setLayer] = useState("");
-  const layers = useMemo(() => [...new Set(catalog.agents.map((a) => a.layer))].sort(), [catalog]);
-  const ql = q.toLowerCase();
-  const agents = catalog.agents.filter(
-    (a) => (!layer || a.layer === layer) && (!ql || `${a.name} ${a.id} ${a.description} ${a.keywords.join(" ")}`.toLowerCase().includes(ql)),
-  );
-
-  return (
-    <div className="stack">
-      <div>
-        <h1 className="page-title">Agent Registry</h1>
-        <p className="page-sub">
-          All {catalog.agents.length} VOLT agents across {layers.length} layers. Open one to see its system prompt, skills and the workflows and
-          services that use it, or chat with it directly.
-        </p>
-      </div>
-      <div className="row" style={{ flexWrap: "nowrap" }}>
-        <input className="input" placeholder="Search agents, keywords…" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="select" aria-label="Filter by layer" style={{ maxWidth: 260 }} value={layer} onChange={(e) => setLayer(e.target.value)}>
-          <option value="">All layers</option>
-          {layers.map((l) => (
-            <option key={l}>{l}</option>
-          ))}
-        </select>
-      </div>
-      <div className="muted" style={{ fontSize: "var(--fs-3)" }}>
-        {agents.length} shown
-      </div>
-      <div className="grid">
-        {agents.map((a) => (
-          <div key={a.id} className="card interactive" onClick={() => onOpen(a.id)}>
-            <div className="row" style={{ justifyContent: "space-between", flexWrap: "nowrap" }}>
-              <b>
-                {a.icon} {a.name}
-              </b>
-            </div>
-            <div className="micro" style={{ margin: "4px 0 6px" }}>
-              {a.layer}
-            </div>
-            <div className="body" style={{ fontSize: "var(--fs-4)" }}>
-              {a.description}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 interface AgentDetail {
   id: string;
   name: string;

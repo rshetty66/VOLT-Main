@@ -1,35 +1,34 @@
 import { describe, expect, it } from "vitest";
 import appShell from "../src/App.tsx?raw";
-import { MORE, PILLARS, moreItems, pillarOf, presentDefault } from "../src/pillars";
+import { readdirSync } from "node:fs";
+import { PILLARS, pillarOf, presentDefault } from "../src/pillars";
 
 describe("four-pillar rail (UX redesign PR 1)", () => {
   it("has exactly the four pillars, in demo order", () => {
     expect(PILLARS.map((p) => p.label)).toEqual(["Process flows", "FIM", "Orchestration", "Views"]);
   });
 
-  it("maps each pillar's screens back to it, and other screens to More", () => {
+  it("maps each pillar's screens back to it; only Usage sits outside", () => {
     expect(pillarOf("workflows")).toBe("process");
     expect(pillarOf("product")).toBe("fim");
-    expect(pillarOf("explorer")).toBe("fim");
+    expect(pillarOf("ledger")).toBe("fim");
     expect(pillarOf("console")).toBe("orchestration");
+    expect(pillarOf("history")).toBe("orchestration");
     expect(pillarOf("architect")).toBe("views");
-    expect(pillarOf("history")).toBeNull();
+    expect(pillarOf("templates")).toBe("views");
+    expect(pillarOf("usage")).toBeNull();
   });
 
-  it("keeps every existing screen reachable (pillar or More)", () => {
-    const reachable = new Set([...PILLARS.flatMap((p) => [p.view, ...p.also]), ...MORE.map((m) => m.view)]);
-    for (const v of ["console", "workflows", "agents", "skills", "services", "templates", "analytics", "quant", "product", "explorer", "finance", "health", "history", "usage", "uploads", "ledger", "projects", "studio", "architect"]) {
-      expect(reachable.has(v as never), v).toBe(true);
-    }
+  it("puts nothing on the rail but the four pillars", () => {
+    const rail = appShell.match(/<nav className="nav rail"[\s\S]*?<div className="rail-foot">/)?.[0] ?? "";
+    expect(rail).toMatch(/PILLARS\.map\(/);
+    expect(rail).not.toMatch(/<details|More/);
   });
 
-  it("hides admin screens in client-safe mode", () => {
-    const safe = moreItems(true).map((m) => m.view);
-    expect(safe).not.toContain("usage");
-    expect(safe).not.toContain("health");
-    expect(safe).not.toContain("ledger");
-    expect(safe).not.toContain("agents");
-    expect(moreItems(false).length).toBe(MORE.length);
+  it("has deleted the seven cut screens (2026-12-09 hard cut)", () => {
+    const files = readdirSync(new URL("../src/components", import.meta.url));
+    for (const f of ["Services", "Analytics", "FinancialAnalytics", "Studio", "SkillFinder", "ReferenceNav", "Health"]) expect(files, f).not.toContain(`${f}.tsx`);
+    expect(appShell).not.toMatch(/<Agents |SkillFinder|Agent Registry/);
   });
 
   it("defaults to client-safe unless this browser explicitly turned it off", () => {

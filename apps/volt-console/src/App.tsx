@@ -7,7 +7,6 @@ import { History } from "./components/History";
 import { Uploads } from "./components/Uploads";
 import { LedgerReview } from "./components/LedgerReview";
 import { SolutionArchitect } from "./components/SolutionArchitect";
-import { Studio } from "./components/Studio";
 import { Usage } from "./components/Usage";
 import { mergeHistory } from "./history";
 import { Projects } from "./components/Projects";
@@ -18,16 +17,10 @@ import type { TemplateSummary } from "../shared/templates";
 import { applyEvent, newRun, priorTurns, type Run } from "./runState";
 import { Console } from "./components/Console";
 import { Workflows } from "./components/Workflows";
-import { Agents, AgentDrawer } from "./components/Agents";
-import { SkillFinder } from "./components/SkillFinder";
-import { ReferenceNav, isReferenceView, type ReferenceView } from "./components/ReferenceNav";
-import { Services } from "./components/Services";
-import { Analytics } from "./components/Analytics";
-import { FinancialAnalytics } from "./components/FinancialAnalytics";
+import { AgentDrawer } from "./components/Agents";
 import { FinanceStudio } from "./components/FinanceStudio";
 import { LifecycleExplorer } from "./components/LifecycleExplorer";
 import { ProductView } from "./components/ProductView";
-import { Health } from "./components/Health";
 import { Templates } from "./components/Templates";
 import { TemplateContext } from "./exports";
 import { nextVersion } from "./versions";
@@ -36,9 +29,10 @@ import { Icon, Ring } from "./components/Icon";
 import { setupProgress, setupSteps } from "./setup";
 import { kpiScorecard } from "./charts/results";
 import { errText } from "./netGuard";
-import { PILLARS, moreItems, pillarOf, presentDefault } from "./pillars";
+import { PILLARS, pillarOf, presentDefault } from "./pillars";
 
-export type View = "console" | "workflows" | ReferenceView | "services" | "templates" | "analytics" | "quant" | "product" | "explorer" | "finance" | "health" | "history" | "usage" | "uploads" | "ledger" | "projects" | "studio" | "architect";
+/** The four pillars' screens, plus the screens being folded into them (see pillars.ts) and Usage in the account menu. */
+export type View = "console" | "workflows" | "templates" | "product" | "explorer" | "finance" | "history" | "usage" | "uploads" | "ledger" | "projects" | "architect";
 
 export function App() {
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
@@ -78,7 +72,6 @@ export function App() {
   // The top bar's Settings menu and the account card close on a click outside them or on Escape.
   const settings = useRef<HTMLDetailsElement>(null);
   const account = useRef<HTMLDetailsElement>(null);
-  const more = useRef<HTMLDetailsElement>(null);
   const [command, setCommand] = useState("");
   useEffect(() => {
     const close = (e: Event) => {
@@ -276,11 +269,8 @@ export function App() {
   const steps = setupSteps({ uploads: uploadCount, memory: memoryCount, templates: templates.length, chats: history.length + runs.length });
   const progress = setupProgress(steps);
   const spend = usageTotals(chatUsage([...history, ...runs.filter((r) => !history.some((h) => h.id === r.id))])).cost;
-  const missing = catalog.health.missingSkills.length;
-  // The rail: the four pillars, then More for every other screen (see pillars.ts). Client-safe mode hides admin screens.
+  // The rail is the four pillars and nothing else (see pillars.ts). Usage lives in the account menu.
   const activePillar = pillarOf(view);
-  const moreList = moreItems(present);
-  const openView = (v: View) => (more.current && (more.current.open = false), v === "usage" ? goUsage("usage") : setView(v));
   const banner = !present && !bannerOff && view !== "console" ? (!live ? { text: "VOLT is in demo mode: routing is real, the written analysis is simulated.", cta: "", go: undefined } : null) : null;
 
   return (
@@ -394,31 +384,13 @@ export function App() {
       </header>
       <nav className="nav rail" aria-label="Main">
         {PILLARS.map((p) => (
-          <button key={p.id} className={activePillar === p.id ? "active" : ""} aria-current={activePillar === p.id ? "page" : undefined} onClick={() => openView(p.view)} title={p.full} aria-label={p.full}>
+          <button key={p.id} className={activePillar === p.id ? "active" : ""} aria-current={activePillar === p.id ? "page" : undefined} onClick={() => setView(p.view)} title={p.full} aria-label={p.full}>
             <span className="rail-icon">
               <Icon name={p.icon} />
             </span>
             <span className="rail-label">{p.label}</span>
           </button>
         ))}
-        <div className="sep" />
-        <details className="rail-more" ref={more}>
-          <summary className={activePillar === null ? "active" : ""} title="More screens" aria-label="More screens">
-            <span className="rail-icon">
-              <Icon name="more" />
-              {!present && missing > 0 && <span className="rail-badge count" aria-hidden="true">{missing > 99 ? "99+" : missing}</span>}
-            </span>
-            <span className="rail-label">More</span>
-          </summary>
-          <div className="account-pop more-pop" role="group" aria-label="More screens">
-            {moreList.map((m) => (
-              <button key={m.view} aria-current={view === m.view ? "page" : undefined} onClick={() => openView(m.view)}>
-                <Icon name={m.view} size={16} /> {m.label}
-                {m.view === "health" && missing > 0 && <span className="muted"> ({missing} missing)</span>}
-              </button>
-            ))}
-          </div>
-        </details>
         <div className="rail-foot">
           <div className="rail-mode" title={live ? "Connected to the live models" : "Demo mode: routing is real, the written analysis is simulated"}>
             <strong>{live ? "Live" : "Demo"}</strong>
@@ -479,15 +451,8 @@ export function App() {
           <Console setup={steps} onNavigate={(v) => setView(v as View)} recent={history.slice(0, 8)} onOpenRecent={openRun} catalog={catalog} runs={runs} target={target} setTarget={setTarget} live={live} onStart={start} onStop={stop} onOpenAgent={setOpenAgent} userName={me} />
         )}
         {view === "architect" && <SolutionArchitect />}
-        {view === "studio" && <Studio />}
         {view === "workflows" && <Workflows key={projectId} projectId={projectId} catalog={catalog} live={live} onLaunch={start} onOpenAgent={setOpenAgent} />}
-        {isReferenceView(view) && <ReferenceNav view={view} onSelect={setView} />}
-        {view === "agents" && <Agents catalog={catalog} onOpen={setOpenAgent} />}
-        {view === "skills" && <SkillFinder catalog={catalog} onOpenAgent={setOpenAgent} />}
-        {view === "services" && <Services catalog={catalog} live={live} onOpenAgent={setOpenAgent} onLaunch={start} />}
         {view === "templates" && <Templates templates={templates} refresh={refreshTemplates} activeTemplate={activeTemplate} setActiveTemplate={setActiveTemplate} />}
-        {view === "analytics" && <Analytics catalog={catalog} />}
-        {view === "quant" && <FinancialAnalytics />}
         {view === "product" && <ProductView />}
         {view === "explorer" && <LifecycleExplorer />}
         {view === "finance" && <FinanceStudio />}
@@ -517,7 +482,6 @@ export function App() {
             }}
           />
         )}
-        {view === "health" && <Health catalog={catalog} onOpenAgent={setOpenAgent} />}
       </main>
       </TemplateContext.Provider>
       {openAgent && (

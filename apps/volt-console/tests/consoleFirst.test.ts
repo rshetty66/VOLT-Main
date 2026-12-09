@@ -17,9 +17,8 @@ describe("the product screen comes first", () => {
     expect(appShell).toMatch(/useState<View>\("product"\)/);
   });
 
-  it("puts the four pillars on the rail, with More for everything else", () => {
+  it("puts only the four pillars on the rail", () => {
     expect(appShell).toMatch(/PILLARS\.map\(/);
-    expect(appShell).toMatch(/moreItems\(present\)/);
     expect(appShell).not.toMatch(/const nav: \[/);
   });
 
