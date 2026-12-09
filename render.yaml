@@ -35,6 +35,15 @@ services:
         value: live
       - key: VOLT_FALLBACKS
         value: "off"
+      # The Databricks seam. Unset means every figure states that it came from the committed snapshot;
+      # set all three and the console runs read-only statements against the warehouse and reads its own
+      # billing. The token wants CAN_USE on the warehouse and SELECT on the tables it reads.
+      - key: DATABRICKS_HOST
+        sync: false
+      - key: DATABRICKS_TOKEN
+        sync: false
+      - key: DATABRICKS_WAREHOUSE_ID
+        sync: false
       - key: BUILDER_EXECUTION_ENABLED
         value: "false"
       - key: VOLT_HOST

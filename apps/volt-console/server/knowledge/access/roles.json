@@ -1,0 +1,104 @@
+{
+ "note": "Who can see what. A role carries the lines of business it may read and the workflow actions it may take. The scope is enforced on the server for every scoped read; the browser only ever receives rows the caller may see. One demo user per role exists so each landing can be looked at, and every one of them is a demo identity rather than a person.",
+ "default_role": "analyst",
+ "roles": {
+  "analyst": {
+   "label": "Finance analyst",
+   "lobs": [
+    "Retail"
+   ],
+   "can": [
+    "propose",
+    "comment"
+   ]
+  },
+  "controller": {
+   "label": "Tower controller",
+   "lobs": [
+    "Retail",
+    "Commercial"
+   ],
+   "can": [
+    "propose",
+    "comment",
+    "approve",
+    "resolve",
+    "escalate"
+   ]
+  },
+  "group-controller": {
+   "label": "Group controller",
+   "lobs": [
+    "Retail",
+    "Commercial",
+    "Capital Markets",
+    "Treasury/Corporate",
+    "Cross-product"
+   ],
+   "can": [
+    "propose",
+    "comment",
+    "approve",
+    "resolve",
+    "escalate"
+   ]
+  },
+  "cfo": {
+   "label": "CFO office",
+   "lobs": [
+    "Retail",
+    "Commercial",
+    "Capital Markets",
+    "Treasury/Corporate",
+    "Cross-product"
+   ],
+   "can": [
+    "comment",
+    "approve",
+    "escalate"
+   ]
+  },
+  "auditor": {
+   "label": "Internal audit",
+   "lobs": [
+    "Retail",
+    "Commercial",
+    "Capital Markets",
+    "Treasury/Corporate",
+    "Cross-product"
+   ],
+   "can": [
+    "comment"
+   ]
+  }
+ },
+ "users": {
+  "group.controller": "group-controller",
+  "analyst.demo": "analyst",
+  "controller.demo": "controller",
+  "cfo.demo": "cfo",
+  "auditor.demo": "auditor"
+ },
+ "agents": {
+  "agent:recon": {
+   "label": "Reconciliation agent",
+   "can": [
+    "propose",
+    "comment"
+   ]
+  },
+  "agent:variance": {
+   "label": "Variance agent",
+   "can": [
+    "propose",
+    "comment"
+   ]
+  },
+  "agent:journal-entry": {
+   "label": "Journal entry agent",
+   "can": [
+    "propose"
+   ]
+  }
+ }
+}

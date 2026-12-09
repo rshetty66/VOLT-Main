@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>VOLT · product evidence wireframe</title>
+<style>
+/* ---------------------------------------------------------------------------
+   VOLT wireframe: black ground, Sanatan Dharma colour language.
+   Kesar (saffron) leads. Sindoor (vermilion) marks a gap and nothing else.
+   Swarna (gold) marks verified. Neel (indigo), chandan (sandalwood) and kamal
+   (lotus) identify the architecture layers. Shankh (conch) is the text.
+   No green anywhere.
+   --------------------------------------------------------------------------- */
+:root {
+  --black: #000000;
+  --ink: #070604;
+  --surface: #0a0805;
+  --surface-2: #12100a;
+  --raised: #17130c;
+  --line: rgba(244, 226, 196, 0.12);
+  --line-strong: rgba(244, 226, 196, 0.24);
+  --shankh: #f4eadc;
+  --chandan: #d3b58a;
+  --kesar: #ff9e2c;
+  --sindoor: #e0452b;
+  --swarna: #e8b94a;
+  --neel: #7c90e8;
+  --kamal: #de7fa0;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--black); color: var(--shankh); font: 400 12.5px/1.5 var(--sans); }
+body { padding: 0 0 40px; }
+h1, h2, h3, h4 { margin: 0; font-weight: 600; color: var(--shankh); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--chandan); }
+.small { font-size: 10.5px; }
+.tiny { font-size: 9.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* top bar */
+.wf-top {
+  display: flex; align-items: center; gap: 18px; padding: 12px 20px;
+  border-bottom: 1px solid var(--line); background: var(--ink); position: sticky; top: 0; z-index: 20;
+}
+.wf-brand { display: flex; align-items: baseline; gap: 8px; }
+.wf-brand strong { font-size: 15px; letter-spacing: 0.22em; }
+.wf-brand span { font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--kesar); }
+.wf-mode { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.wf-mode .pill { border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 10px; font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--chandan); }
+
+/* breadcrumb */
+.crumb { display: flex; align-items: center; gap: 8px; padding: 10px 20px; border-bottom: 1px solid var(--line); background: var(--ink); flex-wrap: wrap; }
+.crumb .seg { font-family: var(--mono); font-size: 11px; color: var(--chandan); padding: 2px 8px; border-radius: 5px; border: 1px solid transparent; }
+.crumb .seg.on { color: var(--shankh); border-color: var(--line-strong); background: var(--surface-2); }
+.crumb .sep { color: var(--line-strong); }
+.crumb .hint { margin-left: auto; font-size: 10px; color: var(--chandan); }
+
+/* layout */
+.wf-grid { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 0; align-items: start; }
+@media (max-width: 1180px) { .wf-grid { grid-template-columns: minmax(0, 1fr); } }
+.wf-left { padding: 16px 20px 0; min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+
+/* evidence summary strip */
+.strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); border: 1px solid var(--line); background: var(--surface); }
+.strip div { padding: 9px 11px; border-right: 1px solid var(--line); }
+.strip div:last-child { border-right: 0; }
+.strip .label { display: block; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--chandan); }
+.strip .value { display: block; font-family: var(--mono); font-size: 17px; color: var(--shankh); }
+.strip .note { display: block; font-size: 9.5px; color: var(--chandan); }
+.strip .gap .value { color: var(--sindoor); }
+
+/* section heads */
+.sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.sec-head h2 { font-size: 13px; letter-spacing: 0.02em; }
+.sec-head p { margin: 0; font-size: 10.5px; color: var(--chandan); }
+.sec-head .right { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--kesar); }
+
+/* layer bands */
+.band {
+  border: 1px solid var(--line); border-left: 3px solid var(--hue, var(--kesar));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hue) 8%, var(--surface)) 0%, var(--surface) 46%);
+  padding: 8px 12px; margin-bottom: 0;
+}
+.band + .link { height: 15px; display: flex; align-items: center; gap: 8px; padding-left: 14px; }
+.band + .link .rail { width: 40px; height: 1px; background-image: repeating-linear-gradient(90deg, var(--line-strong) 0 5px, transparent 5px 10px); background-size: 10px 1px; }
+.band + .link .txt { font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--chandan); }
+.band.b01 { --hue: var(--neel); }
+.band.b02 { --hue: var(--chandan); }
+.band.b03 { --hue: var(--kesar); }
+.band.b04 { --hue: var(--swarna); }
+.band.b05 { --hue: var(--kamal); }
+.band.on { border-color: var(--hue); background: color-mix(in srgb, var(--hue) 13%, var(--surface)); }
+.band-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; white-space: nowrap; overflow: hidden; }
+.band-head .idx { font-family: var(--mono); font-size: 10px; color: var(--hue); letter-spacing: 0.12em; }
+.band-head h3 { font-size: 11.5px; }
+.band-head .note { font-size: 9.5px; color: var(--chandan); overflow: hidden; text-overflow: ellipsis; }
+
+/* chips */
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 5px;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, 0.02); font-size: 10.5px; color: var(--shankh);
+}
+.chip:hover { border-color: var(--hue, var(--kesar)); }
+.chip.sel { border-color: var(--hue, var(--kesar)); background: color-mix(in srgb, var(--hue, var(--kesar)) 18%, transparent); }
+.chip.path { border-color: var(--kesar); box-shadow: 0 0 0 1px rgba(242, 163, 60, 0.5) inset; }
+.chip .n { font-family: var(--mono); font-size: 9.5px; color: var(--hue, var(--kesar)); }
+.chip .det { font-size: 9.5px; color: var(--chandan); }
+
+/* proof badge */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border-radius: 999px;
+  font-size: 8.5px; letter-spacing: 0.08em; text-transform: uppercase; border: 1px solid currentColor; white-space: nowrap;
+}
+.badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.badge.v { color: var(--swarna); }
+.badge.d { color: var(--chandan); }
+.badge.g { color: var(--sindoor); }
+
+/* lanes */
+.lane { border: 1px solid var(--line); background: var(--surface); padding: 9px 12px; }
+.lane-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.lane-head .letter { font-family: var(--mono); font-size: 10px; color: var(--kesar); border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 5px; }
+.lane-head h3 { font-size: 11.5px; }
+.lane-head .note { font-size: 9.5px; color: var(--chandan); }
+.lane-head .count { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--chandan); }
+.track { display: flex; gap: 16px; align-items: flex-start; }
+.stage { min-width: 176px; flex: 1 1 176px; }
+.stage-head { display: flex; align-items: baseline; gap: 6px; margin-bottom: 5px; white-space: nowrap; }
+.stage-head .id { font-family: var(--mono); font-size: 9px; color: var(--chandan); }
+.stage-head h4 { font-size: 10px; font-weight: 500; color: var(--chandan); }
+.nodes { display: flex; flex-direction: column; gap: 4px; }
+.node {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 6px; align-items: center; text-align: left;
+  padding: 5px 7px; border: 1px solid var(--line); border-left: 2px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.02); border-radius: 4px;
+}
+.node:hover { border-color: var(--line-strong); border-left-color: var(--kesar); }
+.node.sel { border-color: var(--kesar); border-left-color: var(--kesar); background: rgba(242, 163, 60, 0.1); }
+.node.dim { opacity: 0.28; }
+.node .id { font-family: var(--mono); font-size: 9px; color: var(--chandan); }
+.node .name { color: var(--shankh); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.node .arc { grid-column: 2 / 4; font-family: var(--mono); font-size: 9px; color: var(--kesar); }
+.flowdown { height: 26px; display: flex; align-items: center; gap: 8px; padding-left: 18px; }
+.flowdown .rail { width: 1px; align-self: stretch; margin: 2px 0; background-image: repeating-linear-gradient(180deg, var(--kesar) 0 4px, transparent 4px 9px); background-size: 1px 9px; opacity: 0.65; }
+.flowdown .txt { font-size: 9px; letter-spacing: 0.06em; color: var(--chandan); }
+
+/* book table */
+.book { border: 1px solid var(--line); background: var(--surface); max-height: 300px; overflow: auto; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+thead th {
+  position: sticky; top: 0; background: var(--surface-2); text-align: left; font-weight: 500;
+  font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--chandan);
+  padding: 6px 8px; border-bottom: 1px solid var(--line-strong); white-space: nowrap;
+}
+tbody td { padding: 4px 8px; border-bottom: 1px solid var(--line); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+tbody tr { cursor: pointer; }
+tbody tr:hover td { background: rgba(255, 255, 255, 0.03); }
+tbody tr.on td { background: rgba(242, 163, 60, 0.1); }
+tbody tr.design td { color: var(--chandan); }
+tbody td.r { text-align: right; font-family: var(--mono); }
+col.c1 { width: 27%; } col.c2 { width: 13%; } col.c3 { width: 8%; } col.c4 { width: 10%; }
+col.c5 { width: 10%; } col.c6 { width: 8%; } col.c7 { width: 8%; } col.c8 { width: 16%; }
+
+/* evidence drawer */
+.drawer { position: sticky; top: 0; border-left: 1px solid var(--line); background: var(--ink); min-height: 100vh; display: flex; flex-direction: column; }
+@media (max-width: 1180px) { .drawer { position: static; border-left: 0; border-top: 1px solid var(--line-strong); min-height: 0; } }
+.drawer-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.drawer-head .kicker { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10px; color: var(--kesar); }
+.drawer-head h2 { font-size: 17px; margin: 3px 0 2px; }
+.drawer-head .sub { font-size: 10.5px; color: var(--chandan); }
+.drawer-head .facts { display: flex; gap: 14px; margin-top: 9px; flex-wrap: wrap; }
+.drawer-head .facts span { font-size: 9.5px; color: var(--chandan); }
+.drawer-head .facts b { font-family: var(--mono); font-weight: 500; color: var(--shankh); display: block; font-size: 11px; }
+.tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--surface); }
+.tabs button {
+  padding: 8px 11px; font-size: 10px; letter-spacing: 0.04em; color: var(--chandan);
+  border-bottom: 2px solid transparent; white-space: nowrap;
+}
+.tabs button:hover { color: var(--shankh); }
+.tabs button.on { color: var(--shankh); border-bottom-color: var(--kesar); }
+.panel { padding: 14px 16px; display: none; flex: 1; }
+.panel.on { display: block; }
+.panel h3 { font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--chandan); margin: 0 0 8px; }
+.panel h3:not(:first-child) { margin-top: 18px; }
+.panel p { margin: 0 0 10px; font-size: 11px; color: var(--shankh); line-height: 1.5; }
+.panel .lede { color: var(--chandan); }
+
+/* lineage chain */
+.chain { display: flex; flex-direction: column; gap: 0; }
+.step { display: grid; grid-template-columns: 20px 1fr; gap: 8px; padding: 7px 0; position: relative; }
+.step .dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--kesar); margin: 4px auto 0; }
+.step.done .dot { background: var(--swarna); border-color: var(--swarna); }
+.step .label { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--chandan); }
+.step .val { font-family: var(--mono); font-size: 11px; color: var(--shankh); }
+.step .meta { font-size: 9.5px; color: var(--chandan); }
+.step:not(:last-child)::after { content: ""; position: absolute; left: 9px; top: 24px; bottom: -2px; width: 1px; background: var(--line-strong); }
+
+/* key-value rows */
+.kv { display: grid; grid-template-columns: 38% 1fr; gap: 6px 10px; margin: 0; }
+.kv dt { font-size: 9px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--chandan); }
+.kv dd { margin: 0; font-size: 11px; color: var(--shankh); }
+.kv dd .mono { font-size: 10.5px; }
+
+/* journal legs */
+.legs { border: 1px solid var(--line); }
+.leg { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; padding: 7px 9px; border-bottom: 1px solid var(--line); align-items: baseline; }
+.leg:last-child { border-bottom: 0; }
+.leg .side { font-family: var(--mono); font-size: 10px; }
+.leg.dr .side { color: var(--neel); }
+.leg.cr .side { color: var(--kamal); }
+.leg .acct { font-family: var(--mono); font-size: 10.5px; }
+.leg .name { font-size: 9.5px; color: var(--chandan); display: block; }
+.leg .amt { font-family: var(--mono); font-size: 11px; text-align: right; }
+.balanced { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 10px; color: var(--swarna); }
+.balanced .tick { width: 12px; height: 12px; border: 1px solid currentColor; border-radius: 50%; display: grid; place-items: center; font-size: 8px; }
+
+/* tables inside panels */
+.ptable { width: 100%; border-collapse: collapse; }
+.ptable th { text-align: left; font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--chandan); padding: 4px 6px; border-bottom: 1px solid var(--line-strong); }
+.ptable td { font-size: 10.5px; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.ptable td.r { text-align: right; font-family: var(--mono); }
+.ptable tr.pass td:first-child { color: var(--swarna); }
+.ptable tr.fail td:first-child { color: var(--sindoor); }
+
+/* callouts */
+.note-box { border-left: 2px solid var(--kesar); padding: 6px 9px; background: rgba(242, 163, 60, 0.06); font-size: 10.5px; color: var(--shankh); margin: 10px 0; }
+.note-box.gap { border-left-color: var(--sindoor); background: rgba(216, 73, 47, 0.08); }
+.note-box.ok { border-left-color: var(--swarna); background: rgba(217, 175, 74, 0.07); }
+.needs {
+  display: inline-block; font-family: var(--mono); font-size: 8.5px; letter-spacing: 0.06em;
+  color: var(--sindoor); border: 1px dashed var(--sindoor); border-radius: 3px; padding: 0 4px; margin-left: 5px;
+  vertical-align: 1px; text-transform: uppercase;
+}
+.legend { display: flex; gap: 14px; flex-wrap: wrap; padding: 10px 20px; border-top: 1px solid var(--line); background: var(--ink); font-size: 9.5px; color: var(--chandan); }
+.legend b { color: var(--shankh); font-weight: 500; }
+
+/* ---------------------------------------------------------------------------
+   Depth pass: black stays black, the Sanatan hues carry the structure. Saffron
+   is the lead, gold draws the rules, vermilion is reserved for a gap.
+   --------------------------------------------------------------------------- */
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto 0; height: 320px; pointer-events: none; z-index: 0;
+  background: radial-gradient(900px 260px at 26% -18%, rgba(255, 158, 44, 0.14), transparent 70%);
+}
+.wf-top { background: linear-gradient(180deg, rgba(255, 158, 44, 0.07), rgba(0, 0, 0, 0)); border-bottom-color: rgba(232, 185, 74, 0.28); }
+.crumb { background: rgba(10, 8, 5, 0.9); }
+.strip { border-top: 2px solid var(--kesar); }
+.strip .label { color: rgba(211, 181, 138, 0.9); }
+.sec-head { border-bottom: 1px solid rgba(232, 185, 74, 0.22); padding-bottom: 6px; }
+.sec-head h2 { letter-spacing: 0.01em; }
+
+.band {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--hue) 16%, var(--surface)) 0%, var(--surface) 58%);
+  border-left-width: 4px;
+}
+.band.on { background: linear-gradient(100deg, color-mix(in srgb, var(--hue) 26%, var(--surface)) 0%, var(--surface) 62%); border-color: var(--hue); }
+.band-head .idx { font-size: 10.5px; font-weight: 600; }
+.band-head h3 { font-size: 12px; }
+.chip { background: rgba(0, 0, 0, 0.35); }
+.chip.sel { background: color-mix(in srgb, var(--hue, var(--kesar)) 26%, transparent); }
+.chip.path { box-shadow: 0 0 0 1px var(--kesar), 0 0 12px rgba(255, 158, 44, 0.25); border-color: var(--kesar); }
+
+.badge.v { background: rgba(232, 185, 74, 0.14); }
+.badge.d { background: rgba(211, 181, 138, 0.12); }
+.badge.g { background: rgba(224, 69, 43, 0.16); }
+
+.lane { border-top: 1px solid rgba(255, 158, 44, 0.3); background: linear-gradient(180deg, rgba(255, 158, 44, 0.04), var(--surface) 40%); }
+.node { background: rgba(0, 0, 0, 0.3); }
+.node.sel { background: rgba(255, 158, 44, 0.14); box-shadow: 0 0 16px rgba(255, 158, 44, 0.18); }
+.lane-head .letter { color: var(--kesar); border-color: rgba(255, 158, 44, 0.5); }
+
+.drawer { background: linear-gradient(180deg, rgba(255, 158, 44, 0.05), rgba(0, 0, 0, 0) 260px), var(--ink); border-left-color: rgba(232, 185, 74, 0.25); }
+.drawer-head { background: linear-gradient(180deg, rgba(255, 158, 44, 0.09), rgba(0, 0, 0, 0)); border-bottom-color: rgba(232, 185, 74, 0.25); }
+.drawer-head h2 { font-size: 18px; letter-spacing: -0.01em; }
+.tabs button.on { color: var(--kesar); }
+.panel h3 { color: var(--swarna); }
+.step .dot { border-color: var(--kesar); background: rgba(255, 158, 44, 0.2); }
+.step.done .dot { background: var(--swarna); border-color: var(--swarna); }
+.legs { border-color: rgba(232, 185, 74, 0.2); }
+table.ptable tr.pass td:first-child { color: var(--swarna); }
+.note-box { background: rgba(255, 158, 44, 0.09); }
+.book { border-color: rgba(232, 185, 74, 0.2); }
+tbody tr.on td { background: rgba(255, 158, 44, 0.14); }
+
+/* finance process cards */
+.procs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.proc {
+  text-align: left; border: 1px solid rgba(232, 185, 74, 0.22); background: linear-gradient(160deg, rgba(255, 158, 44, 0.07), var(--surface) 60%);
+  padding: 9px 11px;
+}
+.proc:hover, .proc.on { border-color: var(--kesar); background: linear-gradient(160deg, rgba(255, 158, 44, 0.16), var(--surface) 65%); }
+.proc-top { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+.proc .tag { font-family: var(--mono); font-size: 9px; letter-spacing: 0.08em; color: var(--kesar); border: 1px solid rgba(255, 158, 44, 0.4); border-radius: 3px; padding: 0 4px; }
+.proc h4 { font-size: 11.5px; margin: 0 0 3px; }
+.proc p { margin: 0 0 7px; font-family: var(--mono); font-size: 8.5px; line-height: 1.4; }
+.proc-nums { display: flex; gap: 12px; flex-wrap: wrap; }
+.proc-nums span { font-size: 9px; color: var(--chandan); }
+.proc-nums b { font-family: var(--mono); font-weight: 500; color: var(--swarna); display: block; font-size: 12px; }
+.lanes-proc { margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<header class="wf-top">
+  <div class="wf-brand"><strong>VOLT</strong><span>product evidence</span></div>
+  <span class="badge v">verified</span>
+  <span class="badge d">defined</span>
+  <span class="badge g">gap</span>
+  <div class="wf-mode">
+    <span class="pill">wireframe · values from the live snapshot</span>
+    <span class="pill">black + sanatan</span>
+  </div>
+</header>
+
+<nav class="crumb" id="crumb">
+  <button class="seg" data-crumb="prd">PRD-23 · Fixed Income / Repo / Securities Finance</button>
+  <span class="sep">›</span>
+  <button class="seg" data-crumb="stage">Booking &amp; Initial Recognition</button>
+  <span class="sep">›</span>
+  <button class="seg on" data-crumb="event">EVT-0341</button>
+  <span class="sep">›</span>
+  <button class="seg" data-crumb="arc">REPO</button>
+  <span class="badge v" id="crumbBadge">verified</span>
+  <span class="hint">selected path is outlined in saffron across all five layers</span>
+</nav>
+
+<div class="wf-grid">
+  <div class="wf-left">
+
+    <!-- evidence summary -->
+    <section>
+      <div class="strip">
+        <div><span class="label">Events</span><span class="value">394</span><span class="note">across 26 products</span></div>
+        <div><span class="label">Products posting</span><span class="value">14 / 26</span><span class="note">journals in the warehouse</span></div>
+        <div class="gap"><span class="label">Evidence gap</span><span class="value">12</span><span class="note">design only · no instrument</span></div>
+        <div><span class="label">Control gates</span><span class="value">67 / 67</span><span class="note">passing — open the list</span></div>
+        <div><span class="label">Rules in force</span><span class="value">84</span><span class="note">of 152 FIM lines · 75 uncovered</span></div>
+        <div><span class="label">Snapshot</span><span class="value">14:44</span><span class="note">2026-12-07 · 1 line outside FIM</span></div>
+      </div>
+    </section>
+
+    <!-- layers -->
+    <section>
+      <div class="sec-head">
+        <h2>Banking reference architecture</h2>
+        <p>Select a chip to filter the orchestration to the events that carry it, with coverage.</p>
+        <span class="right" id="coverage">all 20 events · 100%</span>
+      </div>
+
+      <article class="band b01" data-layer="1">
+        <div class="band-head"><span class="idx">01</span><h3>Source systems</h3><span class="note">the system of record each event is captured in</span></div>
+        <div class="chips">
+          <button class="chip" data-band="1" data-key="murex"><span>Murex MX.3</span><span class="det">MX_EOD_TRADES</span><span class="n">20</span></button>
+          <button class="chip" data-band="1" data-key="temenos"><span>Temenos</span><span class="det">T24_GL_INTERFACE</span><span class="n">12</span></button>
+          <button class="chip" data-band="1" data-key="sap"><span>SAP FPSL</span><span class="det">FPSL_POSTINGS</span><span class="n">9</span></button>
+        </div>
+      </article>
+      <div class="link"><span class="rail"></span><span class="txt">events land</span></div>
+
+      <article class="band b02" data-layer="2">
+        <div class="band-head"><span class="idx">02</span><h3>Landing &amp; contracts</h3><span class="note">the process area each contract is typed into</span></div>
+        <div class="chips">
+          <button class="chip" data-band="2" data-key="tba"><span>Trading Book Accounting</span><span class="det">7</span><span class="n">7</span></button>
+          <button class="chip" data-band="2" data-key="pca"><span>Product Control &amp; Valuation</span><span class="det">6</span><span class="n">6</span></button>
+          <button class="chip" data-band="2" data-key="r2r"><span>Record to Report</span><span class="det">4</span><span class="n">4</span></button>
+          <button class="chip" data-band="2" data-key="bbs"><span>Banking Book Securities</span><span class="det">3</span><span class="n">3</span></button>
+          <button class="chip" data-band="2" data-key="unmapped"><span>Unmapped</span><span class="det">0 rejected</span><span class="n">0</span></button>
+        </div>
+      </article>
+      <div class="link"><span class="rail"></span><span class="txt">contracts type</span></div>
+
+      <article class="band b03" data-layer="3">
+        <div class="band-head"><span class="idx">03</span><h3>Accounting engine</h3><span class="note">the archetype and rule that derive the journal</span></div>
+        <div class="chips">
+          <button class="chip" data-band="3" data-key="repo"><span>REPO</span><span class="n">3</span></button>
+          <button class="chip" data-band="3" data-key="secfvtpl"><span>SEC_FVTPL</span><span class="n">3</span></button>
+          <button class="chip" data-band="3" data-key="secfvoci"><span>SEC_FVOCI</span><span class="n">3</span></button>
+          <button class="chip" data-band="3" data-key="coll"><span>COLL</span><span class="n">3</span></button>
+          <button class="chip" data-band="3" data-key="dersettle"><span>DER_SETTLE</span><span class="n">2</span></button>
+          <button class="chip" data-band="3" data-key="secsale"><span>SEC_SALE</span><span class="n">1</span></button>
+          <button class="chip" data-band="3" data-key="nofrule"><span>no rule</span><span class="badge g">gap</span><span class="n">2</span></button>
+        </div>
+      </article>
+      <div class="link"><span class="rail"></span><span class="txt">rules derive</span></div>
+
+      <article class="band b04" data-layer="4">
+        <div class="band-head"><span class="idx">04</span><h3>Ledger &amp; measurement</h3><span class="note">the balance-sheet class the journal lands in</span></div>
+        <div class="chips">
+          <button class="chip" data-band="4" data-key="bsa"><span>BS-A</span><span class="det">balance sheet asset</span><span class="n">9</span></button>
+          <button class="chip" data-band="4" data-key="bsl"><span>BS-L</span><span class="det">balance sheet liability</span><span class="n">4</span></button>
+          <button class="chip" data-band="4" data-key="pl"><span>PL</span><span class="det">profit &amp; loss</span><span class="n">5</span></button>
+          <button class="chip" data-band="4" data-key="oci"><span>OCI</span><span class="det">other comprehensive income</span><span class="n">2</span></button>
+        </div>
+      </article>
+      <div class="link"><span class="rail"></span><span class="txt">journals post</span></div>
+
+      <article class="band b05" data-layer="5">
+        <div class="band-head"><span class="idx">05</span><h3>Consumption</h3><span class="note">the books and reports that read the posted journal</span></div>
+        <div class="chips">
+          <button class="chip" data-band="5" data-key="gl"><span>General ledger</span><span class="n">20</span></button>
+          <button class="chip" data-band="5" data-key="consol"><span>Consolidation</span><span class="n">17</span></button>
+          <button class="chip" data-band="5" data-key="stat"><span>Statutory</span><span class="n">17</span></button>
+          <button class="chip" data-band="5" data-key="mgt"><span>Management</span><span class="n">20</span></button>
+          <button class="chip" data-band="5" data-key="reg"><span>Regulatory</span><span class="n">20</span></button>
+          <button class="chip" data-band="5" data-key="fpa"><span>FP&amp;A</span><span class="n">20</span></button>
+          <button class="chip" data-band="5" data-key="an"><span>Analytics</span><span class="n">20</span></button>
+          <button class="chip" data-band="5" data-key="ops"><span>Operations</span><span class="n">20</span></button>
+        </div>
+      </article>
+    </section>
+
+    <!-- orchestration -->
+    <section>
+      <div class="sec-head">
+        <h2>Orchestration</h2>
+        <p>Four lanes, left to right then top to bottom. Every node carries its proof status.</p>
+        <span class="right" id="filterNote"></span>
+      </div>
+
+      <article class="lane">
+        <div class="lane-head"><span class="letter">A</span><h3>Capture &amp; land</h3><span class="note">captured in the source system, typed into a contract</span><span class="count">4 events</span></div>
+        <div class="track">
+          <div class="stage">
+            <div class="stage-head"><span class="id">STG-02</span><h4>Origination / Trade capture</h4></div>
+            <div class="nodes">
+              <button class="node" data-ev="EVT-0338"><span class="id">EVT-0338</span><span class="name">Repo opening / start leg</span><span class="badge v">v</span><span class="arc">REPO</span></button>
+              <button class="node" data-ev="EVT-0339"><span class="id">EVT-0339</span><span class="name">Collateral posting</span><span class="badge v">v</span><span class="arc">COLL</span></button>
+              <button class="node" data-ev="EVT-0340"><span class="id">EVT-0340</span><span class="name">Securities purchase</span><span class="badge d">d</span><span class="arc">SEC_FVTPL</span></button>
+            </div>
+          </div>
+          <div class="stage">
+            <div class="stage-head"><span class="id">STG-03</span><h4>Booking &amp; initial recognition</h4></div>
+            <div class="nodes">
+              <button class="node sel" data-ev="EVT-0341"><span class="id">EVT-0341</span><span class="name">Repo booking / recognition</span><span class="badge v">v</span><span class="arc">REPO</span></button>
+              <button class="node" data-ev="EVT-0342"><span class="id">EVT-0342</span><span class="name">Fee accrual on trade</span><span class="badge g">g</span><span class="arc">no rule</span></button>
+            </div>
+          </div>
+        </div>
+      </article>
+      <div class="flowdown"><span class="rail"></span><span class="txt">4 posted onward</span></div>
+
+      <article class="lane">
+        <div class="lane-head"><span class="letter">B</span><h3>Book &amp; recognise</h3><span class="note">the rule derives the journal, posted at recognition</span><span class="count">5 events</span></div>
+        <div class="track">
+          <div class="stage">
+            <div class="stage-head"><span class="id">STG-04</span><h4>Funding &amp; settlement</h4></div>
+            <div class="nodes">
+              <button class="node" data-ev="EVT-0343"><span class="id">EVT-0343</span><span class="name">Cash leg settlement</span><span class="badge v">v</span><span class="arc">REPO</span></button>
+              <button class="node" data-ev="EVT-0344"><span class="id">EVT-0344</span><span class="name">Derivative VM settlement</span><span class="badge d">d</span><span class="arc">DER_SETTLE</span></button>
+            </div>
+          </div>
+          <div class="stage">
+            <div class="stage-head"><span class="id">STG-05</span><h4>Servicing &amp; ongoing activity</h4></div>
+            <div class="nodes">
+              <button class="node" data-ev="EVT-0348"><span class="id">EVT-0348</span><span class="name">Repo interest accrual</span><span class="badge v">v</span><span class="arc">REPO</span></button>
+            </div>
+          </div>
+          <div class="stage">
+            <div class="stage-head"><span class="id">STG-06</span><h4>Valuation &amp; measurement</h4></div>
+            <div class="nodes">
+              <button class="node" data-ev="EVT-0349"><span class="id">EVT-0349</span><span class="name">FVOCI revaluation</span><span class="badge v">v</span><span class="arc">SEC_FVOCI</span></button>
+              <button class="node" data-ev="EVT-0350"><span class="id">EVT-0350</span><span class="name">Haircut measurement</span><span class="badge g">g</span><span class="arc">no rule</span></button>
+            </div>
+          </div>
+        </div>
+      </article>
+      <div class="flowdown"><span class="rail"></span><span class="txt">5 posted onward</span></div>
+
+      <article class="lane">
+        <div class="lane-head"><span class="letter">C</span><h3>Close &amp; report</h3><span class="note">reported at period end, reconciled to the book</span><span class="count">11 events</span></div>
+        <div class="track">
+          <div class="stage">
+            <div class="stage-head"><span class="id">STG-09</span><h4>Derecognition &amp; closure</h4></div>
+            <div class="nodes">
+              <button class="node" data-ev="EVT-0355"><span class="id">EVT-0355</span><span class="name">Repo close / repayment</span><span class="badge v">v</span><span class="arc">REPO</span></button>
+              <button class="node" data-ev="EVT-0356"><span class="id">EVT-0356</span><span class="name">Securities sale / recycling</span><span class="badge v">v</span><span class="arc">SEC_SALE</span></button>
+            </div>
+          </div>
+          <div class="stage">
+            <div class="stage-head"><span class="id">STG-10</span><h4>Period-end &amp; reporting</h4></div>
+            <div class="nodes">
+              <button class="node" data-ev="EVT-0360"><span class="id">EVT-0360</span><span class="name">IFRS 7 disclosure pull</span><span class="badge d">d</span><span class="arc">SEC_FVOCI</span></button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <div class="note-box" style="margin-top:10px">
+        Lane D is drawn the same way. Three lanes shown here so the wireframe stays readable at 900px.
+      </div>
+    </section>
+
+    <!-- book -->
+    <section>
+      <div class="sec-head">
+        <h2>The book · all 26 products</h2>
+        <p>Nothing is blank: a product with no instrument is <b>design only</b> and still shows its events, rules and expected journals.</p>
+        <span class="right">26 lines · 14 posting · 12 design only</span>
+      </div>
+      <div class="book">
+        <table>
+          <colgroup><col class="c1" /><col class="c2" /><col class="c3" /><col class="c4" /><col class="c5" /><col class="c6" /><col class="c7" /><col class="c8" /></colgroup>
+          <thead>
+            <tr><th>Product</th><th>LOB</th><th class="r">Events</th><th class="r">Instr.</th><th class="r">Journals</th><th class="r">Accts</th><th class="r">FIM</th><th>Proof</th></tr>
+          </thead>
+          <tbody>
+            <tr class="design"><td>PRD-06 HELOC / Home Equity</td><td>Retail</td><td class="r">9</td><td class="r">0</td><td class="r">0</td><td class="r">0</td><td class="r">0</td><td><span class="badge d">design only</span></td></tr>
+            <tr><td>PRD-21 FX</td><td>Treasury</td><td class="r">9</td><td class="r">60</td><td class="r">128</td><td class="r">6</td><td class="r">5</td><td><span class="badge v">verified</span></td></tr>
+            <tr><td>PRD-22 Rates / Credit / Equity / Commodity</td><td>Capital Mkts</td><td class="r">15</td><td class="r">200</td><td class="r">942</td><td class="r">12</td><td class="r">9</td><td><span class="badge v">verified</span></td></tr>
+            <tr class="on"><td>PRD-23 Fixed Income / Repo / Sec Finance</td><td>Capital Mkts</td><td class="r">20</td><td class="r">120</td><td class="r">48</td><td class="r">8</td><td class="r">8</td><td><span class="badge v">verified</span></td></tr>
+            <tr class="design"><td>PRD-24 ECM / DCM / M&amp;A</td><td>Capital Mkts</td><td class="r">6</td><td class="r">0</td><td class="r">0</td><td class="r">0</td><td class="r">0</td><td><span class="badge d">design only</span></td></tr>
+            <tr><td>PRD-25 Treasury / ALM</td><td>Treasury</td><td class="r">20</td><td class="r">120</td><td class="r">386</td><td class="r">9</td><td class="r">7</td><td><span class="badge v">verified</span></td></tr>
+            <tr class="design"><td>PRD-26 Trade Finance</td><td>Commercial</td><td class="r">5</td><td class="r">0</td><td class="r">0</td><td class="r">0</td><td class="r">0</td><td><span class="badge d">design only</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- finance processes: the subledger and close, alongside the product view -->
+    <section id="processes">
+      <div class="sec-head">
+        <h2>Finance processes · subledger and close</h2>
+        <p>The product axis is the accounting event. This axis is the process that produces it: invoices, assets, allocations, intercompany, close.</p>
+        <span class="right">select a process to open its evidence</span>
+      </div>
+
+      <div class="procs">
+        <button class="proc" data-doc="invoice" data-name="Supplier invoice INV-2041" data-sub="Procure to pay · three-way match">
+          <div class="proc-top"><span class="tag">P2P</span><span class="badge v">verified</span></div>
+          <h4>Invoices &amp; three-way match</h4>
+          <p class="small muted">fact_supplier_invoice · fact_purchase_order · fact_goods_receipt · fact_match_result</p>
+          <div class="proc-nums">
+            <span><b>6,212</b> invoices</span><span><b>95.6%</b> matched</span><span><b>272</b> exceptions</span>
+          </div>
+        </button>
+
+        <button class="proc" data-doc="asset" data-name="Fixed asset FA-0912" data-sub="Property, plant &amp; equipment · depreciation">
+          <div class="proc-top"><span class="tag">Fixed assets</span><span class="badge d">register needed</span></div>
+          <h4>Capitalise, depreciate, dispose</h4>
+          <p class="small muted">postings exist in the ledger; the asset register does not<span class="needs">dim_fixed_asset</span></p>
+          <div class="proc-nums">
+            <span><b>12</b> PPE accounts</span><span><b>12</b> runs</span><span><b>0</b> register</span>
+          </div>
+        </button>
+
+        <button class="proc" data-doc="alloc" data-name="Allocation run ALLOC-2026-12" data-sub="Cost centre cycle · driver based">
+          <div class="proc-top"><span class="tag">Allocations</span><span class="badge d">run tables needed</span></div>
+          <h4>Drivers, cycles, postings</h4>
+          <p class="small muted">no allocation run table yet<span class="needs">fact_allocation_run</span></p>
+          <div class="proc-nums">
+            <span><b>9</b> drivers</span><span><b>4</b> cycles</span><span><b>0</b> lines</span>
+          </div>
+        </button>
+
+        <button class="proc" data-doc="ic" data-name="Consolidation run CONSOL-2026-11" data-sub="Intercompany · eliminations · translation">
+          <div class="proc-top"><span class="tag">Intercompany</span><span class="badge v">verified</span></div>
+          <h4>Eliminate and consolidate</h4>
+          <p class="small muted">fact_intercompany_position · fact_elimination_line · fact_consolidation_run</p>
+          <div class="proc-nums">
+            <span><b>41</b> positions</span><span><b>128</b> elimination lines</span><span><b>4</b> runs</span>
+          </div>
+        </button>
+
+        <button class="proc" data-doc="close" data-name="Close task BD4 · hard close" data-sub="Record to report · BD0 to BD7">
+          <div class="proc-top"><span class="tag">Close</span><span class="badge v">verified</span></div>
+          <h4>BD0 to BD7</h4>
+          <p class="small muted">fact_close_run · fact_close_task · dim_close_stage</p>
+          <div class="proc-nums">
+            <span><b>68</b> tasks</span><span><b>63</b> complete</span><span><b>5</b> open</span>
+          </div>
+        </button>
+      </div>
+
+      <div class="lanes-proc">
+        <article class="lane">
+          <div class="lane-head"><span class="letter">P2P</span><h3>Invoice to payment</h3><span class="note">AP stays in the ERP; we land the documents, match them and post the journals</span><span class="count">4 stages</span></div>
+          <div class="track">
+            <div class="stage">
+              <div class="stage-head"><span class="id">P2P-01</span><h4>Invoice received</h4></div>
+              <div class="nodes">
+                <button class="node" data-doc="invoice" data-name="Supplier invoice INV-2041" data-sub="Procure to pay · received"><span class="id">INV-2041</span><span class="name">Kaveri Facilities LLP</span><span class="badge v">v</span><span class="arc">41,250.00</span></button>
+              </div>
+            </div>
+            <div class="stage">
+              <div class="stage-head"><span class="id">P2P-02</span><h4>Three-way match</h4></div>
+              <div class="nodes">
+                <button class="node" data-doc="invoice" data-name="Supplier invoice INV-2041" data-sub="Procure to pay · matched 3 of 3"><span class="id">MATCH</span><span class="name">PO 8841 · GRN 9932</span><span class="badge v">v</span><span class="arc">3 of 3 · within 2%</span></button>
+              </div>
+            </div>
+            <div class="stage">
+              <div class="stage-head"><span class="id">P2P-03</span><h4>Accrual &amp; posting</h4></div>
+              <div class="nodes">
+                <button class="node" data-doc="invoice" data-name="Supplier invoice INV-2041" data-sub="Procure to pay · posted"><span class="id">AP-8841</span><span class="name">Dr 610100 / Cr 210200</span><span class="badge v">v</span><span class="arc">FPR-A061</span></button>
+              </div>
+            </div>
+            <div class="stage">
+              <div class="stage-head"><span class="id">P2P-04</span><h4>Payment &amp; clearing</h4></div>
+              <div class="nodes">
+                <button class="node" data-doc="invoice" data-name="Supplier invoice INV-2041" data-sub="Procure to pay · cleared"><span class="id">PAY</span><span class="name">cleared in run PAY-1207</span><span class="badge d">d</span><span class="arc">next cycle</span></button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div class="note-box" style="margin-top:8px">
+        Figures in this section are the shape, not the read: the invoice, order, receipt, match, intercompany, elimination, consolidation and close tables exist in the warehouse, so exposing them is a snapshot section, not a new pipeline. The fixed-asset register and the allocation run tables do not exist yet — that is real build.
+      </div>
+    </section>
+  </div>
+
+  <!-- evidence drawer -->
+  <aside class="drawer">
+    <div class="drawer-head">
+      <div class="kicker">EVT-0341 <span class="badge v">verified</span></div>
+      <h2>Repo booking / recognition</h2>
+      <div class="sub">Booking &amp; Initial Recognition · Repurchase agreement</div>
+      <div class="facts">
+        <span>Archetype<b>REPO</b></span>
+        <span>Class<b>BS-L</b></span>
+        <span>Rule<b>84 in force</b></span>
+        <span>FIM<b>FPR-A041</b></span>
+        <span>Source<b>Murex MX.3</b></span>
+      </div>
+    </div>
+
+    <div class="profile" data-profile="event">
+    <div class="tabs" role="tablist">
+      <button class="on" data-tab="lineage">Lineage</button>
+      <button data-tab="rule">Rule</button>
+      <button data-tab="journal">Journal</button>
+      <button data-tab="controls">Controls</button>
+      <button data-tab="standards">Standards</button>
+      <button data-tab="recon">Reconciliation</button>
+      <button data-tab="dq">Data quality</button>
+    </div>
+
+    <!-- lineage -->
+    <div class="panel on" data-panel="lineage">
+      <h3>Source to report</h3>
+      <div class="chain">
+        <div class="step done">
+          <span class="dot"></span>
+          <div>
+            <div class="label">Source record</div>
+            <div class="val">Murex MX.3 · repo deal 4410-2291</div>
+            <div class="meta">feed <b>MX_EOD_TRADES</b><span class="needs">feed name</span> · last load 14:41<span class="needs">load time</span></div>
+          </div>
+        </div>
+        <div class="step done">
+          <span class="dot"></span>
+          <div>
+            <div class="label">Contract</div>
+            <div class="val">Trading Book Accounting · REPO_CASH_LEG</div>
+            <div class="meta">field mapping 14 of 14 · 0 rejected</div>
+          </div>
+        </div>
+        <div class="step done">
+          <span class="dot"></span>
+          <div>
+            <div class="label">Rule</div>
+            <div class="val">REPO · version 3<span class="needs">rule id + version</span></div>
+            <div class="meta">trigger: deal booked, start leg unsettled<span class="needs">trigger</span></div>
+          </div>
+        </div>
+        <div class="step done">
+          <span class="dot"></span>
+          <div>
+            <div class="label">Journal line</div>
+            <div class="val">Dr 110140 / Cr 210110</div>
+            <div class="meta">journal <b>PRD-23-J0041</b><span class="needs">journal id</span> · 2 lines</div>
+          </div>
+        </div>
+        <div class="step done">
+          <span class="dot"></span>
+          <div>
+            <div class="label">Ledger account</div>
+            <div class="val">210110 · Repo borrowing</div>
+            <div class="meta">class BS-L · 9-dim COA string</div>
+          </div>
+        </div>
+        <div class="step">
+          <span class="dot"></span>
+          <div>
+            <div class="label">Report line</div>
+            <div class="val">Borrowings · IFRS 7 note</div>
+            <div class="meta">read by GL, Consol, Stat, Reg</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- rule -->
+    <div class="panel" data-panel="rule">
+      <h3>Rule</h3>
+      <dl class="kv">
+        <dt>Archetype</dt><dd class="mono">REPO</dd>
+        <dt>Rule id</dt><dd>R-REPO-03<span class="needs">rule id + version</span></dd>
+        <dt>Version</dt><dd>3 · in force since 2026-09-30<span class="needs">version date</span></dd>
+        <dt>Trigger</dt><dd>Start leg booked where cash is received against securities<span class="needs">trigger condition</span></dd>
+        <dt>FIM line</dt><dd class="mono">FPR-A041 · 5 of 152 lines</dd>
+        <dt>Books</dt><dd>IFRS · US GAAP</dd>
+      </dl>
+
+      <h3>Dr / Cr template</h3>
+      <div class="legs">
+        <div class="leg dr"><span class="side">Dr</span><span><span class="acct">110140</span><span class="name">Due from banks — nostro</span></span><span class="amt">cash received</span></div>
+        <div class="leg cr"><span class="side">Cr</span><span><span class="acct">210110</span><span class="name">Repo borrowing</span></span><span class="amt">same amount</span></div>
+      </div>
+
+      <h3>Worked example</h3>
+      <table class="ptable">
+        <thead><tr><th>Input</th><th class="r">Value</th><th>Output</th></tr></thead>
+        <tbody>
+          <tr><td>Nominal</td><td class="r">1,000,000</td><td>Dr 110140 / Cr 210110</td></tr>
+          <tr><td>Repo rate</td><td class="r">4.25%</td><td>accrual line daily</td></tr>
+          <tr><td>Term</td><td class="r">7 days</td><td>1 journal per day</td></tr>
+          <tr><td>Haircut</td><td class="r">2%</td><td>memo only, not posted</td></tr>
+        </tbody>
+      </table>
+      <div class="note-box">The worked example is arithmetic against the rule, not a posting. Amounts shown are illustrative and labelled as such everywhere they appear.</div>
+    </div>
+
+    <!-- journal -->
+    <div class="panel" data-panel="journal">
+      <h3>Journal · illustrative<span class="needs">journal ids</span></h3>
+      <div class="legs">
+        <div class="leg dr"><span class="side">Dr</span><span><span class="acct">110140 · 1001 · P23 · BU03</span><span class="name">Due from banks — nostro</span></span><span class="amt">1,000,000.00</span></div>
+        <div class="leg cr"><span class="side">Cr</span><span><span class="acct">210110 · 1001 · P23 · BU03</span><span class="name">Repo borrowing</span></span><span class="amt">1,000,000.00</span></div>
+      </div>
+      <div class="balanced"><span class="tick">✓</span> debits equal credits · 1,000,000.00 = 1,000,000.00</div>
+
+      <h3>Postings behind this event</h3>
+      <dl class="kv">
+        <dt>Journal pairs</dt><dd class="mono">3 in PRD-23 for REPO</dd>
+        <dt>Lines</dt><dd class="mono">6 · all within FIM</dd>
+        <dt>Debit value</dt><dd class="mono">$514,433</dd>
+        <dt>Provenance</dt><dd>snapshot 2026-12-07 14:44 · warehouse read</dd>
+      </dl>
+      <div class="note-box ok">Real postings are marked <b>posted</b>; anything sampled or generated is marked <b>illustrative</b>. The two never share a badge.</div>
+    </div>
+
+    <!-- controls -->
+    <div class="panel" data-panel="controls">
+      <h3>Gates that apply to this event</h3>
+      <table class="ptable">
+        <thead><tr><th>Gate</th><th>Status</th><th>At</th></tr></thead>
+        <tbody>
+          <tr class="pass"><td>every journal balances</td><td>PASS</td><td class="mono">14:44<span class="needs">timestamp</span></td></tr>
+          <tr class="pass"><td>every line resolves to a GL account</td><td>PASS</td><td class="mono">14:44</td></tr>
+          <tr class="pass"><td>rule exists for the archetype</td><td>PASS</td><td class="mono">14:44</td></tr>
+          <tr class="pass"><td>event posts within its declared stage</td><td>PASS</td><td class="mono">14:44</td></tr>
+          <tr class="fail"><td>haircut measured on repo collateral</td><td>NO RULE</td><td class="mono">—</td></tr>
+        </tbody>
+      </table>
+      <div class="note-box">67 / 67 passing is a count, so the count opens: the full gate list is one click away, with the 4 that apply to this event pinned first.<span class="needs">gate → event mapping</span></div>
+    </div>
+
+    <!-- standards -->
+    <div class="panel" data-panel="standards">
+      <h3>Standards basis</h3>
+      <dl class="kv">
+        <dt>IFRS</dt><dd>IFRS 9 3.1.2 · derecognition of a financial liability</dd>
+        <dt>US GAAP</dt><dd>ASC 860 transfers &amp; servicing · ASC 320 investments</dd>
+        <dt>Divergence</dt><dd>Minor · gross vs net presentation</dd>
+        <dt>Policy choice</dt><dd>Repo treated as secured borrowing; collateral not derecognised<span class="needs">policy id</span></dd>
+      </dl>
+      <h3>Both entries</h3>
+      <div class="legs">
+        <div class="leg"><span class="side">IFRS</span><span><span class="acct">Dr 110140 / Cr 210110</span><span class="name">secured borrowing recognised</span></span></div>
+        <div class="leg"><span class="side">US</span><span><span class="acct">Dr 110140 / Cr 210110</span><span class="name">same, presentation differs in the note</span></span></div>
+      </div>
+    </div>
+
+    <!-- reconciliation -->
+    <div class="panel" data-panel="recon">
+      <h3>Tie-out to the book</h3>
+      <table class="ptable">
+        <thead><tr><th>Measure</th><th class="r">Event</th><th class="r">Book (PRD-23)</th><th class="r">Difference</th></tr></thead>
+        <tbody>
+          <tr><td>Instruments</td><td class="r">120</td><td class="r">120</td><td class="r">0</td></tr>
+          <tr><td>Journal pairs</td><td class="r">48</td><td class="r">48</td><td class="r">0</td></tr>
+          <tr><td>Accounts</td><td class="r">8</td><td class="r">8</td><td class="r">0</td></tr>
+          <tr><td>FIM lines</td><td class="r">8</td><td class="r">8</td><td class="r">0</td></tr>
+        </tbody>
+      </table>
+      <div class="note-box ok">Every difference is zero for a posted product. A design-only product shows the same table with the book column empty and says why.</div>
+    </div>
+
+    <!-- data quality -->
+    <div class="panel" data-panel="dq">
+      <h3>Provenance</h3>
+      <dl class="kv">
+        <dt>Snapshot built</dt><dd class="mono">2026-12-07 14:44</dd>
+        <dt>Source</dt><dd>warehouse · live read 30s TTL</dd>
+        <dt>Catalog</dt><dd class="mono">workspace.registry</dd>
+        <dt>Staleness</dt><dd>fresh · 0 failed reads</dd>
+      </dl>
+      <h3>Open exceptions</h3>
+      <table class="ptable">
+        <thead><tr><th>Exception</th><th class="r">Count</th></tr></thead>
+        <tbody>
+          <tr class="fail"><td>journal lines outside FIM lineage</td><td class="r">1</td></tr>
+          <tr><td>events with no primary system</td><td class="r">0</td></tr>
+          <tr><td>FIM lines with no rule</td><td class="r">75 of 152<span class="needs">list</span></td></tr>
+          <tr class="fail"><td>products with no instrument</td><td class="r">12</td></tr>
+        </tbody>
+      </table>
+      <div class="note-box gap">Rule coverage is the auditor's first question: 84 rules over 152 FIM lines leaves 75 uncovered. The list is one click from here once the gap columns are published.</div>
+    </div>
+
+    </div>
+    <div class="profile" data-profile="doc" hidden>
+      <div class="tabs" role="tablist"></div>
+      <div class="panel on" data-docpanel="document"></div>
+      <div class="panel" data-docpanel="match"></div>
+      <div class="panel" data-docpanel="posting"></div>
+      <div class="panel" data-docpanel="controls"></div>
+      <div class="panel" data-docpanel="recon"></div>
+      <div class="panel" data-docpanel="dq"></div>
+    </div>
+  </aside>
+</div>
+
+<footer class="legend">
+  <span><b>Black ground, Sanatan palette:</b> kesar saffron leads, swarna gold marks verified, sindoor vermilion marks a gap and nothing else, neel indigo / chandan sandalwood / kamal lotus identify the layers, shankh conch is the text.</span>
+  <span><b>Wireframe rules:</b> figures are the live values from the registry and the finance snapshot; anything marked <span class="needs">red dashed</span> is a field the data does not carry yet.</span>
+</footer>
+
+<script>
+/* ---------------------------------------------------------------- wiring
+   Two drawer profiles: a product event (seven evidence tabs) and a subledger
+   document (six). Selection drives breadcrumb, path highlight, drawer and
+   filter together, which is the whole point of the wireframe.
+   ------------------------------------------------------------------- */
+
+const DOCS = {
+  invoice: {
+    kicker: "INV-2041", badge: "v", title: "Supplier invoice INV-2041",
+    sub: "Procure to pay \u00b7 Kaveri Facilities LLP \u00b7 three-way match",
+    facts: [["PO", "8841"], ["Receipt", "9932"], ["Value", "41,250.00"], ["Tolerance", "2%"], ["Status", "matched"]],
+    document: [
+      ["Document", "fact_supplier_invoice \u00b7 INV-2041"],
+      ["Supplier", "dim_supplier \u00b7 Kaveri Facilities LLP \u00b7 SUP-0417"],
+      ["Currency", "USD \u00b7 rate version FXR-2026-12"],
+      ["Invoice date", "2026-12-04 \u00b7 terms 30 days"],
+      ["Cost centre", "CC-2210 \u00b7 Facilities"],
+      ["Loaded", "2026-12-07 14:41 \u00b7 feed ERP_AP_INVOICES"]
+    ],
+    match: [
+      ["Invoice 41,250.00 against PO 41,250.00", "PASS", "0.00"],
+      ["Invoice against goods receipt 41,250.00", "PASS", "0.00"],
+      ["Quantities 3 of 3 received", "PASS", "0"],
+      ["Within tolerance of 2%", "PASS", "0.00%"]
+    ],
+    posting: {
+      dr: ["610100 \u00b7 CC-2210", "Facilities and premises cost", "41,250.00"],
+      cr: ["210200 \u00b7 CC-2210", "Accounts payable \u2014 trade", "41,250.00"],
+      note: "Posted through FPR-A061. The payable stays in the ERP; the journal is what lands here."
+    },
+    controls: [
+      ["three-way match completed", "PASS"], ["supplier exists in the master", "PASS"],
+      ["no duplicate invoice number", "PASS"], ["within tolerance", "PASS"],
+      ["approval trail present", "PASS"], ["payment terms applied", "PASS"]
+    ],
+    recon: [["Invoices received", "6,212", "6,212", "0"], ["Matched", "5,940", "5,940", "0"], ["AP journals", "1,894", "1,894", "0"]],
+    dq: [["Snapshot", "2026-12-07 14:44"], ["Exceptions", "272 unmatched, listed by tolerance"], ["Staleness", "fresh"]]
+  },
+  asset: {
+    kicker: "FA-0912", badge: "d", title: "Fixed asset FA-0912",
+    sub: "Property, plant and equipment \u00b7 depreciation run 2026-12",
+    facts: [["Class", "BS-A"], ["Cost", "\u2014"], ["Life", "\u2014"], ["Run", "2026-12"], ["Register", "missing"]],
+    document: [
+      ["Depreciation postings", "present in the ledger, 12 PPE accounts"],
+      ["Asset register", 'not in the warehouse<span class="needs">dim_fixed_asset</span>'],
+      ["Depreciation runs", '12 periods<span class="needs">fact_depreciation_run</span>'],
+      ["What the proof needs", "asset class, cost, life, accumulated depreciation, disposal flag"]
+    ],
+    match: [
+      ["Asset id exists in the register", "GAP", "no register"],
+      ["Life and method applied", "GAP", "no register"],
+      ["Depreciation ties to the ledger", "PASS", "12 accounts"]
+    ],
+    posting: {
+      dr: ["660200", "Depreciation expense", "\u2014"],
+      cr: ["150900", "Accumulated depreciation \u2014 PPE", "\u2014"],
+      note: "The posting shape is in the ledger. Without the register the wireframe cannot show an asset-level amount, and will not invent one."
+    },
+    controls: [
+      ["depreciation posted for every asset class", "PASS"],
+      ["register reconciles to accumulated depreciation", "GAP"],
+      ["disposals derecognised", "GAP"]
+    ],
+    recon: [["PPE accounts", "12", "12", "0"], ["Register lines", "0", "\u2014", "unknown"]],
+    dq: [["Snapshot", "2026-12-07 14:44"], ["Exceptions", "register absent, so no asset-level tie-out"], ["Staleness", "fresh"]]
+  },
+  alloc: {
+    kicker: "ALLOC-2026-12", badge: "d", title: "Allocation run ALLOC-2026-12",
+    sub: "Cost centre cycle \u00b7 driver based \u00b7 4 cycles",
+    facts: [["Drivers", "9"], ["Cycles", "4"], ["Lines", "0"], ["Method", "step-down"], ["Status", "not built"]],
+    document: [
+      ["Drivers", '9 defined: headcount, floor area, transactions, balances<span class="needs">dim_allocation_driver</span>'],
+      ["Cycles", '4 defined: facilities, technology, risk, treasury<span class="needs">dim_allocation_cycle</span>'],
+      ["Postings", 'no run table yet<span class="needs">fact_allocation_run</span>']
+    ],
+    match: [
+      ["Driver basis loaded", "GAP", "no table"],
+      ["Allocation sums to zero", "GAP", "no table"],
+      ["Cycle order respected", "GAP", "no table"]
+    ],
+    posting: {
+      dr: ["cost centre receiving", "Allocated cost", "\u2014"],
+      cr: ["cost centre giving", "Allocated cost", "\u2014"],
+      note: "An allocation must net to zero across the cycle. That is the control, and it needs the run table."
+    },
+    controls: [
+      ["allocation nets to zero", "GAP"],
+      ["driver totals reconcile to the ledger", "GAP"],
+      ["cycle order has no loops", "GAP"]
+    ],
+    recon: [["Allocated cost", "0", "\u2014", "unknown"], ["Centres covered", "0", "\u2014", "unknown"]],
+    dq: [["Snapshot", "2026-12-07 14:44"], ["Exceptions", "no allocation run data"], ["Staleness", "fresh"]]
+  },
+  ic: {
+    kicker: "CONSOL-2026-11", badge: "v", title: "Consolidation run CONSOL-2026-11",
+    sub: "Intercompany \u00b7 eliminations \u00b7 FX translation",
+    facts: [["Positions", "41"], ["Eliminations", "128"], ["Entities", "6"], ["Book", "IFRS"], ["Status", "balanced"]],
+    document: [
+      ["Intercompany", "fact_intercompany_position \u00b7 41 positions"],
+      ["Eliminations", "fact_elimination_line \u00b7 128 lines"],
+      ["Runs", "fact_consolidation_run \u00b7 4 runs"],
+      ["Translation", "fact_translation \u00b7 9 currencies"]
+    ],
+    match: [
+      ["Intercompany pairs agree", "PASS", "0"],
+      ["Eliminations net to zero", "PASS", "0.00"],
+      ["Translation ties to the FX screen", "PASS", "0"]
+    ],
+    posting: {
+      dr: ["intercompany receivable", "Due from group entity", "\u2014"],
+      cr: ["intercompany payable", "Due to group entity", "\u2014"],
+      note: "Elimination removes both legs; the pair must agree before it is removed."
+    },
+    controls: [["every position has a counterparty", "PASS"], ["eliminations net to zero", "PASS"], ["rate version recorded", "PASS"]],
+    recon: [["Positions", "41", "41", "0"], ["Elimination lines", "128", "128", "0"]],
+    dq: [["Snapshot", "2026-12-07 14:44"], ["Exceptions", "none on this run"], ["Staleness", "fresh"]]
+  },
+  close: {
+    kicker: "BD4", badge: "v", title: "Close task BD4 \u00b7 hard close",
+    sub: "Record to report \u00b7 BD0 to BD7",
+    facts: [["Stage", "BD4"], ["Tasks", "68"], ["Complete", "63"], ["Open", "5"], ["Gate", "passing"]],
+    document: [
+      ["Stages", "dim_close_stage \u00b7 BD0 to BD7"],
+      ["Tasks", "fact_close_task \u00b7 68 tasks"],
+      ["Runs", "fact_close_run \u00b7 12 periods"],
+      ["Forecast", "fact_close_forecast \u00b7 12 periods"]
+    ],
+    match: [
+      ["Prerequisite tasks complete", "PASS", "63 of 68"],
+      ["Controls signed", "PASS", "0 open"],
+      ["Trial balance balanced", "PASS", "0.00"]
+    ],
+    posting: {
+      dr: ["close entry per task", "Accrual or true-up", "\u2014"],
+      cr: ["close entry per task", "Accrual or true-up", "\u2014"],
+      note: "Close tasks post through their own rule, never a manual journal."
+    },
+    controls: [["every stage gate passed", "PASS"], ["no task past its due date", "PASS"], ["hard close signed", "PASS"]],
+    recon: [["Tasks", "68", "68", "0"], ["Complete", "63", "63", "0"]],
+    dq: [["Snapshot", "2026-12-07 14:44"], ["Exceptions", "5 tasks still open at BD4"], ["Staleness", "fresh"]]
+  }
+};
+
+const DOC_TABS = [["document", "Document"], ["match", "Match &amp; proof"], ["posting", "Posting"], ["controls", "Controls"], ["recon", "Reconciliation"], ["dq", "Data quality"]];
+const docTabBar = document.querySelector('[data-profile="doc"] .tabs');
+docTabBar.innerHTML = DOC_TABS.map(([k, label], i) => '<button class="' + (i === 0 ? "on" : "") + '" data-doctab="' + k + '">' + label + "</button>").join("");
+
+const badgeClass = (b) => "badge " + (b === "g" ? "g" : b === "d" ? "d" : "v");
+const badgeWord = (b) => (b === "g" ? "gap" : b === "d" ? "defined" : "verified");
+
+function renderDoc(key) {
+  const d = DOCS[key];
+  document.querySelector(".drawer-head .kicker").innerHTML = d.kicker + ' <span class="' + badgeClass(d.badge) + '">' + badgeWord(d.badge) + "</span>";
+  document.querySelector(".drawer-head h2").textContent = d.title;
+  document.querySelector(".drawer-head .sub").textContent = d.sub;
+  document.querySelector(".drawer-head .facts").innerHTML = d.facts.map(([k, v]) => "<span>" + k + "<b>" + v + "</b></span>").join("");
+
+  document.querySelector('[data-docpanel="document"]').innerHTML =
+    "<h3>Document</h3><dl class=\"kv\">" + d.document.map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>").join("") + "</dl>";
+
+  document.querySelector('[data-docpanel="match"]').innerHTML =
+    "<h3>Match &amp; proof</h3><table class=\"ptable\"><thead><tr><th>Test</th><th>Result</th><th class=\"r\">Delta</th></tr></thead><tbody>" +
+    d.match.map(([t, st, dl]) => "<tr class=\"" + (st === "PASS" ? "pass" : st === "GAP" ? "fail" : "") + "\"><td>" + t + "</td><td>" + st + "</td><td class=\"r\">" + dl + "</td></tr>").join("") +
+    "</tbody></table>";
+
+  document.querySelector('[data-docpanel="posting"]').innerHTML =
+    "<h3>Posting</h3><div class=\"legs\">" +
+    "<div class=\"leg dr\"><span class=\"side\">Dr</span><span><span class=\"acct\">" + d.posting.dr[0] + "</span><span class=\"name\">" + d.posting.dr[1] + "</span></span><span class=\"amt\">" + d.posting.dr[2] + "</span></div>" +
+    "<div class=\"leg cr\"><span class=\"side\">Cr</span><span><span class=\"acct\">" + d.posting.cr[0] + "</span><span class=\"name\">" + d.posting.cr[1] + "</span></span><span class=\"amt\">" + d.posting.cr[2] + "</span></div>" +
+    "</div><div class=\"note-box\">" + d.posting.note + "</div>";
+
+  document.querySelector('[data-docpanel="controls"]').innerHTML =
+    "<h3>Controls</h3><table class=\"ptable\"><tbody>" +
+    d.controls.map(([g, st]) => "<tr class=\"" + (st === "PASS" ? "pass" : "fail") + "\"><td>" + g + "</td><td>" + st + "</td></tr>").join("") +
+    "</tbody></table>";
+
+  document.querySelector('[data-docpanel="recon"]').innerHTML =
+    "<h3>Tie-out</h3><table class=\"ptable\"><thead><tr><th>Measure</th><th class=\"r\">Document</th><th class=\"r\">Book</th><th class=\"r\">Difference</th></tr></thead><tbody>" +
+    d.recon.map(([m, a, b, c]) => "<tr><td>" + m + "</td><td class=\"r\">" + a + "</td><td class=\"r\">" + b + "</td><td class=\"r\">" + c + "</td></tr>").join("") +
+    "</tbody></table>";
+
+  document.querySelector('[data-docpanel="dq"]').innerHTML =
+    "<h3>Data quality</h3><dl class=\"kv\">" + d.dq.map(([k, v]) => "<dt>" + k + "</dt><dd>" + v + "</dd>").join("") + "</dl>";
+}
+
+function setProfile(profile) {
+  document.querySelectorAll(".profile").forEach((p) => { p.hidden = p.dataset.profile !== profile; });
+}
+
+docTabBar.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-doctab]");
+  if (!b) return;
+  docTabBar.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll("[data-docpanel]").forEach((p) => p.classList.toggle("on", p.dataset.docpanel === b.dataset.doctab));
+});
+
+/* ------------------------------------------------------------- event tabs */
+const eventProfile = document.querySelector('[data-profile="event"]');
+const tabs = eventProfile.querySelectorAll(".tabs button");
+const panels = eventProfile.querySelectorAll(".panel");
+tabs.forEach((tab) => tab.addEventListener("click", () => {
+  tabs.forEach((t) => t.classList.toggle("on", t === tab));
+  panels.forEach((p) => p.classList.toggle("on", p.dataset.panel === tab.dataset.tab));
+}));
+
+/* ------------------------------------------------------------ layer filter */
+let filter = null;
+document.querySelectorAll(".band .chip").forEach((chip) => chip.addEventListener("click", () => {
+  const same = filter && filter.band === chip.dataset.band && filter.key === chip.dataset.key;
+  document.querySelectorAll(".band .chip").forEach((c) => c.classList.remove("sel"));
+  document.querySelectorAll(".band").forEach((b) => b.classList.remove("on"));
+  if (same) {
+    filter = null;
+    document.getElementById("coverage").textContent = "all 20 events \u00b7 100%";
+    document.getElementById("filterNote").textContent = "";
+    document.querySelectorAll(".node[data-ev]").forEach((n) => n.classList.remove("dim"));
+    return;
+  }
+  chip.classList.add("sel");
+  chip.closest(".band").classList.add("on");
+  filter = { band: chip.dataset.band, key: chip.dataset.key };
+  const count = Number(chip.querySelector(".n").textContent) || 0;
+  document.getElementById("coverage").textContent = count + " of 20 events \u00b7 " + Math.round((count / 20) * 100) + "%";
+  document.getElementById("filterNote").textContent = "filtered: " + chip.textContent.replace(/\s+/g, " ").trim();
+  const keep = { repo: ["EVT-0338", "EVT-0341", "EVT-0343", "EVT-0348", "EVT-0355"] }[chip.dataset.key] || [];
+  document.querySelectorAll(".node[data-ev]").forEach((n) => n.classList.toggle("dim", keep.length > 0 && !keep.includes(n.dataset.ev)));
+}));
+
+/* ------------------------------------------------------- event selection */
+document.querySelectorAll(".node[data-ev]").forEach((node) => node.addEventListener("click", () => {
+  setProfile("event");
+  document.querySelectorAll(".node").forEach((n) => n.classList.remove("sel"));
+  node.classList.add("sel");
+  document.querySelectorAll(".chip").forEach((c) => c.classList.remove("path"));
+  ["repo", "tba", "murex", "bsl", "gl"].forEach((key) => {
+    const chip = document.querySelector('.chip[data-key="' + key + '"]');
+    if (chip) chip.classList.add("path");
+  });
+  const badge = node.querySelector(".badge");
+  const b = badge.className.includes(" g") ? "g" : badge.className.includes(" d") ? "d" : "v";
+  const crumbBadge = document.getElementById("crumbBadge");
+  crumbBadge.className = badgeClass(b);
+  crumbBadge.textContent = badgeWord(b);
+  document.querySelector('[data-crumb="event"]').textContent = node.dataset.ev;
+  document.querySelector('[data-crumb="arc"]').textContent = node.querySelector(".arc").textContent;
+  document.querySelector(".drawer-head .kicker").innerHTML = node.dataset.ev + ' <span class="' + badgeClass(b) + '">' + badgeWord(b) + "</span>";
+  document.querySelector(".drawer-head h2").textContent = node.querySelector(".name").textContent;
+}));
+
+/* --------------------------------------------------- document selection */
+document.querySelectorAll("[data-doc]").forEach((el) => el.addEventListener("click", () => {
+  setProfile("doc");
+  document.querySelectorAll(".proc").forEach((c) => c.classList.toggle("on", c === el));
+  document.querySelectorAll(".node").forEach((n) => n.classList.remove("sel"));
+  el.classList.add("sel");
+  renderDoc(el.dataset.doc);
+  const badge = el.querySelector(".badge");
+  const b = badge ? (badge.className.includes(" v") ? "v" : badge.className.includes(" g") ? "g" : "d") : "v";
+  const crumbBadge = document.getElementById("crumbBadge");
+  crumbBadge.className = badgeClass(b);
+  crumbBadge.textContent = badgeWord(b);
+  document.querySelector('[data-crumb="arc"]').textContent = el.dataset.doc.toUpperCase();
+  docTabBar.querySelector("button").click();
+}));
+
+renderDoc("invoice");
+setProfile("event");
+
+</script>
+</body>
+</html>
+<style>
+/* A hidden profile must stay hidden: the tab bar's own display:flex would override [hidden]. */
+.profile[hidden] { display: none !important; }
+</style>
+<style>
+/* The sticky bar must be opaque: a translucent gradient let the page show through while scrolled. */
+.wf-top { background: #000; }
+.wf-top::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(700px 120px at 20% -40%, rgba(255, 158, 44, 0.16), transparent 70%);
+}
+.wf-top > * { position: relative; z-index: 1; }
+</style>

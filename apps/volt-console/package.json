@@ -12,11 +12,14 @@
     "start": "NODE_ENV=production tsx server/index.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "add-user": "tsx scripts/add-user.ts"
+    "eval": "tsx scripts/eval.ts",
+    "add-user": "tsx scripts/add-user.ts",
+    "warehouse:check": "tsx server/warehouseCheck.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.134.0",
     "docx": "9.14.0",
+    "echarts": "5.6.0",
     "exceljs": "4.4.0",
     "express": "^5.3.0",
     "fast-xml-parser": "^5.11.2",

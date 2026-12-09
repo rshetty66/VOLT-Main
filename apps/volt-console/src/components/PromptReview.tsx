@@ -21,7 +21,7 @@ interface Props {
 const TAG = { question: ["from question", "pr2-tq"], default: ["default", "pr2-td"], yours: ["yours", "pr2-ty"], skipped: ["skipped", "pr2-ts"] } as const;
 
 /**
- * Prompt optimizer v2 (Rakesh, 2026-11-29): questions tailored to the type of question, each pre-filled with an example
+ * Prompt optimizer v2 (v2, 2026-11-29): questions tailored to the type of question, each pre-filled with an example
  * from the question or a default that can be kept, overridden, reset or skipped; an "Anything to add?" step for files,
  * pasted context and sources (knowledge base off unless turned on); and the prompt, rebuilt live as it will be sent.
  * The Intelligence Brain tab (Accounting Rule Engine Blueprint) is unchanged.

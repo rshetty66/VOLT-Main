@@ -257,7 +257,261 @@ export function registrySummary(registry: GsibRegistry) {
   };
 }
 
+/**
+ * One chip inside a layer band: a value the selected product's events actually carry,
+ * how many carry it, and which events do, so a click can filter the orchestration
+ * without asking the server again.
+ */
+export interface ArchChip {
+  key: string;
+  label: string;
+  detail: string;
+  events: number;
+  evtIds: string[];
+}
+
+export interface ArchBand {
+  bandId: "source" | "contract" | "engine" | "ledger" | "consume";
+  name: string;
+  note: string;
+  chips: ArchChip[];
+}
+
+/** The banking reference architecture, read once per product from the registry's own columns. */
+export interface GsibArchitecture {
+  prdId: string;
+  product: string;
+  productGroup: string;
+  lineOfBusiness: string;
+  totalEvents: number;
+  bands: ArchBand[];
+}
+
+/** The klass code's meaning, for the ledger band. The codes are the workbook's own. */
+const KLASS_LABEL: Record<string, string> = {
+  "BS-A": "Balance sheet asset",
+  "BS-L": "Balance sheet liability",
+  PL: "Profit & loss",
+  OCI: "Other comprehensive income",
+  EQ: "Equity",
+  OBS: "Off balance sheet",
+  MEMO: "Memorandum",
+  NONE: "No journal, status event",
+};
+
+const CONSUMPTION_LABEL: Array<[keyof GsibRegistry["fim"][number]["consumption"], string]> = [
+  ["gl", "General ledger"],
+  ["consol", "Consolidation"],
+  ["stat", "Statutory"],
+  ["mgt", "Management"],
+  ["reg", "Regulatory"],
+  ["fpa", "FP&A"],
+  ["analytics", "Analytics"],
+  ["ops", "Operations"],
+];
+
+/** Buckets events by one column of theirs, keeping the events behind each bucket. */
+function bucket(
+  events: readonly GsibEvent[],
+  keyOf: (e: GsibEvent) => { key: string; label: string; detail: string } | undefined,
+): ArchChip[] {
+  const chips = new Map<string, ArchChip>();
+  for (const e of events) {
+    const hit = keyOf(e);
+    if (!hit) continue;
+    const chip = chips.get(hit.key) ?? { key: hit.key, label: hit.label, detail: hit.detail, events: 0, evtIds: [] };
+    chip.events += 1;
+    chip.evtIds.push(e.evtId);
+    if (!chip.detail && hit.detail) chip.detail = hit.detail;
+    chips.set(hit.key, chip);
+  }
+  return [...chips.values()].sort((a, b) => b.events - a.events || a.label.localeCompare(b.label));
+}
+
+/**
+ * The five architecture bands for one product.
+ *
+ * Every chip is a value the product's own events carry (their primary system, their
+ * process area, their accounting archetype, their balance-sheet class, their
+ * downstream consumers), so the layer picture and the orchestration underneath it
+ * cannot disagree. A band with no chips says so rather than showing a plausible
+ * placeholder.
+ */
+export function productArchitecture(registry: GsibRegistry, prdId: string): GsibArchitecture | undefined {
+  const product = registry.products.find((p) => p.prdId === prdId);
+  if (!product) return undefined;
+  const events = registry.events.filter((e) => e.prdId === prdId);
+
+  const sources = bucket(events, (e) => ({
+    key: e.primarySystem.trim() || "unassigned",
+    label: e.primarySystem.trim() || "No primary system",
+    detail: [e.temenos, e.tsys, e.murex, e.sap].find((v) => v && v.toLowerCase() !== "n/a") ?? "",
+  }));
+
+  const contracts = bucket(events, (e) => ({
+    key: e.taxonomy[0] || "unclassified",
+    label: e.taxonomy[0] || "Unclassified",
+    detail: e.taxonomy[1] || "",
+  }));
+
+  const engine = bucket(events, (e) => ({
+    key: e.arcId || "no-rule",
+    label: e.arcId || "No rule",
+    detail: e.accountingEvent,
+  }));
+
+  const ledger = bucket(events, (e) => ({
+    key: e.klass || "NONE",
+    label: e.klass || "NONE",
+    detail: KLASS_LABEL[e.klass] ?? "",
+  }));
+
+  // Consumers are many-to-one (one event feeds several books), so they cannot go through
+  // bucket(): every flag the event raises gets the event.
+  const consumerChips = new Map<string, ArchChip>();
+  for (const e of events) {
+    for (const [flag, label] of CONSUMPTION_LABEL) {
+      if (!e.consumption[flag]) continue;
+      const chip = consumerChips.get(flag) ?? { key: flag, label, detail: "", events: 0, evtIds: [] };
+      chip.events += 1;
+      chip.evtIds.push(e.evtId);
+      if (flag === "reg" && e.regReports.trim() && !chip.detail) chip.detail = e.regReports.trim();
+      consumerChips.set(flag, chip);
+    }
+  }
+
+  const bands: ArchBand[] = [
+    { bandId: "source", name: "Source systems", note: "the system of record each event is captured in", chips: sources },
+    { bandId: "contract", name: "Landing & contracts", note: "the process area each contract is typed into", chips: contracts },
+    { bandId: "engine", name: "Accounting engine", note: "the archetype and rule that derive the journal", chips: engine },
+    { bandId: "ledger", name: "Ledger & measurement", note: "the balance-sheet class the journal lands in", chips: ledger },
+    {
+      bandId: "consume",
+      name: "Consumption",
+      note: "the books and reports that read the posted journal",
+      chips: [...consumerChips.values()].sort((a, b) => b.events - a.events || a.label.localeCompare(b.label)),
+    },
+  ];
+
+  return {
+    prdId: product.prdId,
+    product: product.productGroup,
+    productGroup: product.productGroup,
+    lineOfBusiness: product.lineOfBusiness,
+    totalEvents: events.length,
+    bands,
+  };
+}
+
 /** Singleton access for the API routes. */
 export function gsibExplorer(): GsibRegistry {
   return loadGsibRegistry();
+}
+
+/**
+ * The standards basis for one code, read from the registry rather than fetched from a setter.
+ *
+ * The screen used to hand the reader an outbound link to the IFRS Foundation or the FASB
+ * codification. That is a link to someone else's page, not to this book: it cannot say which of
+ * *these* events cite the standard, which FIM lines carry it, or how this registry rates the
+ * divergence. So the same click now reads the two files the registry is built from — the FIM's
+ * references and the IFRS-vs-US-GAAP difference table — and nothing leaves the app.
+ *
+ *   code  "IFRS 9" | "IAS 36" | "ASC 860" | "policy"
+ *         a standard matches FIM references and difference entries by word boundary, so IFRS 9
+ *         never picks up IFRS 95; "policy" is the divergence register itself.
+ */
+export interface StandardsRecord {
+  code: string;
+  /** FIM lines whose reference names this code, with the treatment the line carries. */
+  lines: { fprId: string; l3Id: string; taxonomy: string[]; reference: string; treatment: string }[];
+  /** Differences the registry records under this code, or all of them for the policy view. */
+  differences: { arcId: string; accountingEvent: string; difference: string; severity: string; ifrsEntry: string; usGaapEntry: string }[];
+  /** Severity counts, so a divergence is rated rather than asserted. */
+  severity: Record<string, number>;
+  /** What the registry holds, in one sentence, and where it came from. */
+  summary: string;
+  sources: { file: string; rows: number; role: string }[];
+}
+
+/**
+ * Matching a reference to the lines that carry it.
+ *
+ * An event cites a paragraph — "IFRS 9 3.3", "ASC 310-10", "15" — while the FIM's reference column
+ * names the standard — "IFRS 9", "ASC 310". Comparing the two literally misses every time, so both
+ * sides are normalised to letters and digits and, when the exact paragraph finds nothing, the
+ * standard family is tried: the framework plus its first number. Nothing is guessed beyond that
+ * mapping, and the summary says which of the two matched.
+ */
+const normalise = (value: string): string => value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+const familyOf = (code: string): string | null => {
+  const match = code.toUpperCase().match(/^(IFRS|IAS|ASC)\s*([0-9]+)/);
+  return match ? normalise(`${match[1]}${match[2]}`) : null;
+};
+
+export function standardsRecord(registry: GsibRegistry, rawCode: string): StandardsRecord | undefined {
+  const code = rawCode.trim();
+  if (!code) return undefined;
+  const policy = /^policy$/i.test(code);
+  const exact = normalise(code);
+  const family = familyOf(code);
+  const cites = (text: string): boolean => {
+    const haystack = normalise(text);
+    if (!haystack) return false;
+    if (exact && haystack.includes(exact)) return true;
+    return Boolean(family && haystack.includes(family));
+  };
+
+  const lines = registry.fim
+    .filter((row) => cites(row.reference || ""))
+    .map((row) => ({
+      fprId: row.fprId,
+      l3Id: row.l3Id,
+      taxonomy: row.taxonomy,
+      reference: row.reference,
+      treatment: row.treatment,
+    }));
+
+  const differences = registry.diffs
+    .filter((row) => policy || cites(`${row.difference} ${row.ifrsEntry} ${row.usGaapEntry}`))
+    .map((row) => ({
+      arcId: row.arcId,
+      accountingEvent: row.accountingEvent,
+      difference: row.difference,
+      severity: row.severity,
+      ifrsEntry: row.ifrsEntry,
+      usGaapEntry: row.usGaapEntry,
+    }));
+
+  if (!policy && lines.length === 0 && differences.length === 0) return undefined;
+
+  const severity: Record<string, number> = {};
+  for (const row of differences) {
+    const key = (row.severity || "not rated").toLowerCase();
+    severity[key] = (severity[key] ?? 0) + 1;
+  }
+
+  const exactHit = !policy && registry.fim.some((row) => normalise(row.reference || "").includes(exact));
+  const summary = policy
+    ? `The registry rates ${registry.diffs.length} IFRS-vs-US-GAAP differences across ${new Set(registry.diffs.map((row) => row.arcId)).size} archetypes: ${
+        Object.entries(severity).map(([key, count]) => `${count} ${key}`).join(", ") || "none rated"
+      }. This register is the policy basis: where the two frameworks part, the entry the book posts and the rating of that divergence.`
+    : `${lines.length} FIM ${lines.length === 1 ? "line cites" : "lines cite"} ${code}, and the registry records ${differences.length} ${
+        differences.length === 1 ? "difference" : "differences"
+      } against the other framework${differences.length > 0 ? ` (${Object.entries(severity).map(([key, count]) => `${count} ${key}`).join(", ")})` : ""}. ${
+        exactHit ? "The FIM carries this reference exactly." : `The FIM names the standard rather than this paragraph, so the lines shown are those under ${family ?? code}.`
+      } The reference text is the registry's, not a paraphrase.`;
+
+  return {
+    code: policy ? "policy" : code.toUpperCase(),
+    lines,
+    differences,
+    severity,
+    summary,
+    sources: [
+      { file: "30_Finance_Taxonomy_L1_L6.csv", rows: registry.fim.length, role: "the FIM's IFRS / US GAAP / Reg reference column" },
+      { file: "29_IFRS_vs_US_GAAP_Diffs.csv", rows: registry.diffs.length, role: "the divergence register, by archetype and severity" },
+    ],
+  };
 }

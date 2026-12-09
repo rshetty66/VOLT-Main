@@ -3,7 +3,7 @@
 import { Fragment } from "react";
 import { money, shortMoney, type Architecture, type ContractRow, type MapRule, type SolutionEvent } from "../solutionView";
 
-export const C = { cyan: "#00e5ff", gold: "#d4af37", green: "#22c55e", amber: "#f59e0b", red: "#f43f5e", violet: "#818cf8", line: "var(--line)", dim: "var(--text-dim)" };
+export const C = { cyan: "#ff9e2c", gold: "#e8b94a", ok: "#7c90e8", amber: "#f59e0b", red: "#f43f5e", violet: "#818cf8", line: "var(--line)", dim: "var(--text-dim)" };
 
 /** Horizontal bars with mono labels - the workhorse chart. */
 export function HBars({ rows, color = C.cyan, fmt }: { rows: { label: string; value: number; sub?: string }[]; color?: string; fmt: (v: number) => string }) {
@@ -56,7 +56,7 @@ export function TraceBar({ trace, ccy }: { trace: { status: string; gl_minor?: n
   return (
     <div style={{ display: "grid", gap: 6 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <span className="chip" style={ok ? { color: C.green, borderColor: C.green } : { color: C.amber, borderColor: C.amber }}>{trace.status}</span>
+        <span className="chip" style={ok ? { color: C.ok, borderColor: C.ok } : { color: C.amber, borderColor: C.amber }}>{trace.status}</span>
         <div style={{ flex: 1, height: 12, display: "flex", borderRadius: 6, overflow: "hidden", background: "rgba(255,255,255,0.05)" }}>
           {ins > 0 ? seg(ins, C.cyan) : null}{un > 0 ? seg(un, C.amber) : null}
         </div>
@@ -206,7 +206,7 @@ export function PostingTable({ legs, names, balanced, ccy }: { legs: { account: 
           <span className="mono" style={{ textAlign: "right", color: r.net_minor < 0 ? C.gold : C.dim }}>{r.net_minor < 0 ? money(-r.net_minor, ccy) : ""}</span>
         </div>
       ))}
-      <span className="chip" style={{ marginTop: 8, display: "inline-block", fontSize: 10.5, color: balanced ? C.green : C.amber, borderColor: balanced ? C.green : C.amber }}>
+      <span className="chip" style={{ marginTop: 8, display: "inline-block", fontSize: 10.5, color: balanced ? C.ok : C.amber, borderColor: balanced ? C.ok : C.amber }}>
         {balanced ? "\u25cf Balanced: 0.00 variance" : "\u25cf does not balance"}
       </span>
     </div>
@@ -214,7 +214,7 @@ export function PostingTable({ legs, names, balanced, ccy }: { legs: { account: 
 }
 
 /** Slice palette for the donuts: the console colors first, then lighter kin of the same family. */
-const SLICE = [C.cyan, C.violet, C.gold, C.green, C.amber, C.red, "#67e8f9", "#a5b4fc", "#fcd34d", "#6ee7b7", "#fda4af", "#c4b5fd"];
+const SLICE = [C.cyan, C.violet, C.gold, C.ok, C.amber, C.red, "#67e8f9", "#a5b4fc", "#fcd34d", "#a5e3ea", "#fda4af", "#c4b5fd"];
 
 /** A donut chart with a clickable legend: each slice and each legend row selects whatever the screen
  * decides a slice means (an event type, a GL account). Zero-value slices are skipped; a single slice

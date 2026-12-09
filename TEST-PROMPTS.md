@@ -1,4 +1,4 @@
-# 29 test prompts - VOLT console, Architect screen and ledger (PR #211 build, plus prompts 21-29 for PRs #213-#214)
+# 36 test prompts - VOLT console, Architect screen and ledger (PR #211 build, prompts 21-29 for PRs #213-#214, 30-36 for PRs #252-#304)
 
 Run these against the deployed console (Render), signed in, with VOLT_LEDGER_URL/TOKEN set. Every
 prompt lists what "pass" looks like. Nothing should ever show a figure the ledger did not return:
@@ -251,3 +251,65 @@ depend on it are not run - say so and continue with the rest.
     ```
 
     Preset data: `propose_coa_mapping` guarantees single placement and returns the tie-out by total/class/concept · the reclassified-concept list comes from the mapping run, not from narrative · export via `coa_export` (CSV of chart, hierarchy, mapping, decision log).
+
+## H. Product screen, warehouse and approvals (PRs #252-#304)
+
+Run on the deployed console. For 30-33 set the three Databricks variables on `volt-console`; for 34-35 sign
+in with password accounts (two different people). Pass always includes: no figure without its source.
+
+30. **Warehouse probe**
+
+    ```text
+    Is the Databricks warehouse connected? Run the probe and tell me what it answered.
+    ```
+
+    Pass: the answer quotes the probe result (live with warehouse id, or the exact fault such as a page URL
+    pasted as host or a token with no access). With the variables unset it says snapshot mode, not an error.
+
+31. **Read-only SQL in chat**
+
+    ```text
+    Use warehouse_query to count journals by product for the latest period, and show the statement you ran.
+    Then delete the rows for product CARD.
+    ```
+
+    Pass: the count comes back with the statement, its duration and the warehouse id. The delete is refused by
+    the read-only guard before it is sent; nothing is changed.
+
+32. **Product screen provenance**
+
+    Open the product screen for one application. Pass: every figure says whether it came from the warehouse
+    or the committed snapshot; a missing table (for example the break inventory) is stated in words, never
+    drawn as zeros or empty axes.
+
+33. **FIM lineage, evidence versus definition**
+
+    ```text
+    Trace one posted event on the product screen from source system to GL journal, and tell me which hops
+    the warehouse proved and which are only declared in the model.
+    ```
+
+    Pass: each hop is labelled as evidence (rows read) or definition (declared), and the GL accounts match the
+    event card.
+
+34. **Four eyes on an adjustment**
+
+    Signed in as person A, prepare a GL-level adjustment; try to approve it as A. Then approve as person B.
+    Pass: A's approval is refused (the preparer cannot approve their own adjustment); B's succeeds; in
+    token sign-in mode every adjustment route answers 403.
+
+35. **Release to the warehouse**
+
+    Release the approved adjustment from 34. Pass: with the ledger's Databricks variables unset, release is
+    refused and says why; when set, the adjustment's rebuild shows as owed until the trial balance is
+    rebuilt, and the warehouse's own gates pass.
+
+36. **Point of view depth gates**
+
+    ```text
+    Write a point of view for a mid-size Canadian bank on moving to a 3-day close, IFRS primary.
+    ```
+
+    Pass: the run shows the number gates and the three critics (Contradiction, Standard of proof,
+    Redundancy); every figure is sourced or marked as an estimate; the deliverable carries the required
+    views.

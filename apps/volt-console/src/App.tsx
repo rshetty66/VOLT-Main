@@ -26,6 +26,7 @@ import { Analytics } from "./components/Analytics";
 import { FinancialAnalytics } from "./components/FinancialAnalytics";
 import { FinanceStudio } from "./components/FinanceStudio";
 import { LifecycleExplorer } from "./components/LifecycleExplorer";
+import { ProductView } from "./components/ProductView";
 import { Health } from "./components/Health";
 import { Templates } from "./components/Templates";
 import { TemplateContext } from "./exports";
@@ -36,7 +37,7 @@ import { setupProgress, setupSteps } from "./setup";
 import { kpiScorecard } from "./charts/results";
 import { errText } from "./netGuard";
 
-export type View = "console" | "workflows" | ReferenceView | "services" | "templates" | "analytics" | "quant" | "explorer" | "finance" | "health" | "history" | "usage" | "uploads" | "ledger" | "projects" | "studio" | "architect";
+export type View = "console" | "workflows" | ReferenceView | "services" | "templates" | "analytics" | "quant" | "product" | "explorer" | "finance" | "health" | "history" | "usage" | "uploads" | "ledger" | "projects" | "studio" | "architect";
 type RailView = Exclude<View, ReferenceView> | "reference";
 
 export function App() {
@@ -56,7 +57,7 @@ export function App() {
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>("token");
   const [me, setMe] = useState<string | null>(null);
-  const [view, setView] = useState<View>("console");
+  const [view, setView] = useState<View>("product");
   /** Which tab the Usage screen opens on; the account card deep-links Billing. */
   const [usageTab, setUsageTab] = useState<"usage" | "billing">("usage");
   const goUsage = (tab: "usage" | "billing") => {
@@ -277,17 +278,15 @@ export function App() {
   // [view, rail label, full name, count shown in the tooltip]
   const activeRail: RailView = isReferenceView(view) ? "reference" : view;
   const nav: [RailView, string, string, number | string][] = [
+    ["product", "Product", "Product architecture & orchestration", ""],
     ["console", "Console", "Agent Console", runs.length || ""],
     ["workflows", "Workflows", "Workflows", catalog.workflows.length],
-    ["architect", "Architect", "Solution architect", ""],
     ["studio", "Studio", "Intelligence Studio", ""],
     ["reference", "Reference", "Reference", ""],
     ["services", "Services", "Services", catalog.services.length],
     ["templates", "Templates", "Templates", templates.length || ""],
     ["analytics", "Analytics", "Analytics", catalog.benchmarks.length],
     ["quant", "Quant", "Financial Analytics", ""],
-    ["explorer", "Explorer", "GSIB Lifecycle Explorer", ""],
-    ["finance", "Finance", "Finance Studio", ""],
     ["projects", "Memory", "Project memory", memoryCount || ""],
     ["history", "Chats", "Chats", history.length || ""],
     ["uploads", "Knowledge", "Knowledge base", uploadCount || ""],
@@ -295,7 +294,7 @@ export function App() {
     ["usage", "Usage", "Token usage", ""],
     ["health", "Health", "Capability Health", missing],
   ];
-  const banner = !present && !bannerOff ? (!live ? { text: "VOLT is in demo mode: routing is real, the written analysis is simulated.", cta: "", go: undefined } : null) : null;
+  const banner = !present && !bannerOff && view !== "console" ? (!live ? { text: "VOLT is in demo mode: routing is real, the written analysis is simulated.", cta: "", go: undefined } : null) : null;
 
   return (
     <div className="app">
@@ -321,7 +320,7 @@ export function App() {
           <span className="pill admin-only" title="Estimated spend on the chats saved in this project and this session, at list price">
             <Icon name="coin" size={16} /> {cad(spend)}
           </span>
-          {progress.done < progress.total && (
+          {progress.done < progress.total && view !== "console" && (
             <button className="pill" title="Setup progress: open the checklist" onClick={() => (setView("console"), window.dispatchEvent(new Event("volt:setup-open")))}>
               <Ring done={progress.done} total={progress.total} /> ({progress.done}/{progress.total})
             </button>
@@ -414,7 +413,7 @@ export function App() {
             <span className="rail-icon"><Icon name="help" />{steps.some((s) => !s.done) && <span className="rail-badge blue" />}</span>
             <span className="rail-label">Help</span>
           </button>
-          {/* The account card: profile, billing and usage grouped in a popover, not a bare avatar (Rakesh's SaaS rules). */}
+          {/* The account card: profile, billing and usage grouped in a popover, not a bare avatar (the console's own SaaS rules). */}
           {me ? (
             <details className="rail-account" ref={account}>
               <summary className="rail-avatar" title={`Signed in as ${me}`} aria-label={`Account menu for ${me}`}>
@@ -474,6 +473,7 @@ export function App() {
         {view === "templates" && <Templates templates={templates} refresh={refreshTemplates} activeTemplate={activeTemplate} setActiveTemplate={setActiveTemplate} />}
         {view === "analytics" && <Analytics catalog={catalog} />}
         {view === "quant" && <FinancialAnalytics />}
+        {view === "product" && <ProductView />}
         {view === "explorer" && <LifecycleExplorer />}
         {view === "finance" && <FinanceStudio />}
         {view === "history" && (

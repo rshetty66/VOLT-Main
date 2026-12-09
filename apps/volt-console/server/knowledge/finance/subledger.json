@@ -1,0 +1,2408 @@
+{
+ "generated": "2026-12-07 14:44",
+ "synthetic": true,
+ "seed": 20261207,
+ "note": "Seeded demo book: the document values are generated from a fixed seed. The account codes, rule references, controls and tie-outs are the ones the ledger and the registry use.",
+ "p2p": {
+  "invoices": 240,
+  "posted": 222,
+  "exceptions": 18,
+  "value": 7691465.44,
+  "posted_value": 7078325.71,
+  "tolerance": 0.02,
+  "aging": [
+   {
+    "bucket": "0-30",
+    "invoices": 52,
+    "value": 1613955.49
+   },
+   {
+    "bucket": "31-60",
+    "invoices": 64,
+    "value": 1917713.96
+   },
+   {
+    "bucket": "61-90",
+    "invoices": 53,
+    "value": 1843978.36
+   },
+   {
+    "bucket": "90+",
+    "invoices": 71,
+    "value": 2315817.63
+   }
+  ],
+  "documents": [
+   {
+    "id": "INV-2041",
+    "supplier": "Yamuna Logistics",
+    "value": 49055.58,
+    "currency": "USD",
+    "po": "PO-8842",
+    "grn": "GRN-9933",
+    "po_value": 49055.58,
+    "received_value": 49055.58,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 119,
+    "loaded": "2026-12-07 14:25",
+    "posting": {
+     "dr": {
+      "account": "610200",
+      "name": "Technology and software cost",
+      "amount": 49055.58
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 49055.58
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2042",
+    "supplier": "Ganga Technologies Pvt Ltd",
+    "value": 20953.47,
+    "currency": "USD",
+    "po": "PO-8843",
+    "grn": "GRN-9934",
+    "po_value": 20953.47,
+    "received_value": 20953.47,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 38,
+    "loaded": "2026-12-07 14:40",
+    "posting": {
+     "dr": {
+      "account": "610600",
+      "name": "Postage and printing",
+      "amount": 20953.47
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 20953.47
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2043",
+    "supplier": "Krishna Cloud Services",
+    "value": 37982.27,
+    "currency": "USD",
+    "po": "PO-8844",
+    "grn": "GRN-9935",
+    "po_value": 37982.27,
+    "received_value": 37982.27,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 103,
+    "loaded": "2026-12-07 13:21",
+    "posting": {
+     "dr": {
+      "account": "610100",
+      "name": "Facilities and premises cost",
+      "amount": 37982.27
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 37982.27
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2044",
+    "supplier": "Saraswati Professional Services",
+    "value": 33689.9,
+    "currency": "USD",
+    "po": "PO-8845",
+    "grn": "GRN-9936",
+    "po_value": 33689.9,
+    "received_value": 33689.9,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 112,
+    "loaded": "2026-12-07 14:42",
+    "posting": {
+     "dr": {
+      "account": "610200",
+      "name": "Technology and software cost",
+      "amount": 33689.9
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 33689.9
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2045",
+    "supplier": "Yamuna Logistics",
+    "value": 13083.88,
+    "currency": "USD",
+    "po": "PO-8846",
+    "grn": "GRN-9937",
+    "po_value": 13083.88,
+    "received_value": 13083.88,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 55,
+    "loaded": "2026-12-07 14:17",
+    "posting": {
+     "dr": {
+      "account": "610600",
+      "name": "Postage and printing",
+      "amount": 13083.88
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 13083.88
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2046",
+    "supplier": "Chambal Utilities",
+    "value": 15436.53,
+    "currency": "USD",
+    "po": "PO-8847",
+    "grn": "GRN-9938",
+    "po_value": 15436.53,
+    "received_value": 15436.53,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 110,
+    "loaded": "2026-12-07 13:21",
+    "posting": {
+     "dr": {
+      "account": "610200",
+      "name": "Technology and software cost",
+      "amount": 15436.53
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 15436.53
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2047",
+    "supplier": "Tapti Travel desk",
+    "value": 49872.07,
+    "currency": "USD",
+    "po": "PO-8848",
+    "grn": "GRN-9939",
+    "po_value": 49872.07,
+    "received_value": 49872.07,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 82,
+    "loaded": "2026-12-07 14:10",
+    "posting": {
+     "dr": {
+      "account": "610500",
+      "name": "Travel and entertainment",
+      "amount": 49872.07
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 49872.07
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2048",
+    "supplier": "Narmada Print & Mail",
+    "value": 8663.33,
+    "currency": "USD",
+    "po": "PO-8849",
+    "grn": "GRN-9940",
+    "po_value": 8663.33,
+    "received_value": 8663.33,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 104,
+    "loaded": "2026-12-07 13:24",
+    "posting": {
+     "dr": {
+      "account": "610400",
+      "name": "Marketing and distribution",
+      "amount": 8663.33
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 8663.33
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2049",
+    "supplier": "Kaveri Facilities LLP",
+    "value": 40515.04,
+    "currency": "USD",
+    "po": "PO-8850",
+    "grn": "GRN-9941",
+    "po_value": 40515.04,
+    "received_value": 40515.04,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 83,
+    "loaded": "2026-12-07 13:19",
+    "posting": {
+     "dr": {
+      "account": "610300",
+      "name": "Professional fees",
+      "amount": 40515.04
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 40515.04
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2050",
+    "supplier": "Chambal Utilities",
+    "value": 39623.93,
+    "currency": "USD",
+    "po": "PO-8851",
+    "grn": "GRN-9942",
+    "po_value": 39623.93,
+    "received_value": 39623.93,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 119,
+    "loaded": "2026-12-07 14:30",
+    "posting": {
+     "dr": {
+      "account": "610700",
+      "name": "Security services",
+      "amount": 39623.93
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 39623.93
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2051",
+    "supplier": "Saraswati Professional Services",
+    "value": 11193.53,
+    "currency": "USD",
+    "po": "PO-8852",
+    "grn": "GRN-9943",
+    "po_value": 11193.53,
+    "received_value": 11193.53,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 3,
+    "loaded": "2026-12-07 13:57",
+    "posting": {
+     "dr": {
+      "account": "610500",
+      "name": "Travel and entertainment",
+      "amount": 11193.53
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 11193.53
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2052",
+    "supplier": "Kaveri Facilities LLP",
+    "value": 41502.86,
+    "currency": "USD",
+    "po": "PO-8853",
+    "grn": "GRN-9944",
+    "po_value": 41502.86,
+    "received_value": 41502.86,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 90,
+    "loaded": "2026-12-07 13:55",
+    "posting": {
+     "dr": {
+      "account": "610100",
+      "name": "Facilities and premises cost",
+      "amount": 41502.86
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 41502.86
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2053",
+    "supplier": "Godavari Security",
+    "value": 52498.56,
+    "currency": "USD",
+    "po": "PO-8854",
+    "grn": "GRN-9945",
+    "po_value": 52498.56,
+    "received_value": 52498.56,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 120,
+    "loaded": "2026-12-07 13:19",
+    "posting": {
+     "dr": {
+      "account": "610600",
+      "name": "Postage and printing",
+      "amount": 52498.56
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 52498.56
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2054",
+    "supplier": "Brahmaputra Analytics",
+    "value": 10706.43,
+    "currency": "USD",
+    "po": "PO-8855",
+    "grn": "GRN-9946",
+    "po_value": 10706.43,
+    "received_value": 10706.43,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 10,
+    "loaded": "2026-12-07 13:18",
+    "posting": {
+     "dr": {
+      "account": "610100",
+      "name": "Facilities and premises cost",
+      "amount": 10706.43
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 10706.43
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2055",
+    "supplier": "Yamuna Logistics",
+    "value": 31334.76,
+    "currency": "USD",
+    "po": "PO-8856",
+    "grn": "GRN-9947",
+    "po_value": 31334.76,
+    "received_value": 31334.76,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 82,
+    "loaded": "2026-12-07 14:43",
+    "posting": {
+     "dr": {
+      "account": "610700",
+      "name": "Security services",
+      "amount": 31334.76
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 31334.76
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2056",
+    "supplier": "Chambal Utilities",
+    "value": 30914.62,
+    "currency": "USD",
+    "po": "PO-8857",
+    "grn": "GRN-9948",
+    "po_value": 30914.62,
+    "received_value": 30914.62,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 48,
+    "loaded": "2026-12-07 14:24",
+    "posting": {
+     "dr": {
+      "account": "610300",
+      "name": "Professional fees",
+      "amount": 30914.62
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 30914.62
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2057",
+    "supplier": "Chambal Utilities",
+    "value": 57536.21,
+    "currency": "USD",
+    "po": "PO-8858",
+    "grn": "GRN-9949",
+    "po_value": 57536.21,
+    "received_value": 57536.21,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 7,
+    "loaded": "2026-12-07 14:11",
+    "posting": {
+     "dr": {
+      "account": "610100",
+      "name": "Facilities and premises cost",
+      "amount": 57536.21
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 57536.21
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2058",
+    "supplier": "Chambal Utilities",
+    "value": 34729.68,
+    "currency": "USD",
+    "po": "PO-8859",
+    "grn": "GRN-9950",
+    "po_value": 34729.68,
+    "received_value": 34729.68,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 31,
+    "loaded": "2026-12-07 13:23",
+    "posting": {
+     "dr": {
+      "account": "610500",
+      "name": "Travel and entertainment",
+      "amount": 34729.68
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 34729.68
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2059",
+    "supplier": "Ganga Technologies Pvt Ltd",
+    "value": 21040.13,
+    "currency": "USD",
+    "po": "PO-8860",
+    "grn": "GRN-9951",
+    "po_value": 21040.13,
+    "received_value": 21040.13,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 100,
+    "loaded": "2026-12-07 14:24",
+    "posting": {
+     "dr": {
+      "account": "610600",
+      "name": "Postage and printing",
+      "amount": 21040.13
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 21040.13
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2060",
+    "supplier": "Ganga Technologies Pvt Ltd",
+    "value": 59027.59,
+    "currency": "USD",
+    "po": "PO-8861",
+    "grn": "GRN-9952",
+    "po_value": 60857.45,
+    "received_value": 59027.59,
+    "delta": -1829.86,
+    "tolerance": 0.02,
+    "status": "exception",
+    "exception": "price variance",
+    "age_days": 39,
+    "loaded": "2026-12-07 13:53",
+    "posting": {
+     "dr": {
+      "account": "610700",
+      "name": "Security services",
+      "amount": 0.0
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 0.0
+     },
+     "fpr": "FPR-A061",
+     "balanced": false
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "FAIL"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "FAIL"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2061",
+    "supplier": "Chambal Utilities",
+    "value": 49348.02,
+    "currency": "USD",
+    "po": "PO-8862",
+    "grn": "GRN-9953",
+    "po_value": 49348.02,
+    "received_value": 49348.02,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 16,
+    "loaded": "2026-12-07 13:55",
+    "posting": {
+     "dr": {
+      "account": "610300",
+      "name": "Professional fees",
+      "amount": 49348.02
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 49348.02
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2062",
+    "supplier": "Chambal Utilities",
+    "value": 30195.91,
+    "currency": "USD",
+    "po": "PO-8863",
+    "grn": "GRN-9954",
+    "po_value": 30195.91,
+    "received_value": 30195.91,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 59,
+    "loaded": "2026-12-07 14:21",
+    "posting": {
+     "dr": {
+      "account": "610100",
+      "name": "Facilities and premises cost",
+      "amount": 30195.91
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 30195.91
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2063",
+    "supplier": "Brahmaputra Analytics",
+    "value": 20750.21,
+    "currency": "USD",
+    "po": "PO-8864",
+    "grn": "GRN-9955",
+    "po_value": 20750.21,
+    "received_value": 20750.21,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 71,
+    "loaded": "2026-12-07 14:24",
+    "posting": {
+     "dr": {
+      "account": "610700",
+      "name": "Security services",
+      "amount": 20750.21
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 20750.21
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "INV-2064",
+    "supplier": "Yamuna Logistics",
+    "value": 2936.87,
+    "currency": "USD",
+    "po": "PO-8865",
+    "grn": "GRN-9956",
+    "po_value": 2936.87,
+    "received_value": 2936.87,
+    "delta": 0.0,
+    "tolerance": 0.02,
+    "status": "posted",
+    "exception": "",
+    "age_days": 83,
+    "loaded": "2026-12-07 14:25",
+    "posting": {
+     "dr": {
+      "account": "610600",
+      "name": "Postage and printing",
+      "amount": 2936.87
+     },
+     "cr": {
+      "account": "210200",
+      "name": "Accounts payable - trade",
+      "amount": 2936.87
+     },
+     "fpr": "FPR-A061",
+     "balanced": true
+    },
+    "controls": [
+     [
+      "three-way match completed",
+      "PASS"
+     ],
+     [
+      "supplier exists in the master",
+      "PASS"
+     ],
+     [
+      "no duplicate invoice number",
+      "PASS"
+     ],
+     [
+      "within tolerance",
+      "PASS"
+     ],
+     [
+      "goods receipt present",
+      "PASS"
+     ]
+    ]
+   }
+  ]
+ },
+ "assets": {
+  "assets": 60,
+  "cost": 13832360.98,
+  "accumulated": 6587867.65,
+  "nbv": 7244493.33,
+  "runs": 12,
+  "classes": [
+   "Core banking hardware",
+   "Core platform licences",
+   "Furniture and fittings",
+   "Leasehold improvements",
+   "Network and telephony",
+   "Workstations and laptops"
+  ],
+  "documents": [
+   {
+    "id": "FA-0911",
+    "name": "Leasehold improvements 01",
+    "class": "Leasehold improvements",
+    "klass": "BS-A",
+    "cost": 338207.25,
+    "life_years": 10,
+    "method": "straight line",
+    "in_service": "2023-08-25",
+    "accumulated": 112735.75,
+    "nbv": 225471.5,
+    "asset_account": 150900,
+    "expense_account": 660200,
+    "accdep_account": 150950,
+    "depreciation_this_run": 2818.39,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0912",
+    "name": "Leasehold improvements 02",
+    "class": "Leasehold improvements",
+    "klass": "BS-A",
+    "cost": 204680.14,
+    "life_years": 10,
+    "method": "straight line",
+    "in_service": "2023-03-28",
+    "accumulated": 76755.05,
+    "nbv": 127925.09,
+    "asset_account": 150900,
+    "expense_account": 660200,
+    "accdep_account": 150950,
+    "depreciation_this_run": 1705.67,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0913",
+    "name": "Core banking hardware 03",
+    "class": "Core banking hardware",
+    "klass": "BS-A",
+    "cost": 455827.29,
+    "life_years": 5,
+    "method": "straight line",
+    "in_service": "2026-02-10",
+    "accumulated": 75971.21,
+    "nbv": 379856.08,
+    "asset_account": 150200,
+    "expense_account": 660200,
+    "accdep_account": 150900,
+    "depreciation_this_run": 7597.12,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0914",
+    "name": "Network and telephony 04",
+    "class": "Network and telephony",
+    "klass": "BS-A",
+    "cost": 274822.3,
+    "life_years": 5,
+    "method": "straight line",
+    "in_service": "2024-10-18",
+    "accumulated": 119089.66,
+    "nbv": 155732.64,
+    "asset_account": 150300,
+    "expense_account": 660200,
+    "accdep_account": 150900,
+    "depreciation_this_run": 4580.37,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0915",
+    "name": "Furniture and fittings 05",
+    "class": "Furniture and fittings",
+    "klass": "BS-A",
+    "cost": 85269.97,
+    "life_years": 7,
+    "method": "straight line",
+    "in_service": "2020-07-11",
+    "accumulated": 79179.26,
+    "nbv": 6090.71,
+    "asset_account": 150700,
+    "expense_account": 660200,
+    "accdep_account": 150900,
+    "depreciation_this_run": 1015.12,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0916",
+    "name": "Leasehold improvements 06",
+    "class": "Leasehold improvements",
+    "klass": "BS-A",
+    "cost": 386616.28,
+    "life_years": 10,
+    "method": "straight line",
+    "in_service": "2020-01-13",
+    "accumulated": 270631.4,
+    "nbv": 115984.88,
+    "asset_account": 150900,
+    "expense_account": 660200,
+    "accdep_account": 150950,
+    "depreciation_this_run": 3221.8,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0917",
+    "name": "Core platform licences 07",
+    "class": "Core platform licences",
+    "klass": "BS-A",
+    "cost": 455635.71,
+    "life_years": 8,
+    "method": "straight line",
+    "in_service": "2020-01-13",
+    "accumulated": 398681.25,
+    "nbv": 56954.46,
+    "asset_account": 150600,
+    "expense_account": 660100,
+    "accdep_account": 150900,
+    "depreciation_this_run": 4746.21,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0918",
+    "name": "Workstations and laptops 08",
+    "class": "Workstations and laptops",
+    "klass": "BS-A",
+    "cost": 169493.83,
+    "life_years": 3,
+    "method": "straight line",
+    "in_service": "2025-04-16",
+    "accumulated": 94163.24,
+    "nbv": 75330.59,
+    "asset_account": 150400,
+    "expense_account": 660200,
+    "accdep_account": 150900,
+    "depreciation_this_run": 4708.16,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0919",
+    "name": "Network and telephony 09",
+    "class": "Network and telephony",
+    "klass": "BS-A",
+    "cost": 250361.53,
+    "life_years": 5,
+    "method": "straight line",
+    "in_service": "2026-11-07",
+    "accumulated": 4172.69,
+    "nbv": 246188.84,
+    "asset_account": 150300,
+    "expense_account": 660200,
+    "accdep_account": 150900,
+    "depreciation_this_run": 4172.69,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0920",
+    "name": "Leasehold improvements 10",
+    "class": "Leasehold improvements",
+    "klass": "BS-A",
+    "cost": 200634.48,
+    "life_years": 10,
+    "method": "straight line",
+    "in_service": "2021-12-03",
+    "accumulated": 101989.19,
+    "nbv": 98645.29,
+    "asset_account": 150900,
+    "expense_account": 660200,
+    "accdep_account": 150950,
+    "depreciation_this_run": 1671.95,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0921",
+    "name": "Core banking hardware 11",
+    "class": "Core banking hardware",
+    "klass": "BS-A",
+    "cost": 88728.18,
+    "life_years": 5,
+    "method": "straight line",
+    "in_service": "2026-05-11",
+    "accumulated": 10351.62,
+    "nbv": 78376.56,
+    "asset_account": 150200,
+    "expense_account": 660200,
+    "accdep_account": 150900,
+    "depreciation_this_run": 1478.8,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0922",
+    "name": "Network and telephony 12",
+    "class": "Network and telephony",
+    "klass": "BS-A",
+    "cost": 34247.09,
+    "life_years": 5,
+    "method": "straight line",
+    "in_service": "2024-08-19",
+    "accumulated": 15981.98,
+    "nbv": 18265.11,
+    "asset_account": 150300,
+    "expense_account": 660200,
+    "accdep_account": 150900,
+    "depreciation_this_run": 570.78,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0923",
+    "name": "Core banking hardware 13",
+    "class": "Core banking hardware",
+    "klass": "BS-A",
+    "cost": 391486.09,
+    "life_years": 5,
+    "method": "straight line",
+    "in_service": "2024-04-21",
+    "accumulated": 208792.58,
+    "nbv": 182693.51,
+    "asset_account": 150200,
+    "expense_account": 660200,
+    "accdep_account": 150900,
+    "depreciation_this_run": 6524.77,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0924",
+    "name": "Core platform licences 14",
+    "class": "Core platform licences",
+    "klass": "BS-A",
+    "cost": 345140.22,
+    "life_years": 8,
+    "method": "straight line",
+    "in_service": "2019-04-18",
+    "accumulated": 334354.59,
+    "nbv": 10785.63,
+    "asset_account": 150600,
+    "expense_account": 660100,
+    "accdep_account": 150900,
+    "depreciation_this_run": 3595.21,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0925",
+    "name": "Furniture and fittings 15",
+    "class": "Furniture and fittings",
+    "klass": "BS-A",
+    "cost": 473531.89,
+    "life_years": 7,
+    "method": "straight line",
+    "in_service": "2025-06-15",
+    "accumulated": 101471.12,
+    "nbv": 372060.77,
+    "asset_account": 150700,
+    "expense_account": 660200,
+    "accdep_account": 150900,
+    "depreciation_this_run": 5637.28,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "FA-0926",
+    "name": "Furniture and fittings 16",
+    "class": "Furniture and fittings",
+    "klass": "BS-A",
+    "cost": 289887.78,
+    "life_years": 7,
+    "method": "straight line",
+    "in_service": "2021-07-06",
+    "accumulated": 227768.97,
+    "nbv": 62118.81,
+    "asset_account": 150700,
+    "expense_account": 660200,
+    "accdep_account": 150900,
+    "depreciation_this_run": 3451.05,
+    "controls": [
+     [
+      "asset exists in the register",
+      "PASS"
+     ],
+     [
+      "life and method applied",
+      "PASS"
+     ],
+     [
+      "accumulated does not exceed cost",
+      "PASS"
+     ],
+     [
+      "depreciation ties to the ledger",
+      "PASS"
+     ]
+    ]
+   }
+  ]
+ },
+ "allocations": {
+  "drivers": [
+   "Headcount",
+   "Floor area",
+   "Transaction volume",
+   "Loan balances",
+   "Deposit balances",
+   "IT tickets"
+  ],
+  "cycles": [
+   "Facilities to business lines",
+   "Technology to products",
+   "Risk to exposures",
+   "Treasury to entities"
+  ],
+  "lines": 13,
+  "allocated": 1984410.7400000002,
+  "nets_to_zero": true,
+  "documents": [
+   {
+    "id": "ALLOC-0001",
+    "cycle": "Facilities to business lines",
+    "driver": "Headcount",
+    "from": "CC-2210",
+    "to": "CC-1010",
+    "amount": 89945.28,
+    "posted": true
+   },
+   {
+    "id": "ALLOC-0002",
+    "cycle": "Facilities to business lines",
+    "driver": "Headcount",
+    "from": "CC-2210",
+    "to": "CC-1020",
+    "amount": 52806.71,
+    "posted": true
+   },
+   {
+    "id": "ALLOC-0003",
+    "cycle": "Facilities to business lines",
+    "driver": "Headcount",
+    "from": "CC-2210",
+    "to": "CC-1030",
+    "amount": 83086.45,
+    "posted": true
+   },
+   {
+    "id": "ALLOC-0004",
+    "cycle": "Technology to products",
+    "driver": "IT tickets",
+    "from": "CC-2220",
+    "to": "PRD-01",
+    "amount": 33702.23,
+    "posted": true
+   },
+   {
+    "id": "ALLOC-0005",
+    "cycle": "Technology to products",
+    "driver": "IT tickets",
+    "from": "CC-2220",
+    "to": "PRD-05",
+    "amount": 18382.54,
+    "posted": true
+   },
+   {
+    "id": "ALLOC-0006",
+    "cycle": "Technology to products",
+    "driver": "IT tickets",
+    "from": "CC-2220",
+    "to": "PRD-13",
+    "amount": 52228.53,
+    "posted": true
+   },
+   {
+    "id": "ALLOC-0007",
+    "cycle": "Technology to products",
+    "driver": "IT tickets",
+    "from": "CC-2220",
+    "to": "PRD-25",
+    "amount": 46694.93,
+    "posted": true
+   },
+   {
+    "id": "ALLOC-0008",
+    "cycle": "Risk to exposures",
+    "driver": "Loan balances",
+    "from": "CC-2230",
+    "to": "PRD-05",
+    "amount": 285020.96,
+    "posted": true
+   },
+   {
+    "id": "ALLOC-0009",
+    "cycle": "Risk to exposures",
+    "driver": "Loan balances",
+    "from": "CC-2230",
+    "to": "PRD-14",
+    "amount": 321720.74,
+    "posted": true
+   },
+   {
+    "id": "ALLOC-0010",
+    "cycle": "Risk to exposures",
+    "driver": "Loan balances",
+    "from": "CC-2230",
+    "to": "PRD-23",
+    "amount": 177480.0,
+    "posted": true
+   },
+   {
+    "id": "ALLOC-0011",
+    "cycle": "Treasury to entities",
+    "driver": "Deposit balances",
+    "from": "CC-2240",
+    "to": "ENTITY-01",
+    "amount": 303299.23,
+    "posted": true
+   },
+   {
+    "id": "ALLOC-0012",
+    "cycle": "Treasury to entities",
+    "driver": "Deposit balances",
+    "from": "CC-2240",
+    "to": "ENTITY-02",
+    "amount": 186438.61,
+    "posted": true
+   },
+   {
+    "id": "ALLOC-0013",
+    "cycle": "Treasury to entities",
+    "driver": "Deposit balances",
+    "from": "CC-2240",
+    "to": "ENTITY-03",
+    "amount": 333604.53,
+    "posted": true
+   }
+  ]
+ },
+ "intercompany": {
+  "positions": 41,
+  "eliminated": 56399075.49,
+  "difference": 0.0,
+  "runs": 4,
+  "documents": [
+   {
+    "id": "IC-0401",
+    "from": "ENTITY-01 Head office",
+    "to": "ENTITY-02 Clearing entity",
+    "amount": 1023319.31,
+    "eliminated": 1023319.31,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0402",
+    "from": "ENTITY-02 Clearing entity",
+    "to": "ENTITY-03 Wealth entity",
+    "amount": 2124581.73,
+    "eliminated": 2124581.73,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0403",
+    "from": "ENTITY-03 Wealth entity",
+    "to": "ENTITY-01 Head office",
+    "amount": 2157874.7,
+    "eliminated": 2157874.7,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0404",
+    "from": "ENTITY-02 Clearing entity",
+    "to": "ENTITY-01 Head office",
+    "amount": 335468.87,
+    "eliminated": 335468.87,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0405",
+    "from": "ENTITY-03 Wealth entity",
+    "to": "ENTITY-01 Head office",
+    "amount": 1980346.48,
+    "eliminated": 1980346.48,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0406",
+    "from": "ENTITY-02 Clearing entity",
+    "to": "ENTITY-03 Wealth entity",
+    "amount": 1801235.72,
+    "eliminated": 1801235.72,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0407",
+    "from": "ENTITY-02 Clearing entity",
+    "to": "ENTITY-03 Wealth entity",
+    "amount": 1821999.63,
+    "eliminated": 1821999.63,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0408",
+    "from": "ENTITY-01 Head office",
+    "to": "ENTITY-02 Clearing entity",
+    "amount": 353243.48,
+    "eliminated": 353243.48,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0409",
+    "from": "ENTITY-03 Wealth entity",
+    "to": "ENTITY-02 Clearing entity",
+    "amount": 2312736.7,
+    "eliminated": 2312736.7,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0410",
+    "from": "ENTITY-03 Wealth entity",
+    "to": "ENTITY-01 Head office",
+    "amount": 1226684.79,
+    "eliminated": 1226684.79,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0411",
+    "from": "ENTITY-02 Clearing entity",
+    "to": "ENTITY-03 Wealth entity",
+    "amount": 302363.06,
+    "eliminated": 302363.06,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0412",
+    "from": "ENTITY-02 Clearing entity",
+    "to": "ENTITY-01 Head office",
+    "amount": 2127916.83,
+    "eliminated": 2127916.83,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0413",
+    "from": "ENTITY-03 Wealth entity",
+    "to": "ENTITY-02 Clearing entity",
+    "amount": 1959960.18,
+    "eliminated": 1959960.18,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0414",
+    "from": "ENTITY-03 Wealth entity",
+    "to": "ENTITY-01 Head office",
+    "amount": 1297211.33,
+    "eliminated": 1297211.33,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0415",
+    "from": "ENTITY-01 Head office",
+    "to": "ENTITY-02 Clearing entity",
+    "amount": 2023834.34,
+    "eliminated": 2023834.34,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   },
+   {
+    "id": "IC-0416",
+    "from": "ENTITY-03 Wealth entity",
+    "to": "ENTITY-02 Clearing entity",
+    "amount": 760307.03,
+    "eliminated": 760307.03,
+    "difference": 0.0,
+    "rate_version": "FXR-2026-12",
+    "controls": [
+     [
+      "counterparty agrees",
+      "PASS"
+     ],
+     [
+      "eliminated in full",
+      "PASS"
+     ],
+     [
+      "rate version recorded",
+      "PASS"
+     ]
+    ]
+   }
+  ]
+ },
+ "close": {
+  "stages": [
+   {
+    "stage": "BD0 Data freeze",
+    "tasks": 7,
+    "complete": 7
+   },
+   {
+    "stage": "BD1 Subledger close",
+    "tasks": 10,
+    "complete": 10
+   },
+   {
+    "stage": "BD2 Accruals",
+    "tasks": 7,
+    "complete": 7
+   },
+   {
+    "stage": "BD3 Intercompany",
+    "tasks": 10,
+    "complete": 10
+   },
+   {
+    "stage": "BD4 Hard close",
+    "tasks": 9,
+    "complete": 8
+   },
+   {
+    "stage": "BD5 Consolidation",
+    "tasks": 10,
+    "complete": 10
+   },
+   {
+    "stage": "BD6 Review",
+    "tasks": 7,
+    "complete": 7
+   },
+   {
+    "stage": "BD7 Publish",
+    "tasks": 10,
+    "complete": 10
+   }
+  ],
+  "tasks": 70,
+  "complete": 69,
+  "open": 1
+ }
+}

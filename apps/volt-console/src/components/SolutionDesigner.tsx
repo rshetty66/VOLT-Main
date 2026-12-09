@@ -17,7 +17,7 @@ const FLOW_LABEL = { all: "Full architecture", a: "Accounting flow", r: "Risk fl
 const FLOW_COLOR = { a: "#B07A00", r: "#9C2F45" } as const;
 /** One accent per layer: the architecture reads in colour, not grey. */
 const LAYER_ACCENT: Record<string, string> = {
-  L_src: "#2AB3A6", L_cld: "#4E8D6E", L_pv: "#EB8C00", L_eng: "#D98E2B", L_an: "#C4526B", L_rp: "#5B8DD9", L_cn: "#9B7FD4",
+  L_src: "#2AB3A6", L_cld: "#4a7f86", L_pv: "#EB8C00", L_eng: "#D98E2B", L_an: "#C4526B", L_rp: "#5B8DD9", L_cn: "#9B7FD4",
 };
 const EDGE_COLOR = { a: "#D98E2B", r: "#C4526B", ar: "#2AB3A6" } as const;
 
@@ -218,7 +218,7 @@ function TechFlow({ tech, flow, onAsk }: { tech: TechView; flow: "all" | "a" | "
         lineage, a block or layer heading for prompt ideas. Every chip on a node is also listed in its tooltip.
       </div>
       {lin && lineage && (
-        <div className="mono" style={{ border: "1px solid #2AB3A655", borderRadius: 8, padding: "4px 7px", marginTop: 5, background: "#101C1A", fontSize: 9 }}>
+        <div className="mono" style={{ border: "1px solid #2AB3A655", borderRadius: 8, padding: "4px 7px", marginTop: 5, background: "#0f1a24", fontSize: 9 }}>
           <span style={{ color: "#6FCFC4", letterSpacing: 0.8 }}>LINEAGE</span>{" "}
           <span style={{ color: "#6FCFC4" }}>{lineage}</span>
           <span className="muted">{" : "}</span>

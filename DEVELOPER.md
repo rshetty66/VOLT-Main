@@ -19,7 +19,7 @@ Two things in one repository:
 
 | App | Stack | What it does |
 |---|---|---|
-| `apps/volt-console` | React + Vite front end, Node/Express API (TypeScript) | The browser product: agent console, workflows, diagrams, **Solution Architect**, Ledger review, usage, knowledge base. Runs VOLT's agents on the Claude API with a streamed tool loop |
+| `apps/volt-console` | React + Vite front end, Node/Express API (TypeScript) | The browser product: chat (the first screen), workflows, the **product screen** (one application, five layers, evidence drawer, breaks and variances, read from Databricks), Finance Studio, Solution Architect, Ledger review with adjustment approvals, usage, knowledge base. Runs VOLT's agents on Claude or Mistral with a streamed tool loop. The Diagrams workspace was removed in #223 (Mermaid in chat stays) |
 | `apps/volt-ledger` | Python >= 3.12, FastAPI, SQLite | The accounting brain: chart-of-accounts design, FSDM information model, posting engine, GL trace and tie-out, allocation, the Solution Architect read-only views |
 | `apps/ftstudio` | Python FastAPI | Intelligence Studio backend: synthetic bank data, governed metrics, specialist-agent gateway with provenance. Reached by the console as the "Studio" screen |
 
@@ -35,10 +35,11 @@ Browser (React, Vite build)
 volt-console Node API (Express, server/index.ts)
    |  server/ledger.ts (bearer token)      server/orchestrator.ts (agent runs)
    v                                        v
-volt-ledger FastAPI :8790                  Claude Messages API
-   |  POST /v1/tools/* (read-only tools)
-   v
-SQLite ledger: FSDM schema, loaded from the seed-fixed generator (fsdm/)
+volt-ledger FastAPI :8790                  Claude Messages API or Mistral
+   |  POST /v1/tools/* (read-only tools)    server/warehouse.ts (read-only SQL)
+   v                                        v
+SQLite ledger: FSDM schema, loaded          Databricks SQL warehouse (finance model,
+from the seed-fixed generator (fsdm/)       GSIB registry; built by databricks/*.py)
 ```
 
 Render blueprint (`render.yaml`): `volt-console` is the public web service; `volt-ledger` and
@@ -82,8 +83,27 @@ Studio: see `apps/ftstudio/README.md` (runs without API keys in deterministic de
 
 `render.yaml` is the blueprint: New > Blueprint > pick this repository. Then set `ANTHROPIC_API_KEY`
 on `volt-console`; `VOLT_ACCESS_TOKEN` is generated for you - read it in the Render dashboard and type
-it once into the console's Sign in screen. The ledger disk holds the append-only SQLite ledger; the
+it once into the console's Sign in screen. The blueprint now sets `VOLT_AUTH_MODE=password` so the
+adjustment approval chain has named people (every `/api/adjustments` route answers 403 in token mode):
+set `VOLT_BOOTSTRAP_USERS=name:password,...` for the first boot, check the log says the accounts were
+added, then delete the variable (`npm run add-user -- <name>` adds more). Optional: `MISTRAL_API_KEY` for
+the Mistral engine and the Databricks variables above. The ledger disk holds the append-only SQLite ledger; the
 console disk holds projects, chats and uploads.
+
+## The Databricks warehouse seam
+
+- Set `DATABRICKS_HOST` (workspace origin), `DATABRICKS_TOKEN` and `DATABRICKS_WAREHOUSE_ID` (or
+  `VOLT_DATABRICKS_WAREHOUSE`) on the console. Unset means every figure says it came from the committed
+  snapshot; set means the product screen, FIM lineage, event card and the chat's `warehouse_query` tool
+  read the warehouse live. `npm run warehouse:check` (or `/api/warehouse/probe`) reports what came back.
+- Every statement goes through `readOnly()` in `server/warehouse.ts`: it must start with SELECT, WITH,
+  SHOW or DESCRIBE, carry one statement, and a SELECT or WITH may not contain a write keyword. That check is
+  the first guard only: give the console's token CAN_USE on the warehouse and SELECT on the tables, nothing
+  more.
+- The ledger's release step is the only writer; it uses its own `DATABRICKS_HOST` / `DATABRICKS_TOKEN` /
+  `VOLT_DATABRICKS_WAREHOUSE` on `volt-ledger`. Unset, release is refused.
+- The warehouse is built by the numbered scripts in `databricks/` (`20_run_pipeline.py` runs them all);
+  see `databricks/README.md`. Design artefacts in `docs/design` are served read-only at `/design`.
 
 ## The FSDM data model (what the ledger holds)
 
@@ -166,6 +186,10 @@ attachment; its tables and charts are sanitized in `server/financeChat.ts`.
 - **Unicode check**: `node scripts/ci/check-unicode-safety.js` must exit 0 for every changed file.
   Emoji are allowed (since 2026-11-30); dangerous invisible characters such as zero-width and bidi
   controls still fail.
+- **Generated agents**: `import_volt.py` wipes `plugins/volt/agents` on every run. A hand-written agent
+  must be listed in `HAND_WRITTEN_AGENTS` there (as `databricks-workspace` is), or it is lost.
+- **Never commit to main directly**: Mistral pushed 13 commits to main without a PR in December; main
+  should carry a ruleset that requires a PR and the VOLT check.
 - Markdown changes go through `npx markdownlint-cli <files>`.
 - The `MGMTHOOK` hook contracts are engine-internal; org-level events attach to them. Do not delete
   them from the generator.
@@ -176,3 +200,4 @@ attachment; its tables and charts are sanitized in `server/financeChat.ts`.
 - `apps/volt-console/README.md` and `FLOWS.md` - the console's views, auth, modes and agent flows.
 - `apps/volt-ledger/README.md` and `apps/volt-ledger/docs/` - the accounting brain, COA design, ledger tools.
 - `apps/ftstudio/README.md` - the Studio API.
+- `databricks/README.md` and `databricks/EVENT_CATALOGUE.md` - the warehouse pipeline and the event catalogue.

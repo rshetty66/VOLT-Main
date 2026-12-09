@@ -2658,5 +2658,12 @@
   "description": "Quantitative financial analytics on VOLT's demo data set and client market data - portfolio performance and risk metrics (returns, volatility, Sharpe, max drawdown), book concentration, momentum and moving averages, correlation between books, and portfolio allocation. Use when asked for performance analytics, risk metrics, backtesting methods, portfolio optimisation, technical indicators, a tearsheet, or quant-style analysis of balances by period, e.g. how volatile is the mortgage book, which product book carries the drawdown, concentrate our exposure, optimise weights.",
   "category": "General",
   "tier": "on-demand"
+ },
+ {
+  "id": "finance-pov-pages",
+  "name": "finance-pov-pages",
+  "description": "Build an interactive, single-file HTML point-of-view page for a financial services client, to a fixed standard, in one pass. Three archetypes: a Financial Information Model point of view (eleven tabs) for a bank, wealth manager or insurer whose finance, treasury and risk numbers do not reconcile; an Accounting Hub on Data Fabric case (five tabs) for replacing custom-coded accounting logic; and a pursuit or executive briefing package (four tabs) holding a session page, a client-facing point of view, an internal brief and an architecture-and-evidence synthesis. Use when a client needs a CFO-ready POV page, a briefing or pursuit package, an accounting hub case, or the same client briefing rebuilt to standard, exported cleanly to Word and Markdown.",
+  "category": "Financial Services",
+  "tier": "on-demand"
  }
 ]

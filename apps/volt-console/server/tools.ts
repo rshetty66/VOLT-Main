@@ -6,6 +6,7 @@
  * `consult_agent` lives in the orchestrator because it re-enters the
  * agent loop; everything else is pure and runs here.
  */
+import { runStatement, warehouseStatus } from "./warehouse.js";
 import { z } from "zod";
 import { estimateConsultingSpend } from "./consultingSpend.js";
 import { archQualityGaps, brokenVisualBlocks, isFinanceTransformation, missingViews, needsViews } from "../shared/views.js";
@@ -144,6 +145,16 @@ export const schemas = {
   build_accounting_hub: z.object({
     content: z.record(z.string(), z.unknown()).describe("The page content, with the fields listed in the accounting-hub-page skill."),
   }),
+  warehouse_query: z.object({
+    sql: z
+      .string()
+      .min(8)
+      .max(8000)
+      .describe(
+        "One read-only SQL statement against VOLT's model in Databricks: SELECT, WITH, SHOW or DESCRIBE. Tables live in workspace.registry (evt_event_catalogue, fpr_finance_taxonomy, arc_posting_rule, arc_gaap_diff, prd_coverage, fact_event, fact_journal_line, fact_instrument, stg_lifecycle_stage, ops_*_gate_results, coa_*, dim_*), workspace.registry_close (fact_close_task and the close facts), workspace.registry_gaap, workspace.registry_p2p, workspace.registry_fx and workspace.osfi_banks. One statement per call, no writes.",
+      ),
+    limit: z.number().int().min(1).max(200).optional().describe("Max rows to return (default 50)."),
+  }),
   financial_analytics: z.object({}),
 } as const;
 
@@ -185,6 +196,8 @@ const descriptions: Record<ToolName, string> = {
     "Build the five-tab Accounting Hub page (current state, target accounting hub, financial information model, master accounting flow by product lifecycle, migration and parallel run) for a financial services client, as an interactive web page download. Load the accounting-hub-page skill first for the method and the content fields. Returns every check failure to fix, or the page.",
   get_template:
     "Get the formatting guide of an uploaded template: theme colours and fonts, styles, page setup, slide layouts or workbook formats. Use it whenever a deliverable must match a client template.",
+  warehouse_query:
+    "Run one read-only SQL statement against VOLT's finance model in Databricks and return the rows with the statement, its duration and the warehouse id. Use it for every question that needs a number from the book: event counts, journal totals, Dr/Cr balance checks, FIM coverage, gate results, close tasks, OSFI return cells, P2P invoices, FX translations. Cite the statement you ran beside the figure in any report, and say plainly when a query returns nothing rather than substituting an assumption.",
   financial_analytics:
     "Quant analytics over the demo data set (VOLT Ledger's synthetic retail bank): monthly carrying balances per product book with deterministic performance, risk, mix and correlation metrics - annualised return and volatility, Sharpe, max drawdown, HHI concentration, SMA(3), 3-month momentum, cross-book correlations. Amounts are minor units in the books' originating currency (the report names it); quote them in that currency. Load the financial-analytics skill for the method before interpreting. Twelve monthly points describe FY2026; they are not a forecast.",
 };
@@ -204,6 +217,7 @@ export function toolDefs(names: ToolName[]): Anthropic.Beta.BetaTool[] {
 }
 
 export const ORCHESTRATOR_TOOLS: ToolName[] = [
+  "warehouse_query",
   "estimate_consulting_spend",
   "find_agents",
   "find_skills",
@@ -229,7 +243,7 @@ export const ORCHESTRATOR_TOOLS: ToolName[] = [
 export const QUICK_TOOLS: ToolName[] = ORCHESTRATOR_TOOLS.filter((t) => t !== "consult_agent" && t !== "find_agents");
 
 /** A specialist talking to the user directly can make files; one consulted by Rudra cannot (Rudra makes the one file). */
-export const SPECIALIST_TOOLS: ToolName[] = ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "finance_examples", "build_report", "score_maturity", "appraise_investment", "build_value_case", "estimate_consulting_spend", "list_templates", "get_template", "create_file", "build_accounting_hub", "financial_analytics"];
+export const SPECIALIST_TOOLS: ToolName[] = ["warehouse_query", "find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "finance_examples", "build_report", "score_maturity", "appraise_investment", "build_value_case", "estimate_consulting_spend", "list_templates", "get_template", "create_file", "build_accounting_hub", "financial_analytics"];
 export const CONSULTED_TOOLS: ToolName[] = SPECIALIST_TOOLS.filter((t) => t !== "create_file" && t !== "build_accounting_hub" && t !== "build_report");
 
 /** `reply`, when set, is what the model reads back instead of the data (a made file is not echoed to it). */
@@ -241,8 +255,47 @@ export async function runConsoleTool(catalog: Catalog, name: Exclude<ToolName, "
     const parsed = schemas.estimate_consulting_spend.safeParse(input);
     return parsed.success ? estimateConsultingSpend(parsed.data.account_json) : { ok: false, error: "Supply account JSON of up to 32,000 characters." };
   }
+  if (name === "warehouse_query") return warehouseQueryResult(input);
   if (name === "financial_analytics") return financialAnalyticsResult();
   return runLocalTool(catalog, name, input, sources);
+}
+
+/**
+ * The warehouse_query tool: one read-only statement, and its own provenance.
+ *
+ * The seam refuses anything that is not SELECT, WITH, SHOW or DESCRIBE, so a model cannot write
+ * through this. What comes back is the rows, the statement, the duration and the warehouse id,
+ * because a figure quoted in a report has to carry the query that produced it — that is the whole
+ * difference between a report and an assertion.
+ */
+export async function warehouseQueryResult(input: unknown): Promise<LocalResult> {
+  const parsed = schemas.warehouse_query.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Supply one read-only SQL statement (8 to 8000 characters)." };
+  const { sql, limit } = parsed.data;
+  const status = warehouseStatus();
+  if (!status.configured) return { ok: false, error: `No warehouse is configured, so no query can run: ${status.reason}` };
+  try {
+    const result = await runStatement(sql, limit ?? 50);
+    if (result.mode !== "live") return { ok: false, error: result.reason };
+    const summary =
+      result.rows.length === 0
+        ? `No rows. ${result.duration_ms} ms on ${result.warehouse_id}.`
+        : `${result.rows.length} row${result.rows.length === 1 ? "" : "s"} in ${result.duration_ms} ms on ${result.warehouse_id}: ${JSON.stringify(result.rows[0]).slice(0, 240)}`;
+    return {
+      ok: true,
+      data: {
+        statement: result.statement,
+        columns: result.columns,
+        rows: result.rows,
+        truncated: result.truncated,
+        duration_ms: result.duration_ms,
+        warehouse_id: result.warehouse_id,
+      },
+      summary,
+    };
+  } catch (failure) {
+    return { ok: false, error: `The warehouse refused the statement: ${(failure as Error).message}` };
+  }
 }
 
 /** The financial_analytics tool: the demo data set's books through the deterministic quant engine. */
@@ -266,7 +319,12 @@ export async function financialAnalyticsResult(): Promise<LocalResult> {
   return { ok: true, data: { ...report, currency: data?.currency ?? "USD" }, summary };
 }
 
-export function runLocalTool(catalog: Catalog, name: Exclude<ToolName, "consult_agent" | "estimate_consulting_spend" | "financial_analytics">, input: unknown, sources?:SourceRecord[]): LocalResult {
+export function runLocalTool(
+  catalog: Catalog,
+  name: Exclude<ToolName, "consult_agent" | "estimate_consulting_spend" | "financial_analytics" | "warehouse_query">,
+  input: unknown,
+  sources?: SourceRecord[],
+): LocalResult {
   switch (name) {
     case "find_agents": {
       const { query, limit } = input as z.infer<typeof schemas.find_agents>;

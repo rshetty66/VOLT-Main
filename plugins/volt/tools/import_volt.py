@@ -15,7 +15,8 @@ the VOLT runtime defines:
 
 Generated files are overwritten on every run; hand-written files (README.md, the
 ask / find-skill / services / design-finance-architecture commands, the volt-skill-finder and
-volt-services SKILL.md, every skill folder in HAND_WRITTEN_SKILLS, .claude-plugin/) are not touched.
+volt-services SKILL.md, every skill folder in HAND_WRITTEN_SKILLS, every agent in HAND_WRITTEN_AGENTS,
+.claude-plugin/) are not touched.
 """
 from __future__ import annotations
 
@@ -57,7 +58,11 @@ CORE_SKILLS = {
 # Skill folders maintained by hand in this repository; the import never deletes them.
 HAND_WRITTEN_SKILLS = {"volt-skill-finder", "volt-services", "design-finance-architecture", "react-bits-prototyping",
                        "rudra-commands", "ifrs-financial-reporting", "accounting-hub-page", "insta-agent",
-                       "finance-report-builder", "finance-transformation-examples", "financial-analytics"}
+                       "finance-report-builder", "finance-transformation-examples", "financial-analytics",
+                       "finance-pov-pages"}
+# Agents maintained by hand in this repository; the import keeps their agents/<id>.md and their agents.json
+# entry when the VOLT source does not define them.
+HAND_WRITTEN_AGENTS = {"databricks-workspace"}
 # Workflow commands maintained by hand in this repository; the import never deletes them and keeps their
 # workflows.json entries when the VOLT source does not define them (the agentic program lifecycle —
 # master + 8 stages — and its domain accelerators, every deliverable tied to an outcome KPI, plus the
@@ -142,8 +147,12 @@ def main(volt_home: Path) -> None:
 
     # ── agents ────────────────────────────────────────────────────────────
     agents_dir = PLUGIN / "agents"
+    kept_agents = {aid: (agents_dir / f"{aid}.md").read_text(encoding="utf-8")
+                   for aid in HAND_WRITTEN_AGENTS if aid not in registry and (agents_dir / f"{aid}.md").exists()}
     shutil.rmtree(agents_dir, ignore_errors=True)
     agents_dir.mkdir(parents=True)
+    for aid, text in kept_agents.items():
+        (agents_dir / f"{aid}.md").write_text(text, encoding="utf-8")
     for aid, a in registry.items():
         used_in = [(wid, p["name"]) for wid, w in workflows.items() for p in w.get("phases", []) if aid in p.get("agents", [])]
         in_services = [s["code"] for s in services if aid in s["agents"]]
@@ -321,6 +330,13 @@ anthropic-agent-skills plugin.
     agents_out = [{"id": aid, "name": clean(a.get("name", aid)).strip(), "layer": a.get("layer", ""),
                    "description": clean(a.get("description", "")), "keywords": [clean(k) for k in a.get("keywords") or []],
                    "skills": list(a.get("skills") or [])} for aid, a in registry.items()]
+    existing_agents_path = data / "agents.json"
+    if existing_agents_path.exists():
+        try:
+            existing_agents = json.loads(existing_agents_path.read_text(encoding="utf-8"))
+            agents_out += [a for a in existing_agents if a.get("id") in HAND_WRITTEN_AGENTS and a["id"] not in registry]
+        except (ValueError, OSError):
+            pass
     preserved_wfs = []
     existing_wf_path = data / "workflows.json"
     if existing_wf_path.exists():

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bulkTargets, confidenceOf, filterQueue, type ReviewItem } from "../src/ledgerQueue";
 
-const lead = { decision: "approve" as const, by: "user:rakesh", note: "" };
+const lead = { decision: "approve" as const, by: "user:group.controller", note: "" };
 const item = (id: string, patch: Partial<ReviewItem> = {}): ReviewItem => ({ item_id: id, kind: "mapping", ref_id: "r", reason: "low_confidence", proposal: { confidence: 0.9 }, engagement_lead: null, client: null, client_visible: false, ...patch });
 
 describe("ledger review queue", () => {

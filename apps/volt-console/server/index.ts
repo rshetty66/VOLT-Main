@@ -76,9 +76,30 @@ import { bootstrapUsers, hasAccounts } from "./accounts.js";
 import { studioRouter } from "./studio.js";
 import { mountDesignDocs } from "./designDocs.js";
 import { financeRouter } from "./finance.js";
+import { subledgerRouter } from "./subledger.js";
+import { taxonomyRouter } from "./taxonomy.js";
+import { processActivityRouter } from "./processActivity.js";
+import { referenceArchitectureRouter } from "./referenceArchitecture.js";
+import { productBooksRouter } from "./productBooks.js";
+import { accessRouter } from "./access.js";
+import { auditRouter } from "./audit.js";
+import { costMeter, costRouter } from "./cost.js";
+import { workflowRouter } from "./workflow.js";
+import { agentRegistryRouter } from "./agentRegistry.js";
+import { agentRunsRouter } from "./agentRuns.js";
+import { evaluationsRouter } from "./agentEvals.js";
+import { retrievalRouter } from "./retrieval.js";
+import { closeCalendarRouter } from "./closeCalendar.js";
+import { warehouseRouter } from "./warehouse.js";
+import { experienceRouter } from "./experience.js";
+import { productViewRouter } from "./productView.js";
+import { liveStationCard, startLiveRefresh } from "./liveView.js";
+import { lineageFor } from "./lineage.js";
+import { warehouseStatus } from "./warehouse.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
-import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productRoute, registrySummary, searchRegistry, stationCard } from "./gsibExplore.js";
+import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productArchitecture, productRoute, registrySummary, searchRegistry, standardsRecord, stationCard } from "./gsibExplore.js";
+import { breakRows, breakView } from "./breaks.js";
 import { analyticsReport, type BookSeries } from "./quantAnalytics.js";
 import { scopeSchema } from "../shared/scope.js";
 import { MAX_PRIOR_ANSWER_CHARS, MAX_PRIOR_TURNS } from "../shared/followUp.js";
@@ -126,6 +147,18 @@ app.post("/api/login", loginLimit, express.json({ limit: "2kb" }), loginPostHand
 app.post("/api/logout", logoutHandler);
 // Who is signed in (password or username mode), for the greeting and the sign-out button.
 app.get("/api/me", (req, res) => void res.json({ username: requestUser(security, req) ?? null, auth: security.authMode }));
+
+// The actor every scoped read resolves against, and the cost meter that watches what each route sends back.
+app.use((req, res, next) => {
+  const signedIn = requestUser(security, req);
+  const claimed = typeof req.headers["x-volt-actor"] === "string" ? String(req.headers["x-volt-actor"]).trim() : "";
+  res.locals.actor = signedIn ?? claimed;
+  // Shared-token mode has no idea who the caller is, so an actor can be claimed and the screen
+  // says so rather than presenting a claim as a session.
+  res.locals.actorSource = signedIn ? "session" : claimed ? "claimed" : "none";
+  next();
+});
+app.use("/api", costMeter());
 
 // Downloads (Word, PowerPoint, Excel) carry images, so they get their own body limit ahead of the 1 MB JSON parser.
 app.use("/api/export", exportRouter((id) => templateStore().get(id)));
@@ -413,6 +446,35 @@ app.delete("/api/chats/:id", (req, res) => {
 
 app.use("/api/studio", studioRouter());
 // Finance Studio: the Databricks finance model as a read-only snapshot (coverage, lineage, FX, close, GAAP).
+app.use("/api/finance", subledgerRouter());
+app.use("/api/taxonomy", taxonomyRouter());
+app.use("/api/process-activity", processActivityRouter());
+app.use("/api/gsib", referenceArchitectureRouter());
+app.use("/api/gsib", productBooksRouter());
+// The whole Product screen in one read: per-product series beside their portfolio totals.
+app.use("/api/gsib", productViewRouter());
+
+// Keep the warehouse reads warm, so the first reader after a quiet spell does not wait on a cold
+// serverless warehouse. Only when a warehouse is configured; otherwise there is nothing to warm.
+if (warehouseStatus().configured) startLiveRefresh();
+app.use("/api/access", accessRouter());
+app.use("/api/audit", auditRouter());
+app.use("/api/usage", costRouter());
+app.use("/api/workflow", express.json({ limit: "4kb" }), workflowRouter());
+// The agent catalogue as a model risk register, and the runs that actually executed.
+// /api/agents/:id already serves the prompt catalogue, so the register and its runs live under their
+// own prefix rather than shadowing it.
+app.use("/api/model-risk", express.json({ limit: "4kb" }), agentRegistryRouter(), evaluationsRouter(), agentRunsRouter());
+// A lexical index over the standards and method text the repository already holds.
+app.use("/api/retrieval", retrievalRouter());
+// The close calendar: the rule's proposal until a controller configures its own, with the
+// constraints enforced on the server rather than described on the screen.
+app.use("/api/close", express.json({ limit: "16kb" }), closeCalendarRouter());
+// The Databricks seam: live statements when the three environment variables are set, and a stated
+// snapshot when they are not.
+app.use("/api/warehouse", express.json({ limit: "16kb" }), warehouseRouter());
+// Where each role lands, and the product measures a business partner reads.
+app.use("/api/experience", experienceRouter());
 app.use("/api/finance", financeRouter());
 // Adjustments: people-only. The model is never offered these; the service owns the write.
 app.use("/api/adjustments", adjustmentsRouter((req) => requestUser(security, req)));
@@ -592,10 +654,75 @@ app.get("/api/gsib/products/:id/route", (req, res) => {
   res.json(route);
 });
 
-app.get("/api/gsib/events/:id/card", (req, res) => {
-  const card = stationCard(gsibExplorer(), String(req.params.id).toUpperCase());
-  if (!card) return void res.status(404).json({ error: `no event ${req.params.id} in the registry` });
-  res.json(card);
+// The product's banking reference architecture as five bands of chips, each chip carrying the
+// events that produced it so the orchestration below it can be filtered without a second read.
+app.get("/api/gsib/products/:id/architecture", (req, res) => {
+  const arch = productArchitecture(gsibExplorer(), String(req.params.id).toUpperCase());
+  if (!arch) return void res.status(404).json({ error: `no product ${req.params.id} in the registry` });
+  res.json(arch);
+});
+
+/* Lineage for one event: the declared keys and the recorded column edges, side by side and told
+   apart, so a diagram never claims a write that was never recorded. */
+app.get("/api/gsib/lineage/event/:id", async (req, res) => {
+  try {
+    const graph = await lineageFor(String(req.params.id));
+    // `error` is a field on the success shape too, so the status code is the discriminator here.
+    if ("status" in graph) {
+      res.status(graph.status).json({ error: graph.error });
+      return;
+    }
+    res.json(graph);
+  } catch (failure) {
+    res.status(502).json({ error: `the warehouse read failed: ${(failure as Error).message}` });
+  }
+});
+
+/* The reconciliation-break inventory: what is open, by close day and by age, the break rate each
+   process carries over eight quarters, and the breaks behind any one figure. A missing table is a
+   stated absence with the notebook that builds it, never a chart of zeros. */
+app.get("/api/gsib/breaks", async (_req, res) => {
+  try {
+    res.json(await breakView());
+  } catch (failure) {
+    res.status(502).json({ error: `the break inventory read failed: ${(failure as Error).message}` });
+  }
+});
+
+app.get("/api/gsib/breaks/rows", async (req, res) => {
+  try {
+    const rows = await breakRows({
+      tower: typeof req.query.tower === "string" ? req.query.tower : undefined,
+      closeDay: typeof req.query.closeDay === "string" ? req.query.closeDay : undefined,
+      bucket: typeof req.query.bucket === "string" ? req.query.bucket : undefined,
+      quarter: typeof req.query.quarter === "string" ? req.query.quarter : undefined,
+    });
+    res.json(rows);
+  } catch (failure) {
+    res.status(502).json({ error: `the break read failed: ${(failure as Error).message}` });
+  }
+});
+
+/* The evidence card, read from the warehouse: the catalogue row, its posting rule and its
+   divergence. This is the proof surface, so it must come from the same tables as the screen. */
+app.get("/api/gsib/events/:id/card", async (req, res) => {
+  try {
+    const card = await liveStationCard(String(req.params.id));
+    if ("error" in card) return void res.status(card.status).json({ error: card.error });
+    res.json(card);
+  } catch (failure) {
+    res.status(502).json({ error: `the warehouse read failed: ${(failure as Error).message}` });
+  }
+});
+
+/* The standards basis, read from the registry: the FIM's reference column and the IFRS-vs-US-GAAP
+   difference table. The screen links here instead of out to a setter, so a reference opens the
+   lines and divergences this book actually carries. */
+app.get("/api/gsib/standards/:code", (req, res) => {
+  const code = decodeURIComponent(String(req.params.code));
+  const record = standardsRecord(gsibExplorer(), code);
+  if (!record) return void res.status(404).json({ error: `the registry cites no line or divergence for ${code}` });
+  res.json(record);
 });
 
 app.get("/api/gsib/fim", (_req, res) => {

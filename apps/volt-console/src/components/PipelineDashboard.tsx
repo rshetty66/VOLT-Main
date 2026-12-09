@@ -71,7 +71,7 @@ function KpiFigure({ icon, label, value, sub, dataset, onAsk, color }: {
                      font: "inherit", background: "rgba(255,255,255,0.03)", color: "inherit", minWidth: 0 }}>
       <div className="micro muted" style={{ fontSize: 10.5 }}>{icon} {label}</div>
       <div style={{ fontSize: 21, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: color ?? "inherit", lineHeight: 1.35 }}>{value}</div>
-      {sub && <div className="micro" style={{ fontSize: 10, color: sub.startsWith("journals do not") ? C.red : C.green }}>{sub}</div>}
+      {sub && <div className="micro" style={{ fontSize: 10, color: sub.startsWith("journals do not") ? C.red : C.ok }}>{sub}</div>}
     </button>
   );
 }
@@ -98,7 +98,7 @@ function KpiStrip({ life, stages, ccy, shortMoney, onAsk }: {
       <KpiFigure icon="=" label="GL tie" value={trace?.status ?? "n/a"}
                  sub={tiePct !== null ? `${tiePct}% GL / instruments` : undefined}
                  dataset={`ledger_trace_gl_balance - account ${trace?.account ?? "?"}`}
-                 color={tied ? C.green : C.amber}
+                 color={tied ? C.ok : C.amber}
                  onAsk={() => onAsk(trace ? `Explain the ${trace.status} tie on account ${trace.account}: GL ${trace.gl_minor}, instruments ${trace.from_instruments_minor}, untraced ${trace.untraced_minor}.` : "What would a GL tie-out need?")} />
       <KpiFigure icon="&#9889;" label="Business events" value={events.toLocaleString("en-US")}
                  sub={`${stages.length}-stage lifecycle`} dataset="fct_event"
@@ -289,7 +289,7 @@ function DatasetDrilldown({ datasets, life, stages, ccy, shortMoney, onAsk }: {
             <summary style={{ cursor: "pointer", fontSize: 10, display: "flex", gap: 6, alignItems: "baseline", flexWrap: "wrap" }}>
               <span className="mono" style={{ color: C.cyan, fontSize: 9.5 }}>{d}</span>
               <span className="micro muted" style={{ fontSize: 9 }}>{meta?.label ?? ""}</span>
-              {live && <span className="micro" style={{ fontSize: 8.5, color: C.green }}>{live}</span>}
+              {live && <span className="micro" style={{ fontSize: 8.5, color: C.ok }}>{live}</span>}
             </summary>
             <div className="micro" style={{ fontSize: 9, marginTop: 4, display: "grid", gap: 2 }}>
               <div><span className="muted">grain:</span> {meta?.grain ?? "described on the node card"}</div>

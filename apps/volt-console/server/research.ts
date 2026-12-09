@@ -25,6 +25,8 @@ export class SourceRegistry {
   engine?: "claude" | "auto" | "gpt" | "grok" | "mistral";
   /** This turn alone asked for Opus-grade specialists (high-stakes wording, Deep or file scope, Opus switch). Not sticky across turns. */
   turnOpus = false;
+  /** Every tool result of the run, as returned to the model: what G7 checks a stated figure against. */
+  readonly toolText: string[] = [];
 
   constructor(prompt: string) {
     this.tier = classifyDepth(prompt);
