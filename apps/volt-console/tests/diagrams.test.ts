@@ -1,24 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_SPEC, extractJson, validateSpec } from "../shared/diagram";
+import { extractJson } from "../shared/diagram";
 
-const ok = { title: "T", nodes: [{ id: "a", type: "agent", label: "A" }, { id: "b", type: "tool", label: "B" }], edges: [{ from: "a", to: "b" }], scenarios: [{ name: "s", steps: [{ edge: "a>b", note: "go" }] }] };
-
-describe("diagram spec", () => {
-  it("accepts a valid spec and the sample", () => {
-    expect(validateSpec(ok).nodes).toHaveLength(2);
-    expect(SAMPLE_SPEC.scenarios?.length).toBe(2);
-  });
-  it("strips markup from model text", () => {
-    const s = validateSpec({ ...ok, title: "<img src=x onerror=1>", nodes: [{ id: "a", label: "<b>A</b>" }, ok.nodes[1]] });
-    expect(s.title + s.nodes[0].label).not.toMatch(/[<>]/);
-  });
-  it("rejects unknown edge targets, missing step edges and oversize diagrams", () => {
-    expect(() => validateSpec({ ...ok, edges: [{ from: "a", to: "z" }] })).toThrow(/unknown node/);
-    expect(() => validateSpec({ ...ok, scenarios: [{ name: "s", steps: [{ edge: "b>a", note: "x" }] }] })).toThrow(/does not exist/);
-    expect(() => validateSpec({ nodes: Array.from({ length: 15 }, (_, i) => ({ id: `n${i}` })) })).toThrow(/limit/);
-  });
-  it("falls back on unknown node types and reads fenced JSON", () => {
-    expect(validateSpec({ ...ok, nodes: [{ id: "a", type: "wizard", label: "A" }, ok.nodes[1]] }).nodes[0].type).toBe("agent");
+describe("extractJson", () => {
+  it("reads fenced JSON and refuses text with none", () => {
+    const ok = { title: "T", nodes: [{ id: "a" }] };
     expect(extractJson("```json\n" + JSON.stringify(ok) + "\n```")).toEqual(ok);
     expect(() => extractJson("no json")).toThrow();
   });

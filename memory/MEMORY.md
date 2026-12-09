@@ -9,6 +9,6 @@ Short index only. Read this, `open-loops.md` and `decisions.md` at the start of 
 - `decisions.md`: decisions made, with dates and one-line reasons.
 - `log/`: one short log per session, named `<YYYY-MM-DD>.md`.
 - Plan: `volt-ledger/plan/cfo-finance-brain-plan.md` (project files). Phases 0 and 1 merged (PRs 89, 90).
-- FSDF schema and synthetic data: `apps/volt-ledger/fsdf`.
-- Goal planner: `plan_finance_goal` in `apps/volt-console/server/goals.ts` (draft PR 91).
-- PRs 80 to 90 are merged.
+- FSDM model and synthetic data: `apps/volt-ledger/fsdm` (FSDF retired 2026-11-29). Databricks warehouse pipeline: `databricks/`.
+- Goal planner: `plan_finance_goal` in `apps/volt-console/server/goals.ts` (PR 91, merged).
+- PRs up to #304 are merged (2026-12-09); see `log/2026-12-09.md` for the Mistral-period audit.

@@ -117,6 +117,26 @@ describe("what may be sent", () => {
   it("allows a trailing semicolon on a single statement", () => {
     expect(readOnly("SELECT 1;")).toEqual({ ok: true });
   });
+
+  it("refuses a write hidden behind WITH, SELECT or a comment", () => {
+    for (const statement of [
+      "WITH x AS (SELECT 1) INSERT INTO t SELECT * FROM x",
+      "/* note */ DELETE FROM t",
+      "/* SELECT */ DROP TABLE t",
+      "-- read\nCREATE TABLE t AS SELECT 1",
+      "WITH x AS (SELECT 1) MERGE INTO t USING x ON t.id = x.id WHEN MATCHED THEN DELETE",
+      "SELECT 1 /* ; */; DROP TABLE t",
+    ]) {
+      expect(readOnly(statement).ok, statement).toBe(false);
+    }
+  });
+
+  it("does not mistake a literal, a quoted name or a column name for a write", () => {
+    expect(readOnly("SELECT 'delete; drop' AS note, `update` FROM t")).toEqual({ ok: true });
+    expect(readOnly("SELECT created_at, updated_by, replace(name, 'a', 'b') FROM t")).toEqual({ ok: true });
+    expect(readOnly("-- comment\nSELECT 1")).toEqual({ ok: true });
+    expect(readOnly("SHOW CREATE TABLE finance.journals")).toEqual({ ok: true });
+  });
 });
 
 describe("with a warehouse configured", () => {
