@@ -346,7 +346,7 @@ export function App() {
             <Icon name="coin" size={16} /> {cad(spend)}
           </span>
           {progress.done < progress.total && view !== "console" && (
-            <button className="pill" title="Setup progress: open the checklist" onClick={() => (setView("console"), window.dispatchEvent(new Event("volt:setup-open")))}>
+            <button className="pill admin-only" title="Setup progress: open the checklist" onClick={() => (setView("console"), window.dispatchEvent(new Event("volt:setup-open")))}>
               <Ring done={progress.done} total={progress.total} /> ({progress.done}/{progress.total})
             </button>
           )}

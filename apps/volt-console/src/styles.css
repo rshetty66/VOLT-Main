@@ -2688,3 +2688,123 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .om-insp { gap: 3px; }
 .om-split { height: 8px; border-radius: 3px; background: #d9a03a; overflow: hidden; }
 .om-split i { display: block; height: 100%; background: var(--wb-teal); }
+
+/* PR 5: tabs [01], [02], [04] in the workbench grammar (pure black, stage palette, small type). */
+.app.v2 .pf-toggle { border: 0; gap: 4px; border-radius: 0; overflow: visible; }
+.app.v2 .pf-toggle button { padding: 3px 9px; border: 1px solid var(--wb-line2); border-radius: 5px; background: var(--wb-cell); color: #d5e3ee; font-size: var(--fs-2); }
+.app.v2 .pf-toggle button.on { background: var(--wb-cell); border-color: var(--st-hub); color: var(--st-hub); }
+.pf.wb { gap: 6px; }
+.pf.wb .pf-head { align-items: flex-start; }
+.pf-title { margin: 1px 0 2px; font-size: 14px; font-weight: 600; color: var(--wb-head, #f7eddd); letter-spacing: -0.01em; }
+.pf.wb .pf-src { color: var(--wb-mut, #8c95ae); font-size: 8px; }
+.pf-play { padding: 3px 10px; border: 1px solid var(--st-mis, #4ade80); border-radius: 5px; background: var(--wb-cell, #0b0d12); color: var(--st-mis, #4ade80); font: inherit; font-size: var(--fs-2); cursor: pointer; }
+.pf-play:disabled { opacity: 0.45; cursor: default; }
+.pf.wb .pf-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; font-size: 8px; color: var(--wb-mut, #8c95ae); }
+.pf.wb .pf-kpis > span { border: 1px solid var(--wb-line, #1c1f29); border-top: 2px solid var(--c); border-radius: 6px; background: var(--wb-panel, #050608); padding: 5px 8px; display: grid; gap: 1px; }
+.pf.wb .pf-kpis b { color: var(--wb-head, #f7eddd); font-size: 15px; margin: 0; font-variant-numeric: tabular-nums; }
+.pf-chev { display: grid; gap: 4px 0; align-items: stretch; }
+.pf-chev .pf-cv { cursor: default; height: 32px; }
+.pf-box { margin: 2px 6px 0; border: 1px solid color-mix(in srgb, var(--c) 45%, #1c1f29); background: color-mix(in srgb, var(--c) 5%, #050608); border-radius: 6px; padding: 6px; display: grid; gap: 4px; align-content: start; min-height: 96px; font-size: 8px; color: var(--wb-body, #c9cdd8); }
+.pf-box-n b { color: var(--wb-head, #f7eddd); font-size: 11px; }
+.pf-bar { height: 4px; border-radius: 2px; background: #151821; overflow: hidden; }
+.pf-bar span { display: block; height: 100%; background: var(--c); }
+.pf.wb .pf-pcf { color: var(--wb-mut, #8c95ae); font-size: 7.5px; line-height: 1.3; }
+.pf-pcf-row { padding: 0 8px; }
+.pf.wb .pf-lane { font-size: 8px; color: var(--wb-head, #f7eddd); border-right: 1px solid var(--wb-line, #1c1f29); padding: 4px 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+.pf.wb .pf-lane.agentic { color: var(--st-land, #2dd4bf); }
+.pf.wb .pf-cell { margin: 0 3px; background: color-mix(in srgb, var(--c) 4%, #050608); border: 1px solid #12151d; border-radius: 5px; min-height: 30px; gap: 3px; padding: 3px; }
+.pf.wb .pf-cell.agentic { background: color-mix(in srgb, #2dd4bf 7%, #050608); border-color: color-mix(in srgb, #2dd4bf 30%, #12151d); }
+.pf.wb .pf-task { font-size: 8px; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--wb-line2, #2f3443); border-left: 2px solid var(--wb-mut, #8c95ae); background: var(--wb-cell, #0b0d12); color: #e6e8ee; }
+.pf.wb .pf-task.ok { border-left-color: var(--st-mis, #4ade80); }
+.pf.wb .pf-task.open { border-left-color: var(--st-gl, #fb923c); }
+.pf.wb .pf-star { color: var(--st-hub, #f5c542); }
+.pf.wb .pf-rule { font-size: 8px; color: var(--wb-mut, #8c95ae); }
+.pf.wb .pf-rule b { color: var(--st-land, #2dd4bf); }
+.pf.wb .pf-detail { max-width: 420px; display: grid; gap: 2px; font-size: 8.5px; }
+.pf.wb .pf-detail b { color: var(--wb-head, #f7eddd); }
+.pf.wb .pf-missing { font-size: 8px; color: var(--wb-amber, #fb923c); border-left: 2px solid var(--wb-amber, #fb923c); padding-left: 6px; }
+.pf-row { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 7px; }
+.pf-flow { max-height: 215px; margin: 6px 0; }
+.pf-flow .pf-ring-t { font: 600 6.5px var(--font); fill: var(--c); }
+.pf-log { flex-direction: column; align-items: flex-start; }
+.pf-log .wb-pill { border-radius: 6px; }
+/* [02] taxonomy, architecture and lifecycle in the workbench grammar */
+.app.v2 .vw { gap: 6px; font-size: 8px; color: var(--wb-body); }
+.app.v2 .vw-export { padding: 3px 9px; border: 1px solid var(--wb-line2); border-radius: 5px; background: var(--wb-cell); color: #d5e3ee; font-size: var(--fs-2); }
+.app.v2 .vw-map, .app.v2 .vw-arch, .app.v2 .vw-life { border: 1px solid var(--wb-line); border-radius: 7px; background: var(--wb-panel); padding: 6px 8px; display: grid; gap: 6px; }
+.app.v2 .vw-head h2 { font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--wb-mut); font-weight: 700; margin-right: 6px; }
+.app.v2 .vw-legend { font-size: 7.5px; color: var(--wb-teal); }
+.app.v2 .vw-cols { gap: 5px; }
+.app.v2 .vw-col { border: 1px solid var(--wb-line2); border-left: 3px solid var(--c); border-radius: 5px; background: #08090d; padding: 5px 6px; gap: 2px; }
+.app.v2 .ov-data .vw-col { background: color-mix(in srgb, var(--c) calc(var(--heat, 0) * 30%), #08090d); }
+.app.v2 .vw-col header { border-bottom: 1px solid color-mix(in srgb, var(--c) 50%, #1c1f29); padding-bottom: 3px; margin-bottom: 2px; }
+.app.v2 .vw-col header b { color: var(--wb-head); font-size: 8.5px; letter-spacing: 0.02em; text-transform: uppercase; }
+.app.v2 .vw-apqc { font-size: 7px; color: var(--wb-mut); }
+.app.v2 .vw-meta { font-size: 7.5px; color: var(--c); }
+.app.v2 .vw-col li { font-size: 7.5px; line-height: 1.25; padding: 2px 5px; border: 1px solid var(--wb-line2); background: var(--wb-cell); color: #c9cdd8; }
+.app.v2 .vw-col li::before { content: "◆ "; color: var(--c); font-size: 6px; }
+.app.v2 .vw-col ul.retained li { border: 1px solid #6b5420; background: #0d0b06; color: #e9cf8f; }
+.app.v2 .vw-col ul.retained li::before { content: "• "; color: #e9cf8f; }
+.app.v2 .ov-agents .vw-col li.agent { border-color: var(--wb-teal); color: var(--wb-head); }
+.app.v2 .vw-split { font-size: 7px; color: #e9cf8f; border-top-color: #6b5420; letter-spacing: 0.1em; font-weight: 700; }
+.app.v2 .vw-say { border-left-color: var(--st-hub); background: var(--wb-cell); color: var(--wb-head); font-size: 8.5px; padding: 4px 8px; }
+.app.v2 .vw-layer { grid-template-columns: 150px 1fr; padding: 5px 8px; border-color: var(--wb-line2); background: #08090d; border-left: 3px solid var(--st-ver); }
+.app.v2 .vw-layer:nth-child(7n+1) { border-left-color: var(--st-hub); }
+.app.v2 .vw-layer:nth-child(7n+2) { border-left-color: var(--st-src); }
+.app.v2 .vw-layer:nth-child(7n+3) { border-left-color: var(--st-land); }
+.app.v2 .vw-layer:nth-child(7n+4) { border-left-color: var(--st-fsdf); }
+.app.v2 .vw-layer:nth-child(7n+5) { border-left-color: var(--st-gl); }
+.app.v2 .vw-layer:nth-child(7n+6) { border-left-color: var(--st-mis); }
+.app.v2 .vw-layer b { color: var(--wb-head); font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+.app.v2 .vw-layer.on, .app.v2 .vw-layer.biz { border-color: var(--wb-line2); box-shadow: none; }
+.app.v2 .vw-layer.on { background: #0f1219; }
+.app.v2 .vw-items span { font-size: 7.5px; padding: 2px 7px; border-color: var(--wb-line2); background: var(--wb-cell); color: #e6e8ee; border-radius: 4px; }
+.app.v2 .vw-life-col { border-color: var(--wb-line2); background: #08090d; }
+.app.v2 .vw-life-col > b { font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--wb-head); }
+.app.v2 .vw-life-name, .app.v2 .vw-life-stage { font-size: 7.5px; }
+.app.v2 .vw-life-stage.on { border-color: var(--st-mis); background: color-mix(in srgb, var(--st-mis) 14%, transparent); }
+.vw-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; font-size: 8px; color: var(--wb-mut, #8c95ae); }
+.vw-kpis > span { border: 1px solid var(--wb-line, #1c1f29); border-top: 2px solid var(--c); border-radius: 6px; background: #08090d; padding: 4px 8px; display: grid; gap: 1px; }
+.vw-kpis b { color: var(--wb-head, #f7eddd); font-size: 14px; font-variant-numeric: tabular-nums; }
+/* [04] agentic telemetry home */
+.orb.wb { display: flex; flex-direction: column; gap: 6px; margin: 0 0 6px; }
+.orb-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; font-size: 8px; color: var(--wb-mut, #8c95ae); }
+.orb-kpis > span { border: 1px solid var(--wb-line, #1c1f29); border-top: 2px solid var(--c); border-radius: 6px; background: var(--wb-panel, #050608); padding: 4px 8px; display: grid; gap: 1px; }
+.orb-kpis b { color: var(--wb-head, #f7eddd); font-size: 14px; font-variant-numeric: tabular-nums; }
+.orb-row { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 7px; }
+.orb.wb .orb-col { display: flex; flex-direction: column; gap: 4px; }
+.orb.wb .orb-col > h2 { margin: 2px 0 2px; font-size: 8px; letter-spacing: 0.1em; color: var(--wb-mut, #8c95ae); text-transform: uppercase; font-weight: 700; }
+.orb.wb .orb-col > h2 span { float: right; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.orb.wb .wb-tel > h2 { color: var(--wb-green, #4ade80); }
+.orb-roster { max-height: 96px; }
+.orb.wb .orb-flux { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 5px; }
+.orb.wb .orb-card { background: #08090d; border: 1px solid var(--wb-line2, #2f3443); border-left: 3px solid var(--c); border-radius: 5px; padding: 4px 7px; font-size: 7.5px; gap: 1px; }
+.orb.wb .orb-card b { font-size: 13px; color: var(--wb-head, #f7eddd); }
+.orb.wb .orb-card .up { color: var(--st-mis, #4ade80); }
+.orb.wb .orb-card .down { color: var(--st-gl, #fb923c); }
+.orb.wb .orb-note { font-size: 7.5px; color: var(--wb-mut, #8c95ae); }
+.orb.wb .orb-ask { display: block; text-align: left; font: inherit; font-size: 8px; line-height: 1.35; border-radius: 6px; border-left: 1px solid color-mix(in srgb, var(--c) 50%, #2f3443); padding: 4px 8px; cursor: pointer; }
+.orb.wb .orb-ask:hover { border-color: var(--c); }
+.app.v2 .console.is-home { max-width: none; width: 100%; }
+.app.v2 .console.is-home .home-greeting { font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--wb-teal); font-weight: 700; margin: 0 0 4px; }
+.app.v2 .console.is-home .home-greeting::before { content: "Agentic telemetry & approvals · "; color: var(--wb-mut); }
+.app.v2 .console.is-home .composer.home > .card:not(.optimize-card) { background: var(--wb-panel); border: 1px solid var(--wb-line); border-radius: 7px; padding: 6px 8px; }
+.app.v2 .console.is-home .composer.home > .card:not(.optimize-card) > .textarea { min-height: 54px; font-size: 10px; }
+.app.v2 .console.is-home .home-below { gap: 6px; }
+.app.v2 .console.is-home .starter { font-size: 8.5px; padding: 3px 8px; }
+.app.v2 .console.is-home .recent-list { font-size: 8.5px; }
+.app.v2 .console.is-home .recent { padding: 2px 0; }
+.app.v2 .console.is-home { gap: 6px; }
+.app.v2 .console.is-home .composer.home .btn, .app.v2 .console.is-home .composer.home .micro, .app.v2 .console.is-home .composer.home .select, .app.v2 .console.is-home .composer.home .muted { font-size: 8.5px; }
+.app.v2 .console.is-home .composer.home .btn { height: 24px; padding: 0 9px; }
+.app.v2 .console.is-home .composer.home .row { gap: 6px; }
+.app.v2 .console.is-home .home-below { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: start; gap: 8px; }
+.app.v2 .console.is-home .starters { display: grid; grid-template-columns: repeat(2, auto); gap: 4px; }
+.app.v2 .console.is-home .starter { height: 22px; border-color: var(--wb-line2); background: var(--wb-cell); }
+.app.v2 .console.is-home .volt-cmds .btn { font-size: 8.5px; height: 22px; }
+.app.v2 .console.is-home .recent-list { border: 1px solid var(--wb-line); border-radius: 7px; background: var(--wb-panel); padding: 5px 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.app.v2 .console.is-home .recent-list .micro { font-size: 8px; letter-spacing: 0.1em; }
+.app.v2 .console.is-home .recent { font-size: 8.5px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
+.app.v2 .console.is-home .recent time { font-size: 7.5px; }
+.app.v2 .console.is-home .home-below > .admin-only { grid-column: 1 / -1; }
+.app.v2 .console.is-home { min-height: 0; } .app.v2 .console.is-home .home-below { flex: none; }

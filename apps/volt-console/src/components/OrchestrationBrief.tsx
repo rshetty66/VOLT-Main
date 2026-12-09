@@ -62,36 +62,103 @@ export const money = (v: number) => {
   return `${v < 0 ? "-" : ""}${s}`;
 };
 
+/** Who raises each ask and who it goes to, in the telemetry pill (generic agent names). */
+export const ASK_ROUTE: Record<string, { who: string; to: string; c: string }> = {
+  gate: { who: "Verifier agent", to: "Controller", c: "#7c90e8" },
+  lineage: { who: "Reconcile agent", to: "Controller", c: "#fb923c" },
+  close: { who: "Close agent", to: "Controller", c: "#f5c542" },
+  flux: { who: "Variance agent", to: "Finance HQ", c: "#4ade80" },
+};
+const routeOf = (id: string) => ASK_ROUTE[id.split(":")[0]] ?? ASK_ROUTE.flux;
+const cvar = (c: string) => ({ ["--c" as string]: c });
+
+/** The agent team as it runs: you brief Rudra, Rudra plans and hands to specialists, the verifier checks, a person approves. */
+const ROSTER = [
+  { id: "you", name: "You", role: "consultant", c: "#94a3b8", edge: "" },
+  { id: "lead", name: "Rudra", role: "lead agent", c: "#f5c542", edge: "brief" },
+  { id: "spec", name: "Specialists", role: "close · variance · reconcile", c: "#38bdf8", edge: "plan & hand off" },
+  { id: "data", name: "Databricks", role: "SQL warehouse", c: "#2dd4bf", edge: "read data" },
+  { id: "ver", name: "Verifier", role: "checks evidence", c: "#7c90e8", edge: "evidence" },
+  { id: "hum", name: "Controller", role: "approves by risk", c: "#fb923c", edge: "approve" },
+  { id: "out", name: "Output", role: "deck · workbook", c: "#4ade80", edge: "publish" },
+];
+
+export function AgentRoster({ active = "lead" }: { active?: string }) {
+  const W = 1000, Y = 40, R = 12;
+  const x = (i: number) => 40 + (i * (W - 80)) / (ROSTER.length - 1);
+  return (
+    <svg className="wb-flow orb-roster" viewBox={`0 0 ${W} 86`} role="img" aria-label="Agent team: you brief the lead agent, specialists read Databricks, the verifier checks, a person approves">
+      {ROSTER.slice(1).map((r, k) => {
+        const a = x(k) + R, b = x(k + 1) - R, m = (a + b) / 2;
+        return (
+          <g key={r.id} style={cvar(r.c)}>
+            <path className={`wb-edge${r.id === "spec" ? " live" : ""}`} d={`M${a},${Y} C${m},${Y - 22} ${m},${Y - 22} ${b},${Y}`} />
+            <circle className="wb-pin" cx={b} cy={Y} r={2} />
+            <text className="wb-elabel" x={m} y={Y - 19} textAnchor="middle">{r.edge}</text>
+          </g>
+        );
+      })}
+      {ROSTER.map((r, i) => (
+        <g key={r.id} className={`wb-agent${r.id === active ? " on" : ""}`} style={cvar(r.c)}>
+          <circle className="wb-halo" cx={x(i)} cy={Y} r={R} />
+          <circle className="wb-think" cx={x(i)} cy={Y} r={R + 6} />
+          <circle className="wb-ring" cx={x(i)} cy={Y} r={R} />
+          <circle cx={x(i)} cy={Y} r={3} fill={r.c} />
+          <text className="wb-name" x={x(i)} y={Y + R + 13} textAnchor="middle">{r.name}</text>
+          <text className="wb-role" x={x(i)} y={Y + R + 22} textAnchor="middle">{r.role}</text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 export function OrchestrationBriefView({ overview, runs, onAsk }: { overview: Overview; runs: CloseRun[]; onAsk: (prompt: string) => void }) {
   const cards = flux(runs);
   const list = asks(overview, runs);
+  const openTasks = overview.close.tasks.reduce((n, t) => n + t.tasks - t.complete, 0);
+  const kpis: [string, string, string][] = [
+    [`${overview.gates.passed}/${overview.gates.total}`, "control gates pass", "#4ade80"],
+    [overview.journals.count.toLocaleString(), "journals in Databricks", "#2dd4bf"],
+    [String(overview.journals.outside_lineage), "outside lineage", "#fb923c"],
+    [String(openTasks), "close tasks open", "#f5c542"],
+    [String(list.length), "agent asks raised", "#38bdf8"],
+  ];
   return (
-    <section className="orb" aria-label="What the agents see in Databricks">
-      <div className="orb-col">
-        <h3>Period flux <span className="muted">consolidated total, vs prior period</span></h3>
-        <div className="orb-flux">
-          {cards.map((c) => (
-            <div key={c.period} className="orb-card">
-              <span className="muted">{c.period} · {c.entities} entities</span>
-              <b>{money(c.post)}</b>
-              <span className={c.move === null ? "muted" : c.move >= 0 ? "up" : "down"}>
-                {c.move === null ? "no prior period" : `${c.move >= 0 ? "▲" : "▼"} ${money(c.move)}${c.pct !== null ? ` (${c.pct.toFixed(0)}%)` : ""}`}
-              </span>
-              <span className="muted">elim {money(c.elim)} · CTA {money(c.cta)}</span>
-            </div>
-          ))}
-        </div>
-        <span className="muted orb-note">No plan or forecast table in Databricks yet, so variance is against the prior period.</span>
+    <section className="orb wb" aria-label="What the agents see in Databricks">
+      <div className="orb-kpis">
+        {kpis.map(([v, l, c]) => <span key={l} style={cvar(c)}><b>{v}</b>{l}</span>)}
       </div>
-      <div className="orb-col">
-        <h3>Agent asks <span className="muted">{overview.gates.passed}/{overview.gates.total} gates pass</span></h3>
-        {list.length === 0 && <span className="muted">Nothing the data raises right now.</span>}
-        {list.map((a) => (
-          <button key={a.id} className="orb-ask" onClick={() => onAsk(a.prompt)} title="Put this request in the composer">
-            <b>{a.title}</b>
-            <span className="muted">{a.why}</span>
-          </button>
-        ))}
+      <div className="orb-row">
+        <div className="wb-sec orb-col">
+          <h2>Agent team & hand-offs <span>who does what on a run</span></h2>
+          <AgentRoster />
+          <h2>Period flux <span>consolidated total, vs prior period</span></h2>
+          <div className="orb-flux">
+            {cards.map((c, i) => (
+              <div key={c.period} className="orb-card" style={cvar(["#38bdf8", "#a78bfa", "#4ade80", "#f5c542"][i % 4])}>
+                <span className="muted">{c.period} · {c.entities} entities</span>
+                <b>{money(c.post)}</b>
+                <span className={c.move === null ? "muted" : c.move >= 0 ? "up" : "down"}>
+                  {c.move === null ? "no prior period" : `${c.move >= 0 ? "▲" : "▼"} ${money(c.move)}${c.pct !== null ? ` (${c.pct.toFixed(0)}%)` : ""}`}
+                </span>
+                <span className="muted">elim {money(c.elim)} · CTA {money(c.cta)}</span>
+              </div>
+            ))}
+          </div>
+          <span className="muted orb-note">No plan or forecast table in Databricks yet, so variance is against the prior period.</span>
+        </div>
+        <div className="wb-sec wb-tel orb-col">
+          <h2>Live agent telemetry <span>click a line to brief the agents</span></h2>
+          {list.length === 0 && <span className="muted">Nothing the data raises right now.</span>}
+          {list.map((a) => {
+            const r = routeOf(a.id);
+            return (
+              <button key={a.id} className="wb-pill orb-ask" style={cvar(r.c)} onClick={() => onAsk(a.prompt)} title="Put this request in the composer">
+                <b className="who">{r.who}</b> → <b>{r.to}</b>: <span className="warn">{a.title}</span> <span className="muted">({a.why})</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

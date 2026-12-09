@@ -281,7 +281,7 @@ export function SolutionArchitect() {
     return (
       <div className="stack">
         <div><h2 className="page-title">Solution architect</h2>
-          <p className="page-sub">This screen reads the VOLT Ledger service. Configure VOLT_LEDGER_URL and VOLT_LEDGER_TOKEN to bring it to life.</p></div>
+          <p className="page-sub">This screen reads the VOLT Ledger service. Connect the ledger service in the console settings to bring it to life.</p></div>
         <div className="empty-state">The ledger service is not configured, so there is nothing to show - no figures are invented here.</div>
       </div>
     );
