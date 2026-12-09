@@ -10,6 +10,8 @@ import { SolutionArchitect } from "./SolutionArchitect";
  *                    agent candidates, or where Databricks already holds the journals
  *   Architecture     business layer (the areas) over the tech layers (sources, lakehouse, FIM, controls, agents,
  *                    consumption), walked through one layer at a time; counts come from /api/finance
+ *   Lifecycle        each product from declared events to instruments, journals and FIM lines (/api/finance/coverage),
+ *                    so the room sees where a product's lifecycle stops being data
  *   Ledger designer  the earlier solution designer, kept until its parts are folded in
  *
  * Export prints the current view (the browser's print dialog saves it as PDF); the rail and header are hidden in print.
@@ -17,6 +19,33 @@ import { SolutionArchitect } from "./SolutionArchitect";
 type Flow = { src: string; domain: string; journals: number; arc: string; fpr: string; account: string; fs_line: string };
 type Overview = { journals: { count: number; outside_lineage: number }; gates: { passed: number; total: number } };
 export type Overlay = "sourcing" | "agents" | "data";
+export type CoverageRow = { product: string; group: string; lob: string; events: number; instruments: number; journals: number; fim_lines: number; status: string };
+export type ViewsTab = "map" | "arch" | "life" | "designer";
+
+/** The lifecycle stages a product passes through in the data, and how far it gets. */
+export const LIFE_STAGES = [
+  { key: "events", label: "Events" },
+  { key: "instruments", label: "Instr." },
+  { key: "journals", label: "Journals" },
+  { key: "fim_lines", label: "FIM" },
+] as const;
+
+/** How many stages hold data, counting only an unbroken run from the first. */
+export function reach(r: CoverageRow): number {
+  let n = 0;
+  for (const s of LIFE_STAGES) {
+    if (!(r[s.key] > 0)) break;
+    n++;
+  }
+  return n;
+}
+
+/** Products grouped by line of business, furthest-reaching first. */
+export function byLob(rows: CoverageRow[]): [string, CoverageRow[]][] {
+  const m = new Map<string, CoverageRow[]>();
+  for (const r of rows) m.set(r.lob, [...(m.get(r.lob) ?? []), r]);
+  return [...m.entries()].map(([lob, rs]) => [lob, rs.sort((a, b) => reach(b) - reach(a) || b.journals - a.journals)] as [string, CoverageRow[]]);
+}
 
 /** Journals in Databricks per area, through the lineage domains each area owns. */
 export function journalsByArea(flows: Flow[], areas: ProcessArea[] = FINANCE_TAXONOMY): Record<string, number> {
@@ -31,8 +60,9 @@ export function agentShare(a: ProcessArea): { agent: number; total: number } {
   return { agent: all.filter(agentCandidate).length, total: all.length };
 }
 
-export function ViewsPillar() {
-  const [tab, setTab] = useState<"map" | "arch" | "designer">("map");
+export function ViewsPillar({ initial = "map" }: { initial?: ViewsTab }) {
+  const [tab, setTab] = useState<ViewsTab>(initial);
+  const [coverage, setCoverage] = useState<{ rows: CoverageRow[]; withheld?: number } | null>(null);
   const [flows, setFlows] = useState<Flow[]>([]);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [error, setError] = useState("");
@@ -40,13 +70,14 @@ export function ViewsPillar() {
     Promise.all([getJSON<{ flows: Flow[] }>("/api/finance/lineage?limit=1000"), getJSON<Overview>("/api/finance/overview")])
       .then(([l, o]) => { setFlows(l.flows ?? []); setOverview(o); })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    getJSON<{ rows: CoverageRow[]; withheld?: number }>("/api/finance/coverage").then(setCoverage, () => setCoverage({ rows: [] }));
   }, []);
 
   return (
     <div className="vw">
       <div className="vw-bar">
         <div className="pf-toggle" role="tablist" aria-label="Views">
-          {([["map", "Capability map"], ["arch", "Architecture"], ["designer", "Ledger designer"]] as const).map(([id, label]) => (
+          {([["map", "Capability map"], ["arch", "Architecture"], ["life", "Lifecycle"], ["designer", "Ledger designer"]] as const).map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
@@ -55,6 +86,7 @@ export function ViewsPillar() {
       {error && tab !== "designer" && <div className="muted">Databricks data not loaded ({error}). The taxonomy still shows; data overlays are empty.</div>}
       {tab === "map" && <CapabilityMap flows={flows} />}
       {tab === "arch" && <ArchitectureView flows={flows} overview={overview} />}
+      {tab === "life" && <LifecycleView rows={coverage?.rows ?? []} withheld={coverage?.withheld ?? 0} />}
       {tab === "designer" && <SolutionArchitect />}
     </div>
   );
@@ -153,6 +185,37 @@ export function ArchitectureView({ flows, overview }: { flows: Flow[]; overview:
           <div key={l.id} className={`vw-layer ${l.id === "biz" ? "biz" : ""}${at >= 0 && i !== at ? " dim" : ""}${i === at ? " on" : ""}`} onClick={() => setAt(i)}>
             <b>{l.name}</b>
             <div className="vw-items">{l.items.map((x) => <span key={x}>{x}</span>)}</div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function LifecycleView({ rows, withheld = 0 }: { rows: CoverageRow[]; withheld?: number }) {
+  const full = rows.filter((r) => reach(r) === LIFE_STAGES.length).length;
+  return (
+    <section className="vw-life" aria-label="Product lifecycle">
+      <div className="vw-head">
+        <h2>Product lifecycle in the data</h2>
+        <span className="muted">{full} of {rows.length} products run from declared events to FIM lines{withheld ? ` · ${withheld} outside your role` : ""}. A broken chain shows where the lifecycle stops being data.</span>
+      </div>
+      <div className="vw-life-cols">
+        {byLob(rows).map(([lob, rs]) => (
+          <div key={lob} className="vw-life-col">
+            <b>{lob}</b>
+            <div className="vw-life-head" aria-hidden="true"><span>Product</span>{LIFE_STAGES.map((s) => <span key={s.key}>{s.label}</span>)}</div>
+            {rs.map((r) => {
+              const n = reach(r);
+              return (
+                <div key={r.product} className={`vw-life-row${n < LIFE_STAGES.length ? " gap" : ""}`} title={`${r.product} ${r.group}: ${r.status}`}>
+                  <span className="vw-life-name"><i>{r.product}</i> {r.group}</span>
+                  {LIFE_STAGES.map((s, i) => (
+                    <span key={s.key} className={`vw-life-stage${i < n ? " on" : ""}`}>{r[s.key] > 0 ? r[s.key].toLocaleString() : "·"}</span>
+                  ))}
+                </div>
+              );
+            })}
           </div>
         ))}
       </div>

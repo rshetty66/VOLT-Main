@@ -126,7 +126,7 @@ export function ProcessFlowView({ flow, initialFuture = false }: { flow: Process
   );
 }
 
-export function ProcessFlows() {
+export function ProcessFlows({ future = false }: { future?: boolean } = {}) {
   const [flow, setFlow] = useState<ProcessFlow | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -134,5 +134,5 @@ export function ProcessFlows() {
   }, []);
   if (error) return <p className="pf-missing">The close process could not be read: {error}</p>;
   if (!flow) return <p className="muted">Reading the close from Databricks…</p>;
-  return <ProcessFlowView flow={flow} />;
+  return <ProcessFlowView flow={flow} initialFuture={future} />;
 }

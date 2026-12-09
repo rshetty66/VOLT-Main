@@ -5,7 +5,6 @@ import { fetchCatalog, fetchMe, listTemplates, listUploads, signOut, streamRun, 
 import { SignIn } from "./components/SignIn";
 import { History } from "./components/History";
 import { Uploads } from "./components/Uploads";
-import { LedgerReview } from "./components/LedgerReview";
 import { Usage } from "./components/Usage";
 import { mergeHistory } from "./history";
 import { Projects } from "./components/Projects";
@@ -19,11 +18,10 @@ import { Workflows } from "./components/Workflows";
 import { ProcessFlows } from "./components/ProcessFlows";
 import { ApprovalsInbox } from "./components/ApprovalsInbox";
 import { ViewsPillar } from "./components/ViewsPillar";
+import { DemoBar } from "./components/DemoBar";
+import { USE_CASES } from "../shared/useCases";
 import { FimPillar } from "./components/FimPillar";
 import { AgentDrawer } from "./components/Agents";
-import { FinanceStudio } from "./components/FinanceStudio";
-import { LifecycleExplorer } from "./components/LifecycleExplorer";
-import { ProductView } from "./components/ProductView";
 import { Templates } from "./components/Templates";
 import { TemplateContext } from "./exports";
 import { nextVersion } from "./versions";
@@ -35,7 +33,7 @@ import { errText } from "./netGuard";
 import { PILLARS, pillarOf, presentDefault } from "./pillars";
 
 /** The four pillars' screens, plus the screens being folded into them (see pillars.ts) and Usage in the account menu. */
-export type View = "process" | "fim" | "console" | "workflows" | "templates" | "product" | "explorer" | "finance" | "history" | "usage" | "uploads" | "ledger" | "projects" | "architect" | "approvals";
+export type View = "process" | "fim" | "console" | "workflows" | "templates" | "history" | "usage" | "uploads" | "projects" | "architect" | "approvals";
 
 export function App() {
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
@@ -55,6 +53,17 @@ export function App() {
   const [authMode, setAuthMode] = useState<AuthMode>("token");
   const [me, setMe] = useState<string | null>(null);
   const [view, setView] = useState<View>("process");
+  // The demo bar: which step of the use case is on screen (null: bar closed), and the tab that step opens.
+  const [demo, setDemo] = useState<number | null>(null);
+  const [focus, setFocus] = useState<{ tab: string; n: number }>({ tab: "", n: 0 });
+  const useCase = USE_CASES[0];
+  const goDemo = (i: number) => {
+    const at = Math.min(Math.max(i, 0), useCase.steps.length - 1);
+    const step = useCase.steps[at];
+    setDemo(at);
+    setFocus((f) => ({ tab: step.tab ?? "", n: f.n + 1 }));
+    setView(step.view);
+  };
   /** Which tab the Usage screen opens on; the account card deep-links Billing. */
   const [usageTab, setUsageTab] = useState<"usage" | "billing">("usage");
   const goUsage = (tab: "usage" | "billing") => {
@@ -319,6 +328,9 @@ export function App() {
               <Ring done={progress.done} total={progress.total} /> ({progress.done}/{progress.total})
             </button>
           )}
+          <button className={`pill${demo !== null ? " on" : ""}`} title={`Demo: ${useCase.name}`} onClick={() => (demo === null ? goDemo(0) : setDemo(null))}>
+            {demo === null ? "Demo" : "End demo"}
+          </button>
           <button className="pill icon plus" aria-label="New chat" title="New chat" onClick={newChat}>
             <Icon name="plus" size={18} />
           </button>
@@ -387,7 +399,7 @@ export function App() {
       </header>
       <nav className="nav rail" aria-label="Main">
         {PILLARS.map((p) => (
-          <button key={p.id} className={activePillar === p.id ? "active" : ""} aria-current={activePillar === p.id ? "page" : undefined} onClick={() => setView(p.view)} title={p.full} aria-label={p.full}>
+          <button key={p.id} className={activePillar === p.id ? "active" : ""} aria-current={activePillar === p.id ? "page" : undefined} onClick={() => { setFocus((f) => ({ tab: "", n: f.n + 1 })); setView(p.view); }} title={p.full} aria-label={p.full}>
             <span className="rail-icon">
               <Icon name={p.icon} />
             </span>
@@ -450,6 +462,7 @@ export function App() {
       </nav>
       <TemplateContext.Provider value={activeTemplate}>
       <main className="main">
+        {demo !== null && <DemoBar useCase={useCase} at={demo} onGo={goDemo} onClose={() => setDemo(null)} />}
         {(view === "console" || view === "approvals" || view === "workflows") && (
           <div className="pf-toggle orch-tabs" role="tablist" aria-label="Orchestration views">
             {([["console", "Run agents"], ["approvals", "Approvals inbox"], ["workflows", "Workflows"]] as const).map(([v, label]) => (
@@ -461,14 +474,11 @@ export function App() {
         {view === "console" && (
           <Console setup={steps} onNavigate={(v) => setView(v as View)} recent={history.slice(0, 8)} onOpenRecent={openRun} catalog={catalog} runs={runs} target={target} setTarget={setTarget} live={live} onStart={start} onStop={stop} onOpenAgent={setOpenAgent} userName={me} />
         )}
-        {view === "architect" && <ViewsPillar />}
-        {view === "process" && <ProcessFlows />}
-        {view === "fim" && <FimPillar />}
+        {view === "architect" && <ViewsPillar key={`v${focus.n}`} initial={(["map", "arch", "life"].includes(focus.tab) ? focus.tab : "map") as "map" | "arch" | "life"} />}
+        {view === "process" && <ProcessFlows key={`p${focus.n}`} future={focus.tab === "future"} />}
+        {view === "fim" && <FimPillar key={`f${focus.n}`} initial={focus.tab === "trace" ? "trace" : "dashboard"} />}
         {view === "workflows" && <Workflows key={projectId} projectId={projectId} catalog={catalog} live={live} onLaunch={start} onOpenAgent={setOpenAgent} />}
         {view === "templates" && <Templates templates={templates} refresh={refreshTemplates} activeTemplate={activeTemplate} setActiveTemplate={setActiveTemplate} />}
-        {view === "product" && <ProductView />}
-        {view === "explorer" && <LifecycleExplorer />}
-        {view === "finance" && <FinanceStudio />}
         {view === "history" && (
           <History
             projectId={projectId}
@@ -484,7 +494,6 @@ export function App() {
         )}
         {view === "projects" && <Projects projects={projects} projectId={projectId} onChange={(p) => setProjects((ps) => ps.map((x) => (x.id === p.id ? p : x)))} />}
         {view === "uploads" && <Uploads key={projectId} projectName={projects.find((p) => p.id === projectId)?.name ?? "General"} />}
-        {view === "ledger" && <LedgerReview />}
         {view === "usage" && (
           <Usage
             tab={usageTab}

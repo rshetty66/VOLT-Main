@@ -3,8 +3,8 @@ import { DataDashboard } from "./DataDashboard";
 import { FimTrace } from "./FimTrace";
 
 /** FIM pillar: the whole Databricks finance model on one page, and the trace of one number through it. */
-export function FimPillar() {
-  const [tab, setTab] = useState<"dashboard" | "trace">("dashboard");
+export function FimPillar({ initial = "dashboard" }: { initial?: "dashboard" | "trace" } = {}) {
+  const [tab, setTab] = useState<"dashboard" | "trace">(initial);
   return (
     <div className="fim-pillar">
       <div className="pf-toggle fim-tabs" role="tablist" aria-label="FIM views">
