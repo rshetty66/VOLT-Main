@@ -6,7 +6,6 @@ import { SignIn } from "./components/SignIn";
 import { History } from "./components/History";
 import { Uploads } from "./components/Uploads";
 import { LedgerReview } from "./components/LedgerReview";
-import { SolutionArchitect } from "./components/SolutionArchitect";
 import { Usage } from "./components/Usage";
 import { mergeHistory } from "./history";
 import { Projects } from "./components/Projects";
@@ -19,6 +18,7 @@ import { Console } from "./components/Console";
 import { Workflows } from "./components/Workflows";
 import { ProcessFlows } from "./components/ProcessFlows";
 import { ApprovalsInbox } from "./components/ApprovalsInbox";
+import { ViewsPillar } from "./components/ViewsPillar";
 import { FimPillar } from "./components/FimPillar";
 import { AgentDrawer } from "./components/Agents";
 import { FinanceStudio } from "./components/FinanceStudio";
@@ -461,7 +461,7 @@ export function App() {
         {view === "console" && (
           <Console setup={steps} onNavigate={(v) => setView(v as View)} recent={history.slice(0, 8)} onOpenRecent={openRun} catalog={catalog} runs={runs} target={target} setTarget={setTarget} live={live} onStart={start} onStop={stop} onOpenAgent={setOpenAgent} userName={me} />
         )}
-        {view === "architect" && <SolutionArchitect />}
+        {view === "architect" && <ViewsPillar />}
         {view === "process" && <ProcessFlows />}
         {view === "fim" && <FimPillar />}
         {view === "workflows" && <Workflows key={projectId} projectId={projectId} catalog={catalog} live={live} onLaunch={start} onOpenAgent={setOpenAgent} />}
