@@ -17,9 +17,10 @@ describe("the product screen comes first", () => {
     expect(appShell).toMatch(/useState<View>\("product"\)/);
   });
 
-  it("lists Product as the first rail entry", () => {
-    const nav = appShell.match(/const nav: \[RailView, string, string, number \| string\]\[\] = \[([\s\S]*?)\n {2}\];/)?.[1] ?? "";
-    expect(nav.trim().startsWith('["product"')).toBe(true);
+  it("puts the four pillars on the rail, with More for everything else", () => {
+    expect(appShell).toMatch(/PILLARS\.map\(/);
+    expect(appShell).toMatch(/moreItems\(present\)/);
+    expect(appShell).not.toMatch(/const nav: \[/);
   });
 
   it("keeps the demo banner off the console", () => {

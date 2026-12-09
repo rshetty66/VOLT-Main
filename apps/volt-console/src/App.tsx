@@ -20,7 +20,7 @@ import { Console } from "./components/Console";
 import { Workflows } from "./components/Workflows";
 import { Agents, AgentDrawer } from "./components/Agents";
 import { SkillFinder } from "./components/SkillFinder";
-import { ReferenceNav, isReferenceView, referenceDefault, type ReferenceView } from "./components/ReferenceNav";
+import { ReferenceNav, isReferenceView, type ReferenceView } from "./components/ReferenceNav";
 import { Services } from "./components/Services";
 import { Analytics } from "./components/Analytics";
 import { FinancialAnalytics } from "./components/FinancialAnalytics";
@@ -36,15 +36,15 @@ import { Icon, Ring } from "./components/Icon";
 import { setupProgress, setupSteps } from "./setup";
 import { kpiScorecard } from "./charts/results";
 import { errText } from "./netGuard";
+import { PILLARS, moreItems, pillarOf, presentDefault } from "./pillars";
 
 export type View = "console" | "workflows" | ReferenceView | "services" | "templates" | "analytics" | "quant" | "product" | "explorer" | "finance" | "health" | "history" | "usage" | "uploads" | "ledger" | "projects" | "studio" | "architect";
-type RailView = Exclude<View, ReferenceView> | "reference";
 
 export function App() {
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
   const [loadError, setLoadError] = useState("");
   const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem("volt.theme") === "light" ? "light" : "dark"));
-  const [present, setPresent] = useState(() => localStorage.getItem("volt.present") === "on");
+  const [present, setPresent] = useState(() => presentDefault(localStorage.getItem("volt.present")));
   // Set during render, so charts drawn in this same render pick the matching palette (see screenPalette).
   document.documentElement.dataset.theme = theme;
   useEffect(() => {
@@ -78,6 +78,8 @@ export function App() {
   // The top bar's Settings menu and the account card close on a click outside them or on Escape.
   const settings = useRef<HTMLDetailsElement>(null);
   const account = useRef<HTMLDetailsElement>(null);
+  const more = useRef<HTMLDetailsElement>(null);
+  const [command, setCommand] = useState("");
   useEffect(() => {
     const close = (e: Event) => {
       for (const el of [settings.current, account.current]) {
@@ -275,25 +277,10 @@ export function App() {
   const progress = setupProgress(steps);
   const spend = usageTotals(chatUsage([...history, ...runs.filter((r) => !history.some((h) => h.id === r.id))])).cost;
   const missing = catalog.health.missingSkills.length;
-  // [view, rail label, full name, count shown in the tooltip]
-  const activeRail: RailView = isReferenceView(view) ? "reference" : view;
-  const nav: [RailView, string, string, number | string][] = [
-    ["product", "Product", "Product architecture & orchestration", ""],
-    ["console", "Console", "Agent Console", runs.length || ""],
-    ["workflows", "Workflows", "Workflows", catalog.workflows.length],
-    ["studio", "Studio", "Intelligence Studio", ""],
-    ["reference", "Reference", "Reference", ""],
-    ["services", "Services", "Services", catalog.services.length],
-    ["templates", "Templates", "Templates", templates.length || ""],
-    ["analytics", "Analytics", "Analytics", catalog.benchmarks.length],
-    ["quant", "Quant", "Financial Analytics", ""],
-    ["projects", "Memory", "Project memory", memoryCount || ""],
-    ["history", "Chats", "Chats", history.length || ""],
-    ["uploads", "Knowledge", "Knowledge base", uploadCount || ""],
-    ["ledger", "Ledger", "Ledger review", ""],
-    ["usage", "Usage", "Token usage", ""],
-    ["health", "Health", "Capability Health", missing],
-  ];
+  // The rail: the four pillars, then More for every other screen (see pillars.ts). Client-safe mode hides admin screens.
+  const activePillar = pillarOf(view);
+  const moreList = moreItems(present);
+  const openView = (v: View) => (more.current && (more.current.open = false), v === "usage" ? goUsage("usage") : setView(v));
   const banner = !present && !bannerOff && view !== "console" ? (!live ? { text: "VOLT is in demo mode: routing is real, the written analysis is simulated.", cta: "", go: undefined } : null) : null;
 
   return (
@@ -316,6 +303,20 @@ export function App() {
         <div className="brand">
           <img className="brand-mark" src="/brand/volt-mark.png" alt="VOLT" />
         </div>
+        <form
+          className="command-bar"
+          role="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const prompt = command.trim();
+            if (!prompt) return;
+            setCommand("");
+            void start({ prompt }, "All specialists", "orchestrate");
+          }}
+        >
+          <Icon name="search" size={16} />
+          <input value={command} onChange={(e) => setCommand(e.target.value)} placeholder="Ask VOLT: run a use case, trace a number, draw a view" aria-label="Ask VOLT" />
+        </form>
         <div className="pills">
           <span className="pill admin-only" title="Estimated spend on the chats saved in this project and this session, at list price">
             <Icon name="coin" size={16} /> {cad(spend)}
@@ -387,23 +388,37 @@ export function App() {
             ))}
           </select>
         </label>
-        <button className="btn ghost sm" onClick={() => setPresent(!present)} title="Hide cost, tokens, model names and admin screens before showing the console to a client" aria-pressed={present}>
-          {present ? "Exit presentation" : "Present"}
+        <button className="btn ghost sm" onClick={() => setPresent(!present)} title={present ? "Client-safe view is on: cost, tokens, model names and admin screens are hidden. Turn it off to see them." : "Turn the client-safe view back on before showing the console to a client"} aria-pressed={present}>
+          {present ? "Client-safe" : "Admin view"}
         </button>
       </header>
       <nav className="nav rail" aria-label="Main">
-        {nav.filter(([id]) => !(present && (id === "usage" || id === "health" || id === "ledger"))).map(([id, label, full, count]) => (
-          <div key={id} style={{ display: "contents" }}>
-            {(id === "workflows" || id === "history") && <div className="sep" />}
-            <button className={activeRail === id ? "active" : ""} aria-current={activeRail === id ? "page" : undefined} onClick={() => (id === "usage" ? goUsage("usage") : setView(id === "reference" ? referenceDefault : id))} title={id === "health" && missing > 0 ? `${missing} skills referenced by agents are missing from this build` : count !== "" ? `${full} (${count})` : full} aria-label={id === "health" && missing > 0 ? `${full}: ${missing} missing skills` : full}>
-              <span className="rail-icon">
-                <Icon name={id} />
-                {id === "health" && missing > 0 && <span className="rail-badge count" aria-hidden="true">{missing > 99 ? "99+" : missing}</span>}
-              </span>
-              <span className="rail-label">{label}</span>
-            </button>
-          </div>
+        {PILLARS.map((p) => (
+          <button key={p.id} className={activePillar === p.id ? "active" : ""} aria-current={activePillar === p.id ? "page" : undefined} onClick={() => openView(p.view)} title={p.full} aria-label={p.full}>
+            <span className="rail-icon">
+              <Icon name={p.icon} />
+            </span>
+            <span className="rail-label">{p.label}</span>
+          </button>
         ))}
+        <div className="sep" />
+        <details className="rail-more" ref={more}>
+          <summary className={activePillar === null ? "active" : ""} title="More screens" aria-label="More screens">
+            <span className="rail-icon">
+              <Icon name="more" />
+              {!present && missing > 0 && <span className="rail-badge count" aria-hidden="true">{missing > 99 ? "99+" : missing}</span>}
+            </span>
+            <span className="rail-label">More</span>
+          </summary>
+          <div className="account-pop more-pop" role="group" aria-label="More screens">
+            {moreList.map((m) => (
+              <button key={m.view} aria-current={view === m.view ? "page" : undefined} onClick={() => openView(m.view)}>
+                <Icon name={m.view} size={16} /> {m.label}
+                {m.view === "health" && missing > 0 && <span className="muted"> ({missing} missing)</span>}
+              </button>
+            ))}
+          </div>
+        </details>
         <div className="rail-foot">
           <div className="rail-mode" title={live ? "Connected to the live models" : "Demo mode: routing is real, the written analysis is simulated"}>
             <strong>{live ? "Live" : "Demo"}</strong>

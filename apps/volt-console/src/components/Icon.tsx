@@ -16,6 +16,7 @@ const PATHS: Record<string, string> = {
   usage: "M12 4c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3zM4 7v5c0 1.7 3.6 3 8 3M4 12v5c0 1.7 3.6 3 8 3",
   studio: "M4 19h16M6 16V9M10 16V5M14 16v-6M18 16v-9",
   health: "M3 12h4l2-6 4 12 2-6h6",
+  more: "M5 12h1M11.5 12h1M18 12h1",
   plus: "M12 5v14M5 12h14",
   search: "M10 4a6 6 0 100 12 6 6 0 000-12zM15 15l5 5",
   check: "M5 12.5l4.5 4.5L19 7.5",

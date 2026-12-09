@@ -2249,3 +2249,18 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 }
 .mr-sign button:disabled { opacity: 0.4; cursor: not-allowed; }
 .mr-evals { flex-direction: column; gap: 3px; align-items: stretch; }
+
+/* UX redesign PR 1: four-pillar rail with a More menu, and the header command bar. */
+.rail-more { position: relative; display: flex; flex-direction: column; }
+.rail-more > summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--sp-1); padding: 8px 2px; border-radius: 8px; font-size: var(--fs-2); line-height: 1.1; color: var(--muted); }
+.rail-more > summary::-webkit-details-marker { display: none; }
+.rail-more > summary:hover { color: var(--primary); background: var(--tint-05); }
+.rail-more > summary.active { color: var(--primary); background: var(--surface); font-weight: 600; }
+.more-pop { left: calc(100% + 8px); top: 0; bottom: auto; max-height: 80vh; overflow: auto; }
+.more-pop > button[aria-current="page"] { color: var(--heading); background: var(--tint-05); }
+.command-bar { display: flex; align-items: center; gap: 8px; flex: 1 1 320px; max-width: 520px; min-width: 200px; height: 32px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--muted); }
+.command-bar:focus-within { border-color: var(--accent); }
+.command-bar input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--body); font: inherit; font-size: var(--fs-3); }
+.nav.rail { overflow: visible; }
+.nav.rail .more-pop > button { flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; padding: 6px 8px; text-align: left; font-size: var(--fs-3); color: var(--body); }
+.nav.rail .more-pop > button:hover { color: var(--heading); }
