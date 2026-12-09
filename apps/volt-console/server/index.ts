@@ -99,6 +99,7 @@ import { warehouseStatus } from "./warehouse.js";
 import { adjustmentsRouter } from "./adjustments.js";
 import { ledgerCoaExport, ledgerDataRequirementsExport, ledgerEnabled, ledgerPeople, ledgerReadTool } from "./ledger.js";
 import { WIREFRAME_DIR, fimCatalogue, fimNode, gsibExplorer, pipelineSnapshot, productArchitecture, productRoute, registrySummary, searchRegistry, standardsRecord, stationCard } from "./gsibExplore.js";
+import { breakRows, breakView } from "./breaks.js";
 import { analyticsReport, type BookSeries } from "./quantAnalytics.js";
 import { scopeSchema } from "../shared/scope.js";
 import { MAX_PRIOR_ANSWER_CHARS, MAX_PRIOR_TURNS } from "../shared/followUp.js";
@@ -674,6 +675,31 @@ app.get("/api/gsib/lineage/event/:id", async (req, res) => {
     res.json(graph);
   } catch (failure) {
     res.status(502).json({ error: `the warehouse read failed: ${(failure as Error).message}` });
+  }
+});
+
+/* The reconciliation-break inventory: what is open, by close day and by age, the break rate each
+   process carries over eight quarters, and the breaks behind any one figure. A missing table is a
+   stated absence with the notebook that builds it, never a chart of zeros. */
+app.get("/api/gsib/breaks", async (_req, res) => {
+  try {
+    res.json(await breakView());
+  } catch (failure) {
+    res.status(502).json({ error: `the break inventory read failed: ${(failure as Error).message}` });
+  }
+});
+
+app.get("/api/gsib/breaks/rows", async (req, res) => {
+  try {
+    const rows = await breakRows({
+      tower: typeof req.query.tower === "string" ? req.query.tower : undefined,
+      closeDay: typeof req.query.closeDay === "string" ? req.query.closeDay : undefined,
+      bucket: typeof req.query.bucket === "string" ? req.query.bucket : undefined,
+      quarter: typeof req.query.quarter === "string" ? req.query.quarter : undefined,
+    });
+    res.json(rows);
+  } catch (failure) {
+    res.status(502).json({ error: `the break read failed: ${(failure as Error).message}` });
   }
 });
 

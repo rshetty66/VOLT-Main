@@ -33,6 +33,7 @@ interface LineageGraph {
   narrative: string[];
   coverage: { prdId: string; catalogued: number; posted: number; example: string | null };
 }
+import { BreakInventory } from "./BreakInventory";
 import { StandardsPanel } from "./Standards";
 import { money, num, type ProductView, type ViewEvent } from "./types";
 
@@ -858,11 +859,6 @@ export function Dashboards({ view, palette }: { view: ProductView; palette: Pale
    * break inventory the frame says so instead, because "we have no table for this" and "there are no
    * breaks" are different statements and only one of them is true.
    */
-  const breakGap =
-    d.breaks.byAge.length === 0 && d.breaks.towers.length === 0
-      ? "No break inventory in the warehouse: there is no reconciliation-break table to read, so nothing is drawn rather than a chart that would read as zero."
-      : null;
-
   const sankey = useOption(() => {
     const nodes: { name: string; depth?: number }[] = [];
     const links: { source: string; target: string; value: number }[] = [];
@@ -921,62 +917,6 @@ export function Dashboards({ view, palette }: { view: ProductView; palette: Pale
     [palette, view.fim.byL1],
   );
 
-  const ageBreak = useOption(
-    () =>
-      barOption({
-        palette,
-        unit: "breaks",
-        stack: true,
-        categories: d.breaks.byAge.map((row) => `${row.bucket} days`),
-        series: [
-          { name: "Open breaks", values: d.breaks.byAge.map((row) => row.count), colour: palette.bad },
-        ],
-      }),
-    [palette, d.breaks.byAge],
-  );
-
-  const closeBreak = useOption(
-    () =>
-      barOption({
-        palette,
-        unit: "breaks",
-        stack: true,
-        categories: d.breaks.byCloseDay.map((row) => row.stage),
-        series: [{ name: "Open at that close day", values: d.breaks.byCloseDay.map((row) => row.count), colour: palette.warn }],
-      }),
-    [palette, d.breaks.byCloseDay],
-  );
-
-  const towerSeries = useMemo(() => {
-    const periods = [...new Set(d.breaks.towers.flatMap((tower) => tower.quarters.map((quarter) => quarter.period)))].sort();
-    return {
-      periods,
-      series: d.breaks.towers.slice(0, 6).map((tower, index) => ({
-        name: tower.tower,
-        values: periods.map((period) => tower.quarters.find((quarter) => quarter.period === period)?.breakRate ?? 0),
-        colour: [palette.accent, palette.accentDeep, palette.info, palette.neutral, palette.neutralLight, palette.warn][index % 6],
-      })),
-    };
-  }, [d.breaks.towers, palette]);
-
-  const towerLine = useOption(
-    () => lineOption({ palette, categories: towerSeries.periods, series: towerSeries.series, unit: "bp" }),
-    [palette, towerSeries],
-  );
-
-  const bubble = useOption(
-    () =>
-      scatterOption({
-        palette,
-        xUnit: "compared value ($)",
-        yUnit: "break rate (bp)",
-        // Ticks carry no pennies: "$100.00bn" four times over runs together on a 250px axis.
-        xFormat: (value) => (Math.abs(value) >= 1_000_000_000 ? `$${Math.round(value / 1_000_000_000)}bn` : money(value)),
-        points: d.breaks.bubble.map((row) => ({ name: row.tower, x: row.compared, y: row.breakRateBp, size: row.breaks })),
-      }),
-    [palette, d.breaks.bubble],
-  );
-
   const queueOption = useOption(
     () =>
       barOption({
@@ -1008,20 +948,11 @@ export function Dashboards({ view, palette }: { view: ProductView; palette: Pale
         />
       </Card>
 
-      <Card title="Open breaks by ageing" hint={`${d.breaks.grain}: ${num(d.breaks.openCount)} open, ${money(d.breaks.openValue)}`}>
-        <Chart option={ageBreak} height={190} ariaLabel="Open breaks by ageing bucket" empty={breakGap} />
-      </Card>
-
-      <Card title="Open breaks by close day" hint="the day the reconciliation is placed on, from the inventory's own rule">
-        <Chart option={closeBreak} height={190} ariaLabel="Open breaks by close day" empty={breakGap} />
-      </Card>
-
-      <Card title="Break rate by tower, last eight quarters" hint="basis points of the value compared; one line per tower">
-        <Chart option={towerLine} height={260} ariaLabel="Break rate in basis points by tower over eight quarters" empty={breakGap} />
-      </Card>
-
-      <Card title="Compared value against break rate" hint="bubble size is the number of open breaks">
-        <Chart option={bubble} height={280} ariaLabel="Compared value against break rate in basis points" empty={breakGap} />
+      <Card
+        title="Break inventory"
+        hint="open breaks by close day and age, the break rate each process carries over eight quarters, and the rows behind any figure"
+      >
+        <BreakInventory />
       </Card>
 
       <Card title="Control gates" hint={d.gates.note}>
