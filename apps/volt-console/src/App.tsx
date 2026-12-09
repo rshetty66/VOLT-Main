@@ -18,7 +18,7 @@ import { applyEvent, newRun, priorTurns, type Run } from "./runState";
 import { Console } from "./components/Console";
 import { Workflows } from "./components/Workflows";
 import { ProcessFlows } from "./components/ProcessFlows";
-import { FimTrace } from "./components/FimTrace";
+import { FimPillar } from "./components/FimPillar";
 import { AgentDrawer } from "./components/Agents";
 import { FinanceStudio } from "./components/FinanceStudio";
 import { LifecycleExplorer } from "./components/LifecycleExplorer";
@@ -454,7 +454,7 @@ export function App() {
         )}
         {view === "architect" && <SolutionArchitect />}
         {view === "process" && <ProcessFlows />}
-        {view === "fim" && <FimTrace />}
+        {view === "fim" && <FimPillar />}
         {view === "workflows" && <Workflows key={projectId} projectId={projectId} catalog={catalog} live={live} onLaunch={start} onOpenAgent={setOpenAgent} />}
         {view === "templates" && <Templates templates={templates} refresh={refreshTemplates} activeTemplate={activeTemplate} setActiveTemplate={setActiveTemplate} />}
         {view === "product" && <ProductView />}
