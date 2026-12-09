@@ -3,9 +3,9 @@ import appShell from "../src/App.tsx?raw";
 import { readdirSync } from "node:fs";
 import { PILLARS, pillarOf, presentDefault } from "../src/pillars";
 
-describe("four-pillar rail (UX redesign PR 1)", () => {
+describe("four pillars as numbered top tabs (UX redesign PR 1, wireframes v2)", () => {
   it("has exactly the four pillars, in demo order", () => {
-    expect(PILLARS.map((p) => p.label)).toEqual(["Process flows", "FIM", "Orchestration", "Views"]);
+    expect(PILLARS.map((p) => `${p.num} ${p.label}`)).toEqual(["01 Process flows", "02 Finance process taxonomy", "03 FIM architecture & process flows", "04 Agentic telemetry & approvals"]);
   });
 
   it("maps each pillar's screens back to it; only Usage sits outside", () => {
@@ -20,10 +20,11 @@ describe("four-pillar rail (UX redesign PR 1)", () => {
     expect(pillarOf("usage")).toBeNull();
   });
 
-  it("puts nothing on the rail but the four pillars", () => {
-    const rail = appShell.match(/<nav className="nav rail"[\s\S]*?<div className="rail-foot">/)?.[0] ?? "";
-    expect(rail).toMatch(/PILLARS\.map\(/);
-    expect(rail).not.toMatch(/<details|More/);
+  it("puts nothing in the top tabs but the four pillars, and has no side rail", () => {
+    const tabs = appShell.match(/<nav className="ptabs"[\s\S]*?<\/nav>/)?.[0] ?? "";
+    expect(tabs).toMatch(/PILLARS\.map\(/);
+    expect(tabs).not.toMatch(/<details|More/);
+    expect(appShell).not.toMatch(/className="nav rail"/);
   });
 
   it("has deleted the seven cut screens (2026-12-09 hard cut)", () => {

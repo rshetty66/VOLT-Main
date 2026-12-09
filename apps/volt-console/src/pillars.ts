@@ -9,12 +9,19 @@ import type { View } from "./App";
  * Intelligence Studio, Agent registry, Skill finder, Capability health). The screens listed in `also` are being
  * folded into their pillar by PRs 2-5 of the redesign; until then they open only from inside the pillar (for example
  * the setup checklist in Orchestration), never from the rail. Usage stays in the account menu.
+ *
+ * Wireframes v2 (approved by Rakesh 2026-12-09): the rail became numbered tabs in the top bar, in demo order, and the
+ * labels read as a client would say them. Wireframes v3 (approved 2026-12-09, his "Finance Transformation
+ * Workbench" reference) reordered them: [01] Process flows, [02] Finance process taxonomy, [03] FIM architecture &
+ * process flows, [04] Agentic telemetry & approvals.
  */
 export type PillarId = "process" | "fim" | "orchestration" | "views";
 
 export interface Pillar {
   id: PillarId;
   label: string;
+  /** The tab number shown before the label, in demo order. */
+  num: string;
   /** Tooltip and accessible name. */
   full: string;
   /** The screen the pillar opens today. */
@@ -26,10 +33,10 @@ export interface Pillar {
 }
 
 export const PILLARS: Pillar[] = [
-  { id: "process", label: "Process flows", full: "Process flows: current and future state", view: "process", icon: "workflows", also: [] },
-  { id: "fim", label: "FIM", full: "Finance information model: lineage from Databricks", view: "fim", icon: "ledger", also: [] },
-  { id: "orchestration", label: "Orchestration", full: "Orchestration: agents run the work", view: "console", icon: "agents", also: ["approvals", "workflows", "history", "uploads", "projects"] },
-  { id: "views", label: "Views", full: "Views: architecture, taxonomy, lifecycle", view: "architect", icon: "templates", also: ["templates"] },
+  { id: "process", num: "01", label: "Process flows", full: "Process flows: current and future state", view: "process", icon: "workflows", also: [] },
+  { id: "views", num: "02", label: "Finance process taxonomy", full: "Finance process taxonomy, architecture and lifecycle views", view: "architect", icon: "templates", also: ["templates"] },
+  { id: "fim", num: "03", label: "FIM architecture & process flows", full: "FIM architecture and process flows: the finance model in Databricks, stage by stage", view: "fim", icon: "ledger", also: [] },
+  { id: "orchestration", num: "04", label: "Agentic telemetry & approvals", full: "Agentic telemetry and approvals: agents run the work, people approve", view: "console", icon: "agents", also: ["approvals", "workflows", "history", "uploads", "projects"] },
 ];
 
 /** The pillar a screen belongs to, or null (only Usage, opened from the account menu). */
