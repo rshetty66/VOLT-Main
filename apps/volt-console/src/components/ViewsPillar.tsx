@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getJSON } from "../api";
 import { FINANCE_TAXONOMY, HUMAN_RULE, agentCandidate, type ProcessArea } from "../../shared/financeTaxonomy";
 import { SolutionArchitect } from "./SolutionArchitect";
+import { sourceLabel } from "./FimWorkbench";
 
 /**
  * Views pillar: the pictures a consultant puts in front of a client, drawn from the taxonomy and the Databricks data.
@@ -92,6 +93,9 @@ export function ViewsPillar({ initial = "map" }: { initial?: ViewsTab }) {
   );
 }
 
+/** One colour per process area, from the VOLT agent palette. */
+export const AREA_COLOR = ["#38bdf8", "#2dd4bf", "#a78bfa", "#f5c542", "#fb923c", "#4ade80", "#7c90e8"];
+
 export function CapabilityMap({ flows, initial = "sourcing" }: { flows: Flow[]; initial?: Overlay }) {
   const [overlay, setOverlay] = useState<Overlay>(initial);
   const journals = journalsByArea(flows);
@@ -112,12 +116,31 @@ export function CapabilityMap({ flows, initial = "sourcing" }: { flows: Flow[]; 
         </div>
         <span className="muted vw-legend">{legend[overlay]}</span>
       </div>
+      <div className="vw-kpis" aria-label="Taxonomy totals">
+        {(() => {
+          const sourced = FINANCE_TAXONOMY.reduce((n, a) => n + a.sourced.length, 0);
+          const retained = FINANCE_TAXONOMY.reduce((n, a) => n + a.retained.length, 0);
+          const agents = FINANCE_TAXONOMY.reduce((n, a) => n + agentShare(a).agent, 0);
+          const lines = Object.values(journals).reduce((n, v) => n + v, 0);
+          const withData = FINANCE_TAXONOMY.filter((a) => (journals[a.id] ?? 0) > 0).length;
+          return [
+            [String(FINANCE_TAXONOMY.length), "process areas", AREA_COLOR[0]],
+            [String(sourced + retained), "activities", AREA_COLOR[1]],
+            [`${sourced} / ${retained}`, "sourced / retained", AREA_COLOR[3]],
+            [`${agents}`, "agent candidates by the rule", AREA_COLOR[2]],
+            [lines.toLocaleString(), "journal lines in Databricks", AREA_COLOR[5]],
+            [`${withData}/${FINANCE_TAXONOMY.length}`, "areas with data", AREA_COLOR[4]],
+          ].map(([v, l, c]) => (
+            <span key={l} style={{ ["--c" as string]: c }}><b>{v}</b>{l}</span>
+          ));
+        })()}
+      </div>
       <div className={`vw-cols ov-${overlay}`}>
-        {FINANCE_TAXONOMY.map((a) => {
+        {FINANCE_TAXONOMY.map((a, i) => {
           const share = agentShare(a);
           const j = journals[a.id] ?? 0;
           return (
-            <div key={a.id} className="vw-col" style={overlay === "data" ? { ["--heat" as string]: String(Math.log1p(j) / Math.log1p(max)) } : undefined}>
+            <div key={a.id} className="vw-col" style={{ ["--c" as string]: AREA_COLOR[i % AREA_COLOR.length], ...(overlay === "data" ? { ["--heat" as string]: String(Math.log1p(j) / Math.log1p(max)) } : {}) }}>
               <header>
                 <b>{a.name}</b>
                 <span className="vw-apqc">{a.apqc.map((p) => `APQC ${p.id}`).join(" · ")}</span>
@@ -151,7 +174,7 @@ function Tile({ text, overlay }: { text: string; overlay: Overlay }) {
 
 /** The layers, top to bottom, with what each says in the walkthrough. Counts are filled from the data. */
 export function archLayers(flows: Flow[], overview: Overview | null) {
-  const sources = [...new Set(flows.map((f) => f.src))].sort();
+  const sources = [...new Set(flows.map((f) => sourceLabel(f.src)))].sort();
   const count = (k: keyof Flow) => new Set(flows.map((f) => String(f[k]))).size;
   const journals = flows.reduce((s, f) => s + f.journals, 0);
   return [

@@ -278,6 +278,7 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
               </section>
             )}
             {setup && setup.some((s) => !s.done) && (
+              <div className="admin-only">
               <GetStarted
                 steps={setup}
                 onGo={(s) => {
@@ -285,6 +286,7 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
                   else promptBox.current?.focus();
                 }}
               />
+              </div>
             )}
           </div>
         </>

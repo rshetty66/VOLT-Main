@@ -131,7 +131,7 @@ export function ApprovalsInbox() {
       {configured === false && (
         <div className="ai-empty">
           <b>The adjustment service is not connected.</b>
-          <span className="muted">Set VOLT_LEDGER_URL and VOLT_LEDGER_TOKEN on the console. Until then nothing can be proposed or approved, so the inbox is empty rather than showing sample entries.</span>
+          <span className="muted" title="Console settings: VOLT_LEDGER_URL and VOLT_LEDGER_TOKEN">Connect the ledger service in the console settings. Until then nothing can be proposed or approved, so the inbox is empty rather than showing sample entries.</span>
         </div>
       )}
       {configured && !items.length && <div className="ai-empty"><b>Nothing is waiting.</b><span className="muted">Submitted and approved adjustments appear here.</span></div>}
