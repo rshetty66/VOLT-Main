@@ -18,6 +18,7 @@ import { applyEvent, newRun, priorTurns, type Run } from "./runState";
 import { Console } from "./components/Console";
 import { Workflows } from "./components/Workflows";
 import { ProcessFlows } from "./components/ProcessFlows";
+import { ApprovalsInbox } from "./components/ApprovalsInbox";
 import { FimPillar } from "./components/FimPillar";
 import { AgentDrawer } from "./components/Agents";
 import { FinanceStudio } from "./components/FinanceStudio";
@@ -34,7 +35,7 @@ import { errText } from "./netGuard";
 import { PILLARS, pillarOf, presentDefault } from "./pillars";
 
 /** The four pillars' screens, plus the screens being folded into them (see pillars.ts) and Usage in the account menu. */
-export type View = "process" | "fim" | "console" | "workflows" | "templates" | "product" | "explorer" | "finance" | "history" | "usage" | "uploads" | "ledger" | "projects" | "architect";
+export type View = "process" | "fim" | "console" | "workflows" | "templates" | "product" | "explorer" | "finance" | "history" | "usage" | "uploads" | "ledger" | "projects" | "architect" | "approvals";
 
 export function App() {
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
@@ -449,6 +450,14 @@ export function App() {
       </nav>
       <TemplateContext.Provider value={activeTemplate}>
       <main className="main">
+        {(view === "console" || view === "approvals" || view === "workflows") && (
+          <div className="pf-toggle orch-tabs" role="tablist" aria-label="Orchestration views">
+            {([["console", "Run agents"], ["approvals", "Approvals inbox"], ["workflows", "Workflows"]] as const).map(([v, label]) => (
+              <button key={v} role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => setView(v)}>{label}</button>
+            ))}
+          </div>
+        )}
+        {view === "approvals" && <ApprovalsInbox />}
         {view === "console" && (
           <Console setup={steps} onNavigate={(v) => setView(v as View)} recent={history.slice(0, 8)} onOpenRecent={openRun} catalog={catalog} runs={runs} target={target} setTarget={setTarget} live={live} onStart={start} onStop={stop} onOpenAgent={setOpenAgent} userName={me} />
         )}

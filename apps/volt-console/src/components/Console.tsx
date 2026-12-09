@@ -11,6 +11,7 @@ import { DownloadMenu } from "./DownloadMenu";
 import { addMemory } from "../projects";
 import { FileCards } from "./FileCards";
 import { AgentStage } from "./AgentStage";
+import { RunTimeline } from "./RunTimeline";
 import { keyPoints, SHORT_ANSWER } from "../runDigest";
 import type { Lane } from "../runState";
 import { runDeliverable } from "../exports";
@@ -564,7 +565,7 @@ function RunView({ run, versions = [], onStop, onRegenerate }: { run: Run; versi
               <div className="run-tabs" role="tablist">
                 <button role="tab" aria-selected={tab === "sum"} onClick={() => setTab("sum")}>Summary</button>
                 {lanes.length > 0 && <button role="tab" aria-selected={tab === "spec"} onClick={() => setTab("spec")}>Specialists ({lanes.length})</button>}
-                {stepCount > 0 && <button role="tab" aria-selected={tab === "steps"} onClick={() => setTab("steps")}>Steps ({stepCount})</button>}
+                {stepCount > 0 && <button role="tab" aria-selected={tab === "steps"} onClick={() => setTab("steps")}>Timeline ({stepCount})</button>}
                 {run.sources.length > 0 && <button role="tab" aria-selected={tab === "src"} onClick={() => setTab("src")}>Sources ({run.sources.length})</button>}
               </div>
             )}
@@ -605,7 +606,7 @@ function RunView({ run, versions = [], onStop, onRegenerate }: { run: Run; versi
               </>
             )}
             {tab === "spec" && <SectionCards lanes={lanes} wide onOpen={(l) => setSheet({ title: l.name, text: l.text })} />}
-            {tab === "steps" && <Steps run={run} />}
+            {tab === "steps" && <RunTimeline steps={runSteps(run)} onRerun={onRegenerate} />}
             {tab === "src" && (
               <div className="source-chips" aria-label="Sources">
                 {run.sources.map((src) => (
@@ -730,24 +731,6 @@ function runSteps(run: Run) {
       ...l.activity.filter((a) => a.kind === "tool" || a.isError).map((a) => ({ id: `${l.id}:${a.id}`, who: l.name, text: a.text, detail: a.detail, bad: !!a.isError, pending: !!a.pending })),
     ]),
   ];
-}
-
-/** The Steps tab: the run's timeline as a numbered list. */
-function Steps({ run }: { run: Run }) {
-  const steps = runSteps(run);
-  if (!steps.length) return null;
-  return (
-    <div className="steps">
-      <ol>
-        {steps.map((st) => (
-          <li key={st.id} className={st.bad ? "bad" : st.pending ? "pending" : ""}>
-            <b>{st.who}</b> {st.text}
-            {st.detail && <span className="muted"> · {st.detail.slice(0, 140)}</span>}
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
 }
 
 const CARD_COLORS = ["#ff9e2c", "#e879f9", "#60a5fa", "#7c90e8"];
