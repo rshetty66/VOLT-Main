@@ -36,16 +36,9 @@ interface ReconRow {
 
 interface Inventory {
   counts: { reconciliations: number };
-  towers: Record<string, number> | Array<{ tower: string; reconciliations: number }>;
+  /** The workbook's towers, keyed by its own code (R2R, P2P, ...), not by tower name. */
+  towers: Array<{ code: string; reconciliations: number }>;
 }
-
-const towerCount = (towers: Inventory["towers"], name: string): number => {
-  if (Array.isArray(towers)) return towers.find((row) => row.tower === name)?.reconciliations ?? 0;
-  return towers[name] ?? 0;
-};
-
-const towerNames = (towers: Inventory["towers"]): string[] =>
-  Array.isArray(towers) ? towers.map((row) => row.tower) : Object.keys(towers);
 
 export function ReconInventory({ l1 }: { l1: string }) {
   const [rows, setRows] = useState<ReconRow[] | null>(null);
@@ -86,12 +79,12 @@ export function ReconInventory({ l1 }: { l1: string }) {
 
   const all = inventory.counts.reconciliations;
   if (rows.length === 0) {
-    const towers = towerNames(inventory.towers);
+    const codes = inventory.towers.map((tower) => tower.code);
     return (
       <p className="pv-empty">
         The workbook carries no tower named {l1}, so no reconciliation is claimed for it. The {all} rows it does carry sit in{" "}
-        {towers.length} towers: {towers.slice(0, 6).join(", ")}
-        {towers.length > 6 ? `, and ${towers.length - 6} more` : ""}.
+        {codes.length} towers, by the workbook&apos;s own codes: {codes.slice(0, 8).join(", ")}
+        {codes.length > 8 ? `, and ${codes.length - 8} more` : ""}.
       </p>
     );
   }
@@ -99,8 +92,7 @@ export function ReconInventory({ l1 }: { l1: string }) {
   return (
     <>
       <p className="pv-ev-scope">
-        {total} of the {all} reconciliations in the bank&apos;s inventory sit in {l1} ({towerCount(inventory.towers, l1)} by the workbook&apos;s own
-        count). Open one for its formula.
+        {total} of the {all} reconciliations in the bank&apos;s inventory are filed under {l1}. Open one for its formula.
       </p>
       <ul className="pv-recon-list">
         {rows.map((row) => {
