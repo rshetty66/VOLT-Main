@@ -208,6 +208,22 @@ describe("taxonomy routes", () => {
     });
   });
 
+  it("accepts a tower by name as well as by code", async () => {
+    await withServer(async (base) => {
+      // The screen knows a process area by name ("Record to Report"); the workbook's code column is
+      // R2R. Filtering on the code alone answered nothing for a caller holding only the name.
+      const byCode = (await (await fetch(`${base}/api/taxonomy/reconciliations?tower=R2R`)).json()) as { total: number };
+      const byName = (await (await fetch(`${base}/api/taxonomy/reconciliations?tower=${encodeURIComponent("Record to Report")}`)).json()) as { total: number };
+      expect(byName.total).toBe(byCode.total);
+      expect(byName.total).toBeGreaterThan(0);
+    });
+  });
+
+  it("names the first-line owner the workbook actually carries", () => {
+    // the column is "1st_line_owner"; a type that spells it otherwise reads undefined at run time
+    expect(snapshot.reconciliations[0]["1st_line_owner"]).toBeTruthy();
+  });
+
   it("filters the variance inventory by type", async () => {
     await withServer(async (base) => {
       const type = Object.keys(snapshot.varianceTypes)[0];

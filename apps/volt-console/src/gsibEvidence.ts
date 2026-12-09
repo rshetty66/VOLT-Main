@@ -161,16 +161,77 @@ export function lineageSteps(input: EvidenceInput): LineageStep[] {
   ];
 }
 
-/** The reconciliation tab: what the event's product holds, and whether the parts agree. */
-export function reconciliationRows(book: BookRow | undefined): Array<{ measure: string; book: number | null; difference: number | null; note: string }> {
+/** One side of a tie-out: what was counted, and how many. A side that was not read carries null. */
+export interface TieOutSide {
+  what: string;
+  value: number | null;
+}
+
+export interface TieOutRow {
+  measure: string;
+  a: TieOutSide;
+  b: TieOutSide;
+  /** a − b, computed; null when either side was not read. */
+  difference: number | null;
+  formula: string;
+  note: string;
+}
+
+const sum = (a: number | null | undefined, b: number | null | undefined): number | null =>
+  typeof a === "number" && typeof b === "number" ? a - b : null;
+
+/**
+ * The reconciliation tab's tie-out: two sides and their difference.
+ *
+ * The earlier version printed `difference: 0` for every row of a posted product, which was a claim
+ * rather than a calculation — a tie-out of one side against itself always agrees. Each row here names
+ * both sides, counts them separately, and subtracts; where a side has not been read the difference is
+ * null and the row says so, because "not read" and "zero" are different findings.
+ *
+ * A. the warehouse's own event stream (`fact_journal_line`, joined to `fact_instrument`)
+ * B. the coverage register (`prd_coverage`), which is the book's own count
+ */
+export function reconciliationRows(
+  book: BookRow | undefined,
+  sides?: { journals?: number | null; accounts?: number | null; fimLines?: number | null },
+): TieOutRow[] {
   if (!book) return [];
   const posted = book.status.toUpperCase() === "POSTED";
-  return [
-    { measure: "Instruments", book: book.instruments, difference: posted ? 0 : null, note: posted ? "instrument book" : "no instrument yet" },
-    { measure: "Journal pairs", book: book.journals, difference: posted ? 0 : null, note: posted ? "posted this period" : "nothing posts" },
-    { measure: "Accounts", book: book.accounts, difference: posted ? 0 : null, note: "9-dimension chart" },
-    { measure: "FIM lines", book: book.fim_lines, difference: posted ? 0 : null, note: "resolution to the taxonomy" },
+  const rows: TieOutRow[] = [
+    {
+      measure: "Journal pairs",
+      a: { what: "distinct journal ids in fact_journal_line", value: sides?.journals ?? null },
+      b: { what: "journals prd_coverage records", value: posted ? book.journals : null },
+      formula: "difference = journal ids in the event stream − journals the coverage register records",
+      note: posted ? "the event stream against the book's own count" : "nothing posts, so the register side is not a number yet",
+      difference: null,
+    },
+    {
+      measure: "Accounts",
+      a: { what: "accounts touched by posted lines", value: sides?.accounts ?? null },
+      b: { what: "accounts prd_coverage records", value: posted ? book.accounts : null },
+      formula: "difference = accounts carrying a posted line − accounts the 9-dimension chart records",
+      note: "an account in the chart with no line is unused, not wrong",
+      difference: null,
+    },
+    {
+      measure: "FIM lines",
+      a: { what: "FIM lines this product's events use", value: sides?.fimLines ?? null },
+      b: { what: "FIM lines prd_coverage records", value: posted ? book.fim_lines : null },
+      formula: "difference = FIM lines in use − FIM lines the coverage register records",
+      note: "resolution of the events to the taxonomy",
+      difference: null,
+    },
+    {
+      measure: "Instruments",
+      a: { what: "no second side is read for instruments", value: null },
+      b: { what: "instruments prd_coverage records", value: book.instruments },
+      formula: "difference = not computed, because only one side is read",
+      note: "one side is not a reconciliation, so no difference is claimed here",
+      difference: null,
+    },
   ];
+  return rows.map((row) => ({ ...row, difference: sum(row.a.value, row.b.value) }));
 }
 
 /** What the controls tab can honestly say: the global gate list, not a per-event mapping. */

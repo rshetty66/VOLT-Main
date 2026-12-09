@@ -22,7 +22,7 @@ interface ReconRow {
   priority: string;
   frequency: string;
   basis: string;
-  first_line_owner: string;
+  "1st_line_owner": string;
   attestations_supported: string;
 }
 
@@ -254,7 +254,7 @@ export function TaxonomyPanel() {
                     <td>{row.tower_code}</td>
                     <td title={row.category}>{row.category}</td>
                     <td className="mono">{row.agent_pattern}</td>
-                    <td title={row.first_line_owner}>{row.first_line_owner}</td>
+                    <td title={row["1st_line_owner"]}>{row["1st_line_owner"]}</td>
                     <td>{row.frequency}</td>
                     <td className={`prio ${row.priority.toLowerCase()}`}>{row.priority}</td>
                   </tr>

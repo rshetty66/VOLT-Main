@@ -127,11 +127,29 @@ describe("lineageSteps", () => {
 });
 
 describe("reconciliationRows", () => {
-  it("shows a zero difference only for a posted product", () => {
-    for (const row of reconciliationRows(book)) expect(row.difference).toBe(0);
+  it("subtracts one side from the other rather than asserting zero", () => {
+    // the fixture book records 48 journals and 8 accounts
+    const rows = reconciliationRows(book, { journals: 47, accounts: 5, fimLines: 8 });
+    const journals = rows.find((row) => row.measure === "Journal pairs");
+    expect(journals?.difference).toBe(-1);
+    expect(journals?.formula).toContain("difference =");
+    expect(rows.find((row) => row.measure === "Accounts")?.difference).toBe(-3);
+    // the FIM lines agree on both sides, so zero here is a subtraction that came out at zero
+    expect(rows.find((row) => row.measure === "FIM lines")?.difference).toBe(0);
+  });
+
+  it("says not computed when a side was not read, instead of zero", () => {
+    for (const row of reconciliationRows(book)) expect(row.difference).toBeNull();
     for (const row of reconciliationRows({ ...book, status: "NO_INSTRUMENTS", instruments: 0, journals: 0 })) {
       expect(row.difference).toBeNull();
     }
+  });
+
+  it("does not claim a difference for a measure with only one side", () => {
+    const instruments = reconciliationRows(book, { journals: 1, accounts: 1, fimLines: 1 }).find((row) => row.measure === "Instruments");
+    expect(instruments?.a.value).toBeNull();
+    expect(instruments?.difference).toBeNull();
+    expect(instruments?.formula).toContain("not computed");
   });
 
   it("is empty without a book row", () => {

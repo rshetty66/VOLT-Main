@@ -363,6 +363,12 @@ export function ProductArchitecture() {
             card={card}
             stage={selected.stage}
             book={book}
+            sides={{
+              journals: view.counts.journals.product,
+              accounts: view.counts.accounts.product,
+              fimLines: view.counts.fimLines.product,
+            }}
+            processArea={selected.fim.l1}
             consumers={selected.consumers}
             gates={{ passed: view.dashboards.gates.passed, total: view.dashboards.gates.total, failing: [] }}
             snapshot={{ generated: view.generated, ...view.provenance }}

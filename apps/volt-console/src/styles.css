@@ -1536,6 +1536,32 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .pv-recon td { font-size: var(--fs-3); padding: 4px 6px; border-bottom: 1px solid var(--line); color: var(--heading); }
 .pv-recon .r { text-align: right; font-family: var(--mono); }
 .pv-recon .muted { color: var(--muted); font-size: var(--fs-2); }
+.pv-recon .ok { color: var(--ok); }
+.pv-recon-formula {
+  display: block; margin-top: 2px; font-family: var(--mono); font-size: 8.5px;
+  color: var(--gold); line-height: 1.45;
+}
+.pv-recon-sides { display: block; margin-top: 2px; font-size: var(--fs-2); color: var(--muted); line-height: 1.45; }
+
+/* the inventory rows: shut until opened, because a count is not evidence */
+.pv-recon-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.pv-recon-row { border-bottom: 1px solid var(--line); }
+.pv-recon-row > summary {
+  display: grid; grid-template-columns: 74px 1fr 34px; gap: 8px; align-items: baseline;
+  padding: 5px 2px; cursor: pointer; list-style: none;
+}
+.pv-recon-row > summary::-webkit-details-marker { display: none; }
+.pv-recon-row > summary:hover { background: var(--tint); }
+.pv-recon-id { font-family: var(--mono); font-size: 8.5px; color: var(--gold); }
+.pv-recon-title { font-size: var(--fs-3); color: var(--heading); }
+.pv-recon-pattern {
+  font-family: var(--mono); font-size: 8px; letter-spacing: 0.05em; color: var(--orange);
+  border: 1px solid var(--line-strong); border-radius: 3px; padding: 0 3px; text-align: center;
+}
+.pv-recon-row[open] > summary { background: var(--tint); }
+.pv-recon-row .pv-facts { margin: 4px 0 8px; padding: 0 2px; }
+.pv-recon-row .pv-facts dd { font-size: var(--fs-3); }
+.pv-recon-row .pv-mono { font-family: var(--mono); font-size: 9px; color: var(--gold); }
 
 /* ------------------------------------------------------------------ subledger */
 .sl { display: flex; flex-direction: column; gap: 10px; }
