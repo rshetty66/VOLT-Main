@@ -2283,3 +2283,22 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .pf-star { color: #ffc940; margin-right: 3px; }
 .pf-detail { display: grid; gap: 2px; font-size: var(--fs-3); max-width: 560px; }
 @media (prefers-reduced-motion: reduce) { .pf-task { transition: none; } }
+
+/* FIM pillar: trace a number from source to segment. */
+.fim { display: grid; gap: var(--sp-3); }
+.fim-flag b, .fim-flag { color: var(--orange); }
+.fim-chain { display: grid; gap: 6px; }
+.fim-hop { display: grid; gap: 4px; align-content: start; padding: 6px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
+.fim-hop.picked { border-color: var(--accent); }
+.fim-hop h3, .fim-rows h3 { margin: 0; font-size: var(--fs-3); color: var(--heading); font-weight: 600; }
+.fim-nodes { display: grid; gap: 3px; }
+.fim-node { display: grid; gap: 1px; text-align: left; font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid transparent; background: var(--void); color: var(--body); cursor: pointer; min-width: 0; }
+.fim-node:hover { border-color: var(--line-strong); }
+.fim-node.on { border-color: var(--accent); background: rgba(0, 229, 255, 0.08); color: var(--heading); }
+.fim-label { font-size: var(--fs-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fim-n, .fim-more { font-size: 10px; color: var(--muted); }
+.fim-rows { display: grid; gap: 4px; }
+.fim-table { width: 100%; border-collapse: collapse; font-size: var(--fs-2); }
+.fim-table th, .fim-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.fim-table th { color: var(--muted); font-weight: 500; }
+.fim-table .num { text-align: right; font-variant-numeric: tabular-nums; }

@@ -12,9 +12,9 @@ import appShell from "../src/App.tsx?raw";
  *
  * The demo banner stays off the console and the setup ring off the console, which the last case keeps.
  */
-describe("the product screen comes first", () => {
-  it("opens on the product screen", () => {
-    expect(appShell).toMatch(/useState<View>\("product"\)/);
+describe("the demo story comes first", () => {
+  it("opens on Process flows, step one of the demo story", () => {
+    expect(appShell).toMatch(/useState<View>\("process"\)/);
   });
 
   it("puts only the four pillars on the rail", () => {

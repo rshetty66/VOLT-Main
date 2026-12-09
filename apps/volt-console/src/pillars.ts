@@ -27,7 +27,7 @@ export interface Pillar {
 
 export const PILLARS: Pillar[] = [
   { id: "process", label: "Process flows", full: "Process flows: current and future state", view: "process", icon: "workflows", also: [] },
-  { id: "fim", label: "FIM", full: "Finance information model: lineage from Databricks", view: "product", icon: "ledger", also: ["finance", "explorer", "ledger"] },
+  { id: "fim", label: "FIM", full: "Finance information model: lineage from Databricks", view: "fim", icon: "ledger", also: ["product", "finance", "explorer", "ledger"] },
   { id: "orchestration", label: "Orchestration", full: "Orchestration: agents run the work", view: "console", icon: "agents", also: ["workflows", "history", "uploads", "projects"] },
   { id: "views", label: "Views", full: "Views: architecture, taxonomy, lifecycle", view: "architect", icon: "templates", also: ["templates"] },
 ];
