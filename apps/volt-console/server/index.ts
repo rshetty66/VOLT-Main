@@ -94,6 +94,7 @@ import { warehouseRouter } from "./warehouse.js";
 import { experienceRouter } from "./experience.js";
 import { productViewRouter } from "./productView.js";
 import { processRouter } from "./processFlows.js";
+import { workforceRouter } from "./workforce.js";
 import { liveStationCard, startLiveRefresh } from "./liveView.js";
 import { lineageFor } from "./lineage.js";
 import { warehouseStatus } from "./warehouse.js";
@@ -455,6 +456,8 @@ app.use("/api/gsib", productBooksRouter());
 // The whole Product screen in one read: per-product series beside their portfolio totals.
 app.use("/api/gsib", productViewRouter());
 app.use("/api/process", processRouter());
+// Operating model view: finance headcount and activities from Databricks, demo sample until the tables exist.
+app.use("/api/workforce", workforceRouter());
 
 // Keep the warehouse reads warm, so the first reader after a quiet spell does not wait on a cold
 // serverless warehouse. Only when a warehouse is configured; otherwise there is nothing to warm.
