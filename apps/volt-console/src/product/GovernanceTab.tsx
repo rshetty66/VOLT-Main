@@ -44,6 +44,7 @@ interface Register {
   agents: Agent[];
   audit: { ok: boolean; problems: string[] };
   self_audit?: { checks: string[]; checks_passed: number | null; checks_total: number };
+  files_root?: string;
 }
 
 interface AuditEntry {
@@ -142,7 +143,8 @@ export function GovernanceTab({ view, palette }: { view: ProductView; palette: P
 
         {missingFiles.length > 0 && (
           <p className="pa-warn-text">
-            Register incomplete: {missingFiles.length} of {agents.length || 3} agent files not found.{" "}
+            Register incomplete: {missingFiles.length} of {agents.length || 3} agent files not found
+            {register?.files_root ? ` under ${register.files_root}` : ""}.{" "}
             <a className="pa-link" href="/api/model-risk/registry">
               The register and its owner
             </a>{" "}

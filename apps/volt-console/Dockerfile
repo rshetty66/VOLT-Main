@@ -11,6 +11,12 @@ COPY plugins/volt ./plugins/volt
 COPY apps/volt-console ./apps/volt-console
 # The design artefacts served at /design (apps/volt-console/server/designDocs.ts) resolve to <repo>/docs/design.
 COPY docs/design ./docs/design
+# The model risk register hashes the agent files it describes (server/agentRegistry.ts), and Ask
+# retrieves them (server/retrieval.ts). Without them every agent reports "no file", which reads as a
+# register that no longer matches its agents.
+COPY agents ./agents
+# Ask retrieves the metrics and sponsorship note from here.
+COPY docs/business ./docs/business
 
 WORKDIR /app/apps/volt-console
 RUN npm ci --ignore-scripts && npm run build && npm prune --omit=dev --ignore-scripts
@@ -18,6 +24,11 @@ RUN npm ci --ignore-scripts && npm run build && npm prune --omit=dev --ignore-sc
 # The finance views read this file and answer 503 without it. Fail the build here, where it is obvious,
 # rather than deploying a service whose Finance tab is permanently empty.
 RUN test -s server/knowledge/finance/finance.json
+
+# The model risk register names the agent files it hashes. A missing file makes every agent read as
+# drifted, so fail the build here, where the missing COPY is obvious, rather than deploy a register
+# that cannot verify itself.
+RUN node -e "const fs=require('fs');const r=require('./server/knowledge/agents/agent_registry.json');const miss=r.agents.map(a=>a.file).filter(f=>!fs.existsSync('/app/'+f));if(miss.length){console.error('agent register names files this image does not carry: '+miss.join(', '));process.exit(1)}console.log('agent register: '+r.agents.length+' of '+r.agents.length+' agent files present')"
 
 ENV NODE_ENV=production \
     PORT=8787 \

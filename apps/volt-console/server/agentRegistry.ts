@@ -73,6 +73,8 @@ export type AgentRegister = {
   counts: Record<string, number>;
   agents: RegisteredAgent[];
   self_audit: { checks: string[]; checks_passed: number | null; checks_total: number; problems?: string[] };
+  /** Where the register's `file` paths are resolved from, so "not found" can name a directory. */
+  files_root?: string;
 };
 
 let register: AgentRegister | null = null;
@@ -296,6 +298,7 @@ export const agentRegistryRouter = () => {
     res.json({
       ...row,
       agents: signed,
+      files_root: REPO_ROOT,
       counts: {
         ...row.counts,
         not_approved: signed.length - approvedCount,
