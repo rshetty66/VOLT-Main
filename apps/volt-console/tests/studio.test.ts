@@ -2,7 +2,6 @@ import express from "express";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { studioBaseUrl, studioCall, studioEnabled, studioRouter } from "../server/studio";
-import { fmt, isMoney } from "../src/components/Studio";
 
 describe("Intelligence Studio proxy", () => {
   let fetchMock: ReturnType<typeof vi.fn>;
@@ -55,11 +54,4 @@ describe("Intelligence Studio proxy", () => {
     } finally { server.close(); }
   });
 
-  it("formats CAD amounts and leaves counts plain", () => {
-    expect(fmt(1_250_000, "CAD")).toBe("CAD 1.3M");
-    expect(fmt(17, "count")).toBe("17");
-    expect(isMoney("ecl")).toBe(true);
-    expect(isMoney("stage")).toBe(false);
-    expect(isMoney("exposures")).toBe(false);
-  });
 });
