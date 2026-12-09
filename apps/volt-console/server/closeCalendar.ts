@@ -22,6 +22,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import express from "express";
+import { actorFor } from "./access.js";
 import { closeStage, taxonomySnapshot } from "./taxonomy.js";
 import { record } from "./audit.js";
 
@@ -252,7 +253,7 @@ export const closeCalendarRouter = () => {
       dates?: Record<string, string>;
       placements?: Record<string, string>;
     };
-    const actor = String(body.actor ?? res.locals.actor ?? "").trim();
+    const actor = actorFor(res.locals, body.actor);
     if (!actor) {
       res.status(401).json({ error: "A calendar change needs a name against it", detail: "Send { actor } or sign in." });
       return;

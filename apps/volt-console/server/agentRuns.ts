@@ -23,7 +23,7 @@ import path from "node:path";
 import express from "express";
 import { activitySnapshot, isOpen, ageBucket } from "./processActivity.js";
 import { taxonomySnapshot } from "./taxonomy.js";
-import { scopeFor } from "./access.js";
+import { actorFor, scopeFor } from "./access.js";
 import { record } from "./audit.js";
 import { agentRegister } from "./agentRegistry.js";
 import { transition, workflowQueue } from "./workflow.js";
@@ -487,7 +487,7 @@ export const agentRunsRouter = () => {
 
   router.post("/:id/run", (req, res) => {
     const body = (req.body ?? {}) as { rec_id?: string; var_id?: string; break_id?: string; actor?: string };
-    const requestedBy = String(body.actor ?? res.locals.actor ?? "").trim();
+    const requestedBy = actorFor(res.locals, body.actor);
     if (!requestedBy) {
       res.status(401).json({ error: "A run needs a requester", detail: "Send { actor } or sign in." });
       return;

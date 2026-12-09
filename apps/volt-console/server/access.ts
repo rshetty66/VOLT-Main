@@ -103,6 +103,16 @@ export function scopeFor(actor: string | undefined): Scope {
 
 export const can = (scope: Scope, action: Action): boolean => scope.can.includes(action);
 
+/**
+ * The actor a write is recorded and checked under. A signed-in session always wins: a name in the request body or the
+ * X-Volt-Actor header is only a claim, and a claim may not override who signed in (otherwise an analyst could approve
+ * as the CFO). With no session (shared-token mode) the claim is all there is, and the screen labels it as a claim.
+ */
+export function actorFor(locals: Record<string, unknown>, claimed?: unknown): string {
+  if (locals.actorSource === "session") return String(locals.actor ?? "").trim();
+  return String(claimed ?? locals.actor ?? "").trim();
+}
+
 /** May this scope read a row in that line of business? */
 export const mayRead = (scope: Scope, lob: string | undefined): boolean => {
   if (!lob) return true;

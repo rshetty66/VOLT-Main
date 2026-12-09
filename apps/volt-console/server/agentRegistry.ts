@@ -23,7 +23,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
-import { can, scopeFor } from "./access.js";
+import { actorFor, can, scopeFor } from "./access.js";
 import { record } from "./audit.js";
 import { evaluationResults } from "./agentEvals.js";
 
@@ -345,7 +345,7 @@ export const agentRegistryRouter = () => {
 
   router.post("/registry/:id/approve", (req, res) => {
     const body = (req.body ?? {}) as { actor?: string; note?: string };
-    const actor = String(body.actor ?? res.locals.actor ?? "").trim();
+    const actor = actorFor(res.locals, body.actor);
     if (!actor) {
       res.status(401).json({ error: "An approval needs a name against it", detail: "Send { actor } or sign in." });
       return;

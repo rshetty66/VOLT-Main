@@ -19,7 +19,7 @@
  */
 import express from "express";
 import { activitySnapshot, isOpen } from "./processActivity.js";
-import { can, scopeFor, type Scope } from "./access.js";
+import { actorFor, can, scopeFor, type Scope } from "./access.js";
 import { record } from "./audit.js";
 
 export type WorkState = "open" | "proposed" | "approved" | "resolved" | "escalated";
@@ -215,7 +215,7 @@ export const workflowRouter = () => {
       res.status(400).json({ error: "Unknown action", action, known });
       return;
     }
-    const actor = String(body.actor ?? res.locals.actor ?? "").trim();
+    const actor = actorFor(res.locals, body.actor);
     if (!actor) {
       res.status(401).json({ error: "An action needs an actor", detail: "Send { actor } or sign in." });
       return;

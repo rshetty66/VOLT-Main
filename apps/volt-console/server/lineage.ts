@@ -17,7 +17,7 @@
  * `fact_journal_line` for this event's `event_id`; and the observed edges are read for the tables in
  * the chain, so a new table in the model appears here without an edit.
  */
-import { runStatement } from "./warehouse.js";
+import { runStatement, sqlString } from "./warehouse.js";
 import { loadLiveSource } from "./liveView.js";
 
 const catalog = (): string => process.env.VOLT_DATABRICKS_CATALOG?.trim() || "workspace";
@@ -113,7 +113,7 @@ export async function eventLineage(rawEvtId: string): Promise<LineageGraph | { e
                   sum(CASE WHEN dr_cr = 'DR' THEN amount_minor ELSE 0 END) AS dr,
                   sum(CASE WHEN dr_cr = 'CR' THEN amount_minor ELSE 0 END) AS cr
              FROM ${c}.fact_journal_line
-            WHERE event_id IN (${eventIds.map((id) => `'${id.replace(/'/g, "''")}'`).join(", ")})`,
+            WHERE event_id IN (${eventIds.map((id) => sqlString(id)).join(", ")})`,
           5,
         ).catch((failure: Error) => {
           problems.push(failure.message);
