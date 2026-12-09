@@ -25,6 +25,7 @@ import { checkHub, hubSchema } from "../shared/accountingHub.js";
 import { hubPage, hubTitle } from "../shared/accountingHubPage.js";
 import { analyticsReport, type BookSeries } from "./quantAnalytics.js";
 import { ledgerEnabled, ledgerReadTool } from "./ledger.js";
+import { bigqueryTool } from "./bigqueryTools.js";
 
 export const schemas = {
   estimate_consulting_spend: z.object({
@@ -156,6 +157,19 @@ export const schemas = {
     limit: z.number().int().min(1).max(200).optional().describe("Max rows to return (default 50)."),
   }),
   financial_analytics: z.object({}),
+  bigquery_datasets: z.object({}).describe("List the BigQuery datasets in the configured project."),
+  bigquery_schema: z.object({
+    dataset: z.string().min(1).max(200).describe("Dataset id from bigquery_datasets."),
+    table: z.string().min(1).max(200).describe("Table id in that dataset. Omit to list tables in the dataset."),
+  }),
+  bigquery_lineage: z.object({
+    table: z.string().min(1).max(300).describe("Fully qualified table, e.g. 'fsdm.fct_gl_balance' — answers where its numbers come from."),
+  }),
+  bigquery_query: z.object({
+    sql: z.string().min(5).max(20000).describe("One read-only SELECT/WITH statement over the warehouse, written from the user's prompt using bigquery_schema for exact table and column names."),
+    prompt: z.string().max(500).optional().describe("The user's original plain-language question, echoed back so the reply can tie the SQL to it."),
+    limit: z.number().int().min(1).max(500).optional().describe("Max rows to return (default 500)."),
+  }),
 } as const;
 
 export type ToolName = keyof typeof schemas;
@@ -200,6 +214,14 @@ const descriptions: Record<ToolName, string> = {
     "Run one read-only SQL statement against VOLT's finance model in Databricks and return the rows with the statement, its duration and the warehouse id. Use it for every question that needs a number from the book: event counts, journal totals, Dr/Cr balance checks, FIM coverage, gate results, close tasks, OSFI return cells, P2P invoices, FX translations. Cite the statement you ran beside the figure in any report, and say plainly when a query returns nothing rather than substituting an assumption.",
   financial_analytics:
     "Quant analytics over the demo data set (VOLT Ledger's synthetic retail bank): monthly carrying balances per product book with deterministic performance, risk, mix and correlation metrics - annualised return and volatility, Sharpe, max drawdown, HHI concentration, SMA(3), 3-month momentum, cross-book correlations. Amounts are minor units in the books' originating currency (the report names it); quote them in that currency. Load the financial-analytics skill for the method before interpreting. Twelve monthly points describe FY2026; they are not a forecast.",
+  bigquery_datasets:
+    "List the BigQuery datasets in the configured warehouse project. First step when the user asks anything about warehouse data. Only available when BigQuery is configured (VOLT_BIGQUERY=on).",
+  bigquery_schema:
+    "Get the columns (name, type, mode), row count and description of one BigQuery table, or list a dataset's tables when table is omitted. Use it to write exact SQL before any bigquery_query.",
+  bigquery_lineage:
+    "Answer 'where does this number come from' for a warehouse table: its columns plus the finance model's lineage flows (source system, event, journal rule, GL account, statement line) when the table is part of the FSDM model. Use whenever the user asks about data lineage, provenance or traceability.",
+  bigquery_query:
+    "Run ONE read-only SELECT over BigQuery and return rows for a dashboard. The user's prompt is plain language: convert it to SQL yourself using bigquery_schema for exact table and column names, then call this with the sql. Then answer with a ```chart block (bar/line/donut/kpi) built from the returned rows so the console renders the dashboard - title, unit, labels, series, note. Never invent rows: if the query returns none, say so.",
 };
 
 function jsonSchema(schema: z.ZodType): Anthropic.Tool.InputSchema {
@@ -237,13 +259,17 @@ export const ORCHESTRATOR_TOOLS: ToolName[] = [
   "create_file",
   "build_accounting_hub",
   "financial_analytics",
+  "bigquery_datasets",
+  "bigquery_schema",
+  "bigquery_lineage",
+  "bigquery_query",
 ];
 
 /** Rudra on a quick ask (see quickAsk): its own tools without the specialist bench. */
 export const QUICK_TOOLS: ToolName[] = ORCHESTRATOR_TOOLS.filter((t) => t !== "consult_agent" && t !== "find_agents");
 
 /** A specialist talking to the user directly can make files; one consulted by Rudra cannot (Rudra makes the one file). */
-export const SPECIALIST_TOOLS: ToolName[] = ["warehouse_query", "find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "finance_examples", "build_report", "score_maturity", "appraise_investment", "build_value_case", "estimate_consulting_spend", "list_templates", "get_template", "create_file", "build_accounting_hub", "financial_analytics"];
+export const SPECIALIST_TOOLS: ToolName[] = ["warehouse_query", "find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "finance_examples", "build_report", "score_maturity", "appraise_investment", "build_value_case", "estimate_consulting_spend", "list_templates", "get_template", "create_file", "build_accounting_hub", "financial_analytics", "bigquery_datasets", "bigquery_schema", "bigquery_lineage", "bigquery_query"];
 export const CONSULTED_TOOLS: ToolName[] = SPECIALIST_TOOLS.filter((t) => t !== "create_file" && t !== "build_accounting_hub" && t !== "build_report");
 
 /** `reply`, when set, is what the model reads back instead of the data (a made file is not echoed to it). */
@@ -257,6 +283,9 @@ export async function runConsoleTool(catalog: Catalog, name: Exclude<ToolName, "
   }
   if (name === "warehouse_query") return warehouseQueryResult(input);
   if (name === "financial_analytics") return financialAnalyticsResult();
+  if (name === "bigquery_datasets" || name === "bigquery_schema" || name === "bigquery_lineage" || name === "bigquery_query") {
+    return bigqueryTool(name, input);
+  }
   return runLocalTool(catalog, name, input, sources);
 }
 
@@ -321,7 +350,7 @@ export async function financialAnalyticsResult(): Promise<LocalResult> {
 
 export function runLocalTool(
   catalog: Catalog,
-  name: Exclude<ToolName, "consult_agent" | "estimate_consulting_spend" | "financial_analytics" | "warehouse_query">,
+  name: Exclude<ToolName, "consult_agent" | "estimate_consulting_spend" | "financial_analytics" | "warehouse_query" | "bigquery_datasets" | "bigquery_schema" | "bigquery_lineage" | "bigquery_query">,
   input: unknown,
   sources?: SourceRecord[],
 ): LocalResult {

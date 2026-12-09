@@ -111,6 +111,10 @@ The API listens on `127.0.0.1` by default. To expose it (a Codespaces Public por
 
 Conversation ids are issued by the server, expire after 6 hours idle, and only one run can use a conversation at a time.
 
+## BigQuery warehouse tools
+
+With `VOLT_BIGQUERY=on`, `BIGQUERY_PROJECT_ID` and a read-scoped `BIGQUERY_ACCESS_TOKEN` set, chat gets four `bigquery_*` tools: `bigquery_datasets` and `bigquery_schema` to discover tables and columns, `bigquery_lineage` to answer "where does this number come from" (joining FSDM lineage flows when the table is part of the finance model), and `bigquery_query` to run ONE read-only SELECT — the model converts the user's plain-language prompt into SQL, runs it, and answers with a ` ```chart ` block so the console renders the dashboard. Writes are refused server-side; the tools answer "not configured" when the env vars are missing. Optional: `BIGQUERY_LOCATION`, `BIGQUERY_DATASET` (default dataset for lineage joins).
+
 ## Test
 
 ```bash
