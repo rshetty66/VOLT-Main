@@ -1,4 +1,4 @@
-"""Builds synthetic FSDM facts for schema.sql: a full G-SIB-style finance year.
+"""Builds synthetic FSDM facts for schema.sql: two full G-SIB-style finance years (FY2025-FY2026).
 
 Run:
     python fsdm/make_synthetic.py [out.sql]          # Oracle INSERT script (facts only)
@@ -14,7 +14,7 @@ Deterministic: the same profile always produces the same bytes (seed 42).
 
 The modelled group: VOLT Global Bank, a fictional G-SIB with 12 legal entities
 across 8 currencies, 6 product books (mortgages, deposits, credit cards, wealth,
-capital markets, P&C insurance), FY2026 monthly closes, parallel ledgers
+capital markets, P&C insurance), FY2025-FY2026 monthly closes (24 periods), parallel ledgers
 (IFRS base; US GAAP, local GAAP, tax, management as delta ledgers), a SOX
 control library and the enterprise integration catalogue.
 
@@ -41,10 +41,14 @@ C2 = Decimal("0.01")
 rng = random.Random(42)
 ENGINE_VERSION = "fsdm-engine-1.0.0"
 
-FY = 2026
-PERIODS = [date(FY, m, 28) for m in range(1, 13)]           # month-end MIS dates
+FY_FIRST = 2025
+FY = 2026                                                    # final modelled year
+YEARS = (FY_FIRST, FY)
+PERIODS = [date(y, m, 28) for y in YEARS for m in range(1, 13)]   # 24 month-end MIS dates
 PERIOD_IDS = [d.strftime("%Y-%m") for d in PERIODS]
 AS_OF = PERIODS[-1]
+WINDOW_START = PERIODS[0]                                    # 2025-01-28
+ORIG_CUTOFF = date(FY_FIRST, 1, 1)                           # engine's pre-window boundary
 
 # Profile: demo (tests, local) vs gsib (Databricks / larger studies).
 PROFILE = os.environ.get("FSDM_PROFILE", "demo")
@@ -567,7 +571,7 @@ def build_reference(rows: Rows, fx: dict) -> None:
         PROD_SK[code] = sk
         rows.add("dim_product", COLUMNS["dim_product"],
                  [sk, code, name, "INSURANCE" if cls == "INSURANCE" else "BANKING", family, treat, seg,
-                  date(2026, 1, 1)])
+                  date(FY_FIRST, 1, 1)])
         sk += 1
 
     sk = 1
@@ -575,25 +579,25 @@ def build_reference(rows: Rows, fx: dict) -> None:
         ENT_SK[code] = sk
         ORG_ROWS.append((sk, code, name, "LEGAL", "ENTITY", code, ctry, ccy))
         rows.add("dim_org_unit", COLUMNS["dim_org_unit"],
-                 [sk, code, name, "LEGAL", "ENTITY", code, ctry, ccy, date(2026, 1, 1)])
+                 [sk, code, name, "LEGAL", "ENTITY", code, ctry, ccy, date(FY_FIRST, 1, 1)])
         sk += 1
     for i, bl in enumerate(BUSINESS_LINES, 1):
         BL_SK[bl] = sk
         rows.add("dim_org_unit", COLUMNS["dim_org_unit"],
                  [sk, bl, bl.replace("_", " ").title(), "MGMT", "BUSINESS_LINE", f"BL{i:02d}",
-                  None, None, date(2026, 1, 1)])
+                  None, None, date(FY_FIRST, 1, 1)])
         sk += 1
     for i, cc in enumerate(COST_CENTRES, 1):
         CC_SK[cc] = sk
         rows.add("dim_org_unit", COLUMNS["dim_org_unit"],
                  [sk, cc, cc.replace("_", " ").title(), "MGMT", "COST_CENTRE", f"CC{i:02d}",
-                  None, None, date(2026, 1, 1)])
+                  None, None, date(FY_FIRST, 1, 1)])
         sk += 1
 
     for code, name, atype, nb, stmt, concept, parent in ACCOUNTS:
         rows.add("dim_gl_account", COLUMNS["dim_gl_account"],
                  [ACCOUNT_SK[code], code, name, atype, nb, stmt, None, concept,
-                  ACCOUNT_SK[parent] if parent else None, date(2026, 1, 1)])
+                  ACCOUNT_SK[parent] if parent else None, date(FY_FIRST, 1, 1)])
 
     build_map_rules()
     for prod, btype, ledger, sign, acct in MAP_RULES:
@@ -609,7 +613,7 @@ def build_reference(rows: Rows, fx: dict) -> None:
         for t, r in [("1M", Decimal("0.039")), ("3M", Decimal("0.038")), ("12M", Decimal("0.035"))]:
             rows.add("fct_rate_curve", COLUMNS["fct_rate_curve"], [d, "FTP_BASE", int(t.rstrip("M")), r])
     for i in range(1, 25):
-        d = PERIODS[i % 12]
+        d = PERIODS[i % len(PERIODS)]
         rows.add("fct_market_price", COLUMNS["fct_market_price"],
                  [d, i, Decimal("100") + Decimal(str((i * 7) % 23)) - Decimal("0.35"), "BLOOMBERG_SYNTH", "1"])
 
@@ -654,7 +658,7 @@ ACCT_RULES: list[tuple] = []
 
 
 def _rule(rule_id, area, etype, product, lines, policy, trace, entity="ALL", status="EFFECTIVE",
-          eff_start=date(2026, 1, 1)):
+          eff_start=date(FY_FIRST, 1, 1)):
     """lines: list of (line_seq, DR|CR, account, basis, sign, delta_code)."""
     for seq, dc, acct, basis, sign, dcode in lines:
         ACCT_RULES.append((rule_id, area, etype, product, entity, seq, dc, acct, basis, sign, dcode,
@@ -843,7 +847,7 @@ def _party(rows: Rows, pid: str, ptype: str, name: str, ctry: str, seg: str) -> 
     sk = len(PARTY_SK) + 1
     PARTY_SK[pid] = sk
     rows.add("fsi_d_party", COLUMNS["fsi_d_party"],
-             [sk, pid, "FSDM_GEN", ptype, name, None, ctry, seg, "N", date(2026, 1, 1)])
+             [sk, pid, "FSDM_GEN", ptype, name, None, ctry, seg, "N", date(FY_FIRST, 1, 1)])
     return sk
 
 
@@ -962,8 +966,8 @@ def build_bank_contracts(rows: Rows) -> None:
     for i in range(N_MORT):
         ent = ["001", "002", "003", "004", "005", "006"][i % 6]
         ccy = {"001": "CAD", "002": "USD", "003": "GBP", "004": "EUR", "005": "CHF", "006": "SGD"}[ent]
-        in_fy = (i % 7 == 0)
-        orig = date(FY, 1 + (i % 5), 3 + i % 20) if in_fy else date(2018 + i % 7, 1 + i % 12, 1 + i % 27)
+        in_window = (i % 7 == 0)
+        orig = date(FY_FIRST + (i % 2), 1 + (i % 5), 3 + i % 20) if in_window else date(2018 + i % 7, 1 + i % 12, 1 + i % 27)
         principal = Decimal(150000 + (i * 9973) % 480000)
         rate = Decimal("0.0" + str(28 + (i % 22))) if i % 2 == 0 else Decimal("0.0" + str(48 + (i % 15)))
         stage, dpd, _ = _stage_for(i)
@@ -982,7 +986,7 @@ def build_bank_contracts(rows: Rows) -> None:
         if stage == "3" and i % 11 == 0:
             rows.add("fsi_d_collateral", COLUMNS["fsi_d_collateral"],
                      [seq, f"COL-{seq:06d}", "RESIDENTIAL_RE", p_sk, ccy, principal * Decimal("1.1"),
-                      date(FY, 1, 15), Decimal("0.2"), ENT_COUNTRY[ent]])
+                      date(FY_FIRST, 1, 15), Decimal("0.2"), ENT_COUNTRY[ent]])
             rows.add("fsi_d_contract_collateral", COLUMNS["fsi_d_contract_collateral"],
                      [c["sk"], seq, Decimal("1.0")])
 
@@ -1015,8 +1019,9 @@ def build_bank_contracts(rows: Rows) -> None:
         ccy = {("001"): "CAD", "002": "USD", "003": "GBP"}[ent]
         principal = Decimal(25000 + (i * 4591) % 480000)
         matures_dec = (i % 5 == 0)
-        c = new_contract("TD_1Y", ent, ccy, date(FY, 1 + i % 6, 10 + i % 15),
-                         date(FY, 11 if matures_dec else 12, 28) if matures_dec else date(FY + 1, 6, 28),
+        td_orig = date(FY_FIRST + (i % 2), 1 + i % 6, 10 + i % 15)
+        c = new_contract("TD_1Y", ent, ccy, td_orig,
+                         date(td_orig.year + 1, 11 if matures_dec else 12, 28) if matures_dec else date(td_orig.year + 1, 6, 28),
                          "ACTIVE", "L")
         c["principal"], c["rate"] = principal, Decimal("0.0" + str(22 + i % 25))
         rows.add("fsi_d_term_deposit", COLUMNS["fsi_d_term_deposit"],
@@ -1037,7 +1042,7 @@ def build_bank_contracts(rows: Rows) -> None:
         ccy = {"001": "CAD", "002": "USD", "003": "GBP"}[ent]
         prod = "CARD_RETAIL" if i % 4 else "CARD_CORP"
         # Every fifth card is issued in FY itself, so the pipeline's origination stage carries events.
-        orig = date(FY, 1 + i % 6, 5 + i % 20) if i % 5 == 0 else date(2020 + i % 6, 1 + i % 12, 5 + i % 20)
+        orig = date(FY_FIRST + (i % 2), 1 + i % 6, 5 + i % 20) if i % 5 == 0 else date(2020 + i % 6, 1 + i % 12, 5 + i % 20)
         limit = Decimal(2500 + (i * 811) % 25000) if prod == "CARD_RETAIL" else Decimal(10000 + (i * 977) % 90000)
         stage, dpd, _ = _stage_for(i + 5)
         c = new_contract(prod, ent, ccy, orig, None, "ACTIVE", "A")
@@ -1054,10 +1059,13 @@ def build_bank_contracts(rows: Rows) -> None:
         ccy = {"011": "CAD", "002": "USD"}[ent]
         prod = "WEALTH_BOND_AC" if i % 3 else "WEALTH_BOND_FVOCI"
         face = Decimal(100000 + (i * 3313) % 1200000)
-        c = new_contract(prod, ent, ccy, date(FY - 1, 1 + i % 12, 10 + i % 15), date(FY + 2 + i % 4, 12, 31),
+        orig = date(FY_FIRST - 1 + (i % 3), 1 + i % 12, 10 + i % 15)   # 2024-2026: pre-window and in-window
+        c = new_contract(prod, ent, ccy, orig, date(FY + 2 + i % 4, 12, 31),
                          "ACTIVE", "A")
         c["principal"], c["rate"] = face, Decimal("0.032")
-        if i % 3 != 0:                     # day-one difference on the AC book (US GAAP delta)
+        # Day-one difference only on pre-window contracts: in-window originations post D1_DEFER,
+        # and the engine's USGAAP delta walk must not re-post the same stock (check 9.5).
+        if i % 3 != 0 and orig < ORIG_CUTOFF:
             c["d1"] = (face * Decimal("0.005")).quantize(C2, rounding=ROUND_HALF_UP)
         n_instr += 1
         rows.add("fsi_d_instrument", COLUMNS["fsi_d_instrument"],
@@ -1066,7 +1074,7 @@ def build_bank_contracts(rows: Rows) -> None:
                   date(FY + 2 + i % 4, 12, 31), "L1"])
         rows.add("fsi_d_investment_holding", COLUMNS["fsi_d_investment_holding"],
                  [c["sk"], n_instr, "AC" if prod.endswith("AC") else "FVOCI", "DISCRETIONARY",
-                  face, date(FY - 1, 1 + i % 12, 12), c["rate"]])
+                  face, date(orig.year, orig.month, 12), c["rate"]])
 
     # --- Capital markets ----------------------------------------------------
     for i in range(N_CM):
@@ -1075,8 +1083,8 @@ def build_bank_contracts(rows: Rows) -> None:
         notional_ccy = ["JPY", "USD", "GBP", "EUR", "SGD"][i % 5]
         prod = ("TRADE_SEC", "IRS_HEDGE", "FX_NDF", "REPO_GOV")[i % 4]
         notional = Decimal(2000000 + (i * 7919) % 90000000)
-        orig = date(FY, 1 + i % 6, 2 + i % 25)
-        c = new_contract(prod, ent, ccy, orig, date(FY + 1, 3 + i % 6, 28), "ACTIVE",
+        orig = date(FY_FIRST + (i % 2), 1 + i % 6, 2 + i % 25)
+        c = new_contract(prod, ent, ccy, orig, date(orig.year + 2, 3 + i % 6, 28), "ACTIVE",
                          "L" if prod == "REPO_GOV" else "A")
         if prod == "TRADE_SEC":
             c["principal"] = notional
@@ -1119,7 +1127,7 @@ def build_bank_contracts(rows: Rows) -> None:
 
     # --- Internal allocation hooks (engine events anchor here) ---------------
     for code, name, ctry, ccy in ENTITIES:
-        c = new_contract("MGMTHOOK", code, ccy, date(2026, 1, 1), None, "ACTIVE", "O")
+        c = new_contract("MGMTHOOK", code, ccy, date(FY_FIRST, 1, 1), None, "ACTIVE", "O")
         c["hook"] = True
         rows.add("fsi_d_loan_contract", COLUMNS["fsi_d_loan_contract"],
                  [c["sk"], "CORPORATE", Decimal("0"), 1, "FIXED", Decimal("0"), "BULLET", "MONTHLY",
@@ -1136,9 +1144,9 @@ def _bank_lifecycle(rows: Rows) -> None:
             continue                       # insurance is measured at group level (no positions)
         prod = c["product"]
         fam = c["family"]
-        orig_in_fy = c["orig"].year == FY
+        orig_in_window = c["orig"] >= ORIG_CUTOFF
         stage = c["stage"]
-        if orig_in_fy:
+        if orig_in_window:
             settle = fam in ("INVESTMENT", "DERIVATIVE")
             _event(c, "TRADE_SETTLE" if settle else "ORIGINATION", c["orig"], c["orig"],
                    c["principal"], f"{'SETTLE' if settle else 'ORIG'}:{c['id']}")
@@ -1157,22 +1165,23 @@ def _bank_lifecycle(rows: Rows) -> None:
             # Allowance build on stage assignment (stage 1 keeps a base allowance).
             target = _allowance_target(prod, stage, c["principal"])
             if target > c["allowance"]:
-                _event(c, "ECL_UPDATE", date(FY, pd.month, 28), date(FY, pd.month, 28),
+                _event(c, "ECL_UPDATE", pd, pd,
                        target - c["allowance"], f"ECL:{c['id']}:{m}")
                 c["allowance"] = target
-            # Stage-3 write-off in August (utilises the allowance).
-            if stage == "3" and pd.month == 8:
-                _event(c, "WRITE_OFF", date(FY, 8, 28), date(FY, 8, 28), c["allowance"], f"WO:{c['id']}")
+            # Stage-3 write-off in August (utilises the allowance), once per contract.
+            if stage == "3" and pd.month == 8 and not c.get("wo_done"):
+                c["wo_done"] = True
+                _event(c, "WRITE_OFF", date(pd.year, 8, 28), date(pd.year, 8, 28), c["allowance"], f"WO:{c['id']}")
                 c["principal"] -= c["allowance"]
                 c["allowance"] = Decimal("0")
                 MOD_SK[0] += 1
                 rows.add("fsi_d_contract_modification", COLUMNS["fsi_d_contract_modification"],
-                         [MOD_SK[0], c["sk"], date(FY, 8, 28), "RESTRUCTURE", "N", None])
+                         [MOD_SK[0], c["sk"], date(pd.year, 8, 28), "RESTRUCTURE", "N", None])
             # Floating-rate reset at the origination anniversary: the contract
             # re-prices, the stub-period interest (15th to month end) is
             # re-measured, and future accruals run at the new rate.
             if prod in ("MORT_5Y_VAR", "LOAN_CORP", "LOAN_RETAIL") and c["status"] == "ACTIVE" \
-                    and not orig_in_fy and pd.month == c["orig"].month:
+                    and not orig_in_window and pd.month == c["orig"].month:
                 step = (c["sk"] % 7) - 3
                 step = 1 if step == 0 else step
                 new_rate = (c["rate"] + Decimal(step) * Decimal("0.0025")).quantize(
@@ -1180,47 +1189,47 @@ def _bank_lifecycle(rows: Rows) -> None:
                 true_up = (c["principal"] * (new_rate - c["rate"]) / Decimal(24)).quantize(
                     C2, rounding=ROUND_HALF_UP)
                 if true_up != 0:
-                    _event(c, "RATE_RESET", date(FY, pd.month, 15), date(FY, pd.month, 28),
+                    _event(c, "RATE_RESET", date(pd.year, pd.month, 15), pd,
                            true_up, f"RSTRT:{c['id']}:{m}")
                 c["rate"] = new_rate
             # Contract modification: a small deterministic tranche renegotiates
             # terms in March and pays a modification fee (10% test not met).
             if prod in ("MORT_5Y_FIXED", "MORT_5Y_VAR") and c["status"] == "ACTIVE" \
-                    and not orig_in_fy and c["sk"] % 47 == 0 and pd.month == 3:
+                    and not orig_in_window and c["sk"] % 47 == 0 and pd.month == 3:
                 fee = (Decimal("150") + Decimal(c["sk"] % 9) * Decimal("50")).quantize(
                     C2, rounding=ROUND_HALF_UP)
-                _event(c, "MODIFICATION", date(FY, 3, 15), date(FY, 3, 28), fee, f"MOD:{c['id']}")
+                _event(c, "MODIFICATION", date(pd.year, 3, 15), date(pd.year, 3, 28), fee, f"MOD:{c['id']}")
                 MOD_SK[0] += 1
                 rows.add("fsi_d_contract_modification", COLUMNS["fsi_d_contract_modification"],
-                         [MOD_SK[0], c["sk"], date(FY, 3, 15), "MODIFICATION", "N", None])
+                         [MOD_SK[0], c["sk"], date(pd.year, 3, 15), "MODIFICATION", "N", None])
             # Principal repayment / withdrawal at schedule or maturity.
             if c["status"] == "ACTIVE" and fam in ("MORTGAGE", "LOAN"):
-                months_left = max(1, 300 - ((FY - c["orig"].year) * 12 + pd.month - c["orig"].month))
+                months_left = max(1, 300 - ((pd.year - c["orig"].year) * 12 + pd.month - c["orig"].month))
                 repay = min((c["principal"] / Decimal(months_left)).quantize(C2, rounding=ROUND_HALF_UP),
                             c["principal"])
-                _event(c, "REPAYMENT", date(FY, pd.month, 28), date(FY, pd.month, 28), repay,
+                _event(c, "REPAYMENT", pd, pd, repay,
                        f"REPAY:{c['id']}:{m}")
                 c["principal"] -= repay
             elif fam in ("CASA", "TERM_DEPOSIT", "BORROWING", "REPO_SBL") and c["maturity"] \
-                    and c["maturity"].year == FY and c["maturity"].month == pd.month:
+                    and c["maturity"].year == pd.year and c["maturity"].month == pd.month:
                 _event(c, "REPAYMENT", c["maturity"], c["maturity"], c["principal"], f"MAT:{c['id']}")
                 c["principal"] = Decimal("0")
                 c["status"] = "MATURED"
             # Interest accrual, then settlement.
             if c["status"] == "ACTIVE" and c["principal"] > 0:
                 interest = (c["principal"] * c["rate"] / Decimal(12)).quantize(C2, rounding=ROUND_HALF_UP)
-                _event(c, "INTEREST_ACCRUAL", date(FY, pd.month, 28), date(FY, pd.month, 28), interest,
+                _event(c, "INTEREST_ACCRUAL", pd, pd, interest,
                        f"INT:{c['id']}:{m}")
                 c["accrued"] += interest
                 pays_monthly = fam in ("MORTGAGE", "LOAN", "CARD") or prod == "CASA_NOSTRO"
-                pays_at_maturity = c["maturity"] and c["maturity"].year == FY and c["maturity"].month == pd.month
+                pays_at_maturity = c["maturity"] and c["maturity"].year == pd.year and c["maturity"].month == pd.month
                 if pays_monthly or pays_at_maturity:
-                    _event(c, "INTEREST_PAID", date(FY, pd.month, 28), date(FY, pd.month, 28), c["accrued"],
+                    _event(c, "INTEREST_PAID", pd, pd, c["accrued"],
                            f"INTP:{c['id']}:{m}")
                     c["accrued"] = Decimal("0")
             # Card fees.
             if fam == "CARD":
-                _event(c, "FEE_CHARGE", date(FY, pd.month, 28), date(FY, pd.month, 28), Decimal("4.95"),
+                _event(c, "FEE_CHARGE", pd, pd, Decimal("4.95"),
                        f"FEE:{c['id']}:{m}")
             # Mark-to-market on trading books (booked in the position currency).
             if traded:
@@ -1295,7 +1304,7 @@ def _insurance(rows: Rows) -> None:
 
     rows.add("fsi_d_ins_reins_treaty", COLUMNS["fsi_d_ins_reins_treaty"],
              [1, "TRT-ASSUMED-XOL-01", "ASSUMED", "XOL", reinsurer, Decimal("0.3"),
-              Decimal("5000000"), Decimal("40000000"), date(2026, 1, 1), "CAD"])
+              Decimal("5000000"), Decimal("40000000"), date(FY_FIRST, 1, 1), "CAD"])
 
     for prod, pnc_class, model in plan:
         for ent in ("008", "009"):
@@ -1307,8 +1316,8 @@ def _insurance(rows: Rows) -> None:
                 sk = CONTRACT_SEQ[0]
                 premium = Decimal(600 + (p_idx * 173) % 5200) if prod != "PNC_COMM" \
                     else Decimal(15000 + (p_idx * 397) % 90000)
-                inception = date(FY, 1 + (p_idx % 12), 1 + p_idx % 27)
-                expiry = date(FY + 1, inception.month, 27)
+                inception = date(FY_FIRST + (p_idx % 2), 1 + (p_idx % 12), 1 + p_idx % 27)
+                expiry = date(inception.year + 1, inception.month, 27)
                 contract = {"sk": sk, "id": f"POL-{p_idx:06d}", "product": prod, "family": "PNC",
                             "entity": ent, "ent_sk": ENT_SK[ent], "bl": "INSURANCE", "ccy": ccy,
                             "orig": inception, "maturity": expiry, "status": "ACTIVE", "al": "L",
@@ -1335,14 +1344,15 @@ def _insurance(rows: Rows) -> None:
                 # Claims: every 4th policy reports one claim in FY2026.
                 if p_idx % 4 == 0:
                     m_report = 1 + (p_idx % 10)
+                    cd = PERIODS[(m_report - 1) % len(PERIODS)]
                     claim_no = len(CLAIMS) + 1
                     claim = {"sk": claim_no, "id": f"CLM-{claim_no:06d}", "pol_sk": sk, "cov_sk": cov_sk,
                              "ccy": ccy, "group": gid, "month": m_report,
                              "total": (premium * Decimal("0.8")).quantize(C2, rounding=ROUND_HALF_UP)}
                     CLAIMS.append(claim)
                     rows.add("fsi_d_ins_claim", COLUMNS["fsi_d_ins_claim"],
-                             [claim_no, claim["id"], sk, cov_sk, date(FY, m_report, 5 + p_idx % 20),
-                              date(FY, m_report, 20 + p_idx % 8),
+                             [claim_no, claim["id"], sk, cov_sk, date(cd.year, cd.month, min(28, 5 + p_idx % 20)),
+                              date(cd.year, cd.month, min(28, 20 + p_idx % 8)),
                               "CLOSED" if m_report <= 9 else "OPEN", "WEATHER" if pnc_class == "PROPERTY" else "IMPACT",
                               "Y" if p_idx % 12 == 0 else "N"])
 
@@ -1351,13 +1361,13 @@ def _insurance(rows: Rows) -> None:
     sk = CONTRACT_SEQ[0]
     CONTRACTS.append({"sk": sk, "id": "POL-RNS-000001", "product": "REINS_XOL", "family": "REINS_ASSUMED",
                       "entity": "008", "ent_sk": ENT_SK["008"], "bl": "INSURANCE", "ccy": "CAD",
-                      "orig": date(2026, 1, 1), "maturity": date(2026, 12, 31), "status": "ACTIVE",
+                      "orig": date(FY_FIRST, 1, 1), "maturity": date(2026, 12, 31), "status": "ACTIVE",
                       "al": "A", "principal": Decimal("600000"), "allowance": Decimal("0"),
                       "accrued": Decimal("0"), "fv": Decimal("0"), "dpd": 0, "stage": "1",
                       "d1": Decimal("0"), "nih": Decimal("0"), "rate": Decimal("0"),
                       "premium": Decimal("600000"), "group": "GRP-008-REINS_XOL-2026"})
     rows.add("fsi_d_ins_policy", COLUMNS["fsi_d_ins_policy"],
-             [sk, "REINS", "IN_FORCE", date(2026, 1, 1), date(2026, 12, 31), "ANNUAL",
+             [sk, "REINS", "IN_FORCE", date(FY_FIRST, 1, 1), date(2026, 12, 31), "ANNUAL",
               Decimal("600000"), Decimal("40000000"), INS_GROUP_SK["GRP-008-REINS_XOL-2026"]])
     rows.add("fsi_d_ins_reins_cession", COLUMNS["fsi_d_ins_reins_cession"],
              [1, sk, Decimal("1.0"), Decimal("40000000")])
@@ -1386,10 +1396,10 @@ def _insurance(rows: Rows) -> None:
                 else:                                                     # VFA (held)
                     lrc[gid] = lrc.get(gid, Decimal("0")) + prem
                 revenue[gid] = revenue.get(gid, Decimal("0")) + prem
-                _event(c, "PREMIUM_DUE", date(FY, m, 28), date(FY, m, 28), prem, f"PREM:{c['id']}:{m}")
-            if c["family"] == "PNC" and m >= 2 and (m - 1) >= c["orig"].month:
-                _event(c, "PREMIUM_PAID", date(FY, m, 28), date(FY, m, 28),
-                       c["premium"], f"PREMP:{c['id']}:{m - 1}")
+                _event(c, "PREMIUM_DUE", pd, pd, prem, f"PREM:{c['id']}:{m}")
+            if c["family"] == "PNC" and pi >= 1 and PERIODS[pi - 1] >= c["orig"]:
+                _event(c, "PREMIUM_PAID", pd, pd,
+                       c["premium"], f"PREMP:{c['id']}:{pi}")
         for claim in CLAIMS:
             paid = Decimal("0")
             for inst, share in ((0, Decimal("0.4")), (1, Decimal("0.35")), (2, Decimal("0.25"))):
@@ -1412,8 +1422,8 @@ def _insurance(rows: Rows) -> None:
                       (paid * Decimal("0.05")).quantize(C2, rounding=ROUND_HALF_UP) if paid else Decimal("0"),
                       case, ibnr, Decimal("0")])
             if paid:
-                _event(policy_by_sk[claim["pol_sk"]], "CLAIM_PAID", date(FY, m, 28),
-                       date(FY, m, 28), paid, f"CLMP:{claim['id']}:{m}")
+                _event(policy_by_sk[claim["pol_sk"]], "CLAIM_PAID", pd,
+                       pd, paid, f"CLMP:{claim['id']}:{m}")
         for c in CONTRACTS:
             if c["family"] == "PNC":
                 due = c["premium"] if c["orig"] <= pd else Decimal("0")
@@ -1476,7 +1486,7 @@ LIFECYCLE: list[tuple] = [
      "Early settlement and charge release",
      "Redemption request", "Derecognition (IFRS 9 3.2)", None, "N"),
     ("LOAN", 10, "ORIGINATION", "Origination and funding", "Term loan advanced",
-     "Facility utilisation", "IFRS 9 initial recognition", None, "N"),
+     "Facility utilisation", "IFRS 9 initial recognition", None, "Y"),
     ("LOAN", 20, "INTEREST_ACCRUAL", "Interest accrual", "Monthly accrual on the loan",
      "Month-end accrual job", "Effective interest method", None, "Y"),
     ("LOAN", 30, "INTEREST_PAID", "Interest settled", "Periodic interest collected",
@@ -1625,7 +1635,7 @@ LIFECYCLE: list[tuple] = [
 def _lifecycle(rows: Rows) -> None:
     for fam, seq, etype, name, desc, trig, treat, rule, emitted in LIFECYCLE:
         rows.add("fsi_d_lifecycle_event", COLUMNS["fsi_d_lifecycle_event"],
-                 [fam, seq, etype, name, desc, trig, treat, rule, emitted, "ACTIVE", date(2026, 1, 1)])
+                 [fam, seq, etype, name, desc, trig, treat, rule, emitted, "ACTIVE", date(FY_FIRST, 1, 1)])
 
 
 # ---------------------------------------------------------------------------
@@ -1778,7 +1788,7 @@ def _controls(rows: Rows) -> None:
          evidence, system) = c
         rows.add("fsdm_d_control", COLUMNS["fsdm_d_control"],
                  [cid, name, apqc, proc, obj, risk, assertion, key, ctype, nature, freq, owner, prep, rev,
-                  evidence, system, "ACTIVE", date(2026, 1, 1)])
+                  evidence, system, "ACTIVE", date(FY_FIRST, 1, 1)])
     # Coverage: every control covers its process; product-adjacent ones name families too.
     family_map = {"CTL-007": ["MORTGAGE", "LOAN", "CARD"], "CTL-008": ["PNC"], "CTL-009": ["PNC"],
                   "CTL-017": ["PNC"], "CTL-018": ["TERM_DEPOSIT", "CASA"], "CTL-019": ["CARD"],
@@ -1806,7 +1816,7 @@ def _controls(rows: Rows) -> None:
             n_exc = 2 if fail else (1 if exc else 0)
             rows.add("fsdm_f_control_test", COLUMNS["fsdm_f_control_test"],
                      [pd, cid, result, 25, n_exc, "internal-audit" if fail else "sox-testing",
-                      date(FY, pd.month, 28), "" if result == "PASS" else f"see DEF-{cid[-3:]}"])
+                      pd, "" if result == "PASS" else f"see DEF-{cid[-3:]}"])
     for d in DEFICIENCIES:
         rows.add("fsdm_d_deficiency", COLUMNS["fsdm_d_deficiency"], list(d))
 
@@ -1868,7 +1878,7 @@ def _agents(rows: Rows) -> None:
         # v_execution_runtime = 'GAN-HARNESS': every capability agent is a governed definition
         # executed by the GAN harness workflow (planner -> generator -> evaluator); no bespoke runtime.
         rows.add("fsdm_d_capability_agent", COLUMNS["fsdm_d_capability_agent"],
-                 [*a, "GAN-HARNESS", "ACTIVE", date(2026, 1, 1)])
+                 [*a, "GAN-HARNESS", "ACTIVE", date(FY_FIRST, 1, 1)])
 
 
 REPORTS = [
@@ -2171,7 +2181,7 @@ def _disclosures(rows: Rows) -> None:
     for d in notes:
         rows.add("fsdm_d_disclosure", COLUMNS["fsdm_d_disclosure"],
                  [d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7], d[8], d[9],
-                  d[10], date(2026, 1, 1), date(9999, 12, 31), d[11]])
+                  d[10], date(FY_FIRST, 1, 1), date(9999, 12, 31), d[11]])
     maps = [
         ("DISC-AR-BASIS", None, "BASIS", None, "canon:StatementOfCompliance", "Narrative note"),
         ("DISC-BS-CASH", "RPT-STAT-BS", "CASH", "1010", None, "Closing balance, CAD"),
@@ -2372,7 +2382,7 @@ def build() -> Rows:
     build_reference(rows, fx)
     for p in POLICIES:
         rows.add("fsdm_d_policy", COLUMNS["fsdm_d_policy"],
-                 [p[0], p[1], p[2], p[3], p[4], p[5], "EFFECTIVE", p[6], date(2026, 1, 1), date(2026, 1, 1)])
+                 [p[0], p[1], p[2], p[3], p[4], p[5], "EFFECTIVE", p[6], date(FY_FIRST, 1, 1), date(FY_FIRST, 1, 1)])
     for va in VALUATION_AREAS:
         rows.add("fsdm_d_valuation_area", COLUMNS["fsdm_d_valuation_area"], list(va))
     build_acct_rules()
@@ -2401,7 +2411,7 @@ def build() -> Rows:
                   c["orig"], c["orig"], c["maturity"], c["status"], book, c["al"],
                   channel])
         rows.add("fsi_d_contract_party", COLUMNS["fsi_d_contract_party"],
-                 [c["sk"], c["party_sk"], role, None, date(FY, 1, 1), date(9999, 12, 31)])
+                 [c["sk"], c["party_sk"], role, None, date(FY_FIRST, 1, 1), date(9999, 12, 31)])
     # Business events accumulated during lifecycle build.
     for ev in EVENTS:
         rows.add("fct_event", COLUMNS["fct_event"], list(ev))

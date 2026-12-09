@@ -9,7 +9,7 @@ generated on demand (seed 42, deterministic) or uploaded through the ingest faci
 | File | Role |
 |---|---|
 | `schema.sql` | Oracle-dialect DDL plus the 9.1 to 9.19 post-load checks. Loads unchanged on enterprise Oracle warehouses; `volt_ledger.fim.to_sqlite` converts it for the offline SQLite fallback. |
-| `make_synthetic.py` | Deterministic generator: `build()` returns a `Rows` store; `rows.sql()` renders INSERTs, `rows.csv(dir)` writes per-table CSVs. |
+| `make_synthetic.py` | Deterministic generator: `build()` returns a `Rows` store; `rows.sql()` renders INSERTs, `rows.csv(dir)` writes per-table CSVs. Models 24 monthly periods, FY2025-FY2026 (`PERIODS`); contracts originated before 2025-01-01 are pre-window stock carried in the opening balances. |
 | `engine.py` | Deterministic close engine. Derives journals, balances, translation and gates from the loaded tables. Gate failure raises `RuntimeError`; nothing is left half-posted. |
 | `ingest.py` | Upload facility for external flat files (see below). |
 

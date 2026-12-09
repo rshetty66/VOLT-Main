@@ -52,7 +52,7 @@ def to_sqlite(sql: str) -> str:
 ENGINE_VERSION = "fsdm-engine-1.0.0"
 RUN_ID = "RUN-FSDM-001"
 REPORTING_CCY = "CAD"
-FY_FIRST = "2026-01-01"
+FY_FIRST = "2025-01-01"
 
 # Opening equity per legal entity (functional currency), per the R-OPEN rule.
 OPEN_CAPITAL = Decimal("2000000")
