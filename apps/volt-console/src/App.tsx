@@ -18,6 +18,7 @@ import { applyEvent, newRun, priorTurns, type Run } from "./runState";
 import { Console } from "./components/Console";
 import { Workflows } from "./components/Workflows";
 import { ProcessFlows } from "./components/ProcessFlows";
+import { FimTrace } from "./components/FimTrace";
 import { AgentDrawer } from "./components/Agents";
 import { FinanceStudio } from "./components/FinanceStudio";
 import { LifecycleExplorer } from "./components/LifecycleExplorer";
@@ -33,7 +34,7 @@ import { errText } from "./netGuard";
 import { PILLARS, pillarOf, presentDefault } from "./pillars";
 
 /** The four pillars' screens, plus the screens being folded into them (see pillars.ts) and Usage in the account menu. */
-export type View = "process" | "console" | "workflows" | "templates" | "product" | "explorer" | "finance" | "history" | "usage" | "uploads" | "ledger" | "projects" | "architect";
+export type View = "process" | "fim" | "console" | "workflows" | "templates" | "product" | "explorer" | "finance" | "history" | "usage" | "uploads" | "ledger" | "projects" | "architect";
 
 export function App() {
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
@@ -52,7 +53,7 @@ export function App() {
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [authMode, setAuthMode] = useState<AuthMode>("token");
   const [me, setMe] = useState<string | null>(null);
-  const [view, setView] = useState<View>("product");
+  const [view, setView] = useState<View>("process");
   /** Which tab the Usage screen opens on; the account card deep-links Billing. */
   const [usageTab, setUsageTab] = useState<"usage" | "billing">("usage");
   const goUsage = (tab: "usage" | "billing") => {
@@ -453,6 +454,7 @@ export function App() {
         )}
         {view === "architect" && <SolutionArchitect />}
         {view === "process" && <ProcessFlows />}
+        {view === "fim" && <FimTrace />}
         {view === "workflows" && <Workflows key={projectId} projectId={projectId} catalog={catalog} live={live} onLaunch={start} onOpenAgent={setOpenAgent} />}
         {view === "templates" && <Templates templates={templates} refresh={refreshTemplates} activeTemplate={activeTemplate} setActiveTemplate={setActiveTemplate} />}
         {view === "product" && <ProductView />}
