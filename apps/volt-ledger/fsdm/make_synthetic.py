@@ -76,12 +76,21 @@ FX_BASE = {"USD": Decimal("1.36"), "EUR": Decimal("1.47"), "GBP": Decimal("1.72"
 
 
 def fx_rates() -> dict[tuple[str, str, str], Decimal]:
+    """Monthly CLOSING/AVERAGE rates per currency.
+
+    Each currency gets its own deterministic phase and amplitude derived from its
+    code, so rate paths diverge across currencies month to month (realistic CTA by
+    currency) while staying a pure function of (ccy, month) — seed-42 deterministic.
+    """
     out = {}
     for i, d in enumerate(PERIODS):
         for ccy, base in FX_BASE.items():
-            drift = Decimal(1) + Decimal(str(0.004 * ((i % 5) - 2)))     # +/- 0.8%
+            seed = sum(ord(ch) for ch in ccy)
+            phase = seed % 5                                   # per-currency cycle offset
+            amp = Decimal("0.003") + Decimal(seed % 3) * Decimal("0.0005")   # 0.3%-0.4%
+            drift = Decimal(1) + amp * Decimal((i + phase) % 5 - 2)         # +/- 2*amp
             closing = (base * drift).quantize(Decimal("0.000001") if ccy != "JPY" else Decimal("0.0000001"))
-            avg = (base * (Decimal(1) + Decimal(str(0.002 * ((i % 3) - 1))))).quantize(
+            avg = (base * (Decimal(1) + amp * Decimal("0.5") * Decimal((i + phase) % 3 - 1))).quantize(
                 Decimal("0.000001") if ccy != "JPY" else Decimal("0.0000001"))
             out[(d.isoformat(), ccy, "CLOSING")] = closing
             out[(d.isoformat(), ccy, "AVERAGE")] = avg
