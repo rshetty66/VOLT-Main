@@ -105,7 +105,7 @@ const AGENT_STAGE: Record<string, StageId> = { Ingestion: "src", Cleansing: "lan
 const HANDOFF: Record<string, string> = { Ingestion: "Cleansing agent", Rules: "Reconcile agent", Reconcile: "Controller", Consolidation: "Finance HQ" };
 const cvar = (c: string) => ({ ["--c" as string]: c }) as CSSProperties;
 
-const ICON: Record<StageId, ReactElement> = {
+export const ICON: Record<StageId, ReactElement> = {
   src: <><ellipse cx="0" cy="-4" rx="6" ry="2.4" /><path d="M-6,-4 v8 a6,2.4 0 0 0 12,0 v-8" /></>,
   land: <path d="M-6,-5 h12 l-4.5,5 v5 l-3,-1.5 v-3.5z" />,
   fsdf: <><path d="M0,-6 l7,3.5 -7,3.5 -7,-3.5z" /><path d="M-7,1 l7,3.5 7,-3.5" /></>,
