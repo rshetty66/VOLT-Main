@@ -2249,3 +2249,8 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 }
 .mr-sign button:disabled { opacity: 0.4; cursor: not-allowed; }
 .mr-evals { flex-direction: column; gap: 3px; align-items: stretch; }
+
+/* UX redesign: the header command bar. */
+.command-bar { display: flex; align-items: center; gap: 8px; flex: 1 1 320px; max-width: 520px; min-width: 200px; height: 32px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--muted); }
+.command-bar:focus-within { border-color: var(--accent); }
+.command-bar input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--body); font: inherit; font-size: var(--fs-3); }
