@@ -22,6 +22,7 @@ import { recentChatLabel } from "../recentChatLabel";
 import { AgentPicker } from "./AgentPicker";
 import { PromptReview } from "./PromptReview";
 import { GetStarted } from "./GetStarted";
+import { OrchestrationBrief } from "./OrchestrationBrief";
 import { Icon } from "./Icon";
 import { STARTERS } from "../starters";
 import { voltCommandGroups } from "../voltCommands";
@@ -228,6 +229,7 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
       {runs.length === 0 && (
         <>
           <h1 className="home-greeting">{greeting()}{userName ? `, ${userName}` : ""}</h1>
+          <OrchestrationBrief onAsk={fill} />
           <div className="stack home-below">
             <div className="starters">
               {STARTERS.map((st) => (
