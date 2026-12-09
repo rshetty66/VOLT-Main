@@ -39,7 +39,7 @@ export type ReconRow = {
   side_b_compared_to: string;
   match_grain_key: string;
   frequency: string;
-  first_line_owner: string;
+  "1st_line_owner": string;
   reviewer_approver: string;
   requirement_driver: string;
   attestations_supported: string;
@@ -337,7 +337,7 @@ export const taxonomyRouter = () => {
 
   router.get("/reconciliations", requireSnapshot, (req, res) => {
     const data = taxonomySnapshot()!;
-    const tower = String(req.query.tower ?? "").toUpperCase();
+    const tower = String(req.query.tower ?? "").trim().toUpperCase();
     const category = String(req.query.category ?? "");
     const priority = String(req.query.priority ?? "").toUpperCase();
     const q = String(req.query.q ?? "").trim().toLowerCase();
@@ -345,7 +345,7 @@ export const taxonomyRouter = () => {
 
     const rows = data.reconciliations.filter(
       (row) =>
-        (!tower || row.tower_code.toUpperCase() === tower) &&
+        (!tower || row.tower_code.toUpperCase() === tower || row.tower.toUpperCase() === tower) &&
         (!category || row.category === category) &&
         (!priority || row.priority.toUpperCase() === priority) &&
         matches(row as unknown as Record<string, unknown>, q),

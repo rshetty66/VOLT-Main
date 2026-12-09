@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { BasisSearch } from "./BasisSearch";
+import { ReconInventory } from "./ReconInventory";
 import {
   PROOF_LABEL,
   controlsEvidence,
@@ -30,6 +31,10 @@ export interface EvidenceDrawerProps {
   consumers: string[];
   gates: { passed: number; total: number; failing: string[] } | undefined;
   snapshot: { generated: string; source: string; liveError: string | null; outsideFim: number } | undefined;
+  /** The second side of the tie-out: counts from the event stream, against the book's own register. */
+  sides?: { journals?: number | null; accounts?: number | null; fimLines?: number | null };
+  /** The process area the event sits in, used to find the reconciliations the workbook files under it. */
+  processArea?: string;
   issue?: { date: string; time: string; claims: string[] } | undefined;
 }
 
@@ -38,7 +43,7 @@ type Tab = (typeof TABS)[number];
 
 const badgeClass = (proof: Proof) => `pv-proof ${proof}`;
 
-export function EvidenceDrawer({ event, card, stage, book, consumers, gates, snapshot }: EvidenceDrawerProps) {
+export function EvidenceDrawer({ event, card, stage, book, consumers, gates, snapshot, sides, processArea }: EvidenceDrawerProps) {
   const [tab, setTab] = useState<Tab>("Lineage");
   const e = card?.event;
 
@@ -59,7 +64,7 @@ export function EvidenceDrawer({ event, card, stage, book, consumers, gates, sna
   );
   const controls = controlsEvidence(gates);
   const standards = standardsEvidence(card, event);
-  const recon = reconciliationRows(book);
+  const recon = reconciliationRows(book, sides);
 
   return (
     <div className="pv-dossier pv-evidence">
@@ -258,7 +263,7 @@ export function EvidenceDrawer({ event, card, stage, book, consumers, gates, sna
 
       {tab === "Reconciliation" && (
         <section className="pv-ev-panel">
-          <h3>Tie-out to the book</h3>
+          <h3>Tie-out: two sides and their difference</h3>
           {recon.length === 0 ? (
             <p className="pv-empty">No coverage row for this product, so there is nothing to tie to.</p>
           ) : (
@@ -266,22 +271,41 @@ export function EvidenceDrawer({ event, card, stage, book, consumers, gates, sna
               <thead>
                 <tr>
                   <th scope="col">Measure</th>
-                  <th scope="col" className="r">Book</th>
-                  <th scope="col" className="r">Difference</th>
-                  <th scope="col">Basis</th>
+                  <th scope="col" className="r">A</th>
+                  <th scope="col" className="r">B</th>
+                  <th scope="col" className="r">A − B</th>
                 </tr>
               </thead>
               <tbody>
                 {recon.map((row) => (
                   <tr key={row.measure}>
-                    <td>{row.measure}</td>
-                    <td className="r">{row.book === null ? "—" : row.book.toLocaleString()}</td>
-                    <td className="r">{row.difference === null ? "unknown" : row.difference}</td>
-                    <td className="muted">{row.note}</td>
+                    <td>
+                      {row.measure}
+                      <span className="pv-recon-formula">{row.formula}</span>
+                      <span className="pv-recon-sides">
+                        A: {row.a.what}
+                        <br />
+                        B: {row.b.what}
+                      </span>
+                    </td>
+                    <td className="r">{row.a.value === null ? "not read" : row.a.value.toLocaleString()}</td>
+                    <td className="r">{row.b.value === null ? "not read" : row.b.value.toLocaleString()}</td>
+                    <td className={row.difference === 0 ? "r ok" : "r"}>
+                      {row.difference === null ? "not computed" : row.difference.toLocaleString()}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          )}
+          <h3>Reconciliations this process carries</h3>
+          {processArea ? (
+            <ReconInventory l1={processArea} />
+          ) : (
+            <p className="pv-empty">
+              This event carries no process area, so the reconciliations filed under one cannot be listed. That is a missing
+              classification, not an empty inventory.
+            </p>
           )}
         </section>
       )}
