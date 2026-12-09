@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { DataDashboard } from "./DataDashboard";
 import { FimLayerMap } from "./FimLayerMap";
-import { FimTrace } from "./FimTrace";
+import { FimTraceExplorer } from "./FimTraceExplorer";
 import { FimWorkbench } from "./FimWorkbench";
 
 export type FimTab = "workbench" | "layers" | "trace" | "dashboard";
@@ -20,7 +20,7 @@ export function FimPillar({ initial = "workbench" }: { initial?: FimTab } = {}) 
           <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
-      {tab === "workbench" ? <FimWorkbench /> : tab === "layers" ? <FimLayerMap onOpenTrace={() => setTab("trace")} /> : tab === "trace" ? <FimTrace /> : <DataDashboard />}
+      {tab === "workbench" ? <FimWorkbench /> : tab === "layers" ? <FimLayerMap onOpenTrace={() => setTab("trace")} /> : tab === "trace" ? <FimTraceExplorer /> : <DataDashboard />}
     </div>
   );
 }
