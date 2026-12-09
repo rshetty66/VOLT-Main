@@ -10,6 +10,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Chart, barOption, useOption, type Palette } from "./chart";
+import { cellsOf, columnValues, qualified } from "../datasetRows";
 import { Card, EmptyLane, Note, TenRows } from "./ui";
 import { num, type ProductView } from "./types";
 
@@ -41,12 +42,17 @@ interface Probe {
 
 interface StatementResult {
   mode: string;
-  columns: { name: string; type?: string }[];
-  rows: (string | number | null)[][];
+  /** The warehouse names the columns; the rows are keyed objects, which is what `cellsOf` reads. */
+  columns: string[];
+  rows: Array<Record<string, unknown> | Array<string | number | null>>;
   duration_ms?: number;
   statement?: string;
   truncated?: boolean;
 }
+
+const CATALOG_COLUMNS = ["catalog", "catalog_name"];
+const SCHEMA_COLUMNS = ["databaseName", "database_name", "namespace", "schema_name", "schema"];
+const TABLE_COLUMNS = ["tableName", "table_name", "name"];
 
 const ENV_NAMES = ["DATABRICKS_HOST", "DATABRICKS_TOKEN", "DATABRICKS_WAREHOUSE_ID"];
 
@@ -87,7 +93,7 @@ export function DatasetsTab({ view, palette }: { view: ProductView; palette: Pal
     try {
       const result = await run("SHOW CATALOGS");
       if (result) {
-        const names = result.rows.map((row) => String(row[0]));
+        const names = columnValues(result, CATALOG_COLUMNS);
         setCatalogs(names);
         const system = names.find((name) => name === "system");
         const first = names.find((name) => !["system", "hive_metastore", "__databricks_internal"].includes(name)) ?? names[0];
@@ -103,9 +109,9 @@ export function DatasetsTab({ view, palette }: { view: ProductView; palette: Pal
   const loadSchemas = async (catalog: string) => {
     setBusy(`schemas:${catalog}`);
     try {
-      const result = await run(`SHOW SCHEMAS IN ${catalog}`);
+      const result = await run(`SHOW SCHEMAS IN ${qualified(catalog) ?? "null"}`);
       if (result) {
-        const names = result.rows.map((row) => String(row[0]));
+        const names = columnValues(result, SCHEMA_COLUMNS);
         setCatalogs((current) => (current.includes(catalog) ? current : [...current, catalog]));
         if (names[0]) await loadTables(catalog, names[0]);
       }
@@ -120,8 +126,13 @@ export function DatasetsTab({ view, palette }: { view: ProductView; palette: Pal
     setPreview(null);
     setBusy(`tables:${name}`);
     try {
-      const result = await run(`SHOW TABLES IN ${catalog}.${name}`);
-      if (result) setTables(result.rows.map((row) => String(row[row.length > 1 ? 1 : 0])));
+      const where = qualified(catalog, name);
+      if (!where) {
+        setProblem("The schema could not be named: a catalog or schema is missing, so no statement was sent.");
+        return;
+      }
+      const result = await run(`SHOW TABLES IN ${where}`);
+      if (result) setTables(columnValues(result, TABLE_COLUMNS));
     } finally {
       setBusy("");
     }
@@ -129,10 +140,16 @@ export function DatasetsTab({ view, palette }: { view: ProductView; palette: Pal
 
   const previewTable = async (table: string) => {
     if (!schema) return;
+    const target = qualified(schema.catalog, schema.name, table);
+    if (!target) {
+      setProblem("The table could not be named: the catalog, schema or table name is missing, so no statement was sent.");
+      return;
+    }
     setBusy(`preview:${table}`);
     try {
-      const result = await run(`SELECT * FROM ${schema.catalog}.${schema.name}.${table} LIMIT 20`);
-      if (result) setPreview({ ...result, statement: `SELECT * FROM ${schema.catalog}.${schema.name}.${table} LIMIT 20` });
+      const statement = `SELECT * FROM ${target} LIMIT 20`;
+      const result = await run(statement);
+      if (result) setPreview({ ...result, statement });
     } finally {
       setBusy("");
     }
@@ -325,8 +342,8 @@ export function DatasetsTab({ view, palette }: { view: ProductView; palette: Pal
                 <span className="pa-mono">{preview.statement}</span> · {num(preview.rows.length)} rows · {preview.duration_ms ?? 0} ms on Databricks
               </p>
               <TenRows
-                rows={preview.rows.map((cells, index) => ({ cells, index }))}
-                columns={preview.columns.map((column) => column.name)}
+                rows={cellsOf(preview).map((cells, index) => ({ cells, index }))}
+                columns={preview.columns}
                 render={(row) => (
                   <tr key={row.index}>
                     {row.cells.map((cell, cellIndex) => (
