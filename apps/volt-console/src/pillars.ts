@@ -6,13 +6,14 @@ import type { View } from "./App";
  *
  *   Workspace           VOLT console, Workflows, Skill finder
  *   Industry solutions  Banking > Close, Business events, Accounting events, FIM & lineage, Flows
+ *                       + Ledger design (all products as tiles, 2026-12-10)
  *                       (Insurance and Asset management shown as coming soon)
  *   Admin               Chat history, Knowledge base, Usage
  *
  * `also` lists the screens that open from inside an entry, so the side bar keeps that entry highlighted. The file keeps
  * its old name so imports stay put; the pillars of the 2026-12-09 redesign now live under Banking.
  */
-export type NavId = "console" | "workflows" | "skills" | "close" | "events" | "accounting" | "fim" | "flows" | "history" | "uploads" | "usage";
+export type NavId = "console" | "workflows" | "skills" | "close" | "events" | "accounting" | "ledger" | "fim" | "flows" | "history" | "uploads" | "usage";
 
 export interface NavItem {
   id: NavId;
@@ -50,6 +51,7 @@ export const NAV: NavGroup[] = [
       { id: "close", label: "Close", full: "The close, current and future state, with agent telemetry and the approvals inbox", view: "process", icon: "workflows", also: ["telemetry", "approvals"] },
       { id: "events", label: "Business events", full: "What happens in the bank, which system raises it, and the journals it creates", view: "events", icon: "analytics", also: [] },
       { id: "accounting", label: "Accounting events", full: "How each business event posts: rule, debit, credit and statement line", view: "accounting", icon: "ledger", also: [] },
+      { id: "ledger", label: "Ledger design", full: "Every product in the product master: how it posts, or why it does not yet", view: "ledger", icon: "ledger", also: [] },
       { id: "fim", label: "FIM & lineage", full: "The finance information model in Databricks, traced from source to segment", view: "fim", icon: "ledger", also: [] },
       { id: "flows", label: "Flows", full: "Capability map, architecture, lifecycle and operating model", view: "architect", icon: "templates", also: ["templates"] },
     ],

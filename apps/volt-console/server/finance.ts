@@ -18,6 +18,7 @@
  *   GET /api/finance/fx                  rate-version reconciliation
  *   GET /api/finance/close               BD0-BD7 and the consolidation bridge
  *   GET /api/finance/gaap                IFRS primary against US GAAP delta
+ *   GET /api/finance/schema              tables, columns and joins, read live from Unity Catalog
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -27,6 +28,7 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 import { ledgerBaseUrl, ledgerEnabled } from "./ledger.js";
+import { readSchemaMap } from "./schemaMap.js";
 
 const DATA_FILE = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -330,6 +332,20 @@ export const financeRouter = () => {
       outside_lineage: snapshot!.lineage.journals_outside_lineage,
       accounts_all: snapshot!.lineage.accounts,
     });
+  });
+
+  // Live only: there is no snapshot of the catalog, and a stale table list would be worse than none.
+  router.get("/schema", async (_req, res) => {
+    try {
+      const map = await readSchemaMap();
+      if (map.mode !== "live") {
+        res.status(503).json({ error: "The schema map reads Unity Catalog live; the SQL warehouse is not connected", reason: map.reason });
+        return;
+      }
+      res.json(map);
+    } catch (e) {
+      res.status(502).json({ error: "Unity Catalog did not answer", detail: e instanceof Error ? e.message : String(e) });
+    }
   });
 
   router.get("/fx", requireSnapshot, (_req, res) => {

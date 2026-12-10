@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 
 /**
- * Shared FIM stage constants for the lineage trace, the 3D layer map and the operating model. The Workbench view that
+ * Shared FIM stage constants for the lineage trace and the operating model. The Workbench view that
  * drew these as a fixed pipeline was removed on 2026-12-10 (Rakesh: stages must not be hardcoded); the Banking >
  * FIM & lineage page now draws its stages from the Databricks lineage columns (shared/bankingEvents.ts).
  */

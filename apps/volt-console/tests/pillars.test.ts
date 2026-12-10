@@ -7,7 +7,7 @@ describe("side bar navigation (Rakesh 2026-12-10, wireframes v7/v8)", () => {
   it("has Workspace, Industry solutions > Banking and Admin, in his order", () => {
     expect(NAV.map((g) => `${g.title}: ${g.items.map((n) => n.label).join(", ")}`)).toEqual([
       "Workspace: VOLT console, Workflows, Skill finder",
-      "Industry solutions: Close, Business events, Accounting events, FIM & lineage, Flows",
+      "Industry solutions: Close, Business events, Accounting events, Ledger design, FIM & lineage, Flows",
       "Admin: Chat history, Knowledge base, Usage",
     ]);
     expect(NAV[1].industry).toBe("Banking");

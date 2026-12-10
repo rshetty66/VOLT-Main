@@ -57,7 +57,7 @@ describe("FIM & lineage stages come from the data, not a fixed architecture", ()
   it("draws no FSDF or accounting hub box on any Banking page", () => {
     const html = renderToStaticMarkup(<LineageFlowView data={data} />);
     expect(html).not.toMatch(/FSDF|accounting hub|rules engine/i);
-    for (const f of ["BankingEvents.tsx", "FimPillar.tsx", "FimTraceExplorer.tsx", "FimLayerMap.tsx", "OperatingModel.tsx"]) {
+    for (const f of ["BankingEvents.tsx", "FimPillar.tsx", "FimTraceExplorer.tsx", "OperatingModel.tsx"]) {
       const src = readFileSync(join(__dirname, "../src/components", f), "utf8");
       expect(src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""), f).not.toMatch(/FSDF|Accounting hub|Accounting rules engine/);
     }

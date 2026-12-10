@@ -33,11 +33,12 @@ import { kpiScorecard } from "./charts/results";
 import { errText } from "./netGuard";
 import { NAV, navOf, presentDefault } from "./pillars";
 import { BankingEvents } from "./components/BankingEvents";
+import { LedgerDesign } from "./components/LedgerDesign";
 import { SkillFinder } from "./components/SkillFinder";
 import { OrchestrationBrief } from "./components/OrchestrationBrief";
 
 /** The four pillars' screens, plus the screens being folded into them (see pillars.ts) and Usage in the account menu. */
-export type View = "process" | "fim" | "telemetry" | "skills" | "events" | "accounting" | "console" | "workflows" | "templates" | "history" | "usage" | "uploads" | "projects" | "architect" | "approvals";
+export type View = "process" | "fim" | "telemetry" | "skills" | "events" | "accounting" | "ledger" | "console" | "workflows" | "templates" | "history" | "usage" | "uploads" | "projects" | "architect" | "approvals";
 
 export function App() {
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
@@ -493,6 +494,7 @@ export function App() {
         {view === "fim" && <FimPillar key={`f${focus.n}`} initial={focus.tab === "trace" ? "trace" : "lineage"} />}
         {view === "events" && <BankingEvents page="events" />}
         {view === "accounting" && <BankingEvents page="accounting" />}
+        {view === "ledger" && <LedgerDesign />}
         {view === "skills" && <SkillFinder catalog={catalog} onOpenAgent={setOpenAgent} />}
         {view === "workflows" && <Workflows key={projectId} projectId={projectId} catalog={catalog} live={live} onLaunch={start} onOpenAgent={setOpenAgent} />}
         {view === "templates" && <Templates templates={templates} refresh={refreshTemplates} activeTemplate={activeTemplate} setActiveTemplate={setActiveTemplate} />}
