@@ -491,7 +491,7 @@ export function App() {
         )}
         {view === "architect" && <ViewsPillar key={`v${focus.n}`} initial={(["map", "arch", "life", "operating"].includes(focus.tab) ? focus.tab : "map") as "map" | "arch" | "life" | "operating"} />}
         {view === "process" && <ProcessFlows key={`p${focus.n}`} future={focus.tab === "future"} />}
-        {view === "fim" && <FimPillar key={`f${focus.n}`} initial={focus.tab === "trace" ? "trace" : "lineage"} />}
+        {view === "fim" && <FimPillar key={`f${focus.n}`} initial={focus.tab === "trace" ? "trace" : "catalog"} />}
         {view === "events" && <BankingEvents page="events" />}
         {view === "accounting" && <BankingEvents page="accounting" />}
         {view === "ledger" && <LedgerDesign />}
