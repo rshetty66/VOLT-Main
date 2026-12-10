@@ -5,10 +5,8 @@ import {
   accountsHit,
   businessEvents,
   filterRows,
-  lineageStages,
   options,
   postingRules,
-  stageNodes,
   type Filters,
   type LineageRow,
   type RowKey,
@@ -276,53 +274,9 @@ export function AccountingEventsView({ data }: { data: BankingData }) {
   );
 }
 
-export function LineageFlowView({ data }: { data: BankingData }) {
-  const [f, setF] = useState<Filters>({});
-  const [pick, setPick] = useState<[RowKey, string] | null>(null);
-  const rows = useMemo(() => filterRows(data.rows, f), [data.rows, f]);
-  const stages = useMemo(() => lineageStages(data.rows, data.stages ?? undefined), [data.rows, data.stages]);
-  const traced = useMemo(() => (pick ? rows.filter((r) => r[pick[0]] === pick[1]) : rows), [rows, pick]);
-  return (
-    <>
-      <FilterBar rows={data.rows} f={f} setF={setF} count={`${n0(rows.length)} lineage rows${pick ? ` · tracing ${pick[1]}` : ""}`} fields={[["src", "Source system"], ["domain", "Process domain"], ["segment", "Segment"], ["product", "Product"]]} />
-      <Tiles
-        items={[
-          ...stages.map((s, i) => [new Set(traced.map((r) => r[s.key])).size, s.label, PAL[i % 8]] as [ReactNode, string, string]),
-          [n0(traced.reduce((t, r) => t + r.journals, 0)), "journals", PAL[7]],
-          [data.outside, "outside lineage", PAL[4]],
-        ]}
-      />
-      <section className="bk-sec bk-flowsec">
-        <h2>Lineage, left to right (click a box to trace it)</h2>
-        <div className="bk-flow" style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}>
-          {stages.map((s, i) => {
-            const nodes = stageNodes(rows, s.key, traced);
-            return (
-              <div key={s.key} className="bk-col" style={cvar(PAL[i % 8])}>
-                <h3>{s.label}<small>{nodes.length} in data</small></h3>
-                {nodes.slice(0, 22).map((n) => {
-                  const on = pick?.[0] === s.key && pick[1] === n.value;
-                  return (
-                    <button key={n.value} className={`bk-node${on ? " on" : ""}${pick && !n.on ? " off" : ""}`} onClick={() => setPick(on ? null : [s.key, n.value])} title={n.value}>
-                      <span>{n.value}</span>
-                      <em>{n0(n.journals)}</em>
-                    </button>
-                  );
-                })}
-                {nodes.length > 22 && <div className="bk-more">+ {nodes.length - 22} more</div>}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-    </>
-  );
-}
-
 const SUBS = {
   events: ["Business events", "What happens in the bank, which system raises it, and how many journals it creates."],
   accounting: ["Accounting events", "How each business event posts: the posting rule, the debit and credit account, and the statement line it lands on."],
-  lineage: ["FIM & lineage", "Each stage is a column of the Databricks lineage rows, in order. No fixed architecture boxes."],
 } as const;
 
 /** One Banking page over the Databricks lineage rows. */
@@ -335,10 +289,8 @@ export function BankingEvents({ page }: { page: keyof typeof SUBS }) {
         <div className="skeleton" style={{ height: 300 }} />
       ) : page === "events" ? (
         <BusinessEventsView data={data} />
-      ) : page === "accounting" ? (
-        <AccountingEventsView data={data} />
       ) : (
-        <LineageFlowView data={data} />
+        <AccountingEventsView data={data} />
       )}
     </Page>
   );
