@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { FINANCE_TAXONOMY, agentCandidate } from "../shared/financeTaxonomy";
 import { findPcfElement } from "../server/pcf";
-import { ArchitectureView, CapabilityMap, agentShare, archLayers, journalsByArea } from "../src/components/ViewsPillar";
+import { ArchitectureView, agentShare, archLayers, journalsByArea } from "../src/components/ViewsPillar";
 import snapshot from "../server/knowledge/finance/finance.json";
 
 const flows = (snapshot as { lineage: { flows: Parameters<typeof journalsByArea>[0] } }).lineage.flows;
@@ -44,13 +44,6 @@ describe("views from the data", () => {
     expect(j.s2p).toBeGreaterThan(0);
     expect(j.fpa).toBe(0);
     expect(j.ir).toBe(0);
-  });
-
-  it("draws every area, the overlay switch and the data legend", () => {
-    const html = renderToStaticMarkup(<CapabilityMap flows={flows} initial="data" />);
-    for (const a of FINANCE_TAXONOMY) expect(html).toContain(a.name.replace(/&/g, "&amp;"));
-    expect(html).toContain("no data yet");
-    expect(html).toContain("Agent candidates");
   });
 
   it("builds the architecture layers from the lineage and the gates", () => {

@@ -40,12 +40,12 @@ export interface Stage {
 
 /** The FIM pipeline, left to right, as the reference architecture draws it. */
 export const STAGES: Stage[] = [
-  { id: "src", title: "Source systems", verb: "Enter data", steps: [], agent: "Ingestion", layer: "Source", process: "Record to report (APQC 9.3)", delivery: "Sourced: transaction entry" },
+  { id: "src", title: "Source systems", verb: "Enter data", steps: [], agent: "Ingestion", layer: "Source", process: "Record to report (APQC 9.3)", delivery: "Transaction entry" },
   { id: "land", title: "Common data landing", verb: "Stage data", steps: ["Ingest", "Data staging", "Data cleansing", "Control totals", "Staging quality", "Load monitor"], agent: "Cleansing", layer: "Bronze", process: "Record to report (APQC 9.3)", delivery: "Shared service: automated cleansing" },
   { id: "fsdf", title: "Conformed data", verb: "Organize data on Databricks", steps: ["Data enrichment", "Data mapping", "Data quality", "Transformation", "Conformed dimensions", "Catalog lineage"], agent: "Enrichment", layer: "Silver", process: "Record to report (APQC 9.3)", delivery: "Shared service: data management" },
   { id: "hub", title: "Posting rules", verb: "Translate data", steps: ["CoA mapping", "Posting rules", "Event-based entries", "Validations", "Sub-ledger (thick CoA)", "Instrument adjustments"], agent: "Rules", layer: "Thick sub-ledger", process: "Record to report (APQC 9.3)", delivery: "Shared service: rules engine" },
-  { id: "gl", title: "General ledger", verb: "Report data", steps: ["IFRS primary ledger", "US GAAP difference ledger", "Allocations & IC", "Close & consolidation", "Manual journals", "Top-side adjustments"], agent: "Reconcile", layer: "Thin GL", process: "Consolidation (APQC 9.10)", delivery: "Retained: sign-off and top-sides" },
-  { id: "mis", title: "MIS & reporting", verb: "Analyze data", steps: ["Management reporting", "Statutory & regulatory", "Segment profitability", "Risk & treasury", "Variance pack", "Board deck"], agent: "Consolidation", layer: "Gold", process: "FP&A (APQC 9.1)", delivery: "Retained: commentary and board" },
+  { id: "gl", title: "General ledger", verb: "Report data", steps: ["IFRS primary ledger", "US GAAP difference ledger", "Allocations & IC", "Close & consolidation", "Manual journals", "Top-side adjustments"], agent: "Reconcile", layer: "Thin GL", process: "Consolidation (APQC 9.10)", delivery: "Sign-off and top-sides" },
+  { id: "mis", title: "MIS & reporting", verb: "Analyze data", steps: ["Management reporting", "Statutory & regulatory", "Segment profitability", "Risk & treasury", "Variance pack", "Board deck"], agent: "Consolidation", layer: "Gold", process: "FP&A (APQC 9.1)", delivery: "Commentary and board" },
 ];
 
 /** What the snapshot says about each stage: one line per stage, all counted from the flows and the overview. */

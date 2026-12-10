@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { lobGroups, OTHER, productFlow, tiles, topAccounts } from "../shared/ledgerDesign";
 import { cardHeight, layoutSchema } from "../shared/schemaLayout";
 import { buildSchemaMap } from "../server/schemaMap";
-import { MiniFlow } from "../src/components/LedgerDesign";
+import { LedgerStudioView, VariantPaths } from "../src/components/LedgerDesign";
 
 const snap = JSON.parse(readFileSync(join(__dirname, "../server/knowledge/finance/finance.json"), "utf8"));
 const all = tiles(snap.coverage.rows, snap.lineage.flows);
@@ -38,11 +38,17 @@ describe("ledger design tiles", () => {
     expect(topAccounts(snap.lineage.flows, t.product)[0].lines).toBeGreaterThan(0);
   });
 
-  it("draws the mini flow without vendor names or pink", () => {
-    const t = all.find((x) => x.posting)!;
-    const html = renderToStaticMarkup(<MiniFlow flow={productFlow(snap.lineage.flows, t.product, t.group)} color="#38bdf8" />);
-    expect(html).toContain("<svg");
-    expect(html).not.toMatch(/#f472b6|#e879f9|pink|temenos|murex|tsys/i);
+  it("draws the studio: all products, the pipeline, variant paths and the inspector", () => {
+    const html = renderToStaticMarkup(<LedgerStudioView rows={snap.coverage.rows} flows={snap.lineage.flows} gates={snap.coverage.gates} />);
+    expect(html.match(/class="ld2-tile[ "]/g)).toHaveLength(snap.coverage.rows.length);
+    expect(html).toContain("Ledger design studio · 26 products");
+    expect(html).toContain("Product inspector");
+    expect(html.match(/class="st-curve"/g)!.length).toBeGreaterThan(0);
+    expect(html).not.toMatch(/#f472b6|#e879f9|pink|temenos|murex|tsys|sourced|retained/i);
+  });
+
+  it("says a gap product has no journal lines instead of drawing paths", () => {
+    expect(renderToStaticMarkup(<VariantPaths rows={[]} />)).toContain("instruments are not loaded");
   });
 });
 

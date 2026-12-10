@@ -28,7 +28,7 @@ export interface Workforce {
 }
 
 export const CHANNELS: { id: Channel; label: string; color: string; note: string }[] = [
-  { id: "corporate_centre", label: "Corporate centre", color: "#fb923c", note: "Retained · governance" },
+  { id: "corporate_centre", label: "Corporate centre", color: "#fb923c", note: "Governance" },
   { id: "shared_service", label: "Shared service", color: "#38bdf8", note: "Automated ops · offshore / nearshore" },
   { id: "coe", label: "Centres of excellence", color: "#f5c542", note: "Insight & analytical hub" },
   { id: "business_located", label: "Business-located finance", color: "#4ade80", note: "Commercial partnering" },

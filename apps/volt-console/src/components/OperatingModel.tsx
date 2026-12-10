@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { getJSON } from "../api";
 import { errText } from "../netGuard";
-import { FINANCE_TAXONOMY, agentCandidate } from "../../shared/financeTaxonomy";
+import { FINANCE_TAXONOMY, activities, agentCandidate } from "../../shared/financeTaxonomy";
 import {
   BENCHMARKS, CHANNELS, DEFAULT_ASSUMPTIONS, byChannel, byDomain, categoryShift, efficiency, modelMix, rebalance, released,
   type Channel, type Workforce,
@@ -26,9 +26,9 @@ const STAGE_AREA: Record<StageId, string> = { src: "r2r", land: "r2r", fsdf: "r2
 const DOMAINS = [...FINANCE_TAXONOMY.map((a) => ({ id: a.id.toUpperCase(), area: a })), { id: "FE", area: null }];
 const DOM_COLOR = ["#f5c542", "#fb923c", "#4ade80", "#38bdf8", "#2dd4bf", "#a78bfa", "#7c90e8", "#94a3b8"];
 
-/** Agent potential of an area: the share of its sourced activities that are agent candidates (from the taxonomy). */
-export function agentShare(sourced: string[]): number {
-  return sourced.length ? Math.round((100 * sourced.filter(agentCandidate).length) / sourced.length) : 0;
+/** Agent potential of an area: the share of its activities that are agent candidates (from the taxonomy). */
+export function agentShare(acts: string[]): number {
+  return acts.length ? Math.round((100 * acts.filter(agentCandidate).length) / acts.length) : 0;
 }
 
 export function OperatingModelView({ data, overview }: { data: Workforce; overview: Overview | null }) {
@@ -124,16 +124,16 @@ export function OperatingModelView({ data, overview }: { data: Workforce; overvi
       </div>
 
       <section className="wb-sec" aria-label="Process taxonomy and headcount">
-        <h2>8-domain process taxonomy &amp; headcount <span>agent potential = share of sourced activities that are agent candidates (taxonomy)</span></h2>
+        <h2>8-domain process taxonomy &amp; headcount <span>agent potential = share of activities that are agent candidates (taxonomy)</span></h2>
         <div className="om-tax">
           {DOMAINS.map((d, i) => {
             const h = dom[d.id] ?? { current: 0, target: 0 };
-            const pot = d.area ? agentShare(d.area.sourced) : null;
+            const pot = d.area ? agentShare(activities(d.area)) : null;
             return (
               <div key={d.id} className="wb-tx" style={cvar(DOM_COLOR[i])}>
                 <b>{d.area ? d.area.short : "FE"}</b><span className="om-fte">{f0(h.current)} → <b>{f0(h.target)}</b> FTE</span>
                 <div className="om-sub">{d.area ? `${d.area.name} · ${d.area.apqc.map((p) => p.id).join("/")}` : "Finance enablement · systems, data, controls"}</div>
-                {d.area ? d.area.sourced.slice(0, 2).map((x) => <div key={x}>• {x}</div>) : <><div>• Data quality checks</div><div>• Controls testing</div></>}
+                {d.area ? activities(d.area).slice(0, 2).map((x) => <div key={x}>• {x}</div>) : <><div>• Data quality checks</div><div>• Controls testing</div></>}
                 {pot !== null && <div className="om-gp"><span><i style={{ width: `${pot}%` }} /></span><em>{pot >= 80 ? "High" : pot >= 50 ? "Med" : "Low"} {pot}%</em></div>}
               </div>
             );
@@ -194,8 +194,8 @@ export function OperatingModelView({ data, overview }: { data: Workforce; overvi
           <div>Layer: <b>{st.layer}</b> · agent: <b style={{ color: STAGE_COLOR[stage] }}>{st.agent} agent</b></div>
           <div>Operating-model home: <b>{STAGE_HOME[stage].map((c) => CHANNELS.find((x) => x.id === c)!.label).join(" + ")}</b></div>
           <div>Linked taxonomy: <b>{area.short} · APQC {area.apqc[0].id}</b></div>
-          <div>Sourced vs retained ({area.short}): <b>{area.sourced.length} sourced · {area.retained.length} retained</b></div>
-          <div className="om-split"><i style={{ width: `${(100 * area.sourced.length) / (area.sourced.length + area.retained.length)}%` }} /></div>
+          <div>Agent-ready ({area.short}): <b>{activities(area).filter(agentCandidate).length} of {activities(area).length} activities</b></div>
+          <div className="om-split"><i style={{ width: `${agentShare(activities(area))}%` }} /></div>
           <div>{area.short} headcount: <b>{f0(dom[area.id.toUpperCase()]?.current ?? 0)} → {f0(dom[area.id.toUpperCase()]?.target ?? 0)} FTE</b></div>
           <h2 style={{ marginTop: 6 }}>Human checkpoints</h2>
           {["Controller approves rule changes", "CFO signs off target mix", "HR reviews redeployment plan"].map((h) => <span key={h} className="wb-hum">◉ {h}</span>)}

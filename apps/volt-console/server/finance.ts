@@ -254,10 +254,12 @@ export const financeRouter = () => {
    * narrowest role, so a missing user row hides rows rather than exposing them, and the response
    * says what was withheld so nobody reads a short table as a complete one.
    */
-  router.get("/coverage", requireSnapshot, (_req, res) => {
+  router.get("/coverage", requireSnapshot, (req, res) => {
     const c = snapshot!.coverage;
     const scope = scopeFor(String(res.locals.actor ?? ""));
-    const rows = scoped(scope, c.rows as { lob?: string }[]);
+    // view=design: the ledger design studio shows every product to every role (Rakesh 2026-12-10: all 26). The
+    // product design is synthetic demo data, not client figures; other callers stay scoped to the role.
+    const rows = req.query.view === "design" ? c.rows : scoped(scope, c.rows as { lob?: string }[]);
     const withheld = c.rows.length - rows.length;
     res.json({
       generated: snapshot!.generated,

@@ -1,132 +1,54 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { getJSON } from "../api";
 import { errText } from "../netGuard";
-import { lobGroups, productFlow, tiles as toTiles, topAccounts, type CoverageRow, type LedgerFlow, type ProductFlow, type Tile } from "../../shared/ledgerDesign";
+import { lobGroups, tiles as toTiles, topAccounts, type CoverageRow, type LedgerFlow } from "../../shared/ledgerDesign";
+import { distinct, lines, topValues, variantPaths, type Row } from "../../shared/studio";
 
 /**
- * Banking > Ledger design (wireframe v13): every product in the Databricks product master as a small tile with its
- * own mini flow (events > posting rules > GL accounts > FIM lines), grouped by line of business, and the selected
- * product's flow from product to accounting line to FIM line. Fits the screen; nothing scrolls.
+ * Banking > Ledger design as the ledger design studio (wireframe v15, Rakesh 2026-12-10: "combine ideas like this",
+ * all 26 products). KPI tiles, the product portfolio by line of business (every product in the Databricks product
+ * master, for every role: the design is not client data), the selected product's posting pipeline (business event,
+ * posting rule, GL account, FIM line, statement line) and its variant paths drawn as curves, a product inspector and
+ * an agent log. Nothing is typed in: all of it is read from the coverage and lineage rows.
  */
+export type StudioLedgerFlow = LedgerFlow & Row & { event: string };
 interface Coverage {
-  generated: string;
   rows: CoverageRow[];
-  /** Products the caller's role may not read (server/access.ts). */
-  withheld?: number;
-  scoped_to?: { label: string };
-  gates: { gate: string; status: string }[];
-}
-interface Lineage {
-  flows: LedgerFlow[];
+  gates?: { gate: string; status: string }[];
 }
 
-const PAL = ["#38bdf8", "#2dd4bf", "#a78bfa", "#f5c542", "#94a3b8", "#4ade80", "#7c90e8", "#fb923c"];
+const PAL = ["#38bdf8", "#2dd4bf", "#a78bfa", "#f5c542", "#fb923c", "#4ade80", "#7c90e8", "#94a3b8"];
 const GAP = "#fb923c";
 const cvar = (c: string) => ({ ["--c" as string]: c }) as CSSProperties;
 const n0 = (v: number) => v.toLocaleString("en-US");
+const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+const PIPE: [string, string][] = [["event", "Business events"], ["fpr", "Posting rules"], ["account_name", "GL accounts"], ["line", "FIM lines"], ["fs_line", "Statement lines"]];
+const PATH_KEYS = ["event", "fpr", "account_name", "fs_line"];
 
-function Step({ v, l, c, dash }: { v: string | number; l: string; c: string; dash?: boolean }) {
-  return (
-    <span className={`ld-st${dash ? " d" : ""}`} style={cvar(c)}>
-      <b>{v}</b>
-      <small>{l}</small>
-    </span>
-  );
-}
-
-function TileCard({ t, color, max, on, pick }: { t: Tile; color: string; max: number; on: boolean; pick: () => void }) {
-  return (
-    <button className={`ld-tile${t.posting ? "" : " gap"}${on ? " on" : ""}`} style={cvar(t.posting ? color : GAP)} onClick={pick} aria-pressed={on} title={`${t.product} ${t.group}`}>
-      <span className="ld-th">
-        <span className="ld-id">{t.short}</span>
-        <span className="ld-nm">{t.group}</span>
-      </span>
-      <span className="ld-fl">
-        <Step v={t.events} l="events" c="#2dd4bf" />
-        <i>›</i>
-        {t.posting ? (
-          <>
-            <Step v={t.rules} l="rules" c="#f5c542" />
-            <i>›</i>
-            <Step v={t.accounts} l="GL" c="#fb923c" />
-            <i>›</i>
-            <Step v={t.fimLines} l="FIM" c="#4ade80" />
-          </>
-        ) : (
-          <>
-            <Step v="set" l="rules" c="#f5c542" />
-            <i className="x">›</i>
-            <Step v={t.instruments} l="instr." c={GAP} dash />
-            <i className="x">›</i>
-            <Step v="—" l="FIM" c="#5b637a" dash />
-          </>
-        )}
-      </span>
-      <span className="ld-ft">
-        {t.posting ? (
-          <>
-            <span className="ld-bar">
-              <u style={{ width: `${Math.max(3, Math.round((t.lines / max) * 100))}%` }} />
-            </span>
-            <em>{n0(t.lines)} lines</em>
-          </>
-        ) : (
-          <em className="g">Gap · waiting for instruments</em>
-        )}
-      </span>
-    </button>
-  );
-}
-
-/** Product > accounting line > FIM line, band width = journal lines. */
-export function MiniFlow({ flow, color }: { flow: ProductFlow; color: string }) {
-  const X = [0, 130, 268];
-  const W = [86, 100, 112];
-  const k = 190 / Math.max(1, flow.total);
-  const pos = flow.columns.map((col, c) => {
-    let y = 0;
-    return col.map((n) => {
-      const h = Math.max(12, n.value * k);
-      const o = { ...n, x: X[c], y, w: W[c], h, inO: 0, outO: 0 };
-      y += h + (c === 0 ? 0 : 6);
-      return o;
-    });
+/** The variant-path picture: one column per path step, one curve per path, width by journal lines. */
+export function VariantPaths({ rows, n = 6 }: { rows: Row[]; n?: number }) {
+  const paths = variantPaths(rows, PATH_KEYS, n);
+  if (!paths.length) return <div className="st-mut">No journal lines for this product yet: its events and rules are designed, the instruments are not loaded.</div>;
+  const W = 820, H = 300, BW = 170;
+  const xs = PATH_KEYS.map((_, i) => (i * (W - BW)) / (PATH_KEYS.length - 1));
+  const ys = PATH_KEYS.map((_, c) => {
+    const vals = [...new Set(paths.map((p) => p.steps[c]))];
+    return new Map(vals.map((v, i) => [v, 14 + (vals.length > 1 ? (i * (H - 28)) / (vals.length - 1) : (H - 28) / 2)]));
   });
-  const H = Math.max(...pos.map((col) => (col.length ? col[col.length - 1].y + col[col.length - 1].h : 0))) + 14;
-  const colour = (c: number) => (c === 0 ? color : c === 1 ? "#a78bfa" : "#4ade80");
+  const max = paths[0].journals;
   return (
-    <svg className="ld-mini" viewBox={`0 -12 ${X[2] + W[2] + 2} ${H}`} role="img" aria-label="Selected product flow">
-      {["Product", "Accounting line", "FIM line"].map((t, i) => (
-        <text key={t} x={X[i]} y={-4} className="ld-mh">
-          {t.toUpperCase()}
-        </text>
-      ))}
-      {flow.links.map((l, i) => {
-        const a = pos[l.from[0]][l.from[1]];
-        const b = pos[l.to[0]][l.to[1]];
-        const t = Math.max(0.8, l.value * k);
-        const y1 = a.y + a.outO + t / 2;
-        const y2 = b.y + b.inO + t / 2;
-        a.outO += t;
-        b.inO += t;
-        const x1 = a.x + a.w;
-        const x2 = b.x;
-        const m = (x1 + x2) / 2;
-        return <path key={i} d={`M${x1},${y1} C${m},${y1} ${m},${y2} ${x2},${y2}`} stroke={colour(l.to[0])} strokeWidth={t} fill="none" opacity={0.4} />;
-      })}
-      {pos.map((col, c) =>
-        col.map((o) => (
-          <g key={`${c}-${o.name}`}>
-            <rect x={o.x} y={o.y} width={o.w} height={o.h} rx={3} fill="#0b0d12" stroke={colour(c)} />
-            <rect x={o.x} y={o.y} width={2.5} height={o.h} fill={colour(c)} />
-            <text x={o.x + 5} y={o.y + 8.5} className="ld-mt">
-              {o.name.length > 22 ? `${o.name.slice(0, 21)}…` : o.name}
-            </text>
-            {o.h >= 18 && (
-              <text x={o.x + 5} y={o.y + 16} className="ld-mv">
-                {n0(o.value)}
-              </text>
-            )}
+    <svg className="st-variants" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Variant paths">
+      {paths.map((p, pi) =>
+        PATH_KEYS.slice(0, -1).map((_, c) => {
+          const x1 = xs[c] + BW, x2 = xs[c + 1], y1 = ys[c].get(p.steps[c])!, y2 = ys[c + 1].get(p.steps[c + 1])!;
+          return <path key={`${pi}-${c}`} d={`M${x1},${y1} C${x1 + 40},${y1} ${x2 - 40},${y2} ${x2},${y2}`} stroke={PAL[pi % PAL.length]} strokeWidth={1 + (p.journals / max) * 6} className="st-curve" />;
+        }),
+      )}
+      {PATH_KEYS.map((_, c) =>
+        [...ys[c].entries()].map(([v, y]) => (
+          <g key={`${c}-${v}`}>
+            <rect x={xs[c]} y={y - 8} width={BW} height={16} rx={3} className="st-vnode" style={cvar(PAL[c])} />
+            <text x={xs[c] + 5} y={y + 3}>{cut(v, 32)}</text>
           </g>
         )),
       )}
@@ -134,150 +56,117 @@ export function MiniFlow({ flow, color }: { flow: ProductFlow; color: string }) 
   );
 }
 
+export function LedgerStudioView({ rows, flows, gates = [] }: { rows: CoverageRow[]; flows: StudioLedgerFlow[]; gates?: { status: string }[] }) {
+  const all = useMemo(() => toTiles(rows, flows), [rows, flows]);
+  const groups = useMemo(() => lobGroups(all), [all]);
+  const [lob, setLob] = useState("");
+  const [gapsOnly, setGapsOnly] = useState(false);
+  const [pick, setPick] = useState(() => all.filter((t) => t.posting).sort((a, b) => b.lines - a.lines)[0]?.product ?? all[0]?.product ?? "");
+  const sel = all.find((t) => t.product === pick) ?? all[0];
+  const sf = useMemo(() => flows.filter((f) => f.product === sel?.product), [flows, sel]);
+  if (!sel) return <div className="st-mut">The product master in Databricks is empty.</div>;
+  const posted = all.filter((t) => t.posting).length;
+  const max = Math.max(1, ...all.map((t) => t.lines));
+  const paths = variantPaths(sf, PATH_KEYS, 6);
+  const total = lines(flows);
+  const passed = gates.filter((g) => g.status === "PASS").length;
+  return (
+    <div className="st ld2">
+      <div className="st-hdr">
+        <h1>Ledger design studio · {all.length} products</h1>
+        <span className="st-pill g">{posted} post to the ledger</span>
+        <span className="st-pill a">{all.length - posted} designed, awaiting instruments</span>
+        <span className="st-pill">Every role sees all {all.length} (design view)</span>
+        <div className="st-tabs" role="group" aria-label="Line of business">
+          <button className={!lob ? "on" : ""} aria-pressed={!lob} onClick={() => setLob("")}>All</button>
+          {groups.map((g) => <button key={g.lob} className={lob === g.lob ? "on" : ""} aria-pressed={lob === g.lob} onClick={() => setLob(g.lob)}>{g.lob}</button>)}
+          <button className={gapsOnly ? "on" : ""} aria-pressed={gapsOnly} onClick={() => setGapsOnly(!gapsOnly)}>Gaps only</button>
+        </div>
+      </div>
+      <div className="st-body">
+        <div className="st-col">
+          <div className="st-kpis">
+            {([[all.length, "products in the design", PAL[0]], [posted, "posting today", PAL[5]], [distinct(flows, "fpr"), "posting rules", PAL[2]], [distinct(flows, "account"), "GL accounts hit", PAL[3]], [n0(total), "journal lines traced", PAL[1]]] as [string | number, string, string][]).map(([v, l, c]) => (
+              <div key={l} className="st-kpi" style={cvar(c)}><b>{v}</b><small>{l}</small></div>
+            ))}
+          </div>
+          <section className="st-sec">
+            <h2>Product portfolio by line of business<span className="st-sp" /><span className="st-mut">tile = product · bar = journal lines · dashed orange = events and rules designed, no instruments yet</span></h2>
+            {groups.filter((g) => !lob || g.lob === lob).map((g, gi) => (
+              <div key={g.lob} className="ld2-lob">
+                <div><b style={{ color: PAL[gi % PAL.length] }}>{g.lob}</b><small>{g.posting}/{g.tiles.length} posting</small></div>
+                <div className="ld2-tiles">
+                  {g.tiles.filter((t) => !gapsOnly || !t.posting).map((t) => (
+                    <button key={t.product} className={`ld2-tile${t.posting ? "" : " gap"}${t.product === sel.product ? " on" : ""}`} onClick={() => setPick(t.product)} aria-pressed={t.product === sel.product} title={`${t.product} ${t.group}`}>
+                      <span><b>{t.short}</b> {t.group}</span>
+                      <i><em style={{ width: `${t.posting ? Math.max(4, (100 * t.lines) / max) : 0}%` }} /></i>
+                      <small>{t.posting ? `${n0(t.lines)} lines` : "awaiting instruments"}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+          <section className="st-sec">
+            <h2>{sel.product} {sel.group} · posting pipeline &amp; variant paths<span className="st-sp" /><span className="st-pill g">{n0(lines(sf))} lines</span>{paths.length > 0 && <span className="st-pill">top {paths.length} paths = {Math.round(100 * paths.reduce((t, p) => t + p.share, 0))}% of lines</span>}</h2>
+            <div className="st-pipe" style={{ gridTemplateColumns: `repeat(${PIPE.length}, minmax(0, 1fr))` }}>
+              {PIPE.map(([k, l], j) => (
+                <div key={k} className="st-node" style={cvar(PAL[j])}>
+                  <b>{l}</b>
+                  <ul>{topValues(sf, k, 4).map((v) => <li key={v.value}>{v.value}</li>)}</ul>
+                  <small>{distinct(sf, k)} for {sel.group} · {distinct(flows, k)} in all</small>
+                  {j < PIPE.length - 1 && <i className="st-link" style={cvar(PAL[j])} aria-hidden="true" />}
+                </div>
+              ))}
+            </div>
+            <div className="ld2-var">
+              <VariantPaths rows={sf} />
+              <div>
+                <div className="st-mut">VARIANT PATHS (event → rule → GL → statement)</div>
+                {paths.map((p, i) => (
+                  <div key={i} className="ld2-path"><i style={{ background: PAL[i % PAL.length] }} /><span title={p.steps.join(" → ")}>{p.steps.join(" → ")}</span><b>{(100 * p.share).toFixed(1)}%</b></div>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
+        <aside className="st-sec st-insp" aria-label="Product inspector">
+          <h2>Product inspector · {sel.product}</h2>
+          <h4>{sel.group}</h4>
+          <p className="st-mut">{sel.lob} · {sel.posting ? "posting" : "awaiting instruments"}</p>
+          <div className="ld2-kv">
+            {([[sel.events, "events"], [sel.rules, "rules"], [sel.accounts, "GL accounts"], [sel.fimLines, "FIM lines"], [n0(sel.instruments), "instruments"], [n0(sel.lines), "journal lines"]] as [string | number, string][]).map(([v, l]) => (
+              <div key={l} className="st-kpi" style={cvar(sel.posting ? "#38bdf8" : GAP)}><b>{v}</b><small>{l}</small></div>
+            ))}
+          </div>
+          <h4>Top GL accounts</h4>
+          {topAccounts(flows, sel.product, 5).map((a) => <p key={a.account} className="st-kv"><span>{a.account} {cut(a.name, 24)}</span><b>{n0(a.lines)}</b></p>)}
+          {!sel.posting && <p className="st-mut">No GL postings yet: load instruments for this product in Databricks.</p>}
+          <h4>Multi-GAAP</h4>
+          <p className="st-mut">IFRS is the primary ledger; GAAP differences post to a difference ledger per rule.</p>
+        </aside>
+      </div>
+      <div className="st-log">
+        <span>&gt; <b>Coverage agent:</b> {posted}/{all.length} products post; {all.length - posted} have events and rules designed but no instruments.</span>
+        <span>&gt; <b>Posting rule agent:</b> {sel.group}: {sel.rules} rules, {n0(sel.lines)} journal lines.</span>
+        <span>&gt; <b>Lineage agent:</b> {gates.length ? `coverage gates ${passed}/${gates.length} pass.` : "coverage gates not loaded."}</span>
+      </div>
+    </div>
+  );
+}
+
 export function LedgerDesign() {
   const [cov, setCov] = useState<Coverage | null>(null);
-  const [flows, setFlows] = useState<LedgerFlow[]>([]);
+  const [flows, setFlows] = useState<StudioLedgerFlow[]>([]);
   const [error, setError] = useState("");
-  const [sel, setSel] = useState("");
-  const [gapsOnly, setGapsOnly] = useState(false);
   useEffect(() => {
-    Promise.all([getJSON<Coverage>("/api/finance/coverage"), getJSON<Lineage>("/api/finance/lineage?limit=1000")]).then(
-      ([c, l]) => {
-        setCov(c);
-        setFlows(l.flows);
-      },
+    // view=design: the product design is shown to every role (Rakesh 2026-12-10, all 26 products).
+    Promise.all([getJSON<Coverage>("/api/finance/coverage?view=design"), getJSON<{ flows: StudioLedgerFlow[] }>("/api/finance/lineage?limit=1000")]).then(
+      ([c, l]) => { setCov(c); setFlows(l.flows); },
       (e) => setError(errText(e)),
     );
   }, []);
-
-  const all = useMemo(() => (cov ? toTiles(cov.rows, flows) : []), [cov, flows]);
-  const groups = useMemo(() => lobGroups(all), [all]);
-  const colorOf = useMemo(() => new Map(groups.map((g, i) => [g.lob, PAL[i % PAL.length]])), [groups]);
-  const max = Math.max(1, ...all.map((t) => t.lines));
-  const current = all.find((t) => t.product === sel) ?? all.find((t) => t.posting) ?? all[0];
-  const posting = all.filter((t) => t.posting).length;
-  const gates = cov?.gates ?? [];
-  const passed = gates.filter((g) => g.status === "PASS").length;
-  const flow = current ? productFlow(flows, current.product, current.group) : null;
-  const accts = current ? topAccounts(flows, current.product) : [];
-
-  return (
-    <div className="bk ld">
-      <div className="bk-head">
-        <div className="bk-crumb">Industry solutions › Banking › Ledger design</div>
-        <h1>{cov ? `${all.length} products: ${posting} post to the ledger, ${all.length - posting} are designed and waiting for instruments` : "Ledger design"}</h1>
-        {cov?.withheld ? (
-          <div className="bk-sub ld-scope">
-            {cov.withheld} more products are outside the {cov.scoped_to?.label ?? "current"} role's lines of business. Sign in with a group role to see all of them.
-          </div>
-        ) : null}
-      </div>
-      {error ? (
-        <div className="empty">Could not read the Databricks finance model: {error}</div>
-      ) : !cov ? (
-        <div className="empty">Reading the product master from Databricks…</div>
-      ) : (
-        <>
-          <div className="ld-top">
-            <div className="bk-kpis">
-              {(
-                [
-                  [all.length, "Products", "#38bdf8"],
-                  [posting, "Posting", "#4ade80"],
-                  [all.length - posting, "Gap", GAP],
-                  [new Set(flows.map((f) => f.fpr)).size, "Posting rules", "#f5c542"],
-                  [new Set(flows.map((f) => f.account)).size, "GL accounts", "#fb923c"],
-                  [`${passed}/${gates.length} PASS`, "Coverage gates", "#4ade80"],
-                ] as [string | number, string, string][]
-              ).map(([v, l, c]) => (
-                <span key={l} style={cvar(c)}>
-                  <b>{v}</b>
-                  {l}
-                </span>
-              ))}
-            </div>
-            <div className="ld-flt" role="group" aria-label="Show">
-              <button className={gapsOnly ? "" : "on"} onClick={() => setGapsOnly(false)}>
-                All products
-              </button>
-              <button className={gapsOnly ? "on" : ""} onClick={() => setGapsOnly(true)}>
-                Gaps only
-              </button>
-            </div>
-          </div>
-          <div className="ld-body">
-            <div className="ld-board">
-              {groups.map((g) => {
-                const shown = gapsOnly ? g.tiles.filter((t) => !t.posting) : g.tiles;
-                if (!shown.length) return null;
-                const c = colorOf.get(g.lob) ?? PAL[0];
-                return (
-                  <div className="ld-grp" key={g.lob} style={cvar(c)}>
-                    <div className="ld-gh">
-                      <b>{g.lob}</b>
-                      <span>
-                        {g.posting}/{g.tiles.length} posting
-                      </span>
-                    </div>
-                    <div className="ld-tiles">
-                      {shown.map((t) => (
-                        <TileCard key={t.product} t={t} color={c} max={max} on={t.product === current?.product} pick={() => setSel(t.product)} />
-                      ))}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            {current && (
-              <aside className="bk-sec ld-insp" aria-label="Selected product">
-                <h2>
-                  {current.product} · {current.group}
-                </h2>
-                <div className="ld-kp">
-                  {(
-                    [
-                      ["Events", current.events],
-                      ["Rules", current.posting ? current.rules : "set"],
-                      ["GL accts", current.accounts],
-                      ["FIM lines", current.fimLines],
-                      ["Lines", n0(current.lines)],
-                    ] as [string, string | number][]
-                  ).map(([l, v]) => (
-                    <span key={l}>
-                      {l}
-                      <b>{v}</b>
-                    </span>
-                  ))}
-                </div>
-                {current.posting && flow ? (
-                  <>
-                    <MiniFlow flow={flow} color={colorOf.get(current.lob) ?? PAL[0]} />
-                    <div className="ld-units">
-                      {accts.map((a) => (
-                        <div className="ld-u" key={a.account}>
-                          <b>{a.account}</b>
-                          <em>{n0(a.lines)}</em>
-                          <small>{a.name}</small>
-                        </div>
-                      ))}
-                    </div>
-                  </>
-                ) : (
-                  <div className="ld-gapc">
-                    <b>Designed, not posting yet</b>
-                    <br />
-                    {current.events} events are declared and mapped to posting rules, but the product has {current.instruments} instruments in Databricks, so no
-                    journal can exist. It flows through here on the next refresh once instruments are created.
-                  </div>
-                )}
-              </aside>
-            )}
-          </div>
-          <div className="ld-foot">
-            Source: Databricks product master, coverage and lineage · as of {cov.generated} · each tile reads events › posting rules › GL accounts › FIM lines
-          </div>
-        </>
-      )}
-    </div>
-  );
+  if (error) return <div className="empty">Could not read the product master from Databricks: {error}</div>;
+  if (!cov) return <div className="empty">Reading the product master from Databricks…</div>;
+  return <LedgerStudioView rows={cov.rows} flows={flows} gates={cov.gates} />;
 }
