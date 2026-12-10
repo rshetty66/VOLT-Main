@@ -1,10 +1,10 @@
 /**
  * Does this ask need data from the warehouse? (Rakesh, 2026-12-10: "VOLT console should have smarts when to avoid
- * Databricks if there is no data question, so it should be an agent, not part of the original mix.")
+ * Databricks if there is no data question".)
  *
- * Rudra runs this check before planning. Only a "yes" hands Rudra the Databricks agent (the read-only warehouse
- * tools); a "no" leaves it on call and no statement runs. The check is a plain word rule, so it costs nothing and
- * reads the same every time; it says why, and the console shows that reason on the agent graph and in telemetry.
+ * The check runs before planning. Only a "yes" adds the read-only warehouse tools to the run; a "no" means no
+ * statement runs. It is a plain word rule, so it costs nothing and reads the same every time, and the run's timeline
+ * says why.
  */
 
 export interface DataQuestion {
@@ -33,9 +33,9 @@ export function dataQuestion(prompt: string): DataQuestion {
   return { yes: false, why: ADVISORY.test(p) ? "advisory ask" : "no data asked for" };
 }
 
-/** The status line Rudra emits, parsed back by the agent graph (src/agentStage.ts). */
+/** The status line shown in the run's timeline. */
 export function dataQuestionLine(q: DataQuestion): string {
-  return q.yes ? `Data question: yes (${q.why}). Databricks agent called.` : `Data question: no (${q.why}). Databricks agent stays on call.`;
+  return q.yes ? `Data question: yes (${q.why}). Reading Databricks.` : `Data question: no (${q.why}). Databricks not queried.`;
 }
 
 export const DATA_LINE = /^Data question: (yes|no)\b/;

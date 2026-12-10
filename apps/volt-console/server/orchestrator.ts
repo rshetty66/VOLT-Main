@@ -37,7 +37,7 @@ import { ANIMATION_GUIDE, MCP_BETA, animationChartEnabled, animationChartParams,
 import { memoryBlock } from "./memory.js";
 import { listUploads, readUploadText } from "./uploads.js";
 import { LEDGER_GUIDE, checkLedgerFigures, isLedgerTool, ledgerEnabled, ledgerToolDefs, runLedgerTool } from "./ledger.js";
-import { CONSULTED_TOOLS, ORCHESTRATOR_TOOLS, QUICK_TOOLS, SPECIALIST_TOOLS, type ToolName, runConsoleTool, runLocalTool, schemas, toolDefs, withDataAgent } from "./tools.js";
+import { CONSULTED_TOOLS, ORCHESTRATOR_TOOLS, QUICK_TOOLS, SPECIALIST_TOOLS, type ToolName, runConsoleTool, runLocalTool, schemas, toolDefs, withDataTools } from "./tools.js";
 import { dataQuestion, dataQuestionLine } from "../shared/dataQuestion.js";
 import { ORCHESTRATOR_LANE, type RunRequest, type VoltEvent } from "../shared/events.js";
 import { scopeBrief, scopeUsesKnowledge } from "../shared/scope.js";
@@ -645,7 +645,7 @@ export async function runLive(catalog: Catalog, raw: RunInput, session: Session,
 
   const agent = req.agentId ? catalog.agentById.get(req.agentId) : undefined;
   if (req.agentId && !agent) throw new Error(`Unknown agent '${req.agentId}'`);
-  // The Databricks agent is called only for a data question; the line drives the console's agent graph.
+  // Databricks is read only for a data question; the line shows in the run's timeline.
   const data = dataQuestion(req.prompt);
   emit({ type: "status", lane: ORCHESTRATOR_LANE, text: dataQuestionLine(data) });
   if (agent && agent.id !== "rudra") {
@@ -657,7 +657,7 @@ export async function runLive(catalog: Catalog, raw: RunInput, session: Session,
       lane: ORCHESTRATOR_LANE,
       system: specialistSystem(catalog, agent,req.prompt),
       messages: session.messages,
-      tools: withDataAgent(SPECIALIST_TOOLS, data.yes),
+      tools: withDataTools(SPECIALIST_TOOLS, data.yes),
       model: leadModel(registry.engine, modelFor(req.opus || highStakes(req.prompt) ? "opus" : tierForStep("direct_agent"))).model,
       effort: SPECIALIST_EFFORT,
       emit,
@@ -682,7 +682,7 @@ export async function runLive(catalog: Catalog, raw: RunInput, session: Session,
     lane: ORCHESTRATOR_LANE,
     system: orchestratorSystem(catalog,req.prompt),
     messages: session.messages,
-    tools: withDataAgent(quick || direct ? QUICK_TOOLS : ORCHESTRATOR_TOOLS, data.yes),
+    tools: withDataTools(quick || direct ? QUICK_TOOLS : ORCHESTRATOR_TOOLS, data.yes),
     // An explicit engine moves the lead off Claude too (with Claude as the fallback inside the loop);
     // Claude and auto keep the tier-routed Claude model.
     model: leadModel(registry.engine, modelFor(leadTier)).model,

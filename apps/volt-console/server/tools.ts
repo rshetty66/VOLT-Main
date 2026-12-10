@@ -268,14 +268,14 @@ export const SPECIALIST_TOOLS: ToolName[] = ["find_skills", "load_skill", "apqc_
 export const CONSULTED_TOOLS: ToolName[] = SPECIALIST_TOOLS.filter((t) => t !== "create_file" && t !== "build_accounting_hub" && t !== "build_report");
 
 /**
- * The Databricks agent: the read-only warehouse tools. They are in no default tool list (Rakesh, 2026-12-10). Rudra,
- * or a specialist the user talks to directly, gets them only when the ask is a data question (shared/dataQuestion.ts);
- * specialists Rudra consults never query.
+ * The read-only warehouse tools. They are in no default tool list (Rakesh, 2026-12-10: Databricks only when asked).
+ * The lead, or a specialist the user talks to directly, gets them only when the ask is a data question
+ * (shared/dataQuestion.ts); specialists the lead consults never query.
  */
 export const DATA_TOOLS: ToolName[] = ["warehouse_query", "bigquery_datasets", "bigquery_schema", "bigquery_lineage", "bigquery_query"];
 
-/** A tool list with the Databricks agent added when the ask is a data question. */
-export function withDataAgent(tools: ToolName[], data: boolean): ToolName[] {
+/** A tool list with the warehouse tools added when the ask is a data question. */
+export function withDataTools(tools: ToolName[], data: boolean): ToolName[] {
   return data ? [...tools, ...DATA_TOOLS.filter((t) => !tools.includes(t))] : tools.filter((t) => !DATA_TOOLS.includes(t));
 }
 

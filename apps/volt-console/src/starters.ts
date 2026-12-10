@@ -15,8 +15,8 @@ export const STARTERS: Starter[] = [
 ];
 
 /**
- * The Banking VOLT assistant's starters. Two need no data and two ask for it, so the Databricks agent is called only
- * on those (shared/dataQuestion.ts). No bank is named.
+ * The Banking VOLT assistant's starters. Two need no data and two ask for it, so Databricks is read only on those
+ * (shared/dataQuestion.ts). No bank is named.
  */
 export const BANKING_STARTERS: Starter[] = [
   { category: "Close", phoneTitle: "Close", icon: "workflows", title: "Where agents fit in the close", prompt: "For a bank's month-end close, which steps can agents take, and which stay with the controller and the CFO?" },

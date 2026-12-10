@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Run } from "../runState";
-import { COLUMNS, FLOW_H, FLOW_W, clip, edgeEnds, edgePath, flowScene, idleScene, mergeHandoffs, toolCalls, type FlowNode, type HandoffChip, type IconId } from "../agentStage";
+import { COLUMNS, FLOW_H, FLOW_W, clip, edgeEnds, edgePath, flowScene, mergeHandoffs, toolCalls, type FlowNode, type HandoffChip, type IconId } from "../agentStage";
 
 /**
  * The Agent Stage: a compact agent-flow graph under a running chat. Each agent lights up in its own colour when it is
@@ -18,7 +18,6 @@ const ICONS: Record<IconId, string> = {
   file: "M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h4",
   shield: "M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6zM8.5 12l2.5 2.5 4.5-5",
   out: "M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5M12 4v6M9.5 7.5L12 10l2.5-2.5",
-  db: "M5 6c0-1.7 3.1-3 7-3s7 1.3 7 3-3.1 3-7 3-7-1.3-7-3zM5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3",
 };
 
 interface Handoff {
@@ -40,9 +39,8 @@ function reducedMotion(): boolean {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** `run` null draws the team at rest, before any ask (the console's empty state). */
-export function AgentStage({ run, gates }: { run: Run | null; gates?: { passed: number; total: number } }) {
-  const flow = run ? flowScene(run, gates) : idleScene();
+export function AgentStage({ run, gates }: { run: Run; gates?: { passed: number; total: number } }) {
+  const flow = flowScene(run, gates);
   const byId = new Map(flow.nodes.map((n) => [n.id, n]));
   const shell = useRef<HTMLDivElement>(null);
   const paths = useRef(new Map<string, SVGPathElement>());
@@ -62,7 +60,6 @@ export function AgentStage({ run, gates }: { run: Run | null; gates?: { passed: 
 
   // New hand-offs (a specialist briefed, a tool called, a result back) feed the chips and send a dot along the link.
   useEffect(() => {
-    if (!run) return;
     const events: (Handoff & { back: boolean })[] = [];
     for (const id of run.laneOrder) {
       const l = run.lanes[id];
@@ -95,8 +92,6 @@ export function AgentStage({ run, gates }: { run: Run | null; gates?: { passed: 
   }, [run]);
 
   const active = flow.nodes.filter((n) => n.state === "active").map((n) => n.name);
-  // Rudra's data-question call is a chip of its own, first, so a reader sees why Databricks did or did not run.
-  const dataChip = flow.data === "no" ? "no data question, Databricks agent stays on call" : flow.data === "yes" ? "data question, Databricks agent called" : "";
 
   return (
     <div className={`agent-stage${inView ? "" : " paused"}`} ref={shell}>
@@ -118,7 +113,7 @@ export function AgentStage({ run, gates }: { run: Run | null; gates?: { passed: 
                 if (el) paths.current.set(e.id, el);
                 else paths.current.delete(e.id);
               }}
-              className={`as-edge ${e.state}${e.to === "data" && e.state === "idle" ? " oncall" : ""}`}
+              className={`as-edge ${e.state}`}
               style={{ ["--c" as string]: e.color }}
               d={edgePath(a, b)}
             />,
@@ -132,13 +127,8 @@ export function AgentStage({ run, gates }: { run: Run | null; gates?: { passed: 
           <Dot key={p.key} p={p} path={paths.current.get(p.edge)} />
         ))}
       </svg>
-      {(ticker.length > 0 || dataChip) && (
+      {ticker.length > 0 && (
         <div className="as-ticker" aria-hidden="true">
-          {dataChip && (
-            <span className={`as-hand as-data ${flow.data}`}>
-              <b>Rudra</b>: {dataChip}
-            </span>
-          )}
           {ticker.map((h) => (
             <span key={h.key} className="as-hand">
               <b>{h.from}</b> {"→"} <b>{h.to}</b>: {clip(h.label, 40)}
@@ -148,7 +138,7 @@ export function AgentStage({ run, gates }: { run: Run | null; gates?: { passed: 
         </div>
       )}
       <p className="sr-only" aria-live="polite">
-        {!run ? "Agent team at rest" : active.length ? `Working: ${active.join(", ")}` : run.state === "running" ? "Working" : "Done"}
+        {active.length ? `Working: ${active.join(", ")}` : run.state === "running" ? "Working" : "Done"}
       </p>
     </div>
   );
@@ -161,7 +151,7 @@ function Node({ n }: { n: FlowNode }) {
   const anchor = n.side ? "end" : "middle";
   const ny = n.side ? n.y - 1 : n.y + r + 11;
   return (
-    <g className={`as-node ${n.state}${n.onCall && n.state === "idle" ? " oncall" : ""}`} style={{ ["--c" as string]: n.color }}>
+    <g className={`as-node ${n.state}`} style={{ ["--c" as string]: n.color }}>
       <circle className="as-halo" cx={n.x} cy={n.y} r={r} />
       {n.agent && (
         <>
