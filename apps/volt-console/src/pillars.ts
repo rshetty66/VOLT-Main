@@ -15,7 +15,7 @@ import type { View } from "./App";
  * Workbench" reference) reordered them: [01] Process flows, [02] Finance process taxonomy, [03] FIM architecture &
  * process flows, [04] Agentic telemetry & approvals.
  */
-export type PillarId = "process" | "fim" | "orchestration" | "views";
+export type PillarId = "process" | "fim" | "orchestration" | "views" | "console" | "workflows";
 
 export interface Pillar {
   id: PillarId;
@@ -36,7 +36,9 @@ export const PILLARS: Pillar[] = [
   { id: "process", num: "01", label: "Process flows", full: "Process flows: current and future state", view: "process", icon: "workflows", also: [] },
   { id: "views", num: "02", label: "Finance process taxonomy", full: "Finance process taxonomy, architecture and lifecycle views", view: "architect", icon: "templates", also: ["templates"] },
   { id: "fim", num: "03", label: "FIM architecture & process flows", full: "FIM architecture and process flows: the finance model in Databricks, stage by stage", view: "fim", icon: "ledger", also: [] },
-  { id: "orchestration", num: "04", label: "Agentic telemetry & approvals", full: "Agentic telemetry and approvals: agents run the work, people approve", view: "console", icon: "agents", also: ["approvals", "workflows", "history", "uploads", "projects"] },
+  { id: "orchestration", num: "04", label: "Agentic telemetry & approvals", full: "Agentic telemetry and approvals: agents run the work, people approve", view: "telemetry", icon: "agents", also: ["approvals"] },
+  { id: "console", num: "05", label: "VOLT console", full: "VOLT console: brief Rudra and the specialists, and read their answers", view: "console", icon: "console", also: ["history", "uploads", "projects"] },
+  { id: "workflows", num: "06", label: "Workflows", full: "Workflows: VOLT's multi-phase agent workflows, launched from one brief", view: "workflows", icon: "workflows", also: [] },
 ];
 
 /** The pillar a screen belongs to, or null (only Usage, opened from the account menu). */

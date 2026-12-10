@@ -23,7 +23,7 @@ import { recentChatLabel } from "../recentChatLabel";
 import { AgentPicker } from "./AgentPicker";
 import { PromptReview } from "./PromptReview";
 import { GetStarted } from "./GetStarted";
-import { OrchestrationBrief } from "./OrchestrationBrief";
+import { AgentRoster } from "./OrchestrationBrief";
 import { Icon } from "./Icon";
 import { STARTERS } from "../starters";
 import { voltCommandGroups } from "../voltCommands";
@@ -48,11 +48,13 @@ interface Props {
   onOpenAgent: (id: string) => void;
   /** The signed-in name, for the greeting. */
   userName?: string | null;
+  /** A request handed over from another tab (an agent ask in [04]); `n` changes each time so the same text refills. */
+  seed?: { text: string; n: number } | null;
 }
 
 const greeting = (h = new Date().getHours()) => (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
 
-export function Console({ catalog, runs, target, setTarget, live, onStart, onStop, onOpenAgent, recent = [], onOpenRecent, setup, onNavigate, userName }: Props) {
+export function Console({ catalog, runs, target, setTarget, live, onStart, onStop, onOpenAgent, recent = [], onOpenRecent, setup, onNavigate, userName, seed }: Props) {
   const [prompt, setPrompt] = useState("");
   // The chat column's width, drag-set on the right-edge grip and remembered across visits.
   const [chatWidth, setChatWidth] = useState<number | null>(() => {
@@ -192,6 +194,11 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
     });
   };
 
+  useEffect(() => {
+    if (seed?.text) fill(seed.text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seed?.n]);
+
   // Reruns use the exact previous prompt, leaving the draft and attachments alone.
   const regenerate = (text: string) => {
     const agentMode = target !== "rudra";
@@ -230,7 +237,10 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
       {runs.length === 0 && (
         <>
           <h1 className="home-greeting">{greeting()}{userName ? `, ${userName}` : ""}</h1>
-          <OrchestrationBrief onAsk={fill} />
+          <section className="wb-sec orb-team" aria-label="Agent team">
+            <h2 className="orb-team-h">Agent team &amp; hand-offs <span>lights up as a run moves</span></h2>
+            <AgentRoster active={running ? "spec" : "lead"} />
+          </section>
           <div className="stack home-below">
             <div className="starters">
               {STARTERS.map((st) => (

@@ -2808,3 +2808,23 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .app.v2 .console.is-home .recent time { font-size: 7.5px; }
 .app.v2 .console.is-home .home-below > .admin-only { grid-column: 1 / -1; }
 .app.v2 .console.is-home { min-height: 0; } .app.v2 .console.is-home .home-below { flex: none; }
+/* [05] VOLT console and [06] Workflows as their own tabs */
+.orb-team { margin-bottom: 0; }
+.orb-team-h { margin: 0 0 2px; font-size: 8px; letter-spacing: 0.1em; color: var(--wb-mut, #8c95ae); text-transform: uppercase; font-weight: 700; }
+.orb-team-h span { float: right; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.app.v2 .console.is-home .home-greeting::before { content: none; }
+.app.v2 .wfx { gap: 6px; }
+.app.v2 .wfx-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+.app.v2 .wfx .page-title { font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--wb-teal); margin: 0; }
+.app.v2 .wfx .page-sub { font-size: 8px; color: var(--wb-mut); margin: 2px 0 0; max-width: 720px; }
+.app.v2 .wfx-head .input { height: 24px; font-size: 9px; background: var(--wb-cell); border-color: var(--wb-line2); max-width: 260px; }
+.app.v2 .wfx-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.app.v2 .wfx .card-btn { padding: 5px 7px; gap: 3px !important; border: 1px solid var(--wb-line2); border-left: 3px solid var(--c); border-radius: 5px; background: #08090d; align-content: start; }
+.app.v2 .wfx .card-btn b { font-size: 8px; text-transform: uppercase; letter-spacing: 0.02em; color: var(--wb-head); line-height: 1.25; }
+.app.v2 .wfx .card-btn .micro { font-size: 7px; color: var(--c); white-space: nowrap; }
+.app.v2 .wfx .card-btn .body { font-size: 7.5px !important; color: #aab1c2; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.app.v2 .wfx .card-btn .row { gap: 3px; }
+.app.v2 .wfx .card-btn .chip { font-size: 7px; padding: 1px 5px; border: 1px solid var(--wb-line2); border-left: 2px solid var(--c); border-radius: 3px; background: var(--wb-cell); color: #e6e8ee; }
+.app.v2 .wfx .card-btn .muted { font-size: 7px !important; }
+.app.v2 .tel-approvals { margin-top: 6px; border: 1px solid var(--wb-line); border-radius: 7px; background: var(--wb-panel); padding: 6px 8px; font-size: 8.5px; }
+.app.v2 .tel-approvals h1, .app.v2 .tel-approvals h2 { font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--wb-amber); margin: 0 0 3px; }
