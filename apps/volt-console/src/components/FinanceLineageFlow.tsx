@@ -51,7 +51,7 @@ export const DOMAIN_COLOUR: Record<string, string> = {
   "Product Control & Valuation": "#E8C068",
   "Treasury & Capital Accounting": "#A78BFA",
   "Consolidation & Group Reporting": "#5FC3E4",
-  "Tax Accounting": "#E58FC0",
+  "Tax Accounting": "#94a3b8",
   "Fixed Assets & Capex": "#9BB0D8",
   "Procure to Pay": "#F0A07A",
 };
