@@ -128,7 +128,12 @@ export async function signIn(token: string): Promise<string> {
 
 export async function getJSON<T>(url: string): Promise<T> {
   const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  if (!r.ok) {
+    // Say what the server said, not only the status, so a failed read can be fixed from the screen.
+    const body = (await r.json().catch(() => null)) as { error?: unknown; reason?: unknown } | null;
+    const why = typeof body?.error === "string" ? body.error : typeof body?.reason === "string" ? body.reason : "";
+    throw new Error(`${url}: ${r.status}${why ? ` (${why})` : ""}`);
+  }
   return r.json();
 }
 
