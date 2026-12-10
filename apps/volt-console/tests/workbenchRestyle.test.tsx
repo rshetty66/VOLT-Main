@@ -72,3 +72,14 @@ describe("[04] agentic telemetry home", () => {
     expect(html).toContain("Agent team");
   });
 });
+
+describe("[05] VOLT console and [06] Workflows as their own tabs", async () => {
+  const { screenName } = await import("../src/components/Workflows");
+  it("keeps vendor product names and file paths off the workflow cards", () => {
+    expect(screenName("SAP Bank Analyzer Implementation")).toBe("Bank analytics subledger Implementation");
+    expect(screenName("SAP FPSL Implementation")).toBe("Financial products subledger Implementation");
+    expect(screenName("End-to-end SAP Concur — Expense")).toBe("End-to-end Travel and expense platform — Expense");
+    expect(screenName("AP automation. Method source: docs/design/intelligent-payables-plan.md.")).toBe("AP automation.");
+    expect(screenName("Finance Close Optimization")).toBe("Finance Close Optimization");
+  });
+});

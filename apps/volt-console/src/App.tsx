@@ -32,9 +32,10 @@ import { setupProgress, setupSteps } from "./setup";
 import { kpiScorecard } from "./charts/results";
 import { errText } from "./netGuard";
 import { PILLARS, pillarOf, presentDefault } from "./pillars";
+import { OrchestrationBrief } from "./components/OrchestrationBrief";
 
 /** The four pillars' screens, plus the screens being folded into them (see pillars.ts) and Usage in the account menu. */
-export type View = "process" | "fim" | "console" | "workflows" | "templates" | "history" | "usage" | "uploads" | "projects" | "architect" | "approvals";
+export type View = "process" | "fim" | "telemetry" | "console" | "workflows" | "templates" | "history" | "usage" | "uploads" | "projects" | "architect" | "approvals";
 
 export function App() {
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
@@ -60,6 +61,8 @@ export function App() {
   const [useCaseId, setUseCaseId] = useState(USE_CASES[0].id);
   const useCase = USE_CASES.find((u) => u.id === useCaseId) ?? USE_CASES[0];
 
+  /** A request handed from the telemetry tab to the console composer. */
+  const [seed, setSeed] = useState<{ text: string; n: number } | null>(null);
   const goDemo = (i: number) => {
     const at = Math.min(Math.max(i, 0), useCase.steps.length - 1);
     const step = useCase.steps[at];
@@ -453,16 +456,18 @@ export function App() {
       <TemplateContext.Provider value={activeTemplate}>
       <div className="shell-body">
       <main className="main">
-        {(view === "console" || view === "approvals" || view === "workflows") && (
-          <div className="pf-toggle orch-tabs" role="tablist" aria-label="Orchestration views">
-            {([["console", "Run agents"], ["approvals", "Approvals inbox"], ["workflows", "Workflows"]] as const).map(([v, label]) => (
+        {(view === "telemetry" || view === "approvals") && (
+          <div className="pf-toggle orch-tabs" role="tablist" aria-label="Telemetry and approvals">
+            {([["telemetry", "Telemetry"], ["approvals", "Approvals inbox"]] as const).map(([v, label]) => (
               <button key={v} role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => setView(v)}>{label}</button>
             ))}
           </div>
         )}
+        {view === "telemetry" && <OrchestrationBrief onAsk={(text) => { setSeed((s) => ({ text, n: (s?.n ?? 0) + 1 })); setView("console"); }} />}
+        {view === "telemetry" && <div className="tel-approvals"><ApprovalsInbox /></div>}
         {view === "approvals" && <ApprovalsInbox />}
         {view === "console" && (
-          <Console setup={steps} onNavigate={(v) => setView(v as View)} recent={history.slice(0, 8)} onOpenRecent={openRun} catalog={catalog} runs={runs} target={target} setTarget={setTarget} live={live} onStart={start} onStop={stop} onOpenAgent={setOpenAgent} userName={me} />
+          <Console setup={steps} onNavigate={(v) => setView(v as View)} recent={history.slice(0, 8)} onOpenRecent={openRun} catalog={catalog} runs={runs} target={target} setTarget={setTarget} live={live} onStart={start} onStop={stop} onOpenAgent={setOpenAgent} userName={me} seed={seed} />
         )}
         {view === "architect" && <ViewsPillar key={`v${focus.n}`} initial={(["map", "arch", "life"].includes(focus.tab) ? focus.tab : "map") as "map" | "arch" | "life"} />}
         {view === "process" && <ProcessFlows key={`p${focus.n}`} future={focus.tab === "future"} />}

@@ -3,6 +3,20 @@ import type { CatalogResponse, RunKind, RunRequest } from "../../shared/events";
 
 type Workflow = CatalogResponse["workflows"][number];
 
+/** Vendor product names and file paths are kept off the screen (client-safe rule); the workflow id is unchanged. */
+const SCREEN_NAMES: [RegExp, string][] = [
+  [/\bSAP Bank Analyzer\b/g, "Bank analytics subledger"],
+  [/\bSAP (?:FPSL|Financial Products Subledger)\b/g, "Financial products subledger"],
+  [/\bSAP Concur\b/g, "Travel and expense platform"],
+  [/\b(?:SAP|Oracle|Workday|PeopleSoft|NetSuite|Anaplan|OneStream|BlackLine|Murex|Temenos|Kyriba|Coupa|Ariba)\s+/g, ""],
+  [/\s*Method source:\s*\S+\.md\.?/g, ""],
+  [/\s*\S+\/[\w./-]+\.(?:md|json|ts|py)\b/g, ""],
+];
+export function screenName(text: string): string {
+  return SCREEN_NAMES.reduce((t, [re, to]) => t.replace(re, to), text).trim();
+}
+
+
 interface Props {
   catalog: CatalogResponse;
   live?: boolean;
@@ -17,32 +31,35 @@ export function Workflows({ catalog, live, onLaunch, onOpenAgent }: Props & {pro
 
   if (selected) return <WorkflowLauncher catalog={catalog} live={live} wf={selected} onBack={() => setSelected(null)} onLaunch={onLaunch} onOpenAgent={onOpenAgent} />;
 
+  const PAL = ["#38bdf8", "#2dd4bf", "#a78bfa", "#f5c542", "#fb923c", "#4ade80", "#7c90e8"];
   return (
-    <div className="stack">
-      <div>
-        <h1 className="page-title">Workflows</h1>
-        <p className="page-sub">
-          VOLT's {catalog.workflows.length} multi-phase workflows. Phases run in order, agents within a phase run in parallel and build on
-          earlier phases, and Rudra synthesises the final deliverable.
-        </p>
+    <div className="stack wfx">
+      <div className="wfx-head">
+        <div>
+          <h1 className="page-title">Workflows</h1>
+          <p className="page-sub">
+            VOLT's {catalog.workflows.length} multi-phase workflows. Phases run in order, agents within a phase run in parallel and build on
+            earlier phases, and Rudra synthesises the final deliverable.
+          </p>
+        </div>
+        <input className="input" aria-label="Filter workflows" placeholder="Filter workflows…" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
-      <input className="input" aria-label="Filter workflows" placeholder="Filter workflows…" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="grid">
-        {filtered.map((w) => (
-          <button type="button" key={w.id} className="card interactive stack card-btn" style={{ gap: 8 }} onClick={() => setSelected(w)}>
+      <div className="grid wfx-grid">
+        {filtered.map((w, i) => (
+          <button type="button" key={w.id} className="card interactive stack card-btn" style={{ gap: 8, ["--c" as string]: PAL[i % PAL.length] }} onClick={() => setSelected(w)} title={screenName(w.description)}>
             <div className="row" style={{ justifyContent: "space-between" }}>
               <b>
-                {w.icon} {w.name}
+                {w.icon} {screenName(w.name)}
               </b>
               <span className="micro">{w.phases.length} phases</span>
             </div>
             <div className="body" style={{ fontSize: "var(--fs-4)" }}>
-              {w.description}
+              {screenName(w.description)}
             </div>
             <div className="row">
               {w.phases.map((p, i) => (
                 <span key={i} className="chip">
-                  {i + 1}. {p.name}
+                  {i + 1}. {screenName(p.name)}
                 </span>
               ))}
             </div>
@@ -110,9 +127,9 @@ export function WorkflowLauncher({ catalog, live = catalog.mode === "live", wf, 
       </button>
       <div>
         <h1 className="page-title">
-          {wf.icon} {wf.name}
+          {wf.icon} {screenName(wf.name)}
         </h1>
-        <p className="page-sub">{wf.description}</p>
+        <p className="page-sub">{screenName(wf.description)}</p>
       </div>
 
       <div className="card">
@@ -123,7 +140,7 @@ export function WorkflowLauncher({ catalog, live = catalog.mode === "live", wf, 
           {wf.phases.map((p, i) => (
             <div key={i} className="row" style={{ alignItems: "flex-start" }}>
               <span className="chip" style={{ minWidth: 150 }}>
-                {i + 1}. {p.name}
+                {i + 1}. {screenName(p.name)}
               </span>
               <div className="row">
                 {p.agents.map((a) => (
