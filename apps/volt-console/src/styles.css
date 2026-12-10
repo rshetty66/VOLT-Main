@@ -2284,61 +2284,11 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .pf-detail { display: grid; gap: 2px; font-size: var(--fs-3); max-width: 560px; }
 @media (prefers-reduced-motion: reduce) { .pf-task { transition: none; } }
 
-/* FIM pillar, Dashboard tab: the whole finance model on one page. */
+/* FIM pillar. */
 .fim-pillar { display: grid; gap: var(--sp-2); }
 .fim-tabs { justify-self: start; }
-.dd { display: grid; gap: 8px; }
-.dd-kpis { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 6px; }
-.dd-kpi { display: grid; gap: 1px; padding: 6px 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
-.dd-kpi b { font-size: var(--fs-5); color: var(--heading); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.dd-kpi span { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dd-kpi.flag { border-color: var(--orange); }
-.dd-kpi.flag b { color: var(--orange); }
-.dd-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.dd-panel { display: grid; gap: 6px; align-content: start; padding: 8px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); min-width: 0; }
-.dd-panel.wide { grid-column: span 1; }
-.dd-panel h3 { margin: 0; font-size: var(--fs-3); color: var(--heading); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dd-panel h3 .muted { font-weight: 400; font-size: 10px; }
-.dd-bars { display: grid; gap: 3px; }
-.dd-bar { display: grid; grid-template-columns: minmax(0, 42%) 1fr 44px; gap: 6px; align-items: center; font-size: 10px; }
-.dd-bar-k { color: var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dd-bar-track { height: 8px; border-radius: 4px; background: var(--void); overflow: hidden; }
-.dd-bar-fill { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.6s ease; }
-.dd-bar-fill.teal { background: var(--teal); }
-.dd-bar-fill.violet { background: var(--violet); }
-.dd-bar-v { text-align: right; color: var(--heading); font-variant-numeric: tabular-nums; }
-.dd-more, .dd-legend, .dd-ok, .dd-fail { font-size: 10px; color: var(--muted); }
-.dd-ok { color: var(--teal); }
-.dd-fail { color: var(--orange); }
-.dd-cols { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; height: 170px; align-items: end; }
-.dd-colgrp { display: grid; grid-template-rows: 1fr auto auto; height: 100%; text-align: center; font-size: 10px; }
-.dd-colbars { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 100%; }
-.dd-col { width: 12px; border-radius: 3px 3px 0 0; background: var(--teal); min-height: 2px; transition: height 0.6s ease; }
-.dd-col.elim { background: var(--violet); }
-.dd-col.post { background: var(--accent); }
-.dd-col.neg { background-image: repeating-linear-gradient(45deg, transparent 0 3px, rgba(0, 0, 0, 0.45) 3px 5px); }
-.dd-colk { color: var(--muted); }
-.dd-colv { color: var(--heading); font-variant-numeric: tabular-nums; }
-.dd-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin: 0 2px 0 6px; background: var(--teal); }
-.dd-legend i.elim { background: var(--violet); }
-.dd-legend i.post { background: var(--accent); }
-.dd-close { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: 1fr; gap: 4px; height: 190px; }
-.dd-stage { position: relative; height: 100%; box-sizing: border-box; display: grid; align-content: end; justify-items: center; gap: 1px; padding: 4px 0; border-radius: 6px; background: var(--void); overflow: hidden; font-size: 10px; color: var(--body); }
-.dd-stage-fill { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(124, 144, 232, 0.55); transition: height 0.6s ease; }
-.dd-stage.open .dd-stage-fill { background: rgba(224, 69, 43, 0.4); }
-.dd-stage > b, .dd-stage > span:not(.dd-stage-fill) { position: relative; }
-.dd-stage b { color: var(--heading); }
-.dd-table { width: 100%; border-collapse: collapse; font-size: 10px; }
-.dd-table th, .dd-table td { text-align: left; padding: 2px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 118px; }
-.dd-table th { color: var(--muted); font-weight: 500; }
-.dd-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-.dd-chip { padding: 1px 5px; border-radius: 999px; font-size: 9px; border: 1px solid var(--line-strong); }
-.dd-chip.ok { color: var(--teal); border-color: var(--teal); }
-.dd-chip.gap { color: var(--orange); border-color: var(--orange); }
 @media (prefers-reduced-motion: reduce) { .dd-bar-fill, .dd-col, .dd-stage-fill { transition: none; } }
 @media (max-width: 1100px) { .dd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dd-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.dd-table { table-layout: fixed; }
-.dd-table th:nth-child(1) { width: 50px; } .dd-table th:nth-child(3) { width: 38px; } .dd-table th:nth-child(4) { width: 50px; } .dd-table th:nth-child(5) { width: 78px; }
 /* Orchestration pillar: what the agents see in Databricks before anyone types. */
 .orb { display: grid; grid-template-columns: 3fr 2fr; gap: var(--sp-3); margin: 0 0 var(--sp-3); }
 .orb-col { display: grid; gap: 6px; align-content: start; min-width: 0; }
@@ -2860,17 +2810,6 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .bk-post { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 6px; }
 .bk-post div { border: 1px solid var(--wb-line2); border-radius: 5px; padding: 4px 6px; background: var(--wb-cell); color: var(--wb-head); }
 .bk-post b { display: block; font-size: 7px; letter-spacing: 0.1em; color: var(--wb-mut); }
-.bk-flowsec { display: flex; flex-direction: column; }
-.bk-flow { display: grid; gap: 8px; min-height: 0; overflow: hidden; }
-.bk-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.bk-col h3 { margin: 0 0 3px; padding-bottom: 3px; border-bottom: 2px solid var(--c); font-size: 8.5px; color: var(--wb-head); font-weight: 600; }
-.bk-col h3 small { display: block; color: var(--wb-mut); font-weight: 400; font-size: 7px; }
-.bk-node { display: flex; justify-content: space-between; gap: 4px; padding: 2px 5px; border: 1px solid var(--wb-line); border-left: 2px solid var(--c); border-radius: 4px; background: var(--wb-cell); color: #e6e8ee; font: inherit; font-size: 8px; text-align: left; cursor: pointer; }
-.bk-node span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bk-node em { font-style: normal; color: var(--wb-mut); }
-.bk-node.on { border-color: var(--c); background: #11141c; }
-.bk-node.off { opacity: 0.25; }
-.bk-more { padding-left: 4px; font-size: 7.5px; color: var(--wb-mut); }
 .fim-pillar > .bk { height: auto; flex: 1; }
 
 /* Banking > Ledger design (wireframe v13): small product tiles with mini flows, selected-product flow. No scroll. */
@@ -2993,3 +2932,27 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .fc-log { border: 1px solid var(--wb-line); border-radius: 7px; background: var(--wb-panel); padding: 5px 8px; font: 7.6px/1.5 ui-monospace, Menlo, monospace; }
 .fc-log h2 { font-family: Inter, system-ui, sans-serif; margin-bottom: 2px; }
 .fc-log b { color: var(--c); }
+
+/* FIM & lineage > Lineage trace (2026-12-10): hops = lineage columns, fan-out per column, rows behind the hop. */
+.fim-pillar:has(> .te) { grid-template-rows: auto minmax(0, 1fr); height: 100%; min-height: 0; }
+.te { height: 100%; min-height: 0; display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; }
+.te-drill { min-height: 0; overflow: hidden; }
+.te h2 { margin: 0 0 5px; font-size: 7.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--wb-head); font-weight: 700; display: flex; gap: 6px; align-items: baseline; }
+.te h2 b { color: #f5c542; letter-spacing: 0; text-transform: none; }
+.te h2 span { margin-left: auto; color: var(--wb-mut); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.te-node b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.te-fan { min-height: 0; overflow: hidden; }
+.te-fanc { display: grid; gap: 8px; }
+.te-fcol { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.te-fcol h3 { display: flex; justify-content: space-between; margin: 0 0 2px; padding-bottom: 3px; border-bottom: 2px solid var(--c); font-size: 8px; color: var(--wb-head); font-weight: 600; }
+.te-fcol h3 small { color: var(--wb-mut); font-weight: 400; }
+.te-fv { position: relative; display: flex; justify-content: space-between; gap: 4px; padding: 3px 5px; border: 1px solid var(--wb-line); border-left: 2px solid var(--c); border-radius: 4px; background: var(--wb-cell); overflow: hidden; }
+.te-fv span { position: relative; z-index: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e6e8ee; }
+.te-fv em { position: relative; z-index: 1; font-style: normal; color: var(--wb-mut); }
+.te-fv i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--c); opacity: 0.7; }
+.te-fv.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, #050608); }
+.te-more { padding-left: 4px; font-size: 7.5px; color: var(--wb-mut); }
+.te-drill .te-table { table-layout: fixed; }
+.te-drill .te-table td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.te-table .n { text-align: right; width: 48px; }
+.te-table tr.on td { background: #14120a; color: #f5c542; }

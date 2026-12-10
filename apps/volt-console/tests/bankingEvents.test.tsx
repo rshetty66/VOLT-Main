@@ -2,9 +2,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
+import { TraceExplorerView } from "../src/components/FimTraceExplorer";
 import { describe, expect, it } from "vitest";
 import { accountsHit, businessEvents, filterRows, lineageStages, options, postingRules, stageNodes } from "../shared/bankingEvents";
-import { AccountingEventsView, BusinessEventsView, LineageFlowView, toRows, type BankingData } from "../src/components/BankingEvents";
+import { AccountingEventsView, BusinessEventsView, toRows, type BankingData } from "../src/components/BankingEvents";
 
 const snap = JSON.parse(readFileSync(join(__dirname, "../server/knowledge/finance/finance.json"), "utf8"));
 const rows = toRows(snap.lineage.flows, snap.coverage.rows);
@@ -35,7 +36,7 @@ describe("business and accounting events from the lineage rows", () => {
 
   it("names source systems by what they do, never by vendor", () => {
     expect(options(rows, "src").join(" ")).not.toMatch(VENDORS);
-    for (const html of [renderToStaticMarkup(<BusinessEventsView data={data} />), renderToStaticMarkup(<AccountingEventsView data={data} />), renderToStaticMarkup(<LineageFlowView data={data} />)]) {
+    for (const html of [renderToStaticMarkup(<BusinessEventsView data={data} />), renderToStaticMarkup(<AccountingEventsView data={data} />)]) {
       expect(html).not.toMatch(VENDORS);
       expect(html).toMatch(/Clear filters/);
     }
@@ -55,7 +56,7 @@ describe("FIM & lineage stages come from the data, not a fixed architecture", ()
   });
 
   it("draws no FSDF or accounting hub box on any Banking page", () => {
-    const html = renderToStaticMarkup(<LineageFlowView data={data} />);
+    const html = renderToStaticMarkup(<TraceExplorerView data={data} />);
     expect(html).not.toMatch(/FSDF|accounting hub|rules engine/i);
     for (const f of ["BankingEvents.tsx", "FimPillar.tsx", "FimTraceExplorer.tsx", "OperatingModel.tsx"]) {
       const src = readFileSync(join(__dirname, "../src/components", f), "utf8");
