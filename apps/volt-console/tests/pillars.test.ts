@@ -7,7 +7,7 @@ describe("side bar navigation (Rakesh 2026-12-10, wireframes v7/v8)", () => {
   it("has Workspace, Industry solutions > Banking and Admin, in his order", () => {
     expect(NAV.map((g) => `${g.title}: ${g.items.map((n) => n.label).join(", ")}`)).toEqual([
       "Workspace: VOLT console, Workflows, Skill finder",
-      "Industry solutions: Close, Business events, Accounting events, Ledger design, FIM & lineage, Flows",
+      "Industry solutions: VOLT assistant, Close, Business events, Accounting events, Ledger design, FIM & lineage, Flows",
       "Admin: Chat history, Knowledge base, Usage",
     ]);
     expect(NAV[1].industry).toBe("Banking");
@@ -29,6 +29,7 @@ describe("side bar navigation (Rakesh 2026-12-10, wireframes v7/v8)", () => {
     expect(navOf("history")).toBe("history");
     expect(navOf("uploads")).toBe("uploads");
     expect(navOf("usage")).toBe("usage");
+    expect(navOf("assistant")).toBe("assistant");
     expect(new Set(NAV_ITEMS.map((n) => n.view)).size).toBe(NAV_ITEMS.length);
   });
 

@@ -831,6 +831,7 @@ const RunBody = z.object({
   templateId: z.string().max(32).optional(),
   scope: scopeSchema.optional(),
   projectId: z.string().regex(/^(general|[0-9a-f-]{36})$/).optional(),
+  industry: z.literal("banking").optional(),
   attachments: z
     .array(z.object({ name: z.string().max(200), text: z.string().max(ATTACH_MAX_CHARS_FILE + 200), uploadId: z.string().regex(/^[0-9a-f-]{36}$/).optional() }))
     .max(ATTACH_MAX_FILES)

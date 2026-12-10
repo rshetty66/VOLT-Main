@@ -37,7 +37,8 @@ import { ANIMATION_GUIDE, MCP_BETA, animationChartEnabled, animationChartParams,
 import { memoryBlock } from "./memory.js";
 import { listUploads, readUploadText } from "./uploads.js";
 import { LEDGER_GUIDE, checkLedgerFigures, isLedgerTool, ledgerEnabled, ledgerToolDefs, runLedgerTool } from "./ledger.js";
-import { CONSULTED_TOOLS, ORCHESTRATOR_TOOLS, QUICK_TOOLS, SPECIALIST_TOOLS, type ToolName, runConsoleTool, runLocalTool, schemas, toolDefs } from "./tools.js";
+import { CONSULTED_TOOLS, ORCHESTRATOR_TOOLS, QUICK_TOOLS, SPECIALIST_TOOLS, type ToolName, runConsoleTool, runLocalTool, schemas, toolDefs, withDataAgent } from "./tools.js";
+import { dataQuestion, dataQuestionLine } from "../shared/dataQuestion.js";
 import { ORCHESTRATOR_LANE, type RunRequest, type VoltEvent } from "../shared/events.js";
 import { scopeBrief, scopeUsesKnowledge } from "../shared/scope.js";
 import { PCF_GUIDE } from "./pcf.js";
@@ -60,9 +61,12 @@ export const usesKnowledge = (req: RunRequest): boolean =>
   req.knowledge ?? (asksForKnowledge(req.projectId, req.prompt) || scopeUsesKnowledge(req.scope));
 
 /** The user's request, with its attached files, the chat's scope answers and the selected template's formatting guide. */
+/** The banking console's context line; the generic console sends none, so its answers stay industry independent. */
+export const BANKING_CONTEXT = "\n\nContext: this ask comes from the Banking console (Industry solutions > Banking). Answer for a bank, using the banking knowledge pack: its products, business and accounting events, GL and finance information model. Query the warehouse only if the ask needs figures.";
+
 export function withTemplate(req: RunInput, text = req.prompt): string {
   const scope = req.scope ? scopeBrief(req.scope) : "";
-  const files = `${attachmentsBlock(req.attachments)}${scope ? `\n\n${scope}` : ""}${memoryBlock(req.projectId)}${usesKnowledge(req) ? knowledgeNote(req.projectId) : ""}`;
+  const files = `${attachmentsBlock(req.attachments)}${scope ? `\n\n${scope}` : ""}${memoryBlock(req.projectId)}${usesKnowledge(req) ? knowledgeNote(req.projectId) : ""}${req.industry === "banking" ? BANKING_CONTEXT : ""}`;
   if (!req.template) return `${text}${files}`;
   return `${text}${files}
 
@@ -641,6 +645,9 @@ export async function runLive(catalog: Catalog, raw: RunInput, session: Session,
 
   const agent = req.agentId ? catalog.agentById.get(req.agentId) : undefined;
   if (req.agentId && !agent) throw new Error(`Unknown agent '${req.agentId}'`);
+  // The Databricks agent is called only for a data question; the line drives the console's agent graph.
+  const data = dataQuestion(req.prompt);
+  emit({ type: "status", lane: ORCHESTRATOR_LANE, text: dataQuestionLine(data) });
   if (agent && agent.id !== "rudra") {
     session.agentId = agent.id;
     session.messages.push({ role: "user", content: `${withTemplate(req)}${earlier}` });
@@ -650,7 +657,7 @@ export async function runLive(catalog: Catalog, raw: RunInput, session: Session,
       lane: ORCHESTRATOR_LANE,
       system: specialistSystem(catalog, agent,req.prompt),
       messages: session.messages,
-      tools: SPECIALIST_TOOLS,
+      tools: withDataAgent(SPECIALIST_TOOLS, data.yes),
       model: leadModel(registry.engine, modelFor(req.opus || highStakes(req.prompt) ? "opus" : tierForStep("direct_agent"))).model,
       effort: SPECIALIST_EFFORT,
       emit,
@@ -675,7 +682,7 @@ export async function runLive(catalog: Catalog, raw: RunInput, session: Session,
     lane: ORCHESTRATOR_LANE,
     system: orchestratorSystem(catalog,req.prompt),
     messages: session.messages,
-    tools: quick || direct ? QUICK_TOOLS : ORCHESTRATOR_TOOLS,
+    tools: withDataAgent(quick || direct ? QUICK_TOOLS : ORCHESTRATOR_TOOLS, data.yes),
     // An explicit engine moves the lead off Claude too (with Claude as the fallback inside the loop);
     // Claude and auto keep the tier-routed Claude model.
     model: leadModel(registry.engine, modelFor(leadTier)).model,

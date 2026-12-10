@@ -32,6 +32,8 @@ export interface Run {
   prompt: string;
   /** The project the chat is saved in. */
   projectId?: string;
+  /** Asked in the Banking VOLT assistant; absent for the main VOLT console. */
+  industry?: "banking";
   /** Names of the files attached to the request. */
   attachments?: string[];
   /** The attached files with their upload ids, so a follow-up ("run again") can use the same files. */

@@ -239,7 +239,6 @@ export function toolDefs(names: ToolName[]): Anthropic.Beta.BetaTool[] {
 }
 
 export const ORCHESTRATOR_TOOLS: ToolName[] = [
-  "warehouse_query",
   "estimate_consulting_spend",
   "find_agents",
   "find_skills",
@@ -259,18 +258,26 @@ export const ORCHESTRATOR_TOOLS: ToolName[] = [
   "create_file",
   "build_accounting_hub",
   "financial_analytics",
-  "bigquery_datasets",
-  "bigquery_schema",
-  "bigquery_lineage",
-  "bigquery_query",
 ];
 
 /** Rudra on a quick ask (see quickAsk): its own tools without the specialist bench. */
 export const QUICK_TOOLS: ToolName[] = ORCHESTRATOR_TOOLS.filter((t) => t !== "consult_agent" && t !== "find_agents");
 
 /** A specialist talking to the user directly can make files; one consulted by Rudra cannot (Rudra makes the one file). */
-export const SPECIALIST_TOOLS: ToolName[] = ["warehouse_query", "find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "finance_examples", "build_report", "score_maturity", "appraise_investment", "build_value_case", "estimate_consulting_spend", "list_templates", "get_template", "create_file", "build_accounting_hub", "financial_analytics", "bigquery_datasets", "bigquery_schema", "bigquery_lineage", "bigquery_query"];
+export const SPECIALIST_TOOLS: ToolName[] = ["find_skills", "load_skill", "apqc_benchmark", "apqc_pcf", "service_catalogue", "report_inventory", "finance_examples", "build_report", "score_maturity", "appraise_investment", "build_value_case", "estimate_consulting_spend", "list_templates", "get_template", "create_file", "build_accounting_hub", "financial_analytics"];
 export const CONSULTED_TOOLS: ToolName[] = SPECIALIST_TOOLS.filter((t) => t !== "create_file" && t !== "build_accounting_hub" && t !== "build_report");
+
+/**
+ * The Databricks agent: the read-only warehouse tools. They are in no default tool list (Rakesh, 2026-12-10). Rudra,
+ * or a specialist the user talks to directly, gets them only when the ask is a data question (shared/dataQuestion.ts);
+ * specialists Rudra consults never query.
+ */
+export const DATA_TOOLS: ToolName[] = ["warehouse_query", "bigquery_datasets", "bigquery_schema", "bigquery_lineage", "bigquery_query"];
+
+/** A tool list with the Databricks agent added when the ask is a data question. */
+export function withDataAgent(tools: ToolName[], data: boolean): ToolName[] {
+  return data ? [...tools, ...DATA_TOOLS.filter((t) => !tools.includes(t))] : tools.filter((t) => !DATA_TOOLS.includes(t));
+}
 
 /** `reply`, when set, is what the model reads back instead of the data (a made file is not echoed to it). */
 export type LocalResult = { ok: true; data: unknown; summary: string; reply?: string } | { ok: false; error: string };

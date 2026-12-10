@@ -2704,34 +2704,10 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .orb.wb .orb-note { font-size: 7.5px; color: var(--wb-mut, #8c95ae); }
 .orb.wb .orb-ask { display: block; text-align: left; font: inherit; font-size: 8px; line-height: 1.35; border-radius: 6px; border-left: 1px solid color-mix(in srgb, var(--c) 50%, #2f3443); padding: 4px 8px; cursor: pointer; }
 .orb.wb .orb-ask:hover { border-color: var(--c); }
-.app.v2 .console.is-home { max-width: none; width: 100%; }
-.app.v2 .console.is-home .home-greeting { font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--wb-teal); font-weight: 700; margin: 0 0 4px; }
-.app.v2 .console.is-home .home-greeting::before { content: "Agentic telemetry & approvals · "; color: var(--wb-mut); }
-.app.v2 .console.is-home .composer.home > .card:not(.optimize-card) { background: var(--wb-panel); border: 1px solid var(--wb-line); border-radius: 7px; padding: 6px 8px; }
-.app.v2 .console.is-home .composer.home > .card:not(.optimize-card) > .textarea { min-height: 54px; font-size: 10px; }
-.app.v2 .console.is-home .home-below { gap: 6px; }
-.app.v2 .console.is-home .starter { font-size: 8.5px; padding: 3px 8px; }
-.app.v2 .console.is-home .recent-list { font-size: 8.5px; }
-.app.v2 .console.is-home .recent { padding: 2px 0; }
-.app.v2 .console.is-home { gap: 6px; }
-.app.v2 .console.is-home .composer.home .btn, .app.v2 .console.is-home .composer.home .micro, .app.v2 .console.is-home .composer.home .select, .app.v2 .console.is-home .composer.home .muted { font-size: 8.5px; }
-.app.v2 .console.is-home .composer.home .btn { height: 24px; padding: 0 9px; }
-.app.v2 .console.is-home .composer.home .row { gap: 6px; }
-.app.v2 .console.is-home .home-below { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: start; gap: 8px; }
-.app.v2 .console.is-home .starters { display: grid; grid-template-columns: repeat(2, auto); gap: 4px; }
-.app.v2 .console.is-home .starter { height: 22px; border-color: var(--wb-line2); background: var(--wb-cell); }
-.app.v2 .console.is-home .volt-cmds .btn { font-size: 8.5px; height: 22px; }
-.app.v2 .console.is-home .recent-list { border: 1px solid var(--wb-line); border-radius: 7px; background: var(--wb-panel); padding: 5px 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.app.v2 .console.is-home .recent-list .micro { font-size: 8px; letter-spacing: 0.1em; }
-.app.v2 .console.is-home .recent { font-size: 8.5px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
-.app.v2 .console.is-home .recent time { font-size: 7.5px; }
-.app.v2 .console.is-home .home-below > .admin-only { grid-column: 1 / -1; }
-.app.v2 .console.is-home { min-height: 0; } .app.v2 .console.is-home .home-below { flex: none; }
 /* [05] VOLT console and [06] Workflows as their own tabs */
 .orb-team { margin-bottom: 0; }
 .orb-team-h { margin: 0 0 2px; font-size: 8px; letter-spacing: 0.1em; color: var(--wb-mut, #8c95ae); text-transform: uppercase; font-weight: 700; }
 .orb-team-h span { float: right; font-weight: 400; letter-spacing: 0; text-transform: none; }
-.app.v2 .console.is-home .home-greeting::before { content: none; }
 .app.v2 .wfx { gap: 6px; }
 .app.v2 .wfx-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
 .app.v2 .wfx .page-title { font-size: 8px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--wb-teal); margin: 0; }

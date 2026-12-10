@@ -57,6 +57,12 @@ export interface RunRequest {
   projectId?: string;
   /** Files the user attached, already read to text by POST /api/attachments/extract. */
   attachments?: { name: string; text: string; uploadId?: string }[];
+  /**
+   * Which VOLT console sent the ask. Absent: the generic console, industry independent. "banking": the console under
+   * Industry solutions > Banking, which answers with the banking knowledge pack. Neither one decides whether the
+   * warehouse is queried: only a data question does (shared/dataQuestion.ts).
+   */
+  industry?: "banking";
   /** The chat's earlier turns (shared/followUp.ts), so follow-ups work even when the server lost the conversation. */
   history?: PriorTurn[];
 }

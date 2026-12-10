@@ -1,4 +1,5 @@
 import type { ActivityItem, Run } from "./runState";
+import { DATA_LINE } from "../shared/dataQuestion";
 
 /**
  * The Agent Stage scene: a compact agent-flow graph (You, Rudra, the specialists, the tool agents, Verifier, Output)
@@ -6,8 +7,8 @@ import type { ActivityItem, Run } from "./runState";
  * what the run already streams. Pure, so the component only draws it and the tests check it.
  */
 
-export type StationId = "web" | "analytics" | "kb" | "files" | "gates";
-export type IconId = "user" | "bot" | "web" | "tool" | "brain" | "file" | "shield" | "out";
+export type StationId = "web" | "analytics" | "kb" | "data" | "files" | "gates";
+export type IconId = "user" | "bot" | "web" | "tool" | "brain" | "db" | "file" | "shield" | "out";
 export type NodeState = "idle" | "active" | "done" | "failed";
 
 export interface FlowNode {
@@ -23,6 +24,8 @@ export interface FlowNode {
   agent: boolean;
   /** Specialists sit 50 apart, so their labels go beside the node instead of under it. */
   side: boolean;
+  /** The Databricks agent while nobody has called it: drawn dashed, "on call". */
+  onCall?: boolean;
 }
 
 export interface FlowEdge {
@@ -37,25 +40,29 @@ export interface FlowEdge {
 export interface Flow {
   nodes: FlowNode[];
   edges: FlowEdge[];
+  /** Rudra's data-question check for this run (shared/dataQuestion.ts): null until it is made. */
+  data: "yes" | "no" | null;
 }
 
 /** The SVG world the flow is drawn in. */
 export const FLOW_W = 760;
-export const FLOW_H = 230;
+export const FLOW_H = 262;
 export const COLUMNS: [number, string][] = [[36, "Query"], [130, "Plan"], [290, "Delegate"], [440, "Tools"], [575, "Verify"], [705, "Output"]];
 
 type Fixed = Omit<FlowNode, "caption" | "state" | "side"> & { role: string };
 const FIXED: Fixed[] = [
-  { id: "user", name: "You", role: "Asked", x: 36, y: 115, icon: "user", color: "#94a3b8", agent: false },
-  { id: "rudra", name: "Rudra", role: "Lead", x: 130, y: 115, icon: "bot", color: "#f5c542", agent: true },
-  { id: "web", name: "Researcher", role: "Web search", x: 440, y: 45, icon: "web", color: "#38bdf8", agent: false },
-  { id: "analytics", name: "Analyst", role: "Benchmarks", x: 440, y: 115, icon: "tool", color: "#2dd4bf", agent: false },
-  { id: "kb", name: "Memory", role: "Skills, knowledge", x: 440, y: 185, icon: "brain", color: "#a78bfa", agent: false },
-  { id: "files", name: "Builder", role: "Files", x: 575, y: 70, icon: "file", color: "#fb923c", agent: false },
-  { id: "gates", name: "Verifier", role: "Evidence gates", x: 575, y: 165, icon: "shield", color: "#7c90e8", agent: false },
-  { id: "out", name: "Output", role: "Answer", x: 705, y: 115, icon: "out", color: "#4ade80", agent: false },
+  { id: "user", name: "You", role: "Asked", x: 36, y: 130, icon: "user", color: "#94a3b8", agent: false },
+  { id: "rudra", name: "Rudra", role: "Lead", x: 130, y: 130, icon: "bot", color: "#f5c542", agent: true },
+  { id: "web", name: "Researcher", role: "Web search", x: 440, y: 42, icon: "web", color: "#38bdf8", agent: false },
+  { id: "analytics", name: "Analyst", role: "Benchmarks", x: 440, y: 102, icon: "tool", color: "#2dd4bf", agent: false },
+  { id: "kb", name: "Memory", role: "Skills, knowledge", x: 440, y: 162, icon: "brain", color: "#a78bfa", agent: false },
+  // Its own agent, outside the default mix: Rudra calls it only for a data question (Rakesh, 2026-12-10).
+  { id: "data", name: "Databricks agent", role: "On call", x: 440, y: 222, icon: "db", color: "#22d3ee", agent: false },
+  { id: "files", name: "Builder", role: "Files", x: 575, y: 80, icon: "file", color: "#fb923c", agent: false },
+  { id: "gates", name: "Verifier", role: "Evidence gates", x: 575, y: 180, icon: "shield", color: "#7c90e8", agent: false },
+  { id: "out", name: "Output", role: "Answer", x: 705, y: 130, icon: "out", color: "#4ade80", agent: false },
 ];
-const SPEC_Y = [58, 108, 158, 206];
+const SPEC_Y = [60, 116, 172, 228];
 const SPEC_COLORS = ["#ff9e2c", "#2dd4bf", "#60a5fa", "#7c90e8"];
 const SPEC_X = 290;
 
@@ -78,6 +85,11 @@ const TOOL_STATION: Record<string, StationId> = {
   list_templates: "kb",
   create_file: "files",
   build_accounting_hub: "files",
+  warehouse_query: "data",
+  bigquery_datasets: "data",
+  bigquery_schema: "data",
+  bigquery_lineage: "data",
+  bigquery_query: "data",
 };
 
 export function toolStation(name: string): StationId | undefined {
@@ -106,6 +118,9 @@ export function describeTool(name: string, detail = ""): string {
     case "create_file": return "Building the file";
     case "build_accounting_hub": return "Building the hub page";
     case "consult_agent": return d ? `Briefing ${d}` : "Briefing a specialist";
+    case "warehouse_query": case "bigquery_query": return "Reading the warehouse";
+    case "bigquery_datasets": case "bigquery_schema": return "Reading the table list";
+    case "bigquery_lineage": return "Reading lineage";
     default: return name.replace(/_/g, " ");
   }
 }
@@ -157,7 +172,7 @@ function caption(activity: ActivityItem[], fallback: string): string {
   if (a.kind === "fallback") return "Retrying on a backup model";
   return a.text;
 }
-const STATION_NAME: Record<StationId, string> = { web: "Researcher", analytics: "Analyst", kb: "Memory", files: "Builder", gates: "Verifier" };
+const STATION_NAME: Record<StationId, string> = { web: "Researcher", analytics: "Analyst", kb: "Memory", data: "Databricks agent", files: "Builder", gates: "Verifier" };
 
 /** A tool call seen in the run, with the node that made it. */
 export interface Call {
@@ -208,10 +223,12 @@ export function flowScene(run: Run, gates?: { passed: number; total: number }): 
   };
 
   set("user", { state: "done" });
+  const data = dataAnswer(run);
   set("rudra", {
     state: running ? "active" : run.state === "stopped" ? "failed" : "done",
-    caption: running ? caption(run.activity, "Planning") : run.state === "stopped" ? "Stopped" : "Done",
+    caption: running ? caption(run.activity, "Planning") : `${run.state === "stopped" ? "Stopped" : "Done"}${data ? ` · data? ${data}` : ""}`,
   });
+  set("data", { onCall: true, caption: data === "yes" ? "Called" : "On call" });
 
   const currentPhase = run.phases.length - 1;
   const lanes = run.laneOrder.map((id) => run.lanes[id]).filter(Boolean);
@@ -234,7 +251,9 @@ export function flowScene(run: Run, gates?: { passed: number; total: number }): 
 
   // The faint routes every run can take, so the structure reads before anything happens.
   edge("user", "rudra", "done");
-  for (const s of ["web", "analytics", "kb", "files", "gates"]) edge("rudra", s, "idle");
+  for (const s of ["web", "analytics", "kb", "data", "files", "gates"]) edge("rudra", s, "idle");
+  // Called but no statement back yet: the link is live, so a reader sees Rudra reach for data.
+  if (data === "yes") edge("rudra", "data", running ? "on" : "done");
   edge("files", "gates", "idle");
   edge("gates", "out", "idle");
   for (const l of onFloor) edge("rudra", l.id, nodes.get(l.id)!.state === "active" ? "on" : "done");
@@ -245,6 +264,7 @@ export function flowScene(run: Run, gates?: { passed: number; total: number }): 
     const live = c.pending && running;
     edge(from, c.to, live ? "on" : "done");
     const n = nodes.get(c.to)!;
+    if (c.to === "data") set("data", { onCall: false });
     if (live) set(c.to, { state: "active", caption: clip(c.label) });
     else if (n.state !== "active") set(c.to, { state: "done", caption: clip(c.result || c.label) });
     if (c.to === "files" && !c.pending) edge("files", "gates", "done");
@@ -261,8 +281,26 @@ export function flowScene(run: Run, gates?: { passed: number; total: number }): 
     edge("gates", "out", "done");
   }
 
+  // A data question with no read back (demo mode, or a refused statement) still shows the agent was called.
+  if (data === "yes" && nodes.get("data")!.state === "idle") set("data", { onCall: false, state: running ? "active" : "done" });
+  if (nodes.get("data")!.state !== "idle") edge("data", "gates", running && nodes.get("data")!.state === "active" ? "on" : "done");
+
   for (const n of nodes.values()) n.caption = clip(n.caption);
-  return { nodes: [...nodes.values()], edges: [...edges.values()] };
+  return { nodes: [...nodes.values()], edges: [...edges.values()], data };
+}
+
+/** Rudra's data-question answer, from its status line (shared/dataQuestion.ts). */
+export function dataAnswer(run: Run): "yes" | "no" | null {
+  const line = run.activity.find((a) => a.kind === "status" && DATA_LINE.test(a.text));
+  return line ? (DATA_LINE.exec(line.text)![1] as "yes" | "no") : null;
+}
+
+/** The graph before any ask: every agent idle, the Databricks agent on call. */
+export function idleScene(): Flow {
+  const nodes = FIXED.map((f) => ({ ...f, caption: f.role, state: "idle" as const, side: false, onCall: f.id === "data" }));
+  const color = (id: string) => FIXED.find((f) => f.id === id)!.color;
+  const edges: FlowEdge[] = [["user", "rudra"], ["rudra", "web"], ["rudra", "analytics"], ["rudra", "kb"], ["rudra", "data"], ["rudra", "files"], ["rudra", "gates"], ["files", "gates"], ["gates", "out"]].map(([from, to]) => ({ id: `${from}>${to}`, from, to, state: "idle", color: color(from) }));
+  return { nodes, edges, data: null };
 }
 
 type Point = { x: number; y: number; id: string };

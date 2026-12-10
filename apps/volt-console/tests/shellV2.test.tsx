@@ -34,7 +34,7 @@ describe("demo bar docked at the bottom", () => {
     expect(html).toContain("Start ▶");
     for (const s of uc.steps) expect(html).toContain(s.label);
   });
-  it("is always rendered, outside the screen", () => {
-    expect(appShell).toMatch(/<\/TemplateContext\.Provider>\s*<DemoBar useCase=\{useCase\} at=\{demo\}/);
+  it("is rendered outside the screen, on every page but the two VOLT chats", () => {
+    expect(appShell).toMatch(/<\/TemplateContext\.Provider>\s*\{view !== "console" && view !== "assistant" && <DemoBar useCase=\{useCase\} at=\{demo\}/);
   });
 });
