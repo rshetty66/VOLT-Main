@@ -18,7 +18,7 @@
   --gold: #e8b94a;     /* swarna */
   --orange: #e0452b;   /* sindoor, attention and gaps only */
   --teal: #7c90e8;     /* neel */
-  --violet: #de7fa0;   /* kamal */
+  --violet: #a78bfa;   /* violet; was a pink "kamal", and VOLT has no pink */
   --chandan: #d3b58a;
   --on-light: #0a0805;
   --line: rgba(244, 226, 196, 0.12);
@@ -40,7 +40,7 @@
 :root[data-theme="light"] {
   --void: #f7f0e4; --surface: #fffdf8; --elevated: #f1e7d6; --surface-2: #efe3cf; --border: #d6bf9c;
   --muted: #6b5540; --body: #3d2f20; --heading: #1b1208; --primary: #1b1208;
-  --accent: #b5641a; --gold: #8a6412; --orange: #b3301a; --teal: #3f4a9e; --violet: #a8446a; --chandan: #8a6b47;
+  --accent: #b5641a; --gold: #8a6412; --orange: #b3301a; --teal: #3f4a9e; --violet: #6d4fc2; --chandan: #8a6b47;
   --on-light: #ffffff; --ok: #0f7b83; --warn: #c2410c;
   --line: rgba(15, 20, 36, 0.12); --line-strong: rgba(15, 20, 36, 0.28);
   --tint-02: rgba(15, 20, 36, 0.02); --tint-04: rgba(15, 20, 36, 0.04); --tint-05: rgba(15, 20, 36, 0.05); --tint-06: rgba(15, 20, 36, 0.06); --tint-08: rgba(15, 20, 36, 0.08);

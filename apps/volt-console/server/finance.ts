@@ -339,12 +339,12 @@ export const financeRouter = () => {
     try {
       const map = await readSchemaMap();
       if (map.mode !== "live") {
-        res.status(503).json({ error: "The schema map reads Unity Catalog live; the SQL warehouse is not connected", reason: map.reason });
+        res.status(424).json({ error: "The schema map reads Unity Catalog live; the SQL warehouse is not connected", reason: map.reason });
         return;
       }
       res.json(map);
     } catch (e) {
-      res.status(502).json({ error: "Unity Catalog did not answer", detail: e instanceof Error ? e.message : String(e) });
+      res.status(424).json({ error: "Unity Catalog did not answer", detail: e instanceof Error ? e.message : String(e) });
     }
   });
 

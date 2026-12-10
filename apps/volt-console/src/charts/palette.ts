@@ -45,7 +45,7 @@ export const DARK: Palette = {
   positive: "#8f9ede",
   negInk: "#f0775c",
   tile: "#0a0805",
-  cats: ["#ff9e2c", "#e8b94a", "#7c90e8", "#de7fa0", "#d3b58a", "#e0452b"],
+  cats: ["#ff9e2c", "#e8b94a", "#7c90e8", "#2dd4bf", "#d3b58a", "#e0452b"],
   font,
 };
 
@@ -65,7 +65,7 @@ export const LIGHT: Palette = {
   positive: "#3f4a9e",
   negInk: "#b3301a",
   tile: "#f7f0e4",
-  cats: ["#1b1208", "#a8551a", "#3f4a9e", "#a8446a", "#8a6412", "#b3301a"],
+  cats: ["#1b1208", "#a8551a", "#3f4a9e", "#0f766e", "#8a6412", "#b3301a"],
   font,
 };
 
