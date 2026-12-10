@@ -58,6 +58,20 @@ describe("process flows from Databricks", () => {
       expect(flow.forecast).toEqual([{ bd: 2, complete: 1, total: 2 }, { bd: 5, complete: 1, total: 2 }]);
       expect(flow.missing).toEqual([]);
     });
+
+    it("falls back to the snapshot, with the warehouse's answer, when the task read is refused", async () => {
+      setTransport(async () => ({ status: 403, json: { message: "Invalid access token" } }));
+      const flow = await processFlow();
+      expect(flow.mode).toBe("snapshot");
+      expect(flow.missing[0]).toMatch(/fact_close_task failed: the warehouse refused the statement: HTTP 403/);
+    });
+
+    it("falls back to the snapshot when the table is missing", async () => {
+      setTransport(async () => ({ status: 200, json: { status: { state: "FAILED", error: { message: "[TABLE_OR_VIEW_NOT_FOUND] registry_close.fact_close_task" } } } }));
+      const flow = await processFlow();
+      expect(flow.mode).toBe("snapshot");
+      expect(flow.missing[0]).toMatch(/TABLE_OR_VIEW_NOT_FOUND/);
+    });
   });
 
   it("keeps judgement tasks with people and moves the rest to agents", () => {

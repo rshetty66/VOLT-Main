@@ -77,7 +77,14 @@ function fromSnapshot(reason: string): ProcessFlow {
 
 export async function processFlow(): Promise<ProcessFlow> {
   const taskSql = `SELECT period_name, stage_code, task_name, task_type, owner_role, status, due_bd, completed_bd, evidence FROM ${close()}.fact_close_task WHERE period_name = (SELECT max(period_name) FROM ${close()}.fact_close_task)`;
-  const first = await runStatement(taskSql, 1000);
+  let first: Awaited<ReturnType<typeof runStatement>>;
+  try {
+    first = await runStatement(taskSql, 1000);
+  } catch (err) {
+    // A warehouse that is set but refuses the read (bad token, wrong warehouse id, missing table) used to answer 502
+    // and blank the Close page. Draw the snapshot instead and say exactly what the warehouse answered.
+    return fromSnapshot(`the warehouse read of ${close()}.fact_close_task failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
   if (first.mode === "snapshot") return fromSnapshot(first.reason);
 
   const missing: string[] = [];
