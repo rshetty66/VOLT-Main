@@ -344,7 +344,9 @@ export const financeRouter = () => {
       }
       res.json(map);
     } catch (e) {
-      res.status(424).json({ error: "Unity Catalog did not answer", detail: e instanceof Error ? e.message : String(e) });
+      // Name the warehouse's own answer in `error`, which is what the screen shows (Rakesh saw only "did not answer").
+      const detail = e instanceof Error ? e.message : String(e);
+      res.status(424).json({ error: `Unity Catalog did not answer: ${detail}`, detail });
     }
   });
 
