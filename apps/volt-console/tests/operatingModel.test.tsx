@@ -7,7 +7,7 @@ import { OperatingModelView, STAGE_HOME, agentShare } from "../src/components/Op
 import { BENCHMARKS, CHANNELS, byChannel, categoryShift, efficiency, modelMix, rebalance, released, DEFAULT_ASSUMPTIONS, type Workforce } from "../shared/workforce";
 import { demoWorkforce, readWorkforce } from "../server/workforce";
 import { setTransport } from "../server/warehouse.js";
-import fimPillar from "../src/components/FimPillar.tsx?raw";
+import fimPillar from "../src/components/ViewsPillar.tsx?raw";
 
 const demo: Workforce = demoWorkforce("test");
 
@@ -75,5 +75,5 @@ describe("operating model view", () => {
     const raw = readFileSync(join(__dirname, "../server/knowledge/workforce/demo-workforce.json"), "utf8") + html;
     expect(raw).not.toMatch(/\bBMO\b|bank of montreal|pwc|deloitte|kpmg|\bEY\b|accenture|blackline|bedrock|anaplan|\bSAP\b|oracle/i);
   });
-  it("is a view in tab [03]", () => expect(fimPillar).toMatch(/\["operating", "Operating model"\]/));
+  it("is a view under Banking > Flows", () => expect(fimPillar).toMatch(/\["operating", "Operating model"\]/));
 });

@@ -1,19 +1,19 @@
 import { useState } from "react";
+import { BankingEvents } from "./BankingEvents";
 import { DataDashboard } from "./DataDashboard";
 import { FimLayerMap } from "./FimLayerMap";
 import { FimTraceExplorer } from "./FimTraceExplorer";
-import { FimWorkbench } from "./FimWorkbench";
-import { OperatingModel } from "./OperatingModel";
 
-export type FimTab = "workbench" | "layers" | "trace" | "operating" | "dashboard";
+export type FimTab = "lineage" | "trace" | "layers" | "dashboard";
 
 /**
- * Tab [03] FIM architecture & process flows. Views over the same Databricks finance model (wireframes v3): the
- * Workbench, the 3D layer map, the lineage trace of one number, the operating model, and the data dashboard.
+ * Banking > FIM & lineage (wireframes v8, approved by Rakesh 2026-12-10). The lineage flow comes first: its stages are
+ * the Databricks lineage columns, not fixed architecture boxes. Then the trace of one number, the 3D layer map and
+ * the data dashboard over the same snapshot.
  */
-export function FimPillar({ initial = "workbench" }: { initial?: FimTab } = {}) {
+export function FimPillar({ initial = "lineage" }: { initial?: FimTab } = {}) {
   const [tab, setTab] = useState<FimTab>(initial);
-  const tabs: [FimTab, string][] = [["workbench", "Workbench"], ["layers", "3D layer map"], ["trace", "Lineage trace"], ["operating", "Operating model"], ["dashboard", "Data dashboard"]];
+  const tabs: [FimTab, string][] = [["lineage", "Lineage"], ["trace", "Lineage trace"], ["layers", "3D layer map"], ["dashboard", "Data dashboard"]];
   return (
     <div className="fim-pillar">
       <div className="wb-views" role="tablist" aria-label="FIM views">
@@ -21,7 +21,7 @@ export function FimPillar({ initial = "workbench" }: { initial?: FimTab } = {}) 
           <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
-      {tab === "workbench" ? <FimWorkbench /> : tab === "layers" ? <FimLayerMap onOpenTrace={() => setTab("trace")} /> : tab === "trace" ? <FimTraceExplorer /> : tab === "operating" ? <OperatingModel /> : <DataDashboard />}
+      {tab === "lineage" ? <BankingEvents page="lineage" /> : tab === "layers" ? <FimLayerMap onOpenTrace={() => setTab("trace")} /> : tab === "trace" ? <FimTraceExplorer /> : <DataDashboard />}
     </div>
   );
 }

@@ -31,11 +31,13 @@ import { Icon, Ring } from "./components/Icon";
 import { setupProgress, setupSteps } from "./setup";
 import { kpiScorecard } from "./charts/results";
 import { errText } from "./netGuard";
-import { PILLARS, pillarOf, presentDefault } from "./pillars";
+import { NAV, navOf, presentDefault } from "./pillars";
+import { BankingEvents } from "./components/BankingEvents";
+import { SkillFinder } from "./components/SkillFinder";
 import { OrchestrationBrief } from "./components/OrchestrationBrief";
 
 /** The four pillars' screens, plus the screens being folded into them (see pillars.ts) and Usage in the account menu. */
-export type View = "process" | "fim" | "telemetry" | "console" | "workflows" | "templates" | "history" | "usage" | "uploads" | "projects" | "architect" | "approvals";
+export type View = "process" | "fim" | "telemetry" | "skills" | "events" | "accounting" | "console" | "workflows" | "templates" | "history" | "usage" | "uploads" | "projects" | "architect" | "approvals";
 
 export function App() {
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
@@ -287,12 +289,40 @@ export function App() {
   const steps = setupSteps({ uploads: uploadCount, memory: memoryCount, templates: templates.length, chats: history.length + runs.length });
   const progress = setupProgress(steps);
   const spend = usageTotals(chatUsage([...history, ...runs.filter((r) => !history.some((h) => h.id === r.id))])).cost;
-  // The rail is the four pillars and nothing else (see pillars.ts). Usage lives in the account menu.
-  const activePillar = pillarOf(view);
+  // The side bar (see pillars.ts): Workspace, Industry solutions > Banking, Admin.
+  const activeNav = navOf(view);
   const banner = !present && !bannerOff && view !== "console" ? (!live ? { text: "VOLT is in demo mode: routing is real, the written analysis is simulated.", cta: "", go: undefined } : null) : null;
 
   return (
-    <div className="app v2">
+    <div className="app v2 has-side">
+      <aside className="side-nav" aria-label="Main">
+        <div className="brand">
+          <img className="brand-mark" src="/brand/volt-mark.png" alt="VOLT" />
+        </div>
+        {NAV.map((g) => (
+          <div key={g.title} className="sn-group">
+            <div className="sn-h">{g.title}</div>
+            {g.industry && (
+              <div className={`sn-item sn-industry${g.items.some((n) => n.id === activeNav) ? " on" : ""}`}>
+                <Icon name="ledger" size={14} /> {g.industry}
+              </div>
+            )}
+            <div className={g.industry ? "sn-subs" : undefined}>
+              {g.items.map((n) => (
+                <button key={n.id} className={`sn-item${activeNav === n.id ? " on" : ""}`} aria-current={activeNav === n.id ? "page" : undefined} title={n.full} onClick={() => { setFocus((f) => ({ tab: "", n: f.n + 1 })); n.id === "usage" ? goUsage("usage") : setView(n.view); }}>
+                  {!g.industry && <Icon name={n.icon} size={14} />} {n.label}
+                </button>
+              ))}
+            </div>
+            {g.soon?.map((x) => (
+              <div key={x} className="sn-item sn-soon" aria-disabled="true">
+                <Icon name="ledger" size={14} /> {x} <span>soon</span>
+              </div>
+            ))}
+          </div>
+        ))}
+        <div className="sn-foot">{present ? "Client-safe" : "Admin view"} ● Data: Databricks</div>
+      </aside>
       <header className="topbar">
         {banner && (
           <div className="banner" role="status">
@@ -308,9 +338,6 @@ export function App() {
             </button>
           </div>
         )}
-        <div className="brand">
-          <img className="brand-mark" src="/brand/volt-mark.png" alt="VOLT" />
-        </div>
         <UseCaseSwitcher
           engagements={projects.length ? projects : [{ id: projectId, name: "General" }]}
           engagementId={projectId}
@@ -319,14 +346,6 @@ export function App() {
           useCaseId={useCase.id}
           onUseCase={(id) => (setUseCaseId(id), setDemo(null))}
         />
-        {/* The four pillars as numbered tabs, in demo order (wireframes v2): nothing else is top-level navigation. */}
-        <nav className="ptabs" aria-label="Main">
-          {PILLARS.map((p) => (
-            <button key={p.id} className={activePillar === p.id ? "on" : ""} aria-current={activePillar === p.id ? "page" : undefined} onClick={() => { setFocus((f) => ({ tab: "", n: f.n + 1 })); setView(p.view); }} title={p.full}>
-              [{p.num}] {p.label}
-            </button>
-          ))}
-        </nav>
         <div className="wb-status" aria-label="Status">
           Mode: <b>{live ? "Live agentic flow" : "Demo"}</b> · Scenario: <b>{useCase.name}</b> · Data: <b>Databricks</b>
         </div>
@@ -456,9 +475,9 @@ export function App() {
       <TemplateContext.Provider value={activeTemplate}>
       <div className="shell-body">
       <main className="main">
-        {(view === "telemetry" || view === "approvals") && (
-          <div className="pf-toggle orch-tabs" role="tablist" aria-label="Telemetry and approvals">
-            {([["telemetry", "Telemetry"], ["approvals", "Approvals inbox"]] as const).map(([v, label]) => (
+        {(view === "process" || view === "telemetry" || view === "approvals") && (
+          <div className="pf-toggle orch-tabs" role="tablist" aria-label="Close views">
+            {([["process", "Close process"], ["telemetry", "Agent telemetry"], ["approvals", "Approvals inbox"]] as const).map(([v, label]) => (
               <button key={v} role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => setView(v)}>{label}</button>
             ))}
           </div>
@@ -469,9 +488,12 @@ export function App() {
         {view === "console" && (
           <Console setup={steps} onNavigate={(v) => setView(v as View)} recent={history.slice(0, 8)} onOpenRecent={openRun} catalog={catalog} runs={runs} target={target} setTarget={setTarget} live={live} onStart={start} onStop={stop} onOpenAgent={setOpenAgent} userName={me} seed={seed} />
         )}
-        {view === "architect" && <ViewsPillar key={`v${focus.n}`} initial={(["map", "arch", "life"].includes(focus.tab) ? focus.tab : "map") as "map" | "arch" | "life"} />}
+        {view === "architect" && <ViewsPillar key={`v${focus.n}`} initial={(["map", "arch", "life", "operating"].includes(focus.tab) ? focus.tab : "map") as "map" | "arch" | "life" | "operating"} />}
         {view === "process" && <ProcessFlows key={`p${focus.n}`} future={focus.tab === "future"} />}
-        {view === "fim" && <FimPillar key={`f${focus.n}`} initial={focus.tab === "trace" ? "trace" : "workbench"} />}
+        {view === "fim" && <FimPillar key={`f${focus.n}`} initial={focus.tab === "trace" ? "trace" : "lineage"} />}
+        {view === "events" && <BankingEvents page="events" />}
+        {view === "accounting" && <BankingEvents page="accounting" />}
+        {view === "skills" && <SkillFinder catalog={catalog} onOpenAgent={setOpenAgent} />}
         {view === "workflows" && <Workflows key={projectId} projectId={projectId} catalog={catalog} live={live} onLaunch={start} onOpenAgent={setOpenAgent} />}
         {view === "templates" && <Templates templates={templates} refresh={refreshTemplates} activeTemplate={activeTemplate} setActiveTemplate={setActiveTemplate} />}
         {view === "history" && (

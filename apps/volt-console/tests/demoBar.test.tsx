@@ -5,7 +5,7 @@ import appShell from "../src/App.tsx?raw";
 import { USE_CASES } from "../shared/useCases";
 import { DemoBar } from "../src/components/DemoBar";
 import { LifecycleView, byLob, reach, type CoverageRow } from "../src/components/ViewsPillar";
-import { pillarOf } from "../src/pillars";
+import { navOf as pillarOf } from "../src/pillars";
 import snapshot from "../server/knowledge/finance/finance.json";
 
 describe("use case", () => {

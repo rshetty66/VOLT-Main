@@ -1,42 +1,51 @@
 import { describe, expect, it } from "vitest";
 import appShell from "../src/App.tsx?raw";
-import { readdirSync } from "node:fs";
-import { PILLARS, pillarOf, presentDefault } from "../src/pillars";
+import { readdirSync, readFileSync } from "node:fs";
+import { NAV, NAV_ITEMS, navOf, presentDefault } from "../src/pillars";
 
-describe("numbered top tabs (wireframes v2; v6 added [05] VOLT console and [06] Workflows)", () => {
-  it("has exactly the six tabs, in demo order", () => {
-    expect(PILLARS.map((p) => `${p.num} ${p.label}`)).toEqual(["01 Process flows", "02 Finance process taxonomy", "03 FIM architecture & process flows", "04 Agentic telemetry & approvals", "05 VOLT console", "06 Workflows"]);
+describe("side bar navigation (Rakesh 2026-12-10, wireframes v7/v8)", () => {
+  it("has Workspace, Industry solutions > Banking and Admin, in his order", () => {
+    expect(NAV.map((g) => `${g.title}: ${g.items.map((n) => n.label).join(", ")}`)).toEqual([
+      "Workspace: VOLT console, Workflows, Skill finder",
+      "Industry solutions: Close, Business events, Accounting events, FIM & lineage, Flows",
+      "Admin: Chat history, Knowledge base, Usage",
+    ]);
+    expect(NAV[1].industry).toBe("Banking");
+    expect(NAV[1].soon).toEqual(["Insurance", "Asset management"]);
   });
 
-  it("maps each pillar's screens back to it; only Usage sits outside", () => {
-    expect(pillarOf("process")).toBe("process");
-    expect(pillarOf("workflows")).toBe("workflows");
-    expect(pillarOf("telemetry")).toBe("orchestration");
-    expect(pillarOf("fim")).toBe("fim");
-    expect(pillarOf("approvals")).toBe("orchestration");
-    expect(pillarOf("console")).toBe("console");
-    expect(pillarOf("history")).toBe("console");
-    expect(pillarOf("architect")).toBe("views");
-    expect(pillarOf("templates")).toBe("views");
-    expect(pillarOf("usage")).toBeNull();
+  it("gives every screen a side bar entry", () => {
+    expect(navOf("process")).toBe("close");
+    expect(navOf("telemetry")).toBe("close");
+    expect(navOf("approvals")).toBe("close");
+    expect(navOf("events")).toBe("events");
+    expect(navOf("accounting")).toBe("accounting");
+    expect(navOf("fim")).toBe("fim");
+    expect(navOf("architect")).toBe("flows");
+    expect(navOf("templates")).toBe("flows");
+    expect(navOf("console")).toBe("console");
+    expect(navOf("projects")).toBe("console");
+    expect(navOf("skills")).toBe("skills");
+    expect(navOf("history")).toBe("history");
+    expect(navOf("uploads")).toBe("uploads");
+    expect(navOf("usage")).toBe("usage");
+    expect(new Set(NAV_ITEMS.map((n) => n.view)).size).toBe(NAV_ITEMS.length);
   });
 
-  it("puts nothing in the top tabs but the pillars, and has no side rail", () => {
-    const tabs = appShell.match(/<nav className="ptabs"[\s\S]*?<\/nav>/)?.[0] ?? "";
-    expect(tabs).toMatch(/PILLARS\.map\(/);
-    expect(tabs).not.toMatch(/<details|More/);
-    expect(appShell).not.toMatch(/className="nav rail"/);
+  it("has no top tabs any more: the side bar is the only navigation", () => {
+    expect(appShell).not.toMatch(/className="ptabs"/);
+    expect(appShell).toMatch(/<aside className="side-nav"/);
   });
 
-  it("has deleted the seven cut screens (2026-12-09 hard cut)", () => {
+  it("restores Skill finder, keeps the other cut screens deleted", () => {
     const files = readdirSync(new URL("../src/components", import.meta.url));
-    for (const f of ["Services", "Analytics", "FinancialAnalytics", "Studio", "SkillFinder", "ReferenceNav", "Health"]) expect(files, f).not.toContain(`${f}.tsx`);
-    expect(appShell).not.toMatch(/<Agents |SkillFinder|Agent Registry/);
+    expect(files).toContain("SkillFinder.tsx");
+    for (const f of ["Services", "Analytics", "FinancialAnalytics", "Studio", "ReferenceNav", "Health", "ProductView", "FinanceStudio", "LifecycleExplorer", "LedgerReview"]) expect(files, f).not.toContain(`${f}.tsx`);
   });
 
-  it("has cut the screens folded into the pillars (PR 7)", () => {
-    const files = readdirSync(new URL("../src/components", import.meta.url));
-    for (const f of ["ProductView", "FinanceStudio", "LifecycleExplorer", "LedgerReview"]) expect(files, f).not.toContain(`${f}.tsx`);
+  it("names no vendor on the Skill finder suggestions", () => {
+    const src = readFileSync(new URL("../src/components/SkillFinder.tsx", import.meta.url), "utf8");
+    expect(src).not.toMatch(/Workday|SAP|Oracle|Murex|Temenos|TSYS/);
   });
 
   it("defaults to client-safe unless this browser explicitly turned it off", () => {
