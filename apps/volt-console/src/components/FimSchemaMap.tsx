@@ -1,160 +1,327 @@
 import { useEffect, useMemo, useState } from "react";
 import { getJSON } from "../api";
 import { errText } from "../netGuard";
-import { CARD_W, layoutSchema, type Placed } from "../../shared/schemaLayout";
+import {
+  defaultFocus,
+  findPath,
+  joinSql,
+  keyOf,
+  linkBetween,
+  linkCounts,
+  neighbours,
+  questions,
+  sayLink,
+  shared,
+  type XJoin,
+  type XTable,
+} from "../../shared/schemaExplorer";
 
 /**
- * FIM & lineage > Schema map (wireframe v10, 2D only): every table in the finance model's Unity Catalog schemas, its
- * first columns, and the joins table lineage records between them. Click a table to light its joins and read it in
- * the inspector. Read live from /api/finance/schema; nothing on this screen is a fixed list.
+ * FIM & lineage > Schema map as a join explorer (wireframe v16, Rakesh 2026-12-10: "not readable, show links, what is
+ * the purpose"). One focus table in the middle with its columns; tables it reads from on the left and tables built
+ * from it on the right, each saying which columns join them. Click a table to walk the next hop. Every card and link
+ * is read live from Unity Catalog through /api/finance/schema; no table is named in this file. Under the graph, the
+ * focus table's real rows, a page at a time, from /api/finance/schema/rows ("tables drill should show data").
  */
+interface RowsPage {
+  columns: string[];
+  rows: Record<string, unknown>[];
+  offset: number;
+  more: boolean;
+}
+const ROW_COLS = 9; // columns that fit the strip; link columns first
+
+export function SampleRows({ table, first }: { table: string; first: Set<string> }) {
+  const [offset, setOffset] = useState(0);
+  const [page, setPage] = useState<RowsPage | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => setOffset(0), [table]);
+  useEffect(() => {
+    if (!table) return;
+    let live = true;
+    setPage(null);
+    setError("");
+    getJSON<RowsPage>(`/api/finance/schema/rows?table=${encodeURIComponent(table)}&offset=${offset}`).then(
+      (p) => live && setPage(p),
+      (e) => live && setError(errText(e)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [table, offset]);
+  const cols = page ? [...page.columns].sort((a, b) => Number(first.has(b)) - Number(first.has(a))).slice(0, ROW_COLS) : [];
+  const cell = (v: unknown) => (v === null || v === undefined ? "–" : String(v));
+  return (
+    <div className="sx-rows">
+      <div className="sx-rows-h">
+        <b>Data in {table.split(".").pop()}</b>
+        {page && (
+          <i>
+            rows {page.rows.length ? page.offset + 1 : 0}–{page.offset + page.rows.length} · {cols.length} of {page.columns.length} columns · read live from Databricks
+          </i>
+        )}
+        <span className="sx-pager">
+          <button disabled={!offset} onClick={() => setOffset(Math.max(0, offset - 8))} aria-label="Previous rows">‹ Prev</button>
+          <button disabled={!page?.more} onClick={() => setOffset(offset + 8)} aria-label="Next rows">Next ›</button>
+        </span>
+      </div>
+      {error ? (
+        <div className="sx-more-t">The rows could not be read: {error}</div>
+      ) : !page ? (
+        <div className="sx-more-t">Reading rows from Databricks…</div>
+      ) : !page.rows.length ? (
+        <div className="sx-more-t">This table has no rows{offset ? " past this page" : ""}.</div>
+      ) : (
+        <table>
+          <thead>
+            <tr>{cols.map((c) => <th key={c} className={first.has(c) ? "k" : ""}>{c}</th>)}</tr>
+          </thead>
+          <tbody>
+            {page.rows.map((r, i) => (
+              <tr key={i}>{cols.map((c) => <td key={c} title={cell(r[c])}>{cell(r[c])}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
 interface SchemaMapData {
   catalog: string;
   schemas: string[];
-  tables: { schema: string; table: string; columns: { name: string; type: string }[]; total_columns: number }[];
-  joins: { from: string; to: string; on: string[] }[];
+  tables: XTable[];
+  joins: XJoin[];
 }
 
-const PAL = ["#38bdf8", "#2dd4bf", "#a78bfa", "#f5c542", "#fb923c", "#4ade80", "#7c90e8", "#94a3b8"];
+const PAL = ["#38bdf8", "#4ade80", "#2dd4bf", "#a78bfa", "#f5c542", "#fb923c", "#7c90e8", "#94a3b8"];
+const SIDE = 5; // cards per side before "+N more"
+const VW = 860, VH = 470, CW = 200, CH = 66, FX = 330, FW = 200;
 
 export function FimSchemaMap() {
   const [data, setData] = useState<SchemaMapData | null>(null);
   const [error, setError] = useState("");
-  const [sel, setSel] = useState("");
+  const [focus, setFocus] = useState("");
+  const [trail, setTrail] = useState<string[]>([]);
+  const [link, setLink] = useState<XJoin | null>(null);
+  const [q, setQ] = useState("");
+  const [target, setTarget] = useState("");
   useEffect(() => {
     getJSON<SchemaMapData>("/api/finance/schema").then(setData, (e) => setError(errText(e)));
   }, []);
-  // Wrap tall schemas until the map is about as wide as the panel, so it fills the screen without scrolling.
-  const lay = useMemo(() => {
-    if (!data) return null;
-    let best = layoutSchema(data.tables);
-    for (let h = 600; h >= 120; h -= 20) {
-      const l = layoutSchema(data.tables, h);
-      if (Math.abs(l.width / l.height - 1.7) < Math.abs(best.width / best.height - 1.7)) best = l;
-    }
-    return best;
-  }, [data]);
+  const counts = useMemo(() => linkCounts(data?.joins ?? []), [data]);
   if (error) return <div className="empty">The schema map reads Unity Catalog live and could not: {error}</div>;
-  if (!data || !lay) return <div className="empty">Reading tables and joins from Unity Catalog…</div>;
+  if (!data) return <div className="empty">Reading tables and joins from Unity Catalog…</div>;
 
-  const at = new Map(lay.placed.map((p) => [p.key, p]));
-  const color = (band: number) => PAL[band % PAL.length];
-  const current = at.get(sel) ?? null;
-  const touches = (j: { from: string; to: string }) => !current || j.from === current.key || j.to === current.key;
-  const lit = new Set(current ? data.joins.filter(touches).flatMap((j) => [j.from, j.to]) : []);
-  const mine = current ? data.joins.filter(touches) : [];
+  const byKey = new Map(data.tables.map((t) => [keyOf(t), t]));
+  const color = (schema: string) => PAL[Math.max(0, data.schemas.indexOf(schema)) % PAL.length];
+  const cur = byKey.has(focus) ? focus : defaultFocus(data.tables, data.joins);
+  const ft = byKey.get(cur);
+  const { reads, builds } = neighbours(cur, data.joins);
+  const go = (k: string) => {
+    if (!byKey.has(k) || k === cur) return;
+    setTrail((t) => [...t.filter((x) => x !== k), cur].slice(-4));
+    setFocus(k);
+    setLink(null);
+  };
+  const sel = link ?? reads[0] ?? builds[0] ?? null;
+  const path = target ? findPath(cur, target, data.joins) : [];
+
+  // Focus card rows: link columns first (gold), then the rest.
+  const linkCols = new Set([...reads, ...builds].flatMap((j) => j.on));
+  const cols = ft ? [...ft.columns].sort((a, b) => Number(linkCols.has(b.name)) - Number(linkCols.has(a.name))) : [];
+  const shownCols = cols.slice(0, 16);
+  const FH = Math.min(VH - 40, 64 + shownCols.length * 20 + 30);
+  const FY = (VH - FH) / 2 + 10;
+  const rowY = (k: string) => {
+    const i = shownCols.findIndex((c) => c.name === k);
+    return i < 0 ? FY + 24 : FY + 60 + i * 20;
+  };
+  const place = (n: number) => {
+    const m = Math.min(n, SIDE);
+    const gap = Math.min(18, (VH - 50 - m * CH) / Math.max(1, m - 1));
+    const top = 40 + (VH - 40 - (m * CH + (m - 1) * gap)) / 2;
+    return (i: number) => top + i * (CH + gap);
+  };
+  const ly = place(reads.length), ry = place(builds.length);
+  const trim = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+
+  const card = (j: XJoin, side: "l" | "r", y: number) => {
+    const k = side === "l" ? j.from : j.to;
+    const t = byKey.get(k);
+    const c = color(t?.schema ?? "");
+    const x = side === "l" ? 20 : VW - 20 - CW;
+    const on = sel === j;
+    const key = j.on[0] ?? "";
+    const fy = key ? rowY(key) : FY + 24;
+    const path =
+      side === "l"
+        ? `M${x + CW},${y + CH / 2} C${x + CW + 60},${y + CH / 2} ${FX - 60},${fy} ${FX},${fy}`
+        : `M${FX + FW},${fy} C${FX + FW + 60},${fy} ${x - 60},${y + CH / 2} ${x},${y + CH / 2}`;
+    return (
+      <g key={`${side}${k}`} className={`sx-card${on ? " on" : ""}`}>
+        <path d={path} className={`sx-link${j.kind === "key" ? " key" : ""}${on ? " on" : ""}`} stroke={c} markerEnd="url(#sx-arrow)" onClick={() => setLink(j)} />
+        <g transform={`translate(${x},${y})`} onClick={() => go(k)} role="button" aria-label={`Focus ${k}`}>
+          <rect width={CW} height={CH} rx={7} stroke={on ? "#f5c542" : c} />
+          <text x={10} y={16} className="sx-sch" fill={c}>{t?.schema ?? k.split(".")[0]}</text>
+          <text x={10} y={33} className="sx-tn">{trim(t?.table ?? k, 28)}</text>
+          <text x={10} y={50} className="sx-on">{key ? trim(`joins on ${j.on.join(", ")}`, 34) : "lineage only, no shared key"}</text>
+          <text x={CW - 8} y={16} textAnchor="end" className="sx-n">{j.kind === "key" ? "key" : "lineage"}</text>
+        </g>
+      </g>
+    );
+  };
+
+  const list = data.schemas.map((s) => ({
+    s,
+    rows: data.tables
+      .filter((t) => t.schema === s && (!q || t.table.includes(q.toLowerCase())))
+      .sort((a, b) => (counts.get(keyOf(b)) ?? 0) - (counts.get(keyOf(a)) ?? 0) || a.table.localeCompare(b.table)),
+  }));
+  const qs = questions(data.tables, data.joins);
+  const crossSchema = reads.filter((j) => j.from.split(".")[0] !== cur.split(".")[0]).length;
 
   return (
-    <div className="sm">
-      <div className="bk-kpis">
-        {(
-          [
-            [data.schemas.length, "Schemas", "#38bdf8"],
-            [data.tables.length, "Tables", "#a78bfa"],
-            [data.tables.reduce((s, t) => s + t.total_columns, 0), "Columns", "#2dd4bf"],
-            [data.joins.length, "Joins (table lineage)", "#f5c542"],
-          ] as [number, string, string][]
-        ).map(([v, l, c]) => (
-          <span key={l} style={{ ["--c" as string]: c }}>
-            <b>{v.toLocaleString("en-US")}</b>
-            {l}
-          </span>
-        ))}
-      </div>
-      <div className="sm-body">
-        <div className="bk-sec sm-graph">
-          <h2>Tables, columns and joins in {data.catalog} · click a table</h2>
-          <svg viewBox={`-2 0 ${lay.width + 4} ${lay.height}`} preserveAspectRatio="xMidYMin meet" role="img" aria-label="Schema map">
-            {lay.bands.map((b, i) => (
-              <g key={b.schema}>
-                <rect x={b.x} y={0} width={b.w} height={lay.height} rx={6} fill={color(i)} fillOpacity={0.04} stroke={color(i)} strokeOpacity={0.35} />
-                <text x={b.x + 6} y={10} className="sm-band" fill={color(i)}>
-                  {b.schema}
+    <div className="sx">
+      <aside className="sx-left" aria-label="Pick a table">
+        {qs.length > 0 && (
+          <>
+            <h3>Start from a question</h3>
+            {qs.map((x) => (
+              <button key={x.q} className={`sx-q${x.key === cur ? " on" : ""}`} onClick={() => go(x.key)}>{x.q}</button>
+            ))}
+          </>
+        )}
+        <h3>Or pick a table</h3>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${data.tables.length} tables`} aria-label="Search tables" />
+        <div className="sx-list">
+          {list.map(({ s, rows }) =>
+            rows.length ? (
+              <div key={s}>
+                <b style={{ color: color(s) }}>{s}</b> <i>{rows.length} tables</i>
+                {rows.map((t) => {
+                  const k = keyOf(t);
+                  return (
+                    <button key={k} className={`sx-t${k === cur ? " on" : ""}`} onClick={() => go(k)}>
+                      <span>{t.table}</span>
+                      <i>{counts.get(k) ? `${counts.get(k)} links` : "no links"}</i>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null,
+          )}
+        </div>
+      </aside>
+
+      <section className="sx-mid">
+        <div className="sx-hdr">
+          <h1>How tables connect</h1>
+          <span className="st-pill g">{reads.length + builds.length} links on this table</span>
+          <span className="st-pill">{data.tables.length} tables · {data.joins.length} links in {data.catalog}</span>
+        </div>
+        <div className="sx-purpose">Pick a table. Left: tables it reads from. Right: tables built from it. Each line says which columns join them.</div>
+        <div className="sx-crumb">
+          {trail.map((k) => (
+            <button key={k} onClick={() => go(k)}>{k.split(".").pop()}</button>
+          ))}
+          <span className="on">{cur.split(".").pop()}</span>
+          <i>click a table to walk the next hop</i>
+        </div>
+        <div className="sx-graph">
+          <svg viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`${cur} and the tables it joins`}>
+            <defs>
+              <marker id="sx-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                <path d="M0,0 L8,4 L0,8z" fill="#c8cdd8" />
+              </marker>
+            </defs>
+            <text x={20} y={26} className="sx-cap">READS FROM · {reads.length}</text>
+            <text x={VW - 20 - CW} y={26} className="sx-cap">BUILDS · {builds.length}</text>
+            {reads.slice(0, SIDE).map((j, i) => card(j, "l", ly(i)))}
+            {builds.slice(0, SIDE).map((j, i) => card(j, "r", ry(i)))}
+            {reads.length > SIDE && <text x={20} y={VH - 6} className="sx-more">+{reads.length - SIDE} more in the panel</text>}
+            {builds.length > SIDE && <text x={VW - 20 - CW} y={VH - 6} className="sx-more">+{builds.length - SIDE} more in the panel</text>}
+            {!reads.length && <text x={20} y={VH / 2} className="sx-more">Nothing recorded as feeding this table.</text>}
+            {!builds.length && <text x={VW - 20 - CW} y={VH / 2} className="sx-more">Nothing recorded as built from it.</text>}
+            {ft && (
+              <g transform={`translate(${FX},${FY})`} className="sx-focus">
+                <rect width={FW} height={FH} rx={9} />
+                <text x={12} y={18} className="sx-sch" fill={color(ft.schema)}>{ft.schema} · focus</text>
+                <text x={12} y={38} className="sx-ftn">{trim(ft.table, 24)}</text>
+                {shownCols.map((c, i) => (
+                  <text key={c.name} x={12} y={64 + i * 20} className={`sx-col${linkCols.has(c.name) ? " k" : ""}`}>{trim(c.name, 28)}</text>
+                ))}
+                <text x={12} y={FH - 12} className="sx-more">
+                  {ft.total_columns > shownCols.length ? `+${ft.total_columns - shownCols.length} more · ` : ""}gold = in a link
                 </text>
               </g>
-            ))}
-            {data.joins.map((j) => {
-              const a = at.get(j.from);
-              const b = at.get(j.to);
-              if (!a || !b) return null;
-              const right = b.x >= a.x;
-              const x1 = right ? a.x + a.w : a.x;
-              const x2 = right ? b.x : b.x + b.w;
-              const y1 = a.y + 7;
-              const y2 = b.y + 7;
-              const m = (x1 + x2) / 2;
-              const on = current ? touches(j) : false;
-              return (
-                <g key={`${j.from}>${j.to}`} className={on ? "sm-j on" : current ? "sm-j off" : "sm-j"}>
-                  <path d={`M${x1},${y1} C${m},${y1} ${m},${y2} ${x2},${y2}`} />
-                  {on && j.on[0] && (
-                    <text x={m} y={(y1 + y2) / 2 - 2} textAnchor="middle" className="sm-jl">
-                      JOIN {j.on[0]}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-            {lay.placed.map((t: Placed) => {
-              const c = color(t.band);
-              const on = t.key === sel;
-              return (
-                <g key={t.key} className={`sm-t${on ? " on" : ""}${current && !on && !lit.has(t.key) ? " dim" : ""}`} onClick={() => setSel(on ? "" : t.key)} role="button" aria-label={t.key}>
-                  <rect x={t.x} y={t.y} width={CARD_W} height={t.h} rx={3} fill="#0b0d12" stroke={on ? "#f5c542" : c} />
-                  <rect x={t.x} y={t.y} width={CARD_W} height={12} rx={3} fill={c} fillOpacity={0.18} />
-                  <text x={t.x + 4} y={t.y + 8.5} className="sm-tn">
-                    {t.table.length > 26 ? `${t.table.slice(0, 25)}…` : t.table}
-                  </text>
-                  {t.columns.map((col, i) => (
-                    <text key={col.name} x={t.x + 5} y={t.y + 20 + i * 8.5} className={`sm-c${/_id$/.test(col.name) ? " k" : ""}`}>
-                      {col.name.length > 24 ? `${col.name.slice(0, 23)}…` : col.name}
-                    </text>
-                  ))}
-                  {t.total_columns > t.columns.length && (
-                    <text x={t.x + 5} y={t.y + 20 + t.columns.length * 8.5} className="sm-more">
-                      +{t.total_columns - t.columns.length} columns
-                    </text>
-                  )}
-                </g>
-              );
-            })}
+            )}
           </svg>
         </div>
-        <aside className="bk-sec sm-insp" aria-label="Table">
-          {current ? (
-            <>
-              <h2>{current.key}</h2>
-              <div className="sm-sub">{current.total_columns} columns · {mine.length} joins</div>
-              <h3>Columns</h3>
-              {current.columns.map((c) => (
-                <div className="sm-row" key={c.name}>
-                  <b>{c.name}</b>
-                  <span>{c.type}</span>
-                </div>
-              ))}
-              <h3>Joins</h3>
-              {mine.length ? (
-                mine.map((j) => (
-                  <div className="sm-row" key={`${j.from}>${j.to}`}>
-                    <b>{j.from === current.key ? `→ ${j.to}` : `← ${j.from}`}</b>
-                    <span>{j.on.join(", ") || "lineage edge"}</span>
-                  </div>
-                ))
-              ) : (
-                <div className="sm-sub">No lineage edge recorded for this table.</div>
-              )}
-            </>
-          ) : (
-            <>
-              <h2>How to read it</h2>
-              <div className="sm-sub">
-                Each band is a Unity Catalog schema; each card a table with its first columns (key columns in gold). Lines are the joins table
-                lineage records, so a line means a job wrote one table from the other. Click a table to see its columns and joins.
+        <SampleRows table={cur} first={linkCols} />
+        <div className="sx-path">
+          <b>Find a path</b> from <span className="st-pill">{cur.split(".").pop()}</span> to
+          <select value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Path target">
+            <option value="">pick a table</option>
+            {data.tables.filter((t) => counts.get(keyOf(t)) && keyOf(t) !== cur).map((t) => (
+              <option key={keyOf(t)} value={keyOf(t)}>{keyOf(t)}</option>
+            ))}
+          </select>
+          {target &&
+            (path.length > 1 ? (
+              <span className="sx-route">
+                {path.map((k, i) => (
+                  <span key={k}>
+                    {i > 0 && <em> › {linkBetween(path[i - 1], k, data.joins)?.on[0] ?? "lineage"} › </em>}
+                    <button onClick={() => go(k)}>{k.split(".").pop()}</button>
+                  </span>
+                ))}
+                <i> {path.length - 1} hops</i>
+              </span>
+            ) : (
+              <i>No chain of recorded links connects them.</i>
+            ))}
+        </div>
+      </section>
+
+      <aside className="sx-insp" aria-label="Selected link">
+        {sel ? (
+          <>
+            <h3>Selected link</h3>
+            <div className="sx-lt">{sel.from.split(".").pop()} <span>→</span> {sel.to.split(".").pop()}</div>
+            <p>{sayLink(sel)}</p>
+            <h3>Columns in common</h3>
+            {shared(byKey.get(sel.from), byKey.get(sel.to)).map((c) => (
+              <div className="sx-row" key={c.name}>
+                <b className={sel.on.includes(c.name) ? "k" : ""}>{c.name}</b>
+                <span>{c.type}</span>
               </div>
-            </>
-          )}
-        </aside>
-      </div>
+            ))}
+            <h3>Query it</h3>
+            <pre className="sx-sql">{joinSql(sel, data.catalog)}</pre>
+            <h3>Next</h3>
+            <button className="sx-next" onClick={() => go(sel.from === cur ? sel.to : sel.from)}>› Open {(sel.from === cur ? sel.to : sel.from).split(".").pop()} as the focus</button>
+            {reads.length + builds.length > 2 * SIDE && (
+              <>
+                <h3>All links</h3>
+                {[...reads, ...builds].map((j) => (
+                  <button key={`${j.from}>${j.to}`} className="sx-next" onClick={() => setLink(j)}>
+                    {j.from === cur ? `→ ${j.to.split(".").pop()}` : `← ${j.from.split(".").pop()}`}
+                  </button>
+                ))}
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <h3>No links recorded</h3>
+            <p>Unity Catalog has no lineage for this table and no other table carries its key. Pick a table with links on the left.</p>
+          </>
+        )}
+        <div className="sx-log">
+          <b>Lineage agent:</b> {cur.split(".").pop()} has {reads.length} inputs and {builds.length} outputs
+          {crossSchema ? `; ${crossSchema} input${crossSchema > 1 ? "s" : ""} from another schema` : ""}.
+        </div>
+      </aside>
     </div>
   );
 }

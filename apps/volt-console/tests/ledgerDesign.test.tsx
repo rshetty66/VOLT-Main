@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { lobGroups, OTHER, productFlow, tiles, topAccounts } from "../shared/ledgerDesign";
-import { cardHeight, layoutSchema } from "../shared/schemaLayout";
 import { buildSchemaMap } from "../server/schemaMap";
 import { LedgerStudioView, VariantPaths } from "../src/components/LedgerDesign";
 
@@ -68,13 +67,6 @@ describe("schema map from Unity Catalog rows", () => {
   it("keeps tables, column counts and de-duplicated joins on shared keys", () => {
     expect(map.schemas).toEqual(["registry", "registry_r2r"]);
     expect(map.tables.find((t) => t.table === "fact_event")?.total_columns).toBe(9);
-    expect(map.joins).toEqual([{ from: "registry.fact_instrument", to: "registry.fact_event", on: ["instrument_id"] }]);
-  });
-
-  it("lays every table out inside the height, one band per schema", () => {
-    const lay = layoutSchema(map.tables, 120);
-    expect(lay.bands.map((b) => b.schema)).toEqual(map.schemas);
-    expect(lay.placed).toHaveLength(map.tables.length);
-    expect(lay.placed.every((p) => p.y + p.h <= Math.max(120, 16 + cardHeight(p)))).toBe(true);
+    expect(map.joins).toEqual([{ from: "registry.fact_instrument", to: "registry.fact_event", on: ["instrument_id"], kind: "lineage" }]);
   });
 });

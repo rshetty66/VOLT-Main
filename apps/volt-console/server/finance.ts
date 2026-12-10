@@ -19,6 +19,7 @@
  *   GET /api/finance/close               BD0-BD7 and the consolidation bridge
  *   GET /api/finance/gaap                IFRS primary against US GAAP delta
  *   GET /api/finance/schema              tables, columns and joins, read live from Unity Catalog
+ *   GET /api/finance/schema/rows         one page of a finance-model table's rows (?table=schema.table&offset=n)
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -28,7 +29,7 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 import { ledgerBaseUrl, ledgerEnabled } from "./ledger.js";
-import { readSchemaMap } from "./schemaMap.js";
+import { readSampleRows, readSchemaMap } from "./schemaMap.js";
 
 const DATA_FILE = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -349,6 +350,25 @@ export const financeRouter = () => {
       // Name the warehouse's own answer in `error`, which is what the screen shows (Rakesh saw only "did not answer").
       const detail = e instanceof Error ? e.message : String(e);
       res.status(424).json({ error: `Unity Catalog did not answer: ${detail}`, detail });
+    }
+  });
+
+  // Drill into a table: a page of its real rows. Only finance-model tables by plain name (see sampleStatement).
+  router.get("/schema/rows", async (req, res) => {
+    try {
+      const page = await readSampleRows(String(req.query.table ?? ""), Number(req.query.offset ?? 0));
+      if (!page) {
+        res.status(400).json({ error: "Name a finance-model table as schema.table" });
+        return;
+      }
+      if ("mode" in page) {
+        res.status(424).json({ error: "Table rows are read live; the SQL warehouse is not connected", reason: page.reason });
+        return;
+      }
+      res.json(page);
+    } catch (e) {
+      const detail = e instanceof Error ? e.message : String(e);
+      res.status(424).json({ error: `Databricks did not return the rows: ${detail}`, detail });
     }
   });
 
