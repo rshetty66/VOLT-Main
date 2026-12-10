@@ -18,8 +18,8 @@ export function hops(f: Flow): { stage: StageId; title: string; sub: string; lin
   return [
     { stage: "src", title: sourceLabel(f.src), sub: f.event, lines: [`Event code ${f.arc}`, `${f.journals.toLocaleString("en-US")} journal lines`, `Debit ${money(f.dr)}`] },
     { stage: "land", title: "Staging & cleansing", sub: "Landing · bronze", lines: land.steps.slice(0, 4) },
-    { stage: "fsdf", title: "FSDF conformation", sub: "Databricks · silver", lines: [`Product ${f.product}`, `Domain ${f.domain}`, `Segment ${f.segment}`, `FIM line ${f.line} › ${f.line4}`] },
-    { stage: "hub", title: "Accounting rules engine", sub: "CoA mapping & rules", lines: [`Event ${f.event}`, `Rule ${f.fpr}`, `Dr ${f.rule_dr} / Cr ${f.rule_cr}`, "Sub-ledger: thick CoA"] },
+    { stage: "fsdf", title: "Product & domain", sub: "from the lineage row", lines: [`Product ${f.product}`, `Domain ${f.domain}`, `Segment ${f.segment}`, `FIM line ${f.line} › ${f.line4}`] },
+    { stage: "hub", title: `Posting rule ${f.fpr}`, sub: "from the lineage row", lines: [`Event ${f.event}`, `Rule ${f.fpr}`, `Dr ${f.rule_dr} / Cr ${f.rule_cr}`] },
     { stage: "gl", title: "GL posting", sub: "thin GL", lines: [`Post to ${f.account}`, f.account_name, "IFRS primary ledger"] },
     { stage: "mis", title: "Reporting", sub: "downstream", lines: [f.fs_line, `${f.segment} segment`, "Management & regulatory reporting"] },
   ];
@@ -141,7 +141,7 @@ export function TraceExplorerView({ flows, overview }: { flows: Flow[]; overview
       <section className="wb-sec te-drill" aria-label="Transaction drilldown inspector">
         <h2>Transaction drilldown inspector <span>{overview ? `Databricks snapshot · ${overview.generated}` : ""}</span></h2>
         <table className="te-table">
-          <thead><tr><th>Source value</th><th>Enriched (FSDF)</th><th>Rule entry (hub)</th><th>GL posted</th><th>Report impact</th></tr></thead>
+          <thead><tr><th>Source value</th><th>Product & domain</th><th>Posting rule</th><th>GL posted</th><th>Report impact</th></tr></thead>
           <tbody><tr>
             <td>{sourceLabel(f.src)} · {f.event}<br />{f.journals.toLocaleString("en-US")} lines · Dr {money(f.dr)}</td>
             <td>{f.product} · {f.domain}<br />segment {f.segment} · {f.line} › {f.line4}</td>

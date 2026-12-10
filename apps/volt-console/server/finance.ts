@@ -65,6 +65,8 @@ export type FinanceSnapshot = {
   lineage: {
     journals: number; lines: number; rules: number; fprs: number; taxonomy: number;
     accounts: number; journals_outside_lineage: number; domains: string[]; flows: Flow[];
+    /** Optional: the lineage stages in order, labelled from the Databricks column comments. */
+    stages?: { key: string; label: string }[];
   };
   fx: {
     lines: number; currencies: number; difference: number; explained: number;
@@ -323,6 +325,10 @@ export const financeRouter = () => {
       },
       flows: kept.slice(0, limit),
       truncated: kept.length > limit,
+      stages: snapshot!.lineage.stages ?? null,
+      gates: snapshot!.events.gates,
+      outside_lineage: snapshot!.lineage.journals_outside_lineage,
+      accounts_all: snapshot!.lineage.accounts,
     });
   });
 

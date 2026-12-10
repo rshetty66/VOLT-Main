@@ -3,6 +3,7 @@ import { getJSON } from "../api";
 import { FINANCE_TAXONOMY, HUMAN_RULE, agentCandidate, type ProcessArea } from "../../shared/financeTaxonomy";
 import { SolutionArchitect } from "./SolutionArchitect";
 import { sourceLabel } from "./FimWorkbench";
+import { OperatingModel } from "./OperatingModel";
 
 /**
  * Views pillar: the pictures a consultant puts in front of a client, drawn from the taxonomy and the Databricks data.
@@ -21,7 +22,7 @@ type Flow = { src: string; domain: string; journals: number; arc: string; fpr: s
 type Overview = { journals: { count: number; outside_lineage: number }; gates: { passed: number; total: number } };
 export type Overlay = "sourcing" | "agents" | "data";
 export type CoverageRow = { product: string; group: string; lob: string; events: number; instruments: number; journals: number; fim_lines: number; status: string };
-export type ViewsTab = "map" | "arch" | "life" | "designer";
+export type ViewsTab = "map" | "arch" | "life" | "designer" | "operating";
 
 /** The lifecycle stages a product passes through in the data, and how far it gets. */
 export const LIFE_STAGES = [
@@ -78,16 +79,17 @@ export function ViewsPillar({ initial = "map" }: { initial?: ViewsTab }) {
     <div className="vw">
       <div className="vw-bar">
         <div className="pf-toggle" role="tablist" aria-label="Views">
-          {([["map", "Capability map"], ["arch", "Architecture"], ["life", "Lifecycle"], ["designer", "Ledger designer"]] as const).map(([id, label]) => (
+          {([["map", "Capability map"], ["arch", "Architecture"], ["life", "Lifecycle"], ["operating", "Operating model"], ["designer", "Ledger designer"]] as const).map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
-        {tab !== "designer" && <button className="btn ghost sm vw-export" onClick={() => window.print()} title="Print or save this view as PDF">Export</button>}
+        {tab !== "designer" && tab !== "operating" && <button className="btn ghost sm vw-export" onClick={() => window.print()} title="Print or save this view as PDF">Export</button>}
       </div>
-      {error && tab !== "designer" && <div className="muted">Databricks data not loaded ({error}). The taxonomy still shows; data overlays are empty.</div>}
+      {error && tab !== "designer" && tab !== "operating" && <div className="muted">Databricks data not loaded ({error}). The taxonomy still shows; data overlays are empty.</div>}
       {tab === "map" && <CapabilityMap flows={flows} />}
       {tab === "arch" && <ArchitectureView flows={flows} overview={overview} />}
       {tab === "life" && <LifecycleView rows={coverage?.rows ?? []} withheld={coverage?.withheld ?? 0} />}
+      {tab === "operating" && <OperatingModel />}
       {tab === "designer" && <SolutionArchitect />}
     </div>
   );

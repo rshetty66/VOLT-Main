@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { RunTimeline, clampCursor, stepState, type Step } from "../src/components/RunTimeline";
 import { ApprovalsInbox, HIGH_MINOR, MEDIUM_MINOR, RISK_RULE, amountOf, byRisk, cad, riskOf, type Item } from "../src/components/ApprovalsInbox";
-import { pillarOf } from "../src/pillars";
+import { navOf as pillarOf } from "../src/pillars";
 
 const steps: Step[] = [
   { id: "a", who: "Lead", text: "planned the work", bad: false, pending: false },
@@ -72,6 +72,6 @@ describe("approvals by risk", () => {
   });
 
   it("sits under Orchestration", () => {
-    expect(pillarOf("approvals")).toBe("orchestration");
+    expect(pillarOf("approvals")).toBe("close");
   });
 });

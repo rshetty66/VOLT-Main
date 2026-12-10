@@ -1,49 +1,75 @@
 import type { View } from "./App";
 
 /**
- * The console's information architecture: four pillars on the rail, and nothing else.
+ * The console's navigation: a side bar again (Rakesh, 2026-12-10: "stick to original side bars"), approved as
+ * wireframes v7/v8.
  *
- * Decided with Rakesh on 2026-12-09 (product definition v2, then "hard cut now"): VOLT is a consultant platform
- * for client demos, and the whole app is Process flows, FIM, Orchestration and Views. Skills, agents and workflows
- * stay as the engine behind them. Seven screens were deleted (Services, Analytics, Financial analytics,
- * Intelligence Studio, Agent registry, Skill finder, Capability health). The screens listed in `also` are being
- * folded into their pillar by PRs 2-5 of the redesign; until then they open only from inside the pillar (for example
- * the setup checklist in Orchestration), never from the rail. Usage stays in the account menu.
+ *   Workspace           VOLT console, Workflows, Skill finder
+ *   Industry solutions  Banking > Close, Business events, Accounting events, FIM & lineage, Flows
+ *                       (Insurance and Asset management shown as coming soon)
+ *   Admin               Chat history, Knowledge base, Usage
  *
- * Wireframes v2 (approved by Rakesh 2026-12-09): the rail became numbered tabs in the top bar, in demo order, and the
- * labels read as a client would say them. Wireframes v3 (approved 2026-12-09, his "Finance Transformation
- * Workbench" reference) reordered them: [01] Process flows, [02] Finance process taxonomy, [03] FIM architecture &
- * process flows, [04] Agentic telemetry & approvals.
+ * `also` lists the screens that open from inside an entry, so the side bar keeps that entry highlighted. The file keeps
+ * its old name so imports stay put; the pillars of the 2026-12-09 redesign now live under Banking.
  */
-export type PillarId = "process" | "fim" | "orchestration" | "views" | "console" | "workflows";
+export type NavId = "console" | "workflows" | "skills" | "close" | "events" | "accounting" | "fim" | "flows" | "history" | "uploads" | "usage";
 
-export interface Pillar {
-  id: PillarId;
+export interface NavItem {
+  id: NavId;
   label: string;
-  /** The tab number shown before the label, in demo order. */
-  num: string;
-  /** Tooltip and accessible name. */
+  /** Tooltip and accessible description. */
   full: string;
-  /** The screen the pillar opens today. */
   view: View;
-  /** Rail icon name (components/Icon). */
+  /** Side bar icon name (components/Icon). */
   icon: string;
-  /** Screens being folded into this pillar, so the rail highlights it while they are open. */
   also: View[];
 }
 
-export const PILLARS: Pillar[] = [
-  { id: "process", num: "01", label: "Process flows", full: "Process flows: current and future state", view: "process", icon: "workflows", also: [] },
-  { id: "views", num: "02", label: "Finance process taxonomy", full: "Finance process taxonomy, architecture and lifecycle views", view: "architect", icon: "templates", also: ["templates"] },
-  { id: "fim", num: "03", label: "FIM architecture & process flows", full: "FIM architecture and process flows: the finance model in Databricks, stage by stage", view: "fim", icon: "ledger", also: [] },
-  { id: "orchestration", num: "04", label: "Agentic telemetry & approvals", full: "Agentic telemetry and approvals: agents run the work, people approve", view: "telemetry", icon: "agents", also: ["approvals"] },
-  { id: "console", num: "05", label: "VOLT console", full: "VOLT console: brief Rudra and the specialists, and read their answers", view: "console", icon: "console", also: ["history", "uploads", "projects"] },
-  { id: "workflows", num: "06", label: "Workflows", full: "Workflows: VOLT's multi-phase agent workflows, launched from one brief", view: "workflows", icon: "workflows", also: [] },
+export interface NavGroup {
+  title: string;
+  /** Present for an industry: its entries sit under it, indented. */
+  industry?: string;
+  items: NavItem[];
+  /** Industries not built yet, shown dimmed. */
+  soon?: string[];
+}
+
+export const NAV: NavGroup[] = [
+  {
+    title: "Workspace",
+    items: [
+      { id: "console", label: "VOLT console", full: "Brief Rudra and the specialists, and read their answers", view: "console", icon: "console", also: ["projects"] },
+      { id: "workflows", label: "Workflows", full: "VOLT's multi-phase agent workflows, launched from one brief", view: "workflows", icon: "workflows", also: [] },
+      { id: "skills", label: "Skill finder", full: "Find the VOLT skill pack for a task and read it", view: "skills", icon: "skills", also: [] },
+    ],
+  },
+  {
+    title: "Industry solutions",
+    industry: "Banking",
+    items: [
+      { id: "close", label: "Close", full: "The close, current and future state, with agent telemetry and the approvals inbox", view: "process", icon: "workflows", also: ["telemetry", "approvals"] },
+      { id: "events", label: "Business events", full: "What happens in the bank, which system raises it, and the journals it creates", view: "events", icon: "analytics", also: [] },
+      { id: "accounting", label: "Accounting events", full: "How each business event posts: rule, debit, credit and statement line", view: "accounting", icon: "ledger", also: [] },
+      { id: "fim", label: "FIM & lineage", full: "The finance information model in Databricks, traced from source to segment", view: "fim", icon: "ledger", also: [] },
+      { id: "flows", label: "Flows", full: "Capability map, architecture, lifecycle and operating model", view: "architect", icon: "templates", also: ["templates"] },
+    ],
+    soon: ["Insurance", "Asset management"],
+  },
+  {
+    title: "Admin",
+    items: [
+      { id: "history", label: "Chat history", full: "Saved chats in this engagement", view: "history", icon: "history", also: [] },
+      { id: "uploads", label: "Knowledge base", full: "Files and links the agents can read when asked", view: "uploads", icon: "uploads", also: [] },
+      { id: "usage", label: "Usage", full: "Model use and estimated spend", view: "usage", icon: "usage", also: [] },
+    ],
+  },
 ];
 
-/** The pillar a screen belongs to, or null (only Usage, opened from the account menu). */
-export function pillarOf(view: View): PillarId | null {
-  return PILLARS.find((p) => p.view === view || p.also.includes(view))?.id ?? null;
+export const NAV_ITEMS: NavItem[] = NAV.flatMap((g) => g.items);
+
+/** The side bar entry a screen belongs to. Every screen has one. */
+export function navOf(view: View): NavId | null {
+  return NAV_ITEMS.find((n) => n.view === view || n.also.includes(view))?.id ?? null;
 }
 
 /** Client-safe is the default: only an explicit "off" saved in this browser turns it off. */

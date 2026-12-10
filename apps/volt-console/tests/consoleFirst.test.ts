@@ -17,8 +17,8 @@ describe("the demo story comes first", () => {
     expect(appShell).toMatch(/useState<View>\("process"\)/);
   });
 
-  it("puts only the four pillars on the rail", () => {
-    expect(appShell).toMatch(/PILLARS\.map\(/);
+  it("builds the side bar from NAV only", () => {
+    expect(appShell).toMatch(/NAV\.map\(/);
     expect(appShell).not.toMatch(/const nav: \[/);
   });
 
