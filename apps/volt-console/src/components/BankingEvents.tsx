@@ -64,7 +64,7 @@ export function toRows(flows: Flow[], coverage: Coverage["rows"]): LineageRow[] 
   }));
 }
 
-function useBankingData(): { data: BankingData | null; error: string } {
+export function useBankingData(): { data: BankingData | null; error: string } {
   const [data, setData] = useState<BankingData | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
