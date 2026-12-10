@@ -2,7 +2,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CloseAgentFlow, agentFor, closeTelemetry, dataLabel, plainMissing, shortPcf, stageColor } from "../src/components/ProcessFlows";
-import { ArchitectureView, CapabilityMap } from "../src/components/ViewsPillar";
+import { ArchitectureView } from "../src/components/ViewsPillar";
+import { CapabilityStudio } from "../src/components/CapabilityStudio";
 import { OrchestrationBriefView, type Overview } from "../src/components/OrchestrationBrief";
 import { FUTURE_RULE } from "../server/processFlows.js";
 
@@ -45,14 +46,14 @@ describe("[01] process flows in the workbench grammar", () => {
 
 describe("[02] taxonomy and architecture", () => {
   it("shows generic source names, never vendor product names", () => {
-    const flows = ["Murex MX.3", "TSYS", "Temenos Transact", "Core banking"].map((src) => ({ src, domain: "d", journals: 1, arc: "", fpr: "", account: "", fs_line: "" }));
+    const flows = ["Murex MX.3", "TSYS", "Temenos Transact", "Core banking"].map((src) => ({ src, domain: "d", journals: 1, arc: "", fpr: "", account: "", fs_line: "", event: "", rule_dr: "", rule_cr: "", account_name: "", line: "" }));
     const html = renderToStaticMarkup(<ArchitectureView flows={flows} overview={null} />);
     expect(html).not.toMatch(/murex|tsys|temenos/i);
   });
-  it("adds a totals band over the capability map", () => {
-    const html = renderToStaticMarkup(<CapabilityMap flows={[]} />);
+  it("adds a status line over the capability studio", () => {
+    const html = renderToStaticMarkup(<CapabilityStudio flows={[]} overview={null} />);
     expect(html).toContain("process areas");
-    expect(html).toContain("agent candidates by the rule");
+    expect(html).toContain("Agent-ready");
   });
 });
 

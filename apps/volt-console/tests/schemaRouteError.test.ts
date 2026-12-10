@@ -29,3 +29,20 @@ describe("GET /api/finance/schema on a failing warehouse", () => {
     }
   });
 });
+
+describe("GET /api/finance/coverage?view=design", () => {
+  it("shows every product to a role that is scoped to fewer lines of business", async () => {
+    const app = express().use((_req, res, next) => { res.locals.actor = "demo"; next(); }).use("/api/finance", financeRouter());
+    const server = app.listen(0);
+    try {
+      const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/finance/coverage`;
+      const scoped = (await (await fetch(base)).json()) as { rows: unknown[]; withheld: number };
+      const design = (await (await fetch(`${base}?view=design`)).json()) as { rows: unknown[]; withheld: number; products_total: number };
+      expect(scoped.withheld).toBeGreaterThan(0);
+      expect(design.rows).toHaveLength(design.products_total);
+      expect(design.withheld).toBe(0);
+    } finally {
+      server.close();
+    }
+  });
+});

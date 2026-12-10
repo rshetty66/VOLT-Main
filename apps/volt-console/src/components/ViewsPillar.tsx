@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getJSON } from "../api";
-import { FINANCE_TAXONOMY, HUMAN_RULE, agentCandidate, type ProcessArea } from "../../shared/financeTaxonomy";
+import { FINANCE_TAXONOMY, activities, agentCandidate, type ProcessArea } from "../../shared/financeTaxonomy";
+import { CapabilityStudio, type StudioFlow } from "./CapabilityStudio";
 import { SolutionArchitect } from "./SolutionArchitect";
 import { sourceLabel } from "./FimWorkbench";
 import { OperatingModel } from "./OperatingModel";
@@ -8,8 +9,8 @@ import { OperatingModel } from "./OperatingModel";
 /**
  * Views pillar: the pictures a consultant puts in front of a client, drawn from the taxonomy and the Databricks data.
  *
- *   Capability map   the seven finance process areas with every activity, overlaid with sourced vs retained,
- *                    agent candidates, or where Databricks already holds the journals
+ *   Capability map   the finance capability & agent studio (CapabilityStudio.tsx): data path, seven area cards
+ *                    with agent readiness and data, process-order variant explorer, inspector, agent log
  *   Architecture     business layer (the areas) over the tech layers (sources, lakehouse, FIM, controls, agents,
  *                    consumption), walked through one layer at a time; counts come from /api/finance
  *   Lifecycle        each product from declared events to instruments, journals and FIM lines (/api/finance/coverage),
@@ -18,9 +19,8 @@ import { OperatingModel } from "./OperatingModel";
  *
  * Export prints the current view (the browser's print dialog saves it as PDF); the rail and header are hidden in print.
  */
-type Flow = { src: string; domain: string; journals: number; arc: string; fpr: string; account: string; fs_line: string };
+type Flow = StudioFlow & { arc: string };
 type Overview = { journals: { count: number; outside_lineage: number }; gates: { passed: number; total: number } };
-export type Overlay = "sourcing" | "agents" | "data";
 export type CoverageRow = { product: string; group: string; lob: string; events: number; instruments: number; journals: number; fim_lines: number; status: string };
 export type ViewsTab = "map" | "arch" | "life" | "designer" | "operating";
 
@@ -58,7 +58,7 @@ export function journalsByArea(flows: Flow[], areas: ProcessArea[] = FINANCE_TAX
 
 /** Share of an area's activities an agent could take, by the stated rule. */
 export function agentShare(a: ProcessArea): { agent: number; total: number } {
-  const all = [...a.sourced, ...a.retained];
+  const all = activities(a);
   return { agent: all.filter(agentCandidate).length, total: all.length };
 }
 
@@ -86,7 +86,7 @@ export function ViewsPillar({ initial = "map" }: { initial?: ViewsTab }) {
         {tab !== "designer" && tab !== "operating" && <button className="btn ghost sm vw-export" onClick={() => window.print()} title="Print or save this view as PDF">Export</button>}
       </div>
       {error && tab !== "designer" && tab !== "operating" && <div className="muted">Databricks data not loaded ({error}). The taxonomy still shows; data overlays are empty.</div>}
-      {tab === "map" && <CapabilityMap flows={flows} />}
+      {tab === "map" && <CapabilityStudio flows={flows} overview={overview} />}
       {tab === "arch" && <ArchitectureView flows={flows} overview={overview} />}
       {tab === "life" && <LifecycleView rows={coverage?.rows ?? []} withheld={coverage?.withheld ?? 0} />}
       {tab === "operating" && <OperatingModel />}
@@ -95,92 +95,13 @@ export function ViewsPillar({ initial = "map" }: { initial?: ViewsTab }) {
   );
 }
 
-/** One colour per process area, from the VOLT agent palette. */
-export const AREA_COLOR = ["#38bdf8", "#2dd4bf", "#a78bfa", "#f5c542", "#fb923c", "#4ade80", "#7c90e8"];
-
-export function CapabilityMap({ flows, initial = "sourcing" }: { flows: Flow[]; initial?: Overlay }) {
-  const [overlay, setOverlay] = useState<Overlay>(initial);
-  const journals = journalsByArea(flows);
-  const max = Math.max(1, ...Object.values(journals));
-  const legend: Record<Overlay, string> = {
-    sourcing: "Top of each column: shared service (sourced). Below the line: retained by the finance function.",
-    agents: `Starred: an agent can take it. Judgement, policy, approval and anything said to a person stays human (rule: ${HUMAN_RULE.source.split("|").slice(0, 6).join(", ")}…).`,
-    data: "Shaded (log scale) by journal lines, debit and credit legs, already in Databricks for the area through its FIM lineage domains. Unshaded: no data yet.",
-  };
-  return (
-    <section className="vw-map" aria-label="Capability map">
-      <div className="vw-head">
-        <h2>Finance process taxonomy</h2>
-        <div className="pf-toggle" role="group" aria-label="Overlay">
-          {([["sourcing", "Sourced vs retained"], ["agents", "Agent candidates"], ["data", "Data in Databricks"]] as const).map(([id, label]) => (
-            <button key={id} aria-pressed={overlay === id} className={overlay === id ? "on" : ""} onClick={() => setOverlay(id)}>{label}</button>
-          ))}
-        </div>
-        <span className="muted vw-legend">{legend[overlay]}</span>
-      </div>
-      <div className="vw-kpis" aria-label="Taxonomy totals">
-        {(() => {
-          const sourced = FINANCE_TAXONOMY.reduce((n, a) => n + a.sourced.length, 0);
-          const retained = FINANCE_TAXONOMY.reduce((n, a) => n + a.retained.length, 0);
-          const agents = FINANCE_TAXONOMY.reduce((n, a) => n + agentShare(a).agent, 0);
-          const lines = Object.values(journals).reduce((n, v) => n + v, 0);
-          const withData = FINANCE_TAXONOMY.filter((a) => (journals[a.id] ?? 0) > 0).length;
-          return [
-            [String(FINANCE_TAXONOMY.length), "process areas", AREA_COLOR[0]],
-            [String(sourced + retained), "activities", AREA_COLOR[1]],
-            [`${sourced} / ${retained}`, "sourced / retained", AREA_COLOR[3]],
-            [`${agents}`, "agent candidates by the rule", AREA_COLOR[2]],
-            [lines.toLocaleString(), "journal lines in Databricks", AREA_COLOR[5]],
-            [`${withData}/${FINANCE_TAXONOMY.length}`, "areas with data", AREA_COLOR[4]],
-          ].map(([v, l, c]) => (
-            <span key={l} style={{ ["--c" as string]: c }}><b>{v}</b>{l}</span>
-          ));
-        })()}
-      </div>
-      <div className={`vw-cols ov-${overlay}`}>
-        {FINANCE_TAXONOMY.map((a, i) => {
-          const share = agentShare(a);
-          const j = journals[a.id] ?? 0;
-          return (
-            <div key={a.id} className="vw-col" style={{ ["--c" as string]: AREA_COLOR[i % AREA_COLOR.length], ...(overlay === "data" ? { ["--heat" as string]: String(Math.log1p(j) / Math.log1p(max)) } : {}) }}>
-              <header>
-                <b>{a.name}</b>
-                <span className="vw-apqc">{a.apqc.map((p) => `APQC ${p.id}`).join(" · ")}</span>
-                <span className="vw-meta">
-                  {overlay === "agents" ? `${share.agent}/${share.total} agent` : overlay === "data" ? (j ? `${j.toLocaleString()} journal lines` : "no data yet") : `${a.sourced.length} sourced · ${a.retained.length} retained`}
-                </span>
-              </header>
-              <ul>
-                {a.sourced.map((s) => <Tile key={s} text={s} overlay={overlay} />)}
-              </ul>
-              <div className="vw-split">Retained</div>
-              <ul className="retained">
-                {a.retained.map((s) => <Tile key={s} text={s} overlay={overlay} />)}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-function Tile({ text, overlay }: { text: string; overlay: Overlay }) {
-  const agent = agentCandidate(text);
-  return (
-    <li className={overlay === "agents" ? (agent ? "agent" : "human") : ""} title={overlay === "agents" ? (agent ? "Agent candidate" : "Stays human") : undefined}>
-      {overlay === "agents" && agent && <span aria-hidden="true">★ </span>}{text}
-    </li>
-  );
-}
-
 /** The layers, top to bottom, with what each says in the walkthrough. Counts are filled from the data. */
 export function archLayers(flows: Flow[], overview: Overview | null) {
   const sources = [...new Set(flows.map((f) => sourceLabel(f.src)))].sort();
-  const count = (k: keyof Flow) => new Set(flows.map((f) => String(f[k]))).size;
+  const count = (k: string) => new Set(flows.map((f) => String(f[k]))).size;
   const journals = flows.reduce((s, f) => s + f.journals, 0);
   return [
-    { id: "biz", name: "Business processes", items: FINANCE_TAXONOMY.map((a) => a.short), say: "Seven end-to-end finance processes, each split between the shared service and the retained finance team." },
+    { id: "biz", name: "Business processes", items: FINANCE_TAXONOMY.map((a) => a.short), say: "Seven end-to-end finance processes and the activities in each, with the ones agents can take marked." },
     { id: "src", name: "Source systems", items: sources.length ? sources : ["not loaded"], say: `${sources.length} source feeds raise the business events that drive the ledger.` },
     { id: "lake", name: "Databricks lakehouse", items: ["Bronze: raw events", "Silver: conformed instruments", "Gold: journals and balances", "Unity Catalog lineage"], say: "Every event lands once in Databricks; balances are derived, never keyed." },
     { id: "fim", name: "Finance information model", items: [`${count("arc")} events`, `${count("fpr")} posting rules`, `${count("account")} GL accounts`, `${count("fs_line")} FS lines`, overview ? `${overview.journals.count.toLocaleString()} journals` : `${journals.toLocaleString()} journal lines`], say: "Event to posting rule to account to statement line: any number traces back to its source." },

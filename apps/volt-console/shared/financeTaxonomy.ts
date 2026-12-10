@@ -1,6 +1,7 @@
 /**
- * The finance process taxonomy VOLT demos with: seven end-to-end process areas, each split into the activities a
- * shared service centre runs (sourced) and the ones the finance function keeps (retained).
+ * The finance process taxonomy VOLT demos with: seven end-to-end process areas and their activities. The source
+ * lists them in two groups (`sourced`, `retained`); the screens show one list per area and never that split
+ * (Rakesh 2026-12-10: "remove retained versus shared services"). Read them through `activities()`.
  *
  * Source: the finance process taxonomy Rakesh supplied on 2026-12-09 and confirmed as valid ("this taxonomy is
  * valid along with P2P and others"). Activity names are transcribed from it; spelling is corrected and nothing is
@@ -121,4 +122,9 @@ export const HUMAN_RULE = /approv|review|polic|strateg|governance|assess|sign|bo
 
 export function agentCandidate(activity: string): boolean {
   return !HUMAN_RULE.test(activity);
+}
+
+/** Every activity of an area, in the source's order, as one list (no sourced vs retained split on screen). */
+export function activities(a: ProcessArea): string[] {
+  return [...a.sourced, ...a.retained];
 }
