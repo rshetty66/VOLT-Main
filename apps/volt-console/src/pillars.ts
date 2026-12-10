@@ -10,10 +10,13 @@ import type { View } from "./App";
  *                       (Insurance and Asset management shown as coming soon)
  *   Admin               Chat history, Knowledge base, Usage
  *
+ * The VOLT console is the main chat, as it was before the redesign; Banking has its own VOLT assistant (Rakesh,
+ * 2026-12-10: "original VOLT console as main chat back as original and within banking just add 1 VOLT assistant").
+ *
  * `also` lists the screens that open from inside an entry, so the side bar keeps that entry highlighted. The file keeps
  * its old name so imports stay put; the pillars of the 2026-12-09 redesign now live under Banking.
  */
-export type NavId = "console" | "workflows" | "skills" | "close" | "events" | "accounting" | "ledger" | "fim" | "flows" | "history" | "uploads" | "usage";
+export type NavId = "console" | "assistant" | "workflows" | "skills" | "close" | "events" | "accounting" | "ledger" | "fim" | "flows" | "history" | "uploads" | "usage";
 
 export interface NavItem {
   id: NavId;
@@ -48,6 +51,7 @@ export const NAV: NavGroup[] = [
     title: "Industry solutions",
     industry: "Banking",
     items: [
+      { id: "assistant", label: "VOLT assistant", full: "The VOLT chat with the banking knowledge pack; it reads Databricks only when you ask about data", view: "assistant", icon: "console", also: [] },
       { id: "close", label: "Close", full: "The close, current and future state, with agent telemetry and the approvals inbox", view: "process", icon: "workflows", also: ["telemetry", "approvals"] },
       { id: "events", label: "Business events", full: "What happens in the bank, which system raises it, and the journals it creates", view: "events", icon: "analytics", also: [] },
       { id: "accounting", label: "Accounting events", full: "How each business event posts: rule, debit, credit and statement line", view: "accounting", icon: "ledger", also: [] },

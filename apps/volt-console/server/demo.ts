@@ -7,6 +7,7 @@
  * same event stream. The prose is assembled from the VOLT registry and is
  * clearly labelled as simulated: no model is called.
  */
+import { dataQuestion, dataQuestionLine } from "../shared/dataQuestion.js";
 import { type AgentDef, type Catalog, rankAgents, rankSkills } from "./catalog.js";
 import { compareToBenchmark } from "./analytics.js";
 import { intakeFor, type Emit } from "./orchestrator.js";
@@ -165,6 +166,9 @@ Each phase's agents run in parallel on Claude with their VOLT system prompts, se
     return;
   }
 
+  // Same check as a live run; the simulator never queries, so a data question says so instead of inventing rows.
+  const data = dataQuestion(req.prompt);
+  emit({ type: "status", lane: L, text: data.yes ? `${dataQuestionLine(data)} (Demo mode: no statement runs.)` : dataQuestionLine(data) });
   emit({ type: "status", lane: L, text: `Routing the request across ${catalog.agents.length} VOLT agents` });
   const ranked = (await tool(L, "find_agents", { query: req.prompt, limit: 5 }, () => {
     const r = rankAgents(catalog, req.prompt, 5);

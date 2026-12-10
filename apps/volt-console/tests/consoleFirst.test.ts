@@ -13,8 +13,8 @@ import appShell from "../src/App.tsx?raw";
  * The demo banner stays off the console and the setup ring off the console, which the last case keeps.
  */
 describe("the demo story comes first", () => {
-  it("opens on Process flows, step one of the demo story", () => {
-    expect(appShell).toMatch(/useState<View>\("process"\)/);
+  it("opens on the VOLT console, the main chat (Rakesh 2026-12-10: original console back as the main chat)", () => {
+    expect(appShell).toMatch(/useState<View>\("console"\)/);
   });
 
   it("builds the side bar from NAV only", () => {
