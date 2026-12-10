@@ -14,14 +14,23 @@ describe("chart spec", () => {
     expect(spec.unit).toBe("days");
   });
 
-  it("rejects what cannot be drawn: bad JSON, unknown type, one label, mismatched or non-numeric values, too many series", () => {
+  it("rejects what cannot be drawn: bad JSON, unknown type, one label, mismatched or non-numeric values, too many series on fixed-width types", () => {
     expect(parseChartSpec("{not json")).toBeNull();
     expect(parseChartSpec(JSON.stringify({ ...good, type: "radar" }))).toBeNull();
     expect(parseChartSpec(JSON.stringify({ ...good, labels: ["only"], series: [{ name: "a", values: [1] }] }))).toBeNull();
     expect(parseChartSpec(JSON.stringify({ ...good, series: [{ name: "a", values: [1] }] }))).toBeNull();
     expect(parseChartSpec(JSON.stringify({ ...good, series: [{ name: "a", values: [1, "x"] }] }))).toBeNull();
-    expect(parseChartSpec(JSON.stringify({ ...good, series: Array.from({ length: 4 }, () => ({ name: "s", values: [1, 2] })) }))).toBeNull();
+    // combo has a fixed two-series shape: still rejected when over
+    expect(parseChartSpec(JSON.stringify({ ...good, type: "combo", series: Array.from({ length: 3 }, () => ({ name: "s", values: [1, 2] })) }))).toBeNull();
     expect(parseChartSpec(JSON.stringify({ ...good, type: "donut", series: [{ name: "a", values: [1, -2] }] }))).toBeNull();
+  });
+
+  it("folds excess series into an Other series instead of failing the chart", () => {
+    const many = { ...good, series: Array.from({ length: 12 }, (_, i) => ({ name: `s${i}`, values: [i + 1, 10 - i] })) };
+    const spec = parseChartSpec(JSON.stringify(many))!;
+    expect(spec.series).toHaveLength(3); // bar limit is 3: two largest + Other
+    expect(spec.series[2].name).toBe("Other");
+    expect(spec.series[2].values[0] + spec.series[0].values[0] + spec.series[1].values[0]).toBe(1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12);
   });
 
   it("finds chart blocks in order, null for an invalid one, and counts charts and diagrams as visuals", () => {

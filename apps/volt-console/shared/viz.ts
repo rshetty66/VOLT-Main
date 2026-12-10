@@ -78,8 +78,26 @@ export function parseChartSpec(json: string, nested = false): ChartSpec | null {
       })
     : [];
   const lim = LIMITS[type];
-  if (labels.length < lim.labels[0] || labels.length > lim.labels[1] || series.length < lim.series[0] || series.length > lim.series[1]) return null;
+  if (labels.length < lim.labels[0] || labels.length > lim.labels[1] || series.length < lim.series[0]) return null;
   if (series.some((s) => s.values.length !== labels.length || s.values.some((v) => !Number.isFinite(v)))) return null;
+  // Fixed-shape types (waterfall, combo, kpi) keep a hard series cap; the rest fold
+  // the smallest series into "Other" instead of failing the whole chart (a
+  // 12-currency CTA bar is data, not an error).
+  if (series.length > lim.series[1] && (type === "waterfall" || type === "combo" || type === "kpi")) return null;
+  if (series.length > lim.series[1]) {
+    const max = lim.series[1];
+    const order = series.map((s, i) => ({ i, w: s.values.reduce((a, v) => a + Math.abs(v), 0) }))
+      .sort((a, b) => b.w - a.w);
+    const keep = order.slice(0, max - 1).map((x) => x.i).sort((a, b) => a - b);
+    const rest = order.slice(max - 1).map((x) => x.i);
+    const folded = keep.map((i) => series[i]);
+    folded.push({
+      name: "Other",
+      values: labels.map((_, j) => rest.reduce((a, i) => a + series[i].values[j], 0)),
+    });
+    series.length = 0;
+    series.push(...folded);
+  }
   if (type === "donut" && series[0].values.some((v) => v < 0)) return null;
   // A donut keeps five slices and folds the rest into "Other", so every slice has its own colour.
   if (type === "donut" && labels.length > 6) {

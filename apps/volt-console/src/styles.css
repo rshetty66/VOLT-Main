@@ -213,7 +213,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .usage { font-size: var(--fs-2); color: var(--muted); font-family: var(--mono); }
 
 /* Markdown */
-.md { color: var(--heading); font-size: var(--fs-3); line-height: 1.55; overflow-wrap: anywhere; }
+.md { color: var(--heading); font-size: var(--fs-3); line-height: 1.55; overflow-wrap: break-word; }
 /* Prose keeps a reading measure; tables, code and charts use the full column. */
 .md > :is(p, ul, ol, blockquote, h1, h2, h3, h4) { max-width: var(--measure); }
 .md h1, .md h2, .md h3, .md h4 { color: var(--primary); line-height: 1.25; margin: 1.1em 0 0.5em; }
