@@ -215,6 +215,20 @@ PRODUCTS = [
     ("PNC_COMM", "Commercial property insurance", "PNC", "INSURANCE", "PNC", "IFRS17_GMM", "INSURANCE"),
     ("REINS_XOL", "Assumed excess-of-loss reinsurance", "REINS_ASSUMED", "INSURANCE", "REIN", "IFRS17_VFA", "INSURANCE"),
     ("MGMTHOOK", "Internal allocation hook", "INTERNAL", "BANKING", "NONE", "AMORT_COST", "TREASURY"),
+    # Full-portfolio products (the console's 26-product master, PRD-01..PRD-26): every
+    # product in the design gets a book, not just the original six.
+    ("HELOC", "Home equity line of credit", "LOAN", "BANKING", "MRTG", "AMORT_COST", "RETAIL_BANKING"),
+    ("RLOC", "Retail line of credit", "LOAN", "BANKING", "LNRET", "AMORT_COST", "RETAIL_BANKING"),
+    ("BUS_OP", "Business operating & cash management account", "CASA", "BANKING", "CASA", "AMORT_COST", "COMMERCIAL_BANKING"),
+    ("REVOLVER", "Revolver / ABL / syndicated facility", "LOAN", "BANKING", "LNCORP", "AMORT_COST", "COMMERCIAL_BANKING"),
+    ("EQUIP_LEASE", "Equipment finance & leasing", "LOAN", "BANKING", "LNCORP", "AMORT_COST", "COMMERCIAL_BANKING"),
+    ("FACTORING", "Factoring / supply chain finance", "LOAN", "BANKING", "LNCORP", "AMORT_COST", "COMMERCIAL_BANKING"),
+    ("TRADE_FIN", "Trade finance facility", "LOAN", "BANKING", "LNCORP", "AMORT_COST", "COMMERCIAL_BANKING"),
+    ("CUSTODY", "Custody / escrow / corporate trust balance", "CASA", "BANKING", "CASA", "AMORT_COST", "CORPORATE_TRUST"),
+    ("PRIME", "Prime brokerage margin lending", "LOAN", "BANKING", "CMKT", "AMORT_COST", "CAPITAL_MARKETS"),
+    ("FUND_UNIT", "Mutual fund / ETF / retirement units", "INVESTMENT", "BANKING", "WMGT", "AC", "WEALTH_MANAGEMENT"),
+    ("PB_TRUST", "Private banking / trust portfolio", "INVESTMENT", "BANKING", "WMGT", "AC", "WEALTH_MANAGEMENT"),
+    ("BANCASSUR", "Bancassurance / safe deposit", "PNC", "INSURANCE", "PNC", "IFRS17_PAA", "INSURANCE"),
 ]
 PRODUCT_BY_CODE = {p[0]: p for p in PRODUCTS}
 P = {p[0]: p[2] for p in PRODUCTS}          # product code -> contract family
@@ -239,6 +253,17 @@ PACC: dict[str, dict] = {
     "FX_NDF": {"fv_pos": "1021", "fv_neg": "2025"},
     "REPO_GOV": {"liab": "2045"},
     "BOND_ISSUED": {"liab": "2030"},
+    "HELOC": {"asset": "1030", "allowance": "1037"},
+    "RLOC": {"asset": "1031", "allowance": "1038"},
+    "BUS_OP": {"liab": "2010"},
+    "REVOLVER": {"asset": "1032", "allowance": "1038"},
+    "EQUIP_LEASE": {"asset": "1032", "allowance": "1038"},
+    "FACTORING": {"asset": "1032", "allowance": "1038"},
+    "TRADE_FIN": {"asset": "1032", "allowance": "1038"},
+    "CUSTODY": {"liab": "2010"},
+    "PRIME": {"asset": "1032", "allowance": "1038"},
+    "FUND_UNIT": {"asset": "1025"},
+    "PB_TRUST": {"asset": "1025"},
 }
 
 MAP_RULES: list[tuple] = []          # (product code, balance type, ledger, gl account code, sign)
@@ -683,12 +708,12 @@ def build_acct_rules() -> None:
            (3, "DR", "3020", "OPEN_REMAIN", -1, None)],
           "POL-SOX-ICTC", "Opening balance sheet funding: cash against share capital and retained earnings")
     # Origination: asset/liability side and cash side, per product family.
-    for prod in ("MORT_5Y_FIXED", "MORT_5Y_VAR", "LOAN_CORP", "LOAN_RETAIL"):
+    for prod in ("MORT_5Y_FIXED", "MORT_5Y_VAR", "LOAN_CORP", "LOAN_RETAIL", "HELOC", "RLOC", "REVOLVER", "EQUIP_LEASE", "FACTORING", "TRADE_FIN", "PRIME"):
         _rule(f"R-ORIG-{prod}", "VAL_IFRS", "ORIGINATION", prod,
               [(1, "DR", PACC[prod]["asset"], "EVENT_AMOUNT", 1, None),
                (2, "DR", "1010", "EVENT_AMOUNT", -1, None)],
               "POL-IFRS9", "Initial recognition at fair value (IFRS 9 5.1.1)")
-    for prod in ("CASA_SAVINGS",):
+    for prod in ("CASA_SAVINGS", "BUS_OP", "CUSTODY"):
         _rule(f"R-ORIG-{prod}", "VAL_IFRS", "ORIGINATION", prod,
               [(1, "DR", "1010", "EVENT_AMOUNT", 1, None),
                (2, "DR", PACC[prod]["liab"], "EVENT_AMOUNT", -1, None)],
@@ -707,24 +732,24 @@ def build_acct_rules() -> None:
               [(1, "DR", PACC[prod]["asset"], "EVENT_AMOUNT", 1, None),
                (2, "DR", "1010", "EVENT_AMOUNT", -1, None)],
               "POL-IFRS9", "Card draw funded from cash")
-    for prod in ("WEALTH_BOND_AC", "WEALTH_BOND_FVOCI", "TRADE_SEC"):
+    for prod in ("WEALTH_BOND_AC", "WEALTH_BOND_FVOCI", "TRADE_SEC", "FUND_UNIT", "PB_TRUST"):
         _rule(f"R-SETTLE-{prod}", "VAL_IFRS", "TRADE_SETTLE", prod,
               [(1, "DR", PACC[prod]["asset"], "EVENT_AMOUNT", 1, None),
                (2, "DR", "1010", "EVENT_AMOUNT", -1, None)],
               "POL-IFRS9", "Securities settled at trade cost")
     # Interest accruals.
     for prod in ("MORT_5Y_FIXED", "MORT_5Y_VAR", "LOAN_CORP", "LOAN_RETAIL", "CARD_RETAIL", "CARD_CORP",
-                 "CASA_NOSTRO"):
+                 "CASA_NOSTRO", "HELOC", "RLOC", "REVOLVER", "EQUIP_LEASE", "FACTORING", "TRADE_FIN", "PRIME"):
         _rule(f"R-INT-{prod}", "VAL_IFRS", "INTEREST_ACCRUAL", prod,
               [(1, "DR", "1035", "EVENT_AMOUNT", 1, None),
                (2, "DR", "4010", "EVENT_AMOUNT", -1, None)],
               "POL-IFRS9", "Interest accrued on effective interest basis")
-    for prod in ("CASA_SAVINGS", "TD_1Y", "BOND_ISSUED"):
+    for prod in ("CASA_SAVINGS", "TD_1Y", "BOND_ISSUED", "BUS_OP", "CUSTODY"):
         _rule(f"R-INT-{prod}", "VAL_IFRS", "INTEREST_ACCRUAL", prod,
               [(1, "DR", "6010" if prod != "BOND_ISSUED" else "6020", "EVENT_AMOUNT", 1, None),
                (2, "DR", "2035", "EVENT_AMOUNT", -1, None)],
               "POL-IFRS9", "Interest expense accrued on deposits and borrowings")
-    for prod in ("WEALTH_BOND_AC", "WEALTH_BOND_FVOCI", "TRADE_SEC"):
+    for prod in ("WEALTH_BOND_AC", "WEALTH_BOND_FVOCI", "TRADE_SEC", "FUND_UNIT", "PB_TRUST"):
         _rule(f"R-INT-{prod}", "VAL_IFRS", "INTEREST_ACCRUAL", prod,
               [(1, "DR", "1035", "EVENT_AMOUNT", 1, None),
                (2, "DR", "4010", "EVENT_AMOUNT", -1, None)],
@@ -736,23 +761,24 @@ def build_acct_rules() -> None:
     # Interest settled (product-scoped so the engine never sees two competing
     # wildcard rules for the same event type).
     for prod in ("MORT_5Y_FIXED", "MORT_5Y_VAR", "LOAN_CORP", "LOAN_RETAIL", "CARD_RETAIL", "CARD_CORP",
-                 "CASA_NOSTRO", "WEALTH_BOND_AC", "WEALTH_BOND_FVOCI", "TRADE_SEC"):
+                 "CASA_NOSTRO", "WEALTH_BOND_AC", "WEALTH_BOND_FVOCI", "TRADE_SEC",
+                 "HELOC", "RLOC", "REVOLVER", "EQUIP_LEASE", "FACTORING", "TRADE_FIN", "PRIME"):
         _rule(f"R-INTPAID-{prod}", "VAL_IFRS", "INTEREST_PAID", prod,
               [(1, "DR", "1010", "EVENT_AMOUNT", 1, None),
                (2, "DR", "1035", "EVENT_AMOUNT", -1, None)],
               "POL-IFRS9", "Interest received in cash clears the receivable")
-    for prod in ("CASA_SAVINGS", "TD_1Y", "BOND_ISSUED", "REPO_GOV"):
+    for prod in ("CASA_SAVINGS", "TD_1Y", "BOND_ISSUED", "REPO_GOV", "BUS_OP", "CUSTODY"):
         _rule(f"R-INTPAID-{prod}", "VAL_IFRS", "INTEREST_PAID", prod,
               [(1, "DR", "2035", "EVENT_AMOUNT", 1, None),
                (2, "DR", "1010", "EVENT_AMOUNT", -1, None)],
               "POL-IFRS9", "Interest paid in cash clears the payable")
     # Repayments and withdrawals.
-    for prod in ("MORT_5Y_FIXED", "MORT_5Y_VAR", "LOAN_CORP", "LOAN_RETAIL"):
+    for prod in ("MORT_5Y_FIXED", "MORT_5Y_VAR", "LOAN_CORP", "LOAN_RETAIL", "HELOC", "RLOC", "REVOLVER", "EQUIP_LEASE", "FACTORING", "TRADE_FIN", "PRIME"):
         _rule(f"R-REPAY-{prod}", "VAL_IFRS", "REPAYMENT", prod,
               [(1, "DR", "1010", "EVENT_AMOUNT", 1, None),
                (2, "DR", PACC[prod]["asset"], "EVENT_AMOUNT", -1, None)],
               "POL-IFRS9", "Principal repaid derecognises the loan")
-    for prod in ("CASA_SAVINGS", "TD_1Y", "BOND_ISSUED", "REPO_GOV"):
+    for prod in ("CASA_SAVINGS", "TD_1Y", "BOND_ISSUED", "REPO_GOV", "BUS_OP", "CUSTODY"):
         _rule(f"R-REPAY-{prod}", "VAL_IFRS", "REPAYMENT", prod,
               [(1, "DR", PACC[prod]["liab"], "EVENT_AMOUNT", 1, None),
                (2, "DR", "1010", "EVENT_AMOUNT", -1, None)],
@@ -775,7 +801,8 @@ def build_acct_rules() -> None:
                (2, "DR", "4540", "EVENT_AMOUNT", -1, None)],
               "POL-IFRS9", "Fair value movement through P&L (FVTPL)")
     # Impairment (signed change) and write-off.
-    for prod in ("MORT_5Y_FIXED", "MORT_5Y_VAR", "LOAN_CORP", "LOAN_RETAIL", "CARD_RETAIL", "CARD_CORP"):
+    for prod in ("MORT_5Y_FIXED", "MORT_5Y_VAR", "LOAN_CORP", "LOAN_RETAIL", "CARD_RETAIL", "CARD_CORP",
+                 "HELOC", "RLOC", "REVOLVER", "EQUIP_LEASE", "FACTORING", "TRADE_FIN", "PRIME"):
         _rule(f"R-ECL-{prod}", "VAL_IFRS", "ECL_UPDATE", prod,
               [(1, "DR", "4520", "EVENT_AMOUNT", 1, None),
                (2, "DR", PACC[prod]["allowance"], "EVENT_AMOUNT", -1, None)],
@@ -1134,6 +1161,48 @@ def build_bank_contracts(rows: Rows) -> None:
         rows.add("fsi_d_borrowing", COLUMNS["fsi_d_borrowing"],
                  [c["sk"], "ISSUED_BOND", c["principal"], c["rate"], "FIXED", "NONE"])
 
+    # --- Full-portfolio coverage: every product in the 26-product master gets a book.
+    # New products reuse existing families, so lifecycle, rules and map rules apply as-is.
+    extras = [("HELOC", 120, "LOAN"), ("RLOC", 90, "LOAN"), ("BUS_OP", 160, "CASA"),
+              ("REVOLVER", 90, "LOAN"), ("EQUIP_LEASE", 70, "LOAN"), ("FACTORING", 60, "LOAN"),
+              ("TRADE_FIN", 50, "LOAN"), ("CUSTODY", 45, "CASA"), ("PRIME", 60, "LOAN"),
+              ("FUND_UNIT", 55, "INVESTMENT"), ("PB_TRUST", 45, "INVESTMENT")]
+    extra_instr = 900_000
+    for prod, n, fam in extras:
+        for i in range(n):
+            ent = ["001", "002", "003", "004", "005", "006"][i % 6]
+            ccy = {"001": "CAD", "002": "USD", "003": "GBP", "004": "EUR", "005": "CHF", "006": "SGD"}[ent]
+            orig = date(FY_FIRST + (i % 2), 1 + i % 12, 1 + i % 27)
+            if fam == "LOAN":
+                principal = Decimal(50000 + (i * 7919) % 4_500_000)
+                c = new_contract(prod, ent, ccy, orig, date(orig.year + 5, orig.month, orig.day),
+                                 "ACTIVE", "A")
+                c["principal"], c["rate"] = principal, Decimal("0.05") + Decimal(str((i % 25) / 100.0))
+                stage, dpd, _ = _stage_for(i + 31)
+                c["stage"], c["dpd"] = stage, dpd
+                rows.add("fsi_d_loan_contract", COLUMNS["fsi_d_loan_contract"],
+                         [c["sk"], "CORPORATE" if prod != "RLOC" else "PERSONAL", principal, 60,
+                          "FLOATING", c["rate"], "ANNUITY", "MONTHLY", None, "N", Decimal("0")])
+            elif fam == "CASA":
+                principal = Decimal(5000 + (i * 2917) % 480000)
+                c = new_contract(prod, ent, ccy, orig, None, "ACTIVE", "L")
+                c["principal"], c["rate"] = principal, Decimal("0.0" + str(5 + i % 30))
+                rows.add("fsi_d_casa_contract", COLUMNS["fsi_d_casa_contract"],
+                         [c["sk"], "OPERATING" if prod == "BUS_OP" else "ESCROW", c["rate"],
+                          "ACT/365", "stable", "Y"])
+            else:  # INVESTMENT: fund units / trust portfolios held at amortised cost
+                face = Decimal(100000 + (i * 3313) % 1500000)
+                extra_instr += 1
+                c = new_contract(prod, ent, ccy, orig, date(orig.year + 3, orig.month, orig.day),
+                                 "ACTIVE", "A")
+                c["principal"], c["rate"] = face, Decimal("0.028")
+                rows.add("fsi_d_instrument", COLUMNS["fsi_d_instrument"],
+                         [extra_instr, f"XS{extra_instr:09d}", f"Synthetic fund/trust holding {i}",
+                          "FUND_UNIT", None, ccy, Decimal("0.028"), date(2020 + i % 5, 3, 1),
+                          date(orig.year + 3, orig.month, orig.day), "L1"])
+                rows.add("fsi_d_investment_holding", COLUMNS["fsi_d_investment_holding"],
+                         [c["sk"], extra_instr, "AC", "DISCRETIONARY", face, orig, c["rate"]])
+
     # --- Internal allocation hooks (engine events anchor here) ---------------
     for code, name, ctry, ccy in ENTITIES:
         c = new_contract("MGMTHOOK", code, ccy, date(FY_FIRST, 1, 1), None, "ACTIVE", "O")
@@ -1288,8 +1357,10 @@ CLAIMS: list[dict] = []
 def _insurance(rows: Rows) -> None:
     CONTRACT_SEQ[0] = len(CONTRACTS)      # continue the banking contract sequence
     n_home, n_motor = int(N_PNC * 0.4), int(N_PNC * 0.3)
-    plan = [("PNC_HOME", "PROPERTY", "PAA"), ("PNC_MOTOR", "MOTOR", "PAA"), ("PNC_COMM", "PROPERTY", "GMM")]
-    counts = [n_home, n_motor, N_PNC - n_home - n_motor]
+    plan = [("PNC_HOME", "PROPERTY", "PAA"), ("PNC_MOTOR", "MOTOR", "PAA"), ("PNC_COMM", "PROPERTY", "GMM"),
+            ("BANCASSUR", "PROPERTY", "PAA")]
+    n_bancass = int(N_PNC * 0.1)
+    counts = [n_home, n_motor, N_PNC - n_home - n_motor - n_bancass, n_bancass]
     p_idx = 0
     obj_sk = 0
     cov_sk = 0
@@ -1319,7 +1390,7 @@ def _insurance(rows: Rows) -> None:
         for ent in ("008", "009"):
             ccy = {"008": "CAD", "009": "USD"}[ent]
             gid = f"GRP-{ent}-{prod}-2026"
-            for _ in range(counts[("PNC_HOME", "PNC_MOTOR", "PNC_COMM").index(prod)]):
+            for _ in range(counts[[p[0] for p in plan].index(prod)]):
                 p_idx += 1
                 CONTRACT_SEQ[0] += 1
                 sk = CONTRACT_SEQ[0]
@@ -1344,7 +1415,8 @@ def _insurance(rows: Rows) -> None:
                          [sk, "PNC", "IN_FORCE", inception, expiry, "MONTHLY", premium,
                           premium * Decimal("180"), INS_GROUP_SK[gid]])
                 cov_sk += 1
-                cov_code = {"PNC_HOME": "FIRE", "PNC_MOTOR": "COLLISION", "PNC_COMM": "FIRE"}[prod]
+                cov_code = {"PNC_HOME": "FIRE", "PNC_MOTOR": "COLLISION", "PNC_COMM": "FIRE",
+                            "BANCASSUR": "CREDIT_LIFE"}[prod]
                 rows.add("fsi_d_ins_coverage", COLUMNS["fsi_d_ins_coverage"],
                          [cov_sk, sk, cov_code, "N", premium * Decimal("180"), premium])
                 rows.add("fsi_d_ins_pnc", COLUMNS["fsi_d_ins_pnc"],
@@ -1513,7 +1585,7 @@ LIFECYCLE: list[tuple] = [
     ("LOAN", 80, "RESTRUCTURE", "Restructure", "Troubled loan restructured",
      "Approved forbearance", "Modification accounting", None, "N"),
     ("CASA", 10, "ORIGINATION", "Account opening", "Deposit account opened and funded",
-     "Account opening", "Deposit liability at proceeds", None, "N"),
+     "Account opening", "Deposit liability at proceeds", None, "Y"),
     ("CASA", 20, "INTEREST_ACCRUAL", "Interest accrual", "Monthly credit interest accrued",
      "Month-end accrual job", "Interest expense accrual", None, "Y"),
     ("CASA", 30, "INTEREST_PAID", "Interest credited", "Accrued interest credited to the account",
