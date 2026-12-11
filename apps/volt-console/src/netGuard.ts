@@ -41,3 +41,20 @@ export function errText(e: unknown): string {
   if (e instanceof TypeError && /load failed|failed to fetch|networkerror/i.test(e.message)) return NETWORK_MESSAGE;
   return e instanceof Error ? e.message : String(e);
 }
+
+/**
+ * A failed read in words a CFO can act on (board-ready spec 2026-12-11, principle 7: never show a raw API path or
+ * status code). 401/403 asks to sign in, 5xx or a lost connection says Databricks could not be reached, anything
+ * else says the read failed. `signIn` is the page's own sign-in sentence.
+ */
+export interface FriendlyError {
+  kind: "auth" | "down" | "other";
+  title: string;
+}
+export function friendlyError(e: unknown, signIn = "Sign in to see this page."): FriendlyError {
+  const msg = e instanceof Error ? e.message : String(e);
+  const status = Number(/:\s(\d{3})\b/.exec(msg)?.[1] ?? 0);
+  if (status === 401 || status === 403 || e instanceof Error && e.name === "UnauthorizedError") return { kind: "auth", title: signIn };
+  if (status >= 500 || msg === NETWORK_MESSAGE || /failed to fetch|load failed|networkerror/i.test(msg)) return { kind: "down", title: "Couldn't reach Databricks." };
+  return { kind: "other", title: "Couldn't read this from Databricks." };
+}

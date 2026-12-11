@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { lobGroups, OTHER, productFlow, tiles, topAccounts } from "../shared/ledgerDesign";
+import { goLiveChecklist, ledgerHeadline, lobGroups, OTHER, productFlow, tiles, topAccounts } from "../shared/ledgerDesign";
+import { friendlyError, NETWORK_MESSAGE } from "../src/netGuard";
 import { buildSchemaMap } from "../server/schemaMap";
 import { LedgerStudioView, VariantPaths } from "../src/components/LedgerDesign";
 
@@ -37,17 +38,44 @@ describe("ledger design tiles", () => {
     expect(topAccounts(snap.lineage.flows, t.product)[0].lines).toBeGreaterThan(0);
   });
 
-  it("draws the studio: all products, the pipeline, variant paths and the inspector", () => {
-    const html = renderToStaticMarkup(<LedgerStudioView rows={snap.coverage.rows} flows={snap.lineage.flows} gates={snap.coverage.gates} />);
-    expect(html.match(/class="ld2-tile[ "]/g)).toHaveLength(snap.coverage.rows.length);
-    expect(html).toContain("Ledger design studio · 26 products");
+  it("draws the board-ready page: headline, all products, the pipeline and the inspector", () => {
+    const html = renderToStaticMarkup(<LedgerStudioView rows={snap.coverage.rows} flows={snap.lineage.flows} meta={{ accountsAll: 102, outside: 1 }} />);
+    expect(html.match(/class="ld3-tile[ "]/g)).toHaveLength(snap.coverage.rows.length);
+    expect(html).toContain("14 of 26 products post to the ledger today; 12 are designed and waiting on instrument data.");
+    expect(html).toContain("Gaps (12)");
+    expect(html).toContain("of 102 in the chart of accounts");
+    expect(html).toContain("1 journal outside lineage");
     expect(html).toContain("Product inspector");
-    expect(html.match(/class="st-curve"/g)!.length).toBeGreaterThan(0);
-    expect(html).not.toMatch(/#f472b6|#e879f9|pink|temenos|murex|tsys|sourced|retained/i);
+    expect(html.match(/class="ld3-stage"/g)).toHaveLength(5);
+    // The duplicate badge and the design-view note are gone; status is never colour alone.
+    expect(html).not.toContain("post to the ledger</span>");
+    expect(html).not.toContain("design view");
+    expect(html.match(/Awaiting instruments/g)).toHaveLength(12);
+    expect(html).not.toMatch(/#f472b6|#e879f9|pink|temenos|murex|tsys|sourced|retained|\/api\//i);
   });
 
-  it("says a gap product has no journal lines instead of drawing paths", () => {
-    expect(renderToStaticMarkup(<VariantPaths rows={[]} />)).toContain("instruments are not loaded");
+  it("answers for a gap product: what is designed, what is missing, what is needed to go live", () => {
+    const gap = all.find((t) => !t.posting)!;
+    const c = goLiveChecklist(gap);
+    expect(c[0].done).toBe(true);
+    expect(c.slice(1).every((x) => !x.done)).toBe(true);
+    expect(goLiveChecklist(all.find((t) => t.posting)!).every((x) => x.done)).toBe(true);
+    expect(ledgerHeadline(all.filter((t) => t.posting))).toBe("14 of 14 products post to the ledger today.");
+  });
+
+  it("says a gap product has no journal lines instead of drawing paths, and captions the top paths", () => {
+    expect(renderToStaticMarkup(<VariantPaths rows={[]} />)).toContain("No journal lines for this product yet.");
+    const t = all.find((x) => x.posting)!;
+    expect(renderToStaticMarkup(<VariantPaths rows={snap.lineage.flows.filter((f: { product: string }) => f.product === t.product)} />)).toMatch(/Top 6 paths = \d+% of lines; the long tail is where design risk sits\./);
+  });
+});
+
+describe("friendly errors", () => {
+  it("never shows a path or a status code", () => {
+    expect(friendlyError(new Error("/api/finance/coverage: 403"), "Sign in to see the ledger design.")).toEqual({ kind: "auth", title: "Sign in to see the ledger design." });
+    expect(friendlyError(new Error("/api/finance/coverage: 502 (warehouse said no)")).title).toBe("Couldn't reach Databricks.");
+    expect(friendlyError(new Error(NETWORK_MESSAGE)).kind).toBe("down");
+    expect(friendlyError(new Error("/api/x: 404")).title).not.toMatch(/api|404/);
   });
 });
 
