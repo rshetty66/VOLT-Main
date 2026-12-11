@@ -3617,3 +3617,26 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .pbk-grid .pbk-card p { min-height: 2.7em; }
 .pbk-grid .pbk-meta { margin-top: auto; }
 .pbk-grid .pbk-card { display: flex; flex-direction: column; }
+/* Board-ready Skill finder (spec screen 8): headline, search, 6 most used packs, results with a labelled score bar. */
+.sf.bd { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 0; font-size: 13px; color: var(--bd-text); }
+.sf .sf-q { font-size: 15px; padding: 10px 14px; }
+.sf-sugg { display: flex; flex-wrap: wrap; gap: 6px; }
+.sf-sugg .bd-chip { font: inherit; font-size: 13px; cursor: pointer; }
+.sf-sec { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.sf-sec > h2 { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 12px; color: var(--bd-sec); text-transform: uppercase; letter-spacing: .06em; }
+.sf-sec > h2 > span { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.sf-grid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: start; }
+.sf-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; align-content: start; text-align: left; font: inherit; color: var(--bd-text); background: var(--bd-card); border: 1px solid var(--bd-line); border-radius: 8px; padding: 12px 14px; cursor: pointer; }
+.sf-card:hover, .sf-card:focus-visible { border-color: var(--bd-acc); outline: none; }
+.sf-card > b { font-size: 14px; color: #fff; overflow-wrap: anywhere; }
+.sf-card > small { align-self: start; font-size: 12px; }
+.sf-card > p, .sf-card > .sf-score, .sf-card > .sf-meta { grid-column: 1 / -1; }
+.sf-card > p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--bd-sec); }
+.sf-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--bd-sec); }
+.sf-agent { font: inherit; font-size: 12px; color: var(--bd-text); background: none; border: 1px solid var(--bd-line); border-radius: 999px; padding: 1px 8px; cursor: pointer; }
+.sf-score { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 12px; }
+.sf-score em { font-style: normal; color: var(--bd-sec); }
+.sf-score i { height: 8px; border-radius: 4px; background: #1d1d22; display: block; }
+.sf-score i b { display: block; height: 100%; border-radius: 4px; background: var(--bd-acc); }
+.sf-score strong { font-size: 13px; color: #fff; min-width: 3ch; text-align: right; }
+@media (max-width: 1400px) { .sf-grid.results { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
