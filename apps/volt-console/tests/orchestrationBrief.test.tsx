@@ -37,6 +37,8 @@ describe("orchestration brief", () => {
     expect(html).toContain("No plan or forecast table in Databricks yet");
     expect(html).toContain("1 journal outside lineage");
     expect(html).toContain("1 close task open at BD7");
-    expect(html).toContain("no prior period");
+    expect(html).toContain("First period: no prior to compare");
+    expect(html).toContain("Period 2026-0");
+    expect(html).toContain("CA$");
   });
 });
