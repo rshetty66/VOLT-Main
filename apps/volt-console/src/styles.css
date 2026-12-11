@@ -3537,3 +3537,17 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .st.bd .st-card small { font-size: 12px; }
 .st.bd .st-kv span { white-space: normal; overflow: visible; text-overflow: clip; }
 .st.bd .st-kv { gap: 8px; align-items: baseline; }
+/* Agent studio fits one screen (no page scroll): readiness chart on top, detail in tabs, inspector scrolls inside. */
+.vw.fit { height: 100%; grid-template-rows: auto minmax(0, 1fr); }
+.vw.fit > .st.bd { height: 100%; min-height: 0; overflow: hidden; gap: 8px; }
+.st.bd .bd-headline { margin: 0; }
+.st.bd .st-body { flex: 1; min-height: 0; align-items: stretch; }
+.st.bd .st-col { min-height: 0; gap: 8px; }
+.st.bd .st-ready { flex: none; padding: 10px 16px; }
+.st.bd .st-ready .st-rbar { padding: 1px 6px; }
+.st.bd .st-pane { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.st.bd .st-tabs { align-self: flex-start; }
+.st.bd .st-cap { margin: 0; font-size: 12px; color: var(--bd-sec); }
+.st.bd .st-insp { min-height: 0; overflow: auto; }
+.st.bd .st-insp h4:first-of-type { margin-top: 6px; }
+.st.bd .st-tabs { margin-left: 0; }

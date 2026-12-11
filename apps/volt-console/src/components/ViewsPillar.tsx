@@ -81,7 +81,7 @@ export function ViewsPillar({ initial = "map" }: { initial?: ViewsTab }) {
   }, [n]);
 
   return (
-    <div className="vw">
+    <div className={`vw${tab === "map" ? " fit" : ""}`}>
       <div className="vw-bar">
         <div className="pf-toggle" role="tablist" aria-label="Views">
           {([["map", "Capability map"], ["arch", "Architecture"], ["life", "Lifecycle"], ["operating", "Operating model"], ["designer", "Ledger designer"]] as const).map(([id, label]) => (

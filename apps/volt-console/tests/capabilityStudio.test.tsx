@@ -36,9 +36,11 @@ describe("capability studio", () => {
   const html = renderToStaticMarkup(<CapabilityStudio flows={flows} overview={{ gates: { passed: 67, total: 67 }, journals: { outside_lineage: 1 } }} />);
   it("draws the data path, every area card, the variant explorer and the inspector", () => {
     expect(html.match(/class="st-node st-card/g)).toHaveLength(FINANCE_TAXONOMY.length);
-    expect(html).toContain("Variant path explorer");
     expect(html).toContain("Node inspector");
-    expect(html.match(/<li [^>]*class="st-act/g)).toHaveLength(activities(FINANCE_TAXONOMY[0]).length);
+    const path = renderToStaticMarkup(<CapabilityStudio flows={flows} overview={null} initialPane="path" />);
+    expect(path.match(/class="st-node[^"]*"[^>]*aria-pressed/g)?.length).toBeGreaterThanOrEqual(6);
+    const v = renderToStaticMarkup(<CapabilityStudio flows={flows} overview={null} initialPane="variants" />);
+    expect(v.match(/<li [^>]*class="st-act/g)).toHaveLength(activities(FINANCE_TAXONOMY[0]).length);
   });
   it("has no sourced vs retained split and no vendor names", () => {
     expect(html).not.toMatch(/sourced|retained|shared service/i);
@@ -73,8 +75,14 @@ describe("board-ready Agent studio (spec 2026-12-11, screen 5)", () => {
     expect(html).toContain("Latest agent signals");
     expect(html).not.toContain("st-log");
   });
+  it("fits one screen: detail sits in tabs, one pane at a time", () => {
+    expect(html.match(/role="tab"/g)).toHaveLength(3);
+    expect(html).not.toContain("st-flowgrid");
+    expect(html).not.toContain("st-pipe");
+  });
   it("never cuts an activity name short", () => {
-    for (const a of activities(FINANCE_TAXONOMY[0])) expect(html).toContain(`<span>${a.replace(/&/g, "&amp;")}</span>`);
+    const v = renderToStaticMarkup(<CapabilityStudio flows={flows} overview={ov} initialPane="variants" />);
+    for (const a of activities(FINANCE_TAXONOMY[0])) expect(v).toContain(`<span>${a.replace(/&/g, "&amp;")}</span>`);
     expect(html).not.toMatch(/…<\/text>/);
   });
 });
