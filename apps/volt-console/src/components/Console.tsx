@@ -51,6 +51,11 @@ interface Props {
   seed?: { text: string; n: number } | null;
 }
 
+/** Board-ready headline under the greeting: what is ready to use, as numbers from the catalog. */
+export function homeHeadline(c: Pick<CatalogResponse, "agents" | "workflows">): string {
+  return `Ask in your own words: ${c.agents.length} specialists and ${c.workflows.length} playbooks are ready.`;
+}
+
 const greeting = (h = new Date().getHours()) => (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
 
 export function Console({ catalog, runs, target, setTarget, live, onStart, onStop, onOpenAgent, recent = [], onOpenRecent, setup, onNavigate, userName, seed }: Props) {
@@ -236,63 +241,69 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
       {runs.length === 0 && (
         <>
           <h1 className="home-greeting">{greeting()}{userName ? `, ${userName}` : ""}</h1>
+          <p className="home-sub">{homeHeadline(catalog)}</p>
           <div className="stack home-below">
             <div className="starters">
               {STARTERS.map((st) => (
-                <button key={st.title} className="starter" onClick={() => fill(st.prompt)} title={st.title}>
+                <button key={st.title} className="starter" onClick={() => fill(st.prompt)} title={`${st.title}: ${st.description}`}>
                   <span className="starter-icon" aria-hidden="true"><Icon name={st.icon} size={14} /></span>
                   <span className="starter-title">{st.title}</span>
+                  <span className="starter-desc">{st.description}</span>
                   <span className="phone-only starter-short">{st.phoneTitle}</span>
                 </button>
               ))}
             </div>
-            <div className="ideas volt-cmds">
-              <button className="btn ghost" aria-haspopup="menu" aria-expanded={voltCmds} onClick={() => setVoltCmds((o) => !o)} title="Every /volt command and what it does">
-                <Icon name="workflows" size={14} /> /volt commands
-              </button>
-              {voltCmds && (
-                <div className="ideas-pop" role="menu" onKeyDown={(e) => e.key === "Escape" && setVoltCmds(false)}>
-                  <div className="micro ideas-group">Click a command to fill the message box. /volt:run-&lt;workflow&gt; launches that workflow.</div>
-                  {voltCommandGroups(catalog.workflows).map((g) => (
-                    <div key={g.group} role="group" aria-label={g.group}>
-                      <div className="micro ideas-group">{g.group}</div>
-                      {g.items.map((c) => (
-                        <button key={c.cmd} role="menuitem" className="ideas-item volt-cmd-item" onClick={() => { fill(c.cmd + " "); setVoltCmds(false); }} title={c.description}>
-                          <code>{c.cmd}</code>
-                          <span className="volt-cmd-desc">{c.description}</span>
-                        </button>
+            <div className="home-row">
+              <div className="home-left">
+                <div className="ideas volt-cmds">
+                  <button className="btn ghost" aria-haspopup="menu" aria-expanded={voltCmds} onClick={() => setVoltCmds((o) => !o)} title="Every /volt command and what it does">
+                    <Icon name="workflows" size={14} /> /volt commands
+                  </button>
+                  {voltCmds && (
+                    <div className="ideas-pop" role="menu" onKeyDown={(e) => e.key === "Escape" && setVoltCmds(false)}>
+                      <div className="micro ideas-group">Click a command to fill the message box. /volt:run-&lt;workflow&gt; launches that workflow.</div>
+                      {voltCommandGroups(catalog.workflows).map((g) => (
+                        <div key={g.group} role="group" aria-label={g.group}>
+                          <div className="micro ideas-group">{g.group}</div>
+                          {g.items.map((c) => (
+                            <button key={c.cmd} role="menuitem" className="ideas-item volt-cmd-item" onClick={() => { fill(c.cmd + " "); setVoltCmds(false); }} title={c.description}>
+                              <code>{c.cmd}</code>
+                              <span className="volt-cmd-desc">{c.description}</span>
+                            </button>
+                          ))}
+                        </div>
                       ))}
                     </div>
-                  ))}
+                  )}
+                </div>
+                {recent.length > 0 && (
+                  <section className="recent-list" aria-label="Recent chats">
+                    <div className="micro"><Icon name="history" size={14} /> Recent chats</div>
+                    {recent.map((r) => (
+                      <button key={r.id} className="recent" onClick={() => onOpenRecent?.(r)} title={r.prompt.slice(0, 300)}>
+                        <span className="recent-icon" aria-hidden="true"><Icon name="console" size={14} /></span>
+                        <span className="recent-title">{recentChatLabel(r.prompt)}</span>
+                        <time className="muted" dateTime={new Date(r.startedAt).toISOString()}>
+                          <span className="recent-full-date">{new Date(r.startedAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</span>
+                          <span className="phone-only" aria-hidden="true">{new Date(r.startedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+                        </time>
+                      </button>
+                    ))}
+                  </section>
+                )}
+              </div>
+              {setup && setup.some((s) => !s.done) && (
+                <div className="admin-only">
+                <GetStarted
+                  steps={setup}
+                  onGo={(s) => {
+                    if (s.view) onNavigate?.(s.view);
+                    else promptBox.current?.focus();
+                  }}
+                />
                 </div>
               )}
             </div>
-            {recent.length > 0 && (
-              <section className="recent-list" aria-label="Recent chats">
-                <div className="micro"><Icon name="history" size={14} /> Recent chats</div>
-                {recent.map((r) => (
-                  <button key={r.id} className="recent" onClick={() => onOpenRecent?.(r)}>
-                    <span className="recent-icon" aria-hidden="true"><Icon name="console" size={14} /></span>
-                    <span className="recent-title">{recentChatLabel(r.prompt)}</span>
-                    <time className="muted" dateTime={new Date(r.startedAt).toISOString()}>
-                      <span className="recent-full-date">{new Date(r.startedAt).toLocaleDateString(undefined, { dateStyle: "medium" })}</span>
-                      <span className="phone-only" aria-hidden="true">{new Date(r.startedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
-                    </time>
-                  </button>
-                ))}
-              </section>
-            )}
-            {setup && setup.some((s) => !s.done) && (
-              <div className="admin-only">
-              <GetStarted
-                steps={setup}
-                onGo={(s) => {
-                  if (s.view) onNavigate?.(s.view);
-                  else promptBox.current?.focus();
-                }}
-              />
-              </div>
-            )}
           </div>
         </>
       )}

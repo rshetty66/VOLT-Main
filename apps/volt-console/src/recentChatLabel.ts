@@ -1,4 +1,6 @@
-const acronyms = new Set("AI API CFO ERP FX GAAP IFRS KPI SQL UK US".split(" "));
+const acronyms = new Set("AI API CFO EPM ERP FX GAAP IFRS KPI SQL UK US VOLT".split(" "));
+/** Proper nouns kept capitalised when an all-caps prompt is turned into sentence case. */
+const proper = new Map("Canada Canadian Databricks Rudra".split(" ").map((w) => [w.toLowerCase(), w]));
 
 /** Presentation only. A row always reopens its original, unmodified run. */
 export function recentChatLabel(prompt: string): string {
@@ -13,7 +15,7 @@ export function recentChatLabel(prompt: string): string {
   label = label.replace(/^(?:please\s+)?(?:(?:i\s+)?need|prepare|create|write|build|draft)\s+(?:a|an)\s+/i, "");
   const letters = label.replace(/[^a-z]/gi, "");
   if (letters.length > 4 && letters.replace(/[^A-Z]/g, "").length / letters.length > 0.85)
-    label = label.replace(/[A-Za-z]+/g, word => acronyms.has(word.toUpperCase()) ? word.toUpperCase() : word.toLowerCase());
+    label = label.replace(/[A-Za-z]+/g, word => acronyms.has(word.toUpperCase()) ? word.toUpperCase() : proper.get(word.toLowerCase()) ?? word.toLowerCase());
   label = label.charAt(0).toUpperCase() + label.slice(1);
   if (label.length <= 64) return label || "Untitled chat";
   const head = label.slice(0, 64);
