@@ -24,7 +24,21 @@ describe("Databricks is read only for a data question (Rakesh 2026-12-10)", () =
       "Trace the latest balance of one GL account back to its source events in the data",
       "Which accounts have recon breaks this period?",
       "Run this SQL: select count(*) from fact_close_task",
+      "Show me the control gates that are failing",
+      "Show the FX residual by currency for JPY",
+      "Show the consolidation run for 2026-03",
+      "List the close tasks still open",
+      "Which instruments sit under PRD-05?",
+      "Show the GAAP differences that are material",
     ]) expect(dataQuestion(p).yes, p).toBe(true);
+  });
+
+  it("keeps advisory asks about the same subjects advisory", () => {
+    for (const p of [
+      "Compare the FX residual for E003 with the consolidation eliminations for 2026-03 and explain what the controller should check first",
+      "Design control gates for a five-day close",
+      "Explain what a translation reserve is",
+    ]) expect(dataQuestion(p).yes, p).toBe(false);
   });
 
 

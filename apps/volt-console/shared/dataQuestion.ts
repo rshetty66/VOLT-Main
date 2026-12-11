@@ -17,8 +17,9 @@ export interface DataQuestion {
 const NAMED = /\b(databricks|warehouse|sql|query|queries|select \* |unity catalog|bigquery|lakehouse|delta table)\b/i;
 /** Asking for what is in the data: a count, a balance, rows, a trace of a real number. */
 const ASK = /\b(how many|how much|count of|total(?:s)? (?:of|for|by)|sum of|list (?:the|all) (?:rows|records|journals|accounts|entries|tables)|show (?:me )?(?:the )?(?:rows|records|data|numbers|balances|journals|entries|figures)|pull (?:the )?(?:data|numbers|rows|figures)|from (?:the|our|my) (?:data|tables|ledger|books)|in (?:the|our|my) (?:data|tables)|trace (?:this|the|a|that) (?:number|balance|journal|figure|amount)|which (?:journals|accounts|tables|entities|products) |top \d+|latest (?:balance|journal|run|period)|actuals?)\b/i;
-/** Data-shaped nouns that only count with a data verb or a period, so "explain what a journal is" stays advisory. */
-const NOUN = /\b(journals?|balances?|gl accounts?|trial balance|ledger lines?|positions|transactions|tables?|rows|records|lineage|recon(?:ciliation)? breaks?|variance|flux)\b/i;
+/** Data-shaped nouns that only count with a data verb or a period, so "explain what a journal is" stays advisory.
+ * Includes the metric set's subjects (gates, FX, consolidation, close tasks, coverage, GAAP rules), 2026-12-11. */
+const NOUN = /\b(journals?|balances?|gl accounts?|trial balance|ledger lines?|positions|transactions|tables?|rows|records|lineage|recon(?:ciliation)? breaks?|variance|flux|(?:control )?gates?|gate results|fx (?:residuals?|differences?|reconciliation|translation)|residuals?|consolidation runs?|eliminations|translation reserve|close tasks?|instruments|product coverage|gaap (?:differences?|delta|rules))\b/i;
 const DATA_VERB = /\b(show|list|pull|get|find|count|sum|trace|break down|compare|which|what (?:is|was|are|were) (?:the|our))\b/i;
 const PERIOD = /\b(20\d\d|q[1-4]|fy\d\d|this (?:month|quarter|period)|last (?:month|quarter|period)|period[- ]end|month[- ]end) /i;
 /** Hypotheticals, explanations and designs stay advisory even when they mention data nouns. */
