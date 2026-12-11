@@ -24,7 +24,7 @@ import { AgentPicker } from "./AgentPicker";
 import { PromptReview } from "./PromptReview";
 import { GetStarted } from "./GetStarted";
 import { Icon } from "./Icon";
-import { BANKING_STARTERS, STARTERS } from "../starters";
+import { STARTERS } from "../starters";
 import { voltCommandGroups } from "../voltCommands";
 import { PROMPT_IDEAS } from "../promptIdeas";
 import type { SetupStep } from "../setup";
@@ -49,14 +49,11 @@ interface Props {
   userName?: string | null;
   /** A request handed over from another tab (an agent ask in [04]); `n` changes each time so the same text refills. */
   seed?: { text: string; n: number } | null;
-  /** "banking": the VOLT assistant under Industry solutions > Banking. Absent: the main VOLT console. */
-  industry?: "banking";
 }
 
 const greeting = (h = new Date().getHours()) => (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening");
 
-export function Console({ catalog, runs, target, setTarget, live, onStart, onStop, onOpenAgent, recent = [], onOpenRecent, setup, onNavigate, userName, seed, industry }: Props) {
-  const starters = industry === "banking" ? BANKING_STARTERS : STARTERS;
+export function Console({ catalog, runs, target, setTarget, live, onStart, onStop, onOpenAgent, recent = [], onOpenRecent, setup, onNavigate, userName, seed }: Props) {
   const [prompt, setPrompt] = useState("");
   // The chat column's width, drag-set on the right-edge grip and remembered across visits.
   const [chatWidth, setChatWidth] = useState<number | null>(() => {
@@ -204,13 +201,13 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
   // Reruns use the exact previous prompt, leaving the draft and attachments alone.
   const regenerate = (text: string) => {
     const agentMode = target !== "rudra";
-    onStart({ prompt: text, agentId: agentMode ? target : undefined, industry }, agentMode ? targetAgent?.name ?? target : "All specialists", agentMode ? "agent" : "orchestrate");
+    onStart({ prompt: text, agentId: agentMode ? target : undefined }, agentMode ? targetAgent?.name ?? target : "All specialists", agentMode ? "agent" : "orchestrate");
   };
 
   const send = (text: string, opts: { knowledge?: boolean } = {}) => {
     if (!text.trim() || reading > 0 || running) return;
     const agentMode = target !== "rudra";
-    onStart({ prompt: text.trim(), agentId: agentMode ? target : undefined, industry, knowledge: opts.knowledge, attachments: files.length ? files.map(({ name, text, id }) => ({ name, text, uploadId: id })) : undefined }, agentMode ? targetAgent?.name ?? target : "All specialists", agentMode ? "agent" : "orchestrate");
+    onStart({ prompt: text.trim(), agentId: agentMode ? target : undefined, knowledge: opts.knowledge, attachments: files.length ? files.map(({ name, text, id }) => ({ name, text, uploadId: id })) : undefined }, agentMode ? targetAgent?.name ?? target : "All specialists", agentMode ? "agent" : "orchestrate");
     setPrompt("");
     setFiles([]);
     setFileError("");
@@ -238,10 +235,10 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
                     touchAction: "none", zIndex: 6 }} />
       {runs.length === 0 && (
         <>
-          <h1 className="home-greeting">{industry === "banking" ? "VOLT assistant · Banking" : `${greeting()}${userName ? `, ${userName}` : ""}`}</h1>
+          <h1 className="home-greeting">{greeting()}{userName ? `, ${userName}` : ""}</h1>
           <div className="stack home-below">
             <div className="starters">
-              {starters.map((st) => (
+              {STARTERS.map((st) => (
                 <button key={st.title} className="starter" onClick={() => fill(st.prompt)} title={st.title}>
                   <span className="starter-icon" aria-hidden="true"><Icon name={st.icon} size={14} /></span>
                   <span className="starter-title">{st.title}</span>
@@ -341,7 +338,7 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
             ref={promptBox}
             className="textarea"
             aria-label="Message"
-            placeholder={target === "rudra" ? (industry === "banking" ? "Ask about the bank's close, events, ledger design or lineage. Data from Databricks only when you ask for it" : "Describe the client situation and what you need, in your own words") : `Ask ${targetAgent?.name ?? target}`}
+            placeholder={target === "rudra" ? "Describe the client situation and what you need, in your own words" : `Ask ${targetAgent?.name ?? target}`}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             onKeyDown={(e) => {

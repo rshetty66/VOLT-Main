@@ -62,7 +62,7 @@ export const usesKnowledge = (req: RunRequest): boolean =>
 
 /** The user's request, with its attached files, the chat's scope answers and the selected template's formatting guide. */
 /** The banking console's context line; the generic console sends none, so its answers stay industry independent. */
-export const BANKING_CONTEXT = "\n\nContext: this ask comes from the Banking console (Industry solutions > Banking). Answer for a bank, using the banking knowledge pack: its products, business and accounting events, GL and finance information model. Query the warehouse only if the ask needs figures.";
+export const BANKING_CONTEXT = "\n\nContext: this ask comes from Industry solutions > Banking > Data lineage. Answer for a bank, using the banking knowledge pack: its products, business and accounting events, GL and finance information model. Query the warehouse only if the ask needs figures.";
 
 export function withTemplate(req: RunInput, text = req.prompt): string {
   const scope = req.scope ? scopeBrief(req.scope) : "";

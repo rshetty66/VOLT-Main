@@ -20,6 +20,7 @@
  *   GET /api/finance/gaap                IFRS primary against US GAAP delta
  *   GET /api/finance/schema              tables, columns and joins, read live from Unity Catalog
  *   GET /api/finance/schema/rows         one page of a finance-model table's rows (?table=schema.table&offset=n)
+ *   GET /api/finance/lineage/rows        rows behind one lineage hop (?hop=account|fpr|arc|segment&value=&offset=&table=)
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -29,7 +30,7 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 import { ledgerBaseUrl, ledgerEnabled } from "./ledger.js";
-import { readSampleRows, readSchemaMap } from "./schemaMap.js";
+import { isHop, readDrillRows, readSampleRows, readSchemaMap } from "./schemaMap.js";
 
 const DATA_FILE = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -350,6 +351,31 @@ export const financeRouter = () => {
       // Name the warehouse's own answer in `error`, which is what the screen shows (Rakesh saw only "did not answer").
       const detail = e instanceof Error ? e.message : String(e);
       res.status(424).json({ error: `Unity Catalog did not answer: ${detail}`, detail });
+    }
+  });
+
+  // Drill from a lineage hop to the rows that carry its code. The table is found in information_schema (see readDrillRows).
+  router.get("/lineage/rows", async (req, res) => {
+    const hop = String(req.query.hop ?? "");
+    const value = String(req.query.value ?? "").trim();
+    if (!isHop(hop) || !value) {
+      res.status(400).json({ error: "Name a hop (account, fpr, arc or segment) and its value" });
+      return;
+    }
+    try {
+      const page = await readDrillRows(hop, value, Number(req.query.offset ?? 0), req.query.table ? String(req.query.table) : undefined);
+      if (!page) {
+        res.status(400).json({ error: "That table or value cannot be read" });
+        return;
+      }
+      if ("mode" in page) {
+        res.status(424).json({ error: "Rows are read live; the SQL warehouse is not connected", reason: page.reason });
+        return;
+      }
+      res.json(page);
+    } catch (e) {
+      const detail = e instanceof Error ? e.message : String(e);
+      res.status(424).json({ error: `Databricks did not return the rows: ${detail}`, detail });
     }
   });
 
