@@ -3294,5 +3294,6 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 @media (max-width: 1400px) {
   .app.v2 .pills .ring-pill, .app.v2 .spend-pill svg { display: none; }
   .app.v2 .topbar { gap: 8px; }
-  .app.v2 .command-bar { min-width: 150px; flex-basis: 150px; }
+  .app.v2 .command-bar { min-width: 172px; flex-basis: 172px; }
+  .app.v2 .uc-switch > summary { max-width: 250px; }
 }
