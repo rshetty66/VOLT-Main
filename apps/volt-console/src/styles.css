@@ -3289,3 +3289,9 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .ld3-check li i { font-style: normal; color: var(--bd-wait); flex: none; }
 .ld3-check li.done i { color: var(--bd-ok); }
 @media (max-width: 1360px) { .ld3-body { grid-template-columns: minmax(380px, 38%) minmax(0, 1fr) 250px; } .bd-headline { font-size: 18px; } }
+/* Top bar fits at 1280 without cutting the context switcher (board-ready spec: no truncated business labels). */
+.app.v2 .uc-switch > summary { height: auto; min-height: 28px; max-width: 270px; white-space: normal; line-height: 1.2; padding: 3px 10px; font-size: 12px; text-overflow: clip; }
+@media (max-width: 1400px) {
+  .app.v2 .pills .ring-pill { display: none; }
+  .app.v2 .command-bar { min-width: 150px; flex-basis: 150px; }
+}
