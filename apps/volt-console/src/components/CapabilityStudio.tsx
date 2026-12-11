@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { FINANCE_TAXONOMY, agentCandidate, activities, type ProcessArea } from "../../shared/financeTaxonomy";
-import { distinct, handoffs, lines, snake, topValues, type Row } from "../../shared/studio";
+import { distinct, handoffs, lines, topValues, type Row } from "../../shared/studio";
 import { sourceLabel } from "./FimWorkbench";
 
 /**
@@ -25,6 +25,30 @@ export function areaStats(a: ProcessArea, flows: StudioFlow[]) {
   return { acts, rows, agent, pct: acts.length ? Math.round((100 * agent) / acts.length) : 0, journals: lines(rows) };
 }
 
+/** An area counts as one agents can run today when this share of its activities is agent-ready (the card rule). */
+export const READY = 70;
+
+/** The studio headline (board-ready spec 2026-12-11, screen 5), from the readiness numbers, never typed in. */
+export function studioHeadline(stats: { a: ProcessArea; pct: number }[]): string {
+  const ready = stats.filter((s) => s.pct >= READY);
+  const low = [...stats].sort((a, b) => a.pct - b.pct)[0];
+  if (!stats.length) return "No finance areas to score yet.";
+  if (ready.length === stats.length) return `Agents can run all ${stats.length} finance areas today.`;
+  return `Agents can run ${ready.length} of ${stats.length} finance areas today; ${low.a.short} is the biggest gap at ${low.pct}% agent-ready.`;
+}
+
+/** At most three short signals for the inspector (replaces the old scrolling agent ticker). */
+export function latestSignals(stats: { a: ProcessArea; journals: number; agent: number; acts: string[] }[], flows: StudioFlow[], overview: Overview): { who: string; text: string }[] {
+  const totalActs = stats.reduce((t, s) => t + s.acts.length, 0);
+  const totalAgent = stats.reduce((t, s) => t + s.agent, 0);
+  const gaps = stats.filter((s) => !s.journals).map((s) => s.a.short);
+  return [
+    { who: "Lineage agent", text: `${n0(lines(flows))} journal lines across ${distinct(flows, "domain")} domains${overview ? `, ${overview.journals.outside_lineage} outside lineage` : ""}.` },
+    { who: "Readiness agent", text: `${totalAgent} of ${totalActs} activities pass the agent rule.` },
+    { who: "Gap agent", text: gaps.length ? `${gaps.join(", ")} ${gaps.length === 1 ? "has" : "have"} no data in Databricks yet.` : "Every area has data in Databricks." },
+  ].slice(0, 3);
+}
+
 export function CapabilityStudio({ flows, overview }: { flows: StudioFlow[]; overview: Overview }) {
   const [areaId, setAreaId] = useState(FINANCE_TAXONOMY[0].id);
   const [stage, setStage] = useState("fpr");
@@ -35,90 +59,91 @@ export function CapabilityStudio({ flows, overview }: { flows: StudioFlow[]; ove
   const color = PAL[i % PAL.length];
   const totalActs = stats.reduce((t, s) => t + s.acts.length, 0);
   const totalAgent = stats.reduce((t, s) => t + s.agent, 0);
-  const total = lines(flows);
   const label = (k: string, v: string) => (k === "src" ? sourceLabel(v) : v);
   const kinds = sel.acts.map(agentCandidate);
-  const PER = 5, W = 150, H = 30, ROW = 100, GAP = 22;
-  const pos = snake(sel.acts.length, PER, W, ROW, GAP);
-  const svgH = Math.ceil(sel.acts.length / PER) * ROW - ROW + H + 8;
+  const PER = 6;
   const top = [...sel.rows].sort((a, b) => b.journals - a.journals)[0];
   const stageLabel = STAGES.find(([k]) => k === stage)?.[1] ?? "";
   const activity = act && sel.acts.includes(act) ? act : null;
+  const ranked = [...stats].sort((a, b) => b.pct - a.pct || a.a.short.localeCompare(b.a.short));
+  const signals = latestSignals(stats, flows, overview);
   return (
-    <div className="st">
-      <div className="st-hdr">
-        <h1>Finance capability &amp; agent studio</h1>
-        <span className="st-pill g">Agent-ready {totalAgent}/{totalActs} activities</span>
-        <span className="st-pill a">Data in Databricks: {n0(total)} journal lines</span>
-        {overview && <span className={`st-pill ${overview.gates.passed === overview.gates.total ? "g" : "a"}`}>Lineage gates {overview.gates.passed}/{overview.gates.total}</span>}
-      </div>
+    <div className="st bd">
+      <header className="bd-head">
+        <p className="bd-eyebrow">Banking · Agent studio · capability map</p>
+        <h1 className="bd-headline">{studioHeadline(stats)}</h1>
+      </header>
       <div className="st-body">
         <div className="st-col">
+          <div className="st-top">
+            <section className="st-sec st-ready" aria-label="Agent readiness by area">
+              <h2>Agent readiness by area <span>share of activities an agent can run · line = {READY}% ready · select an area</span></h2>
+              {ranked.map((s) => {
+                const j = stats.indexOf(s);
+                const on = s.a.id === areaId;
+                return (
+                  <button key={s.a.id} className={`st-rbar${on ? " on" : ""}`} style={cvar(PAL[j % PAL.length])} onClick={() => { setAreaId(s.a.id); setAct(null); }} aria-pressed={on} title={`${s.a.name}: ${s.agent} of ${s.acts.length} activities`}>
+                    <span className="st-rname"><b>{s.a.short}</b> {s.a.name}</span>
+                    <i><b style={{ width: `${s.pct}%` }} /><u style={{ left: `${READY}%` }} aria-hidden="true" /></i>
+                    <em className="bd-num">{s.pct}%</em>
+                    <small>{s.agent} of {s.acts.length} · {s.pct >= READY ? "ready" : "gap"}</small>
+                  </button>
+                );
+              })}
+              <p className="st-mut">Agent-ready = no approve, review, policy or sign-off step. A stated rule, not a benchmark. {totalAgent} of {totalActs} activities pass it.</p>
+            </section>
+            <section className="st-sec st-areas" aria-label="Finance process areas">
+              <h2>{stats.length} finance process areas <span>select an area</span></h2>
+              <div className="st-cards">
+                {stats.map((s, j) => (
+                  <button key={s.a.id} className={`st-node st-card${s.a.id === areaId ? " on" : ""}`} style={cvar(PAL[j % PAL.length])} onClick={() => { setAreaId(s.a.id); setAct(null); }} aria-pressed={s.a.id === areaId} title={`${s.a.name} · APQC ${s.a.apqc.map((p) => `${p.id} ${p.name}`).join("; ")}`}>
+                    <b style={{ color: PAL[j % PAL.length] }}>{s.a.short}</b>
+                    <small>{s.a.name} · APQC {s.a.apqc.map((p) => p.id).join(", ")}</small>
+                    <span className="st-chips">
+                      <em className={s.pct >= READY ? "g" : "a"}><i aria-hidden="true">{s.pct >= READY ? "✓" : "○"}</i> {s.pct}% ready</em>
+                      <em className={s.journals ? "b" : ""}>{s.journals ? `${n0(s.journals)} lines` : "No data yet"}</em>
+                    </span>
+                    <small>{s.acts.length} activities · {s.agent} agent · {s.acts.length - s.agent} people</small>
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
           <section className="st-sec">
-            <h2>{STAGES.length}-stage data path for {sel.a.name}<span className="st-sp" /><span className="st-pill">stages = Databricks lineage columns</span></h2>
+            <h2>{STAGES.length}-stage data path for {sel.a.name} <span>stages = Databricks lineage columns · select a stage</span></h2>
             <div className="st-pipe" style={{ gridTemplateColumns: `repeat(${STAGES.length}, minmax(0, 1fr))` }}>
               {STAGES.map(([k, l], j) => (
-                <button key={k} className={`st-node${stage === k ? " on" : ""}`} style={cvar(PAL[j])} onClick={() => setStage(k)} aria-pressed={stage === k}>
+                <button key={k} className={`st-node${stage === k ? " on" : ""}`} style={cvar(PAL[j])} onClick={() => { setStage(k); setAct(null); }} aria-pressed={stage === k}>
                   <b>{l}</b>
-                  <ul>{topValues(sel.rows, k, 4).map((v) => <li key={v.value}>{label(k, v.value)}</li>)}</ul>
+                  <ul>{topValues(sel.rows, k, 3).map((v) => <li key={v.value}>{label(k, v.value)}</li>)}</ul>
                   <small>{distinct(sel.rows, k)} in {sel.a.short} · {n0(sel.journals)} lines</small>
                   {j < STAGES.length - 1 && <i className="st-link" style={cvar(PAL[j])} aria-hidden="true" />}
                 </button>
               ))}
             </div>
-            {!sel.rows.length && <div className="st-mut">No journals for {sel.a.name} in Databricks yet.</div>}
+            {!sel.rows.length && <div className="bd-empty"><b>No journals for {sel.a.name} in Databricks yet.</b><p>The data path fills in once this area's lineage domain has journal lines.</p></div>}
           </section>
           <section className="st-sec">
-            <h2>{stats.length} finance process areas · agent readiness<span className="st-sp" /><span className="st-mut">one list of activities per area · click an area</span></h2>
-            <div className="st-cards" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
-              {stats.map((s, j) => (
-                <button key={s.a.id} className={`st-node st-card${s.a.id === areaId ? " on" : ""}`} style={cvar(PAL[j % PAL.length])} onClick={() => { setAreaId(s.a.id); setAct(null); }} aria-pressed={s.a.id === areaId}>
-                  <b style={{ color: PAL[j % PAL.length] }}>{s.a.short}</b>
-                  <small>{s.a.name} · APQC {s.a.apqc.map((p) => p.id).join(", ")}</small>
-                  <ul>{s.acts.slice(0, 3).map((x) => <li key={x}>{x}</li>)}</ul>
-                  <span className="st-chips">
-                    <em className={s.pct >= 70 ? "g" : "a"}>Agent-ready {s.pct}%</em>
-                    <em className={s.journals ? "b" : ""}>{s.journals ? `${n0(s.journals)} lines` : "no data yet"}</em>
-                  </span>
-                  <small>{s.acts.length} activities · {s.agent} agent · {s.acts.length - s.agent} people</small>
-                </button>
-              ))}
-            </div>
+            <h2>Variant path explorer · {sel.a.short} in process order <span>green = agent · grey = person · amber dashed = hand-off · {sel.acts.length} activities, {handoffs(kinds)} hand-offs</span></h2>
+            <ol className="st-flowgrid" style={{ gridTemplateColumns: `repeat(${PER}, minmax(0, 1fr))` }} aria-label={`${sel.a.name} activities in process order`}>
+              {sel.acts.map((x, j) => {
+                const r = Math.floor(j / PER), c = j % PER;
+                const back = r % 2 === 1;
+                const last = j === sel.acts.length - 1;
+                const rowEnd = c === PER - 1;
+                const ho = !last && kinds[j + 1] !== kinds[j];
+                const dir = last ? "" : rowEnd ? "down" : back ? "left" : "right";
+                return (
+                  <li key={x} style={{ gridRow: r + 1, gridColumn: back ? PER - c : c + 1 }} className={`st-act${kinds[j] ? " ai" : ""}${activity === x ? " on" : ""} ${dir}${ho ? " ho" : ""}`}>
+                    <button onClick={() => setAct(x)} aria-pressed={activity === x}>
+                      <small>{j + 1} · {kinds[j] ? "Agent" : "Person"}{ho ? " · hand-off next" : ""}</small>
+                      <span>{x}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
           </section>
-          <div className="st-split">
-            <section className="st-sec">
-              <h2>Variant path explorer · {sel.a.short} in process order<span className="st-sp" /><span className="st-mut">green = agent · grey = person · amber dashed = hand-off</span></h2>
-              <svg className="st-snake" viewBox={`-4 -4 ${PER * (W + GAP) - GAP + 8} ${svgH}`} role="img" aria-label={`${sel.a.name} activities in process order`}>
-                {sel.acts.map((x, j) => {
-                  if (!j) return null;
-                  const a = pos[j - 1], b = pos[j];
-                  const ho = kinds[j] !== kinds[j - 1];
-                  const d = a.y === b.y
-                    ? `M${b.x > a.x ? a.x + W : a.x},${a.y + H / 2} L${b.x > a.x ? b.x : b.x + W},${b.y + H / 2}`
-                    : `M${a.x + W / 2},${a.y + H} C${a.x + W / 2},${a.y + H + 36} ${b.x + W / 2},${b.y - 36} ${b.x + W / 2},${b.y}`;
-                  return <path key={x} d={d} className={`st-edge${ho ? " ho" : kinds[j] ? " ai" : ""}`} />;
-                })}
-                {sel.acts.map((x, j) => (
-                  <g key={x} transform={`translate(${pos[j].x},${pos[j].y})`} className={`st-act${kinds[j] ? " ai" : ""}${activity === x ? " on" : ""}`} onClick={() => setAct(x)}>
-                    <rect width={W} height={H} rx="5" />
-                    <text x="6" y="11" className="k">{j + 1} · {kinds[j] ? "AGENT" : "PERSON"}</text>
-                    <text x="6" y="23">{x.length > 31 ? `${x.slice(0, 30)}…` : x}</text>
-                    <title>{x}</title>
-                  </g>
-                ))}
-              </svg>
-              <div className="st-mut">{sel.acts.length} activities · {sel.agent} agent · {sel.acts.length - sel.agent} people · {handoffs(kinds)} hand-offs between agents and people</div>
-            </section>
-            <section className="st-sec">
-              <h2>Agent readiness by area</h2>
-              {stats.map((s, j) => (
-                <div key={s.a.id} className="st-bar" style={cvar(PAL[j % PAL.length])}>
-                  <span>{s.a.short}</span><i><b style={{ width: `${s.pct}%` }} /></i><em>{s.pct}%</em>
-                </div>
-              ))}
-              <div className="st-mut">Share of activities with no approve, review, policy or sign-off step. A stated rule, not a benchmark.</div>
-            </section>
-          </div>
         </div>
         <aside className="st-sec st-insp" aria-label="Node inspector">
           <h2>Node inspector · {sel.a.short} · {activity ? "activity" : stageLabel}</h2>
@@ -137,21 +162,21 @@ export function CapabilityStudio({ flows, overview }: { flows: StudioFlow[]; ove
           <h4>Process area</h4>
           <p>{sel.a.name}<br /><span className="st-mut">{sel.a.apqc.map((p) => `APQC ${p.id} ${p.name}`).join("; ")}</span></p>
           <h4>Data in Databricks</h4>
+          {overview && <p className="st-kv"><span>Lineage gates passing</span><b style={{ color: overview.gates.passed === overview.gates.total ? "#4ade80" : "#f5c542" }}>{overview.gates.passed} of {overview.gates.total}</b></p>}
           {sel.a.domains.length ? sel.a.domains.map((d, j) => <p key={d} className="st-kv"><span>{d}</span><b style={{ color: PAL[j % PAL.length] }}>{n0(lines(flows.filter((f) => f.domain === d)))}</b></p>) : <p className="st-mut">No lineage domain yet.</p>}
           <h4>Agent readiness</h4>
-          <p><b style={{ color: "#4ade80" }}>{sel.agent}/{sel.acts.length}</b> activities can run as agents · {sel.acts.length - sel.agent} stay with people</p>
+          <p><b style={{ color: "#4ade80" }}>{sel.agent} of {sel.acts.length}</b> activities can run as agents · {sel.acts.length - sel.agent} stay with people</p>
           {top && (
             <>
               <h4>Trace one number</h4>
               <p className="st-mut">{sourceLabel(top.src)} → {top.event} → {top.fpr} (Dr {top.rule_dr} / Cr {top.rule_cr}) → {top.account} {top.account_name} → {top.fs_line}</p>
             </>
           )}
+          <h4>Latest agent signals</h4>
+          <ul className="st-signals">
+            {signals.map((s) => <li key={s.who} style={cvar(color)}><b>{s.who}:</b> {s.text}</li>)}
+          </ul>
         </aside>
-      </div>
-      <div className="st-log" style={cvar(color)}>
-        <span>&gt; <b>Lineage agent:</b> {n0(total)} journal lines across {distinct(flows, "domain")} domains{overview ? `, ${overview.journals.outside_lineage} outside lineage` : ""}.</span>
-        <span>&gt; <b>Readiness agent:</b> {totalAgent} of {totalActs} activities pass the agent rule.</span>
-        <span>&gt; <b>Gap agent:</b> {stats.filter((s) => !s.journals).map((s) => s.a.short).join(", ") || "none"} {stats.some((s) => !s.journals) ? "have no data in Databricks yet." : "areas without data."}</span>
       </div>
     </div>
   );

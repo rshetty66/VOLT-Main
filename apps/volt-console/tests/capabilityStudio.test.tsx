@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { FINANCE_TAXONOMY, activities, agentCandidate } from "../shared/financeTaxonomy";
 import { handoffs, snake, variantPaths } from "../shared/studio";
-import { CapabilityStudio, areaStats, type StudioFlow } from "../src/components/CapabilityStudio";
+import { CapabilityStudio, READY, areaStats, latestSignals, studioHeadline, type StudioFlow } from "../src/components/CapabilityStudio";
 
 const snap = JSON.parse(readFileSync(join(__dirname, "../server/knowledge/finance/finance.json"), "utf8"));
 const flows: StudioFlow[] = snap.lineage.flows;
@@ -38,7 +38,7 @@ describe("capability studio", () => {
     expect(html.match(/class="st-node st-card/g)).toHaveLength(FINANCE_TAXONOMY.length);
     expect(html).toContain("Variant path explorer");
     expect(html).toContain("Node inspector");
-    expect(html.match(/<g [^>]*class="st-act/g)).toHaveLength(activities(FINANCE_TAXONOMY[0]).length);
+    expect(html.match(/<li [^>]*class="st-act/g)).toHaveLength(activities(FINANCE_TAXONOMY[0]).length);
   });
   it("has no sourced vs retained split and no vendor names", () => {
     expect(html).not.toMatch(/sourced|retained|shared service/i);
@@ -49,5 +49,32 @@ describe("capability studio", () => {
       const src = readFileSync(join(__dirname, "../src/components", f), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
       expect(src, f).not.toMatch(/sourced|retained/i);
     }
+  });
+});
+
+describe("board-ready Agent studio (spec 2026-12-11, screen 5)", () => {
+  const ov = { gates: { passed: 67, total: 67 }, journals: { outside_lineage: 1 } };
+  const html = renderToStaticMarkup(<CapabilityStudio flows={flows} overview={ov} />);
+  const stats = FINANCE_TAXONOMY.map((a) => ({ a, ...areaStats(a, flows) }));
+  it("leads with a headline computed from readiness", () => {
+    const ready = stats.filter((s) => s.pct >= READY).length;
+    const low = [...stats].sort((a, b) => a.pct - b.pct)[0];
+    expect(studioHeadline(stats)).toBe(`Agents can run ${ready} of 7 finance areas today; ${low.a.short} is the biggest gap at ${low.pct}% agent-ready.`);
+    expect(html).toContain('class="bd-headline"');
+  });
+  it("draws readiness as bars sorted high to low, before the area cards", () => {
+    const pcts = [...html.matchAll(/class="st-rbar[^"]*"[\s\S]*?<em class="bd-num">(\d+)%<\/em>/g)].map((m) => Number(m[1]));
+    expect(pcts).toHaveLength(7);
+    expect([...pcts].sort((a, b) => b - a)).toEqual(pcts);
+    expect(html.indexOf("Agent readiness by area")).toBeLessThan(html.indexOf("finance process areas"));
+  });
+  it("replaces the ticker with at most 3 static signals in the inspector", () => {
+    expect(latestSignals(stats, flows, ov).length).toBeLessThanOrEqual(3);
+    expect(html).toContain("Latest agent signals");
+    expect(html).not.toContain("st-log");
+  });
+  it("never cuts an activity name short", () => {
+    for (const a of activities(FINANCE_TAXONOMY[0])) expect(html).toContain(`<span>${a.replace(/&/g, "&amp;")}</span>`);
+    expect(html).not.toMatch(/…<\/text>/);
   });
 });
