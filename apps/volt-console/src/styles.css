@@ -29,8 +29,8 @@
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --tint-02: rgba(255, 158, 44, 0.03); --tint-04: rgba(255, 158, 44, 0.05); --tint-05: rgba(255, 158, 44, 0.07); --tint-06: rgba(255, 158, 44, 0.09); --tint-08: rgba(255, 158, 44, 0.12);
   /* One type scale and one spacing scale for every page. */
-  /* Compact by 1.5px; labels, metadata and prose never drop below 12px. */
-  --fs-1: 10.5px; --fs-2: 10.5px; --fs-3: 11px; --fs-4: 11px; --fs-5: 11.5px; --fs-6: 13.5px; --fs-7: 15.5px; --fs-8: 19px;
+  /* Labels, metadata and prose never drop below 12px. */
+  --fs-1: 12px; --fs-2: 12px; --fs-3: 12px; --fs-4: 12px; --fs-5: 12.5px; --fs-6: 13.5px; --fs-7: 15.5px; --fs-8: 19px;
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-7: 32px; --sp-8: 48px;
   /* Reading width for prose: about 72 characters a line. */
   --measure: 80ch;
@@ -91,8 +91,18 @@ code, pre { font-family: var(--mono); font-size: var(--fs-4); }
   .nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 16px; }
   .nav button { white-space: nowrap; }
   .nav .sep { display: none; }
+  /* The rail becomes a horizontal icon bar: labels hidden (they truncated at
+     390px), icons keep tooltips via the button title. */
+  .nav.rail { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 12px; }
+  .nav.rail button { flex-direction: row; padding: 8px; }
+  .nav.rail .rail-label { display: none; }
+  .nav.rail .sep { display: none; }
+  .nav.rail .rail-foot { margin-left: auto; flex-direction: row; align-items: center; }
   .main { padding: 16px; }
-  .topbar { padding: 10px 16px; }
+  .topbar { padding: 8px 12px; gap: var(--sp-2); }
+  .pill { height: 32px; padding: 0 10px; }
+  .pill.icon { width: 32px; }
+  .template-pick .select, .select { max-width: 132px; }
 }
 
 /* Primitives */
