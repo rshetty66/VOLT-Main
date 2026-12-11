@@ -81,7 +81,7 @@ function Pipeline({ sf, flows, sel }: { sf: Row[]; flows: Row[]; sel: Tile }) {
 function Inspector({ sel, flows }: { sel: Tile; flows: LedgerFlow[] }) {
   const check = goLiveChecklist(sel);
   return (
-    <aside className="bd-card ld3-insp" aria-label="Product inspector">
+    <aside className="bd-card ld3-insp" aria-label="Product inspector" tabIndex={0}>
       <h2 className="bd-h2">Product inspector</h2>
       <p className="ld3-id">{sel.product} · {sel.lob}</p>
       <h3 className="ld3-name">{sel.group}</h3>

@@ -121,7 +121,7 @@ function DrillPanel({ data, stage, value, scope }: { data: BankingData; stage: S
       </h2>
       {showLive ? (
         <div className="dl-live">
-          <div className="dl-tbl">
+          <div className="dl-tbl" tabIndex={0} role="region" aria-label="Rows behind this hop">
             <table className="dl-table">
               <thead><tr>{page.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
               <tbody>
@@ -157,7 +157,7 @@ function DrillPanel({ data, stage, value, scope }: { data: BankingData; stage: S
           {same.length > 0 && (
             <p className="dl-same">Every row: {same.map((s, i) => <span key={s.key}>{i ? " · " : ""}{s.label} <b>{snap.rows[0][s.key]}</b></span>)}</p>
           )}
-          <div className="dl-tbl">
+          <div className="dl-tbl" tabIndex={0} role="region" aria-label="Rows behind this hop">
             <table className="dl-table fixed">
               <thead><tr>{vary.map((s) => <th key={s.key}>{s.label}</th>)}<th className="n">Journals</th></tr></thead>
               <tbody>

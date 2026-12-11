@@ -466,7 +466,7 @@ export function App() {
               </div>
             </details>
           ) : (
-            <div className="top-avatar" title="Signed in" aria-label="Signed in">
+            <div className="top-avatar" title="Signed in" role="img" aria-label="Signed in">
               <Icon name="user" size={18} />
               <span className="presence" />
             </div>
