@@ -3,6 +3,7 @@ import { streamRun } from "../api";
 import { errText } from "../netGuard";
 import { applyEvent, newRun, type Run } from "../runState";
 import { lineageStages, traceColumn, type LineageRow, type RowKey } from "../../shared/bankingEvents";
+import { ErrorState, Skeleton } from "./PageState";
 import { useBankingData, type BankingData } from "./BankingEvents";
 import { Markdown } from "./Markdown";
 
@@ -281,8 +282,8 @@ export function TraceExplorerView({ data, event }: { data: BankingData; event?: 
 }
 
 export function FimTraceExplorer({ event }: { event?: string } = {}) {
-  const { data, error } = useBankingData();
-  if (error) return <div className="wb-err">The finance model could not be read from Databricks: {error}</div>;
-  if (!data) return <div className="wb-err" style={{ borderColor: "#2f3443", color: "#8c95ae" }}>Reading the lineage from Databricks…</div>;
+  const { data, error, retry } = useBankingData();
+  if (error) return <ErrorState error={error} onRetry={retry} />;
+  if (!data) return <Skeleton blocks={[3]} label="Reading the lineage from Databricks" />;
   return <TraceExplorerView data={data} event={event} />;
 }

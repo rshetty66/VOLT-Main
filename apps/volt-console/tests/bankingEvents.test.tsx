@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TraceExplorerView } from "../src/components/FimTraceExplorer";
 import { describe, expect, it } from "vitest";
-import { accountsHit, balanceColumns, businessEvents, eventMap, eventPath, filterRows, lineageStages, options, postingRules, sankeyLayout, stageNodes, traceColumn } from "../shared/bankingEvents";
+import { accountsHit, balanceColumns, businessEvents, eventMap, eventPath, filterRows, lineageStages, options, postingRules, rulesCarrying, sankeyLayout, stageNodes, traceColumn, wrapLabel } from "../shared/bankingEvents";
 import { AccountingEventsView, BusinessEventsView, sourceColours, toRows, type BankingData } from "../src/components/BankingEvents";
 
 const snap = JSON.parse(readFileSync(join(__dirname, "../server/knowledge/finance/finance.json"), "utf8"));
@@ -133,5 +133,31 @@ describe("FIM & lineage stages come from the data, not a fixed architecture", ()
       const src = readFileSync(join(__dirname, "../src/components", f), "utf8");
       expect(src.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""), f).not.toMatch(/FSDF|Accounting hub|Accounting rules engine/);
     }
+  });
+});
+
+describe("board-ready events pages (spec screen 2, 2026-12-11)", () => {
+  const snap2 = JSON.parse(readFileSync(join(__dirname, "../server/knowledge/finance/finance.json"), "utf8"));
+  const d: BankingData = { generated: "2026-12-07 14:44", rows: toRows(snap2.lineage.flows, snap2.coverage.rows), stages: null, gates: [], outside: 1, accounts: 102 };
+
+  it("leads each page with a one-sentence headline carrying its main number", () => {
+    expect(renderToStaticMarkup(<BusinessEventsView data={d} />)).toMatch(/<h1 class="bd-headline">69 business events from 6 source systems create 16,284 journals; [^<]+ is the largest at [\d,]+\.<\/h1>/);
+    expect(renderToStaticMarkup(<AccountingEventsView data={d} />)).toMatch(/<h1 class="bd-headline">69 business events post through 64 rules to \d+ of 102 GL accounts\.<\/h1>/);
+  });
+
+  it("gives every KPI a so-what and offers the smaller events as one expandable row", () => {
+    const html = renderToStaticMarkup(<AccountingEventsView data={d} />);
+    expect(html).toContain("of 64 carry 80% of journals");
+    expect(html).toContain("1 journal outside lineage");
+    expect(html).toContain("+57 smaller events · show all");
+    expect(html).not.toContain("…");
+  });
+
+  it("wraps chart labels instead of cutting them, and counts the rules that carry most journals", () => {
+    expect(wrapLabel("440170 Gain / loss on loan sales and derecognition", 24)).toEqual(["440170 Gain / loss on", "loan sales and", "derecognition"]);
+    expect(wrapLabel("short", 24)).toEqual(["short"]);
+    const n = rulesCarrying(d.rows);
+    expect(n).toBeGreaterThan(0);
+    expect(n).toBeLessThanOrEqual(new Set(d.rows.map((r) => r.fpr)).size);
   });
 });
