@@ -39,6 +39,7 @@ import { listUploads, readUploadText } from "./uploads.js";
 import { LEDGER_GUIDE, checkLedgerFigures, isLedgerTool, ledgerEnabled, ledgerToolDefs, runLedgerTool } from "./ledger.js";
 import { CONSULTED_TOOLS, ORCHESTRATOR_TOOLS, QUICK_TOOLS, SPECIALIST_TOOLS, type ToolName, runConsoleTool, runLocalTool, schemas, toolDefs, withDataTools } from "./tools.js";
 import { dataQuestion, dataQuestionLine } from "../shared/dataQuestion.js";
+import { answerDataQuestion, dataLaneEnabled } from "./dataAnswer.js";
 import { ORCHESTRATOR_LANE, type RunRequest, type VoltEvent } from "../shared/events.js";
 import { scopeBrief, scopeUsesKnowledge } from "../shared/scope.js";
 import { PCF_GUIDE } from "./pcf.js";
@@ -624,6 +625,22 @@ function reattach(files: { name: string; uploadId?: string }[] | undefined): Att
   return out.length ? out : undefined;
 }
 
+/** A short reference back to an earlier turn ("and for PRD-05?", "what about those"), which a lookup cannot answer alone. */
+const LEANS_ON_EARLIER = /^\s*(and|also|what about|how about|same|now)\b|\b(it|that|those|these|them|same)\b\s*\??\s*$/i;
+
+/**
+ * The data answer lane takes a plain lookup only: no deliverable, file, attachment, workflow, Opus switch,
+ * non-Claude engine, or follow-up that depends on the earlier turn.
+ */
+export function dataLaneFits(req: RunInput, earlier: string, inConversation: boolean): boolean {
+  if (!dataLaneEnabled() || earlier || req.workflowId || req.opus || req.attachments?.length || req.template) return false;
+  if (req.engine && req.engine !== "auto" && req.engine !== "claude") return false;
+  const p = req.prompt.trim();
+  if (!p || p.length > 400 || p.startsWith("/")) return false;
+  if (quickAsk(p) || wantsDeliverable(p)) return false;
+  return !(inConversation && LEANS_ON_EARLIER.test(p));
+}
+
 export async function runLive(catalog: Catalog, raw: RunInput, session: Session, emit: Emit, signal: AbortSignal) {
   const { req: input, earlier } = raw.workflowId ? { req: raw, earlier: "" } : resolveFollowUp(raw, session, emit);
   const registry = new SourceRegistry(input.prompt);
@@ -648,6 +665,22 @@ export async function runLive(catalog: Catalog, raw: RunInput, session: Session,
   // Databricks is read only for a data question; the line shows in the run's timeline.
   const data = dataQuestion(req.prompt);
   emit({ type: "status", lane: ORCHESTRATOR_LANE, text: dataQuestionLine(data) });
+  if (data.yes && (!agent || agent.id === "rudra") && dataLaneFits(req, earlier, session.messages.length > 0)) {
+    const lane = await answerDataQuestion(req.prompt, signal);
+    if (lane.usage) {
+      const counts = { inputTokens: lane.usage.inputTokens, outputTokens: lane.usage.outputTokens, cacheReadTokens: 0 };
+      emit({ type: "usage", lane: ORCHESTRATOR_LANE, ...counts, model: lane.usage.model, costUsd: lane.usage.costUsd });
+    }
+    // One line per data question in the host log, so the lane's hit rate and token use can be measured (no prompt text).
+    console.log(`[data] lane=${lane.lane}${lane.metric ? ` metric=${lane.metric}` : ""}${lane.usage ? ` haiku_in=${lane.usage.inputTokens} haiku_out=${lane.usage.outputTokens} usd=${lane.usage.costUsd.toFixed(5)}` : ""}${lane.reason ? ` reason="${lane.reason}"` : ""}`);
+    if (lane.text) {
+      emit({ type: "status", lane: ORCHESTRATOR_LANE, text: lane.lane === "cache" ? `Data answer: ${lane.metric} from the answer cache, no model call` : `Data answer: ${lane.metric} from VOLT's metric set, picked by Haiku and written from a template` });
+      session.messages.push({ role: "user", content: req.prompt }, { role: "assistant", content: [{ type: "text", text: lane.text }] });
+      emit({ type: "text_delta", lane: ORCHESTRATOR_LANE, text: lane.text });
+      return;
+    }
+    emit({ type: "status", lane: ORCHESTRATOR_LANE, text: `Data answer: ${lane.reason}; handing the question to the full run` });
+  }
   if (agent && agent.id !== "rudra") {
     session.agentId = agent.id;
     session.messages.push({ role: "user", content: `${withTemplate(req)}${earlier}` });

@@ -313,3 +313,29 @@ in with password accounts (two different people). Pass always includes: no figur
     Pass: the run shows the number gates and the three critics (Contradiction, Standard of proof,
     Redundancy); every figure is sourced or marked as an estimate; the deliverable carries the required
     views.
+
+## I. Data answer lane (cheap data questions)
+
+37. **Template answer, then cache**
+
+    ```text
+    How many journals for PRD-05?
+    ```
+
+    Pass: the timeline shows "Data answer: journals_by_product ... picked by Haiku and written from a template", the
+    answer has a one-line headline, a small table and a source line with an "as of" time, and no specialists run.
+    Ask it again: the timeline says "from the answer cache, no model call" and the answer is identical.
+
+38. **Fallback to the full run**
+
+    ```text
+    Why did the FX residual for E003 change, and what should the controller do about it?
+    ```
+
+    Pass: the lane hands the question to the full run ("handing the question to the full run" or no data lane line),
+    and the answer is written by the lead, not a template.
+
+39. **Follow-up stays in context**
+
+    After 37, ask `and for PRD-21?`. Pass: the data lane does not answer it from a template; the full run answers with
+    the earlier turn in view.
