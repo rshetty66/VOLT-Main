@@ -3292,6 +3292,7 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 /* Top bar fits at 1280 without cutting the context switcher (board-ready spec: no truncated business labels). */
 .app.v2 .uc-switch > summary { height: auto; min-height: 28px; max-width: 270px; white-space: normal; line-height: 1.2; padding: 3px 10px; font-size: 12px; text-overflow: clip; }
 @media (max-width: 1400px) {
-  .app.v2 .pills .ring-pill { display: none; }
+  .app.v2 .pills .ring-pill, .app.v2 .spend-pill svg { display: none; }
+  .app.v2 .topbar { gap: 8px; }
   .app.v2 .command-bar { min-width: 150px; flex-basis: 150px; }
 }

@@ -377,7 +377,7 @@ export function App() {
           </button>
         </div>
         <span className="usage admin-only" title={live && catalog.routing ? `VOLT picks the model for each step: Haiku triages, Sonnet answers quick asks and specialist work, Opus leads deliverables. Each answer shows the models that ran it.` : undefined}>
-          Agent mode: <b>{live ? (catalog.routing ? "Auto" : modelName(catalog.model)) : "Offline simulator"}</b>
+          Agent mode: <b>{live ? (catalog.routing ? "Auto" : modelName(catalog.model)) : "Demo"}</b>
         </span>
         <details className="settings-menu admin-only" ref={settings}>
           <summary className="btn ghost sm" aria-label="Run settings">Run settings</summary>
