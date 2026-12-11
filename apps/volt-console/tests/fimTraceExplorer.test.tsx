@@ -1,11 +1,11 @@
-/** FIM & lineage > Lineage trace (Rakesh 2026-12-10): hops are the Databricks lineage columns, never fixed stages. */
+/** Data lineage > Lineage trace (Rakesh 2026-12-10): hops are the Databricks lineage columns, and drill to data. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { lineageStages } from "../shared/bankingEvents";
 import { toRows, type BankingData } from "../src/components/BankingEvents";
-import { TraceExplorerView, hops, through } from "../src/components/FimTraceExplorer";
+import { TraceExplorerView, drillQuery, hops, through } from "../src/components/FimTraceExplorer";
 import fimPillar from "../src/components/FimPillar.tsx?raw";
 
 const snap = JSON.parse(readFileSync(join(__dirname, "../server/knowledge/finance/finance.json"), "utf8"));
@@ -35,16 +35,32 @@ describe("lineage trace data", () => {
 
 describe("lineage trace view", () => {
   const html = renderToStaticMarkup(<TraceExplorerView data={data} />);
-  it("draws a hop node and a fan-out column per lineage column, and the rows behind the hop", () => {
-    expect(html.match(/class="te-node/g)).toHaveLength(stages.length);
-    expect(html.match(/class="te-fcol"/g)).toHaveLength(stages.length);
-    expect(html).toContain("Everything that flows through");
-    expect(html).toContain("Rows behind");
+  it("draws one column per lineage column with the path lit, the rows behind the open hop and the VOLT assistant", () => {
+    expect(html.match(/class="dl-col"/g)).toHaveLength(stages.length);
+    expect(html.match(/class="dl-node on/g)!.length).toBeGreaterThanOrEqual(stages.length);
+    expect(html.match(/dl-node[^"]*open/g)).toHaveLength(1);
+    expect(html).toContain("Data behind GL account");
+    expect(html).toContain("VOLT assistant");
+  });
+  it("opens the event passed in from another Banking page", () => {
+    const h = renderToStaticMarkup(<TraceExplorerView data={data} event="Loan repayment" />);
+    expect(h).toMatch(/<option value="Loan repayment" selected="">/);
+  });
+  it("drills by code: GL account, posting rule, event code, segment; other hops stay on the lineage rows", () => {
+    expect(drillQuery(rows, "account_name", top.account_name)).toEqual({ hop: "account", value: top.account });
+    expect(drillQuery(rows, "fpr", top.fpr)).toEqual({ hop: "fpr", value: top.fpr });
+    expect(drillQuery(rows, "event", top.event)).toEqual({ hop: "arc", value: top.arc });
+    expect(drillQuery(rows, "segment", top.segment)).toEqual({ hop: "segment", value: top.segment });
+    expect(drillQuery(rows, "src", top.src)).toBeNull();
+    expect(drillQuery(rows, "fs_line", top.fs_line)).toBeNull();
+    expect(drillQuery(rows, "fpr", "no-such-rule")).toBeNull();
   });
   it("invents no architecture stages", () => expect(html).not.toMatch(/landing|bronze|silver|staging|FSDF|accounting hub/i));
   it("shows no vendor names", () => expect(html).not.toMatch(VENDORS));
-  it("FIM & lineage has three tabs and no dashboard", () => {
-    expect(fimPillar).toMatch(/<FimTraceExplorer \/>/);
+  it("Data lineage opens on the lineage trace, then schema map and dataset grid, no dashboard", () => {
+    expect(fimPillar).toMatch(/<FimTraceExplorer event=\{event\} \/>/);
+    expect(fimPillar).toMatch(/\["trace", "Lineage trace"\], \["schema", "Schema map"\], \["catalog", "Dataset grid"\]/);
+    expect(fimPillar).toMatch(/initial = "trace"/);
     expect(fimPillar).not.toMatch(/DataDashboard|Lineage flow/);
   });
 });

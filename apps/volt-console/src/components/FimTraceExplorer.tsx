@@ -1,18 +1,22 @@
-import { useMemo, useState, type CSSProperties } from "react";
-import { lineageStages, stageNodes, type LineageRow, type RowKey } from "../../shared/bankingEvents";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { streamRun } from "../api";
+import { errText } from "../netGuard";
+import { applyEvent, newRun, type Run } from "../runState";
+import { lineageStages, traceColumn, type LineageRow, type RowKey } from "../../shared/bankingEvents";
 import { useBankingData, type BankingData } from "./BankingEvents";
+import { Markdown } from "./Markdown";
 
 /**
- * FIM & lineage > Lineage trace (Rakesh 2026-12-10: cut FIM to 3 tabs; stages must not be hardcoded). One lineage row
- * hop by hop, where every hop is a column of the Databricks lineage rows in order (the snapshot's own stage list wins).
- * Click a hop to see everything that flows through that value in every other column, then the rows behind it.
+ * Data lineage > Lineage trace (wireframe v19, Rakesh 2026-12-10: "lineage should drill to data"; the VOLT assistant
+ * belongs here, not in the Banking side bar). One business event hop by hop, every hop a column of the Databricks
+ * lineage rows in order (the snapshot's own stage list wins, nothing hardcoded). Click any value to open the rows
+ * behind it: the live table rows and the SQL that ran when the hop has a code column (GL account, posting rule, event,
+ * segment), otherwise the lineage rows themselves.
  */
 type Stage = { key: RowKey; label: string };
-const PAL = ["#38bdf8", "#2dd4bf", "#a78bfa", "#f5c542", "#fb923c", "#4ade80", "#7c90e8", "#94a3b8"];
+const PAL = ["#38bdf8", "#f5c542", "#a78bfa", "#fb923c", "#2dd4bf", "#4ade80", "#7c90e8", "#94a3b8"];
 const cvar = (c: string) => ({ ["--c" as string]: c }) as CSSProperties;
 const n0 = (v: number) => v.toLocaleString("en-US");
-const FAN = 8;
-const ROWS = 14;
 
 /** The value of one row at every stage, with the posting rule's debit and credit and the GL account number as notes. */
 export function hops(row: LineageRow, stages: Stage[]): { key: RowKey; label: string; value: string; note: string }[] {
@@ -30,110 +34,255 @@ export function through(rows: LineageRow[], key: RowKey, value: string): { rows:
   return { rows: r, journals: r.reduce((t, x) => t + x.journals, 0) };
 }
 
-export function TraceExplorerView({ data }: { data: BankingData }) {
+/** The live query for a hop: which code column of the finance model holds it, or null when the hop has no code. */
+export function drillQuery(rows: LineageRow[], key: RowKey, value: string): { hop: "account" | "fpr" | "arc" | "segment"; value: string } | null {
+  const hit = rows.find((r) => r[key] === value);
+  if (!hit) return null;
+  if (key === "account_name" || key === "account") return { hop: "account", value: hit.account };
+  if (key === "fpr") return { hop: "fpr", value: hit.fpr };
+  if (key === "event" || key === "arc") return { hop: "arc", value: hit.arc };
+  if (key === "segment") return { hop: "segment", value: hit.segment };
+  return null;
+}
+
+interface DrillPage {
+  table: string;
+  column: string;
+  value: string;
+  statement: string;
+  offset: number;
+  columns: string[];
+  rows: Record<string, unknown>[];
+  more: boolean;
+  candidates: { table: string; column: string }[];
+}
+
+const cell = (v: unknown) => (v === null || v === undefined ? "" : typeof v === "object" ? JSON.stringify(v) : String(v));
+
+function DrillPanel({ data, stage, value, scope }: { data: BankingData; stage: Stage; value: string; scope: LineageRow[] }) {
+  const q = useMemo(() => drillQuery(data.rows, stage.key, value), [data.rows, stage.key, value]);
+  const [offset, setOffset] = useState(0);
+  const [table, setTable] = useState("");
+  const [page, setPage] = useState<DrillPage | null>(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    setOffset(0);
+    setTable("");
+  }, [stage.key, value]);
+  useEffect(() => {
+    if (!q) return;
+    let live = true;
+    setBusy(true);
+    setErr("");
+    const url = `/api/finance/lineage/rows?hop=${q.hop}&value=${encodeURIComponent(q.value)}&offset=${offset}${table ? `&table=${encodeURIComponent(table)}` : ""}`;
+    // Read directly (not getJSON) so the screen shows the server's own reason, never the request path.
+    fetch(url)
+      .then(async (r) => {
+        const j = (await r.json().catch(() => ({}))) as DrillPage & { error?: string };
+        if (!r.ok) throw new Error(j.error ?? `the server answered ${r.status}`);
+        return j;
+      })
+      .then(
+      (p) => live && (setPage(p), setBusy(false)),
+      (e) => live && (setPage(null), setErr(errText(e)), setBusy(false)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [q, offset, table]);
+  const label = `${stage.label} ${q?.hop === "account" ? `${q.value} · ` : ""}${value}`;
+  const snap = through(scope, stage.key, value);
+  const stages = lineageStages(data.rows, data.stages ?? undefined);
+  const showLive = q && page && !err;
+  return (
+    <section className="bv-sec dl-drill" aria-label="Rows behind the selected hop">
+      <h2>
+        Data behind {label}
+        <span>
+          {showLive ? (
+            <>
+              {page.rows.length ? `rows ${page.offset + 1}–${page.offset + page.rows.length}` : "no rows"} · {page.table}
+              <button className="bv-more" disabled={page.offset === 0} onClick={() => setOffset(Math.max(0, offset - 8))}>‹ Prev</button>
+              <button className="bv-more" disabled={!page.more} onClick={() => setOffset(offset + 8)}>Next ›</button>
+            </>
+          ) : busy ? "reading live from Databricks…" : `${snap.rows.length} lineage rows · ${n0(snap.journals)} journals`}
+        </span>
+      </h2>
+      {showLive ? (
+        <div className="dl-live">
+          <div className="dl-tbl">
+            <table className="dl-table">
+              <thead><tr>{page.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+              <tbody>
+                {page.rows.map((r, i) => <tr key={i}>{page.columns.map((c) => <td key={c} title={cell(r[c])} className={c.toLowerCase() === page.column ? "key" : ""}>{cell(r[c])}</td>)}</tr>)}
+              </tbody>
+            </table>
+            {!page.rows.length && <p className="bv-mut">No rows in {page.table} where {page.column} = {page.value}.</p>}
+          </div>
+          <div className="dl-sql">
+            <h3>The query that ran</h3>
+            <pre>{page.statement}</pre>
+            {page.candidates.length > 1 && (
+              <label className="bv-sel">Table
+                <select value={page.table} onChange={(e) => { setTable(e.target.value); setOffset(0); }}>
+                  {page.candidates.map((c) => <option key={c.table} value={c.table}>{c.table}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
+          <p className="bv-mut dl-note">
+            {!q
+              ? "This hop has no code column in the finance model, so these are the lineage rows that pass through it."
+              : err
+                ? `Live rows could not be read: ${err}. Showing the lineage rows that pass through this hop.`
+                : busy
+                  ? "Reading the table rows from Databricks…"
+                  : ""}
+          </p>
+          <div className="dl-tbl">
+            <table className="dl-table fixed">
+              <thead><tr>{stages.map((s) => <th key={s.key}>{s.label}</th>)}<th className="n">Journals</th></tr></thead>
+              <tbody>
+                {snap.rows.slice().sort((a, b) => b.journals - a.journals).slice(0, 10).map((r, i) => (
+                  <tr key={i}>{stages.map((s) => <td key={s.key} title={r[s.key]} className={s.key === stage.key ? "key" : ""}>{r[s.key]}</td>)}<td className="n">{n0(r.journals)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** The VOLT assistant docked beside the trace: a small banking chat that knows which event and hop are on screen. */
+export function LineageAssistant({ context }: { context: string }) {
+  const [turns, setTurns] = useState<Run[]>([]);
+  const [text, setText] = useState("");
+  const session = useRef<string | undefined>(undefined);
+  const ctl = useRef<AbortController | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const running = turns.some((t) => t.state === "running");
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: "end" });
+  }, [turns]);
+  useEffect(() => () => ctl.current?.abort(), []);
+  const send = async () => {
+    const q = text.trim();
+    if (!q || running) return;
+    setText("");
+    const run = newRun(q, q, "orchestrate");
+    setTurns((t) => [...t, run]);
+    const update = (f: (r: Run) => Run) => setTurns((ts) => ts.map((r) => (r.id === run.id ? f(r) : r)));
+    const c = new AbortController();
+    ctl.current = c;
+    try {
+      for await (const e of streamRun({ prompt: `${q}\n\n(On screen in Data lineage: ${context}.)`, industry: "banking", sessionId: session.current }, c.signal)) {
+        if (e.type === "run_start" || e.type === "done") session.current = e.sessionId;
+        update((r) => applyEvent(r, e));
+      }
+    } catch (err) {
+      if (!c.signal.aborted) update((r) => applyEvent(r, { type: "error", lane: "rudra", message: errText(err) }));
+      update((r) => ({ ...r, state: c.signal.aborted ? "stopped" : "done", finishedAt: Date.now() }));
+    }
+  };
+  return (
+    <aside className="bv-sec dl-ask" aria-label="VOLT assistant">
+      <h2>VOLT assistant <span>asks about this lineage</span></h2>
+      <div className="dl-thread">
+        {!turns.length && <p className="bv-mut">Ask about the event and hop on screen, for example "why does this event debit deposits?" or "which products feed this statement line?"</p>}
+        {turns.map((t) => (
+          <div key={t.id} className="dl-turn">
+            <p className="dl-q">{t.prompt}</p>
+            {t.text ? <div className="dl-a"><Markdown text={t.text} sources={t.sources} /></div> : <p className="bv-mut">{t.state === "running" ? "Working…" : "No answer."}</p>}
+          </div>
+        ))}
+        <div ref={end} />
+      </div>
+      <div className="dl-composer">
+        <textarea value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder="Ask about this trace…" aria-label="Ask VOLT about this lineage" rows={2} />
+        {running ? <button className="dl-send" onClick={() => ctl.current?.abort()}>Stop</button> : <button className="dl-send" disabled={!text.trim()} onClick={() => void send()}>Send</button>}
+      </div>
+    </aside>
+  );
+}
+
+export function TraceExplorerView({ data, event }: { data: BankingData; event?: string }) {
   const stages = useMemo(() => lineageStages(data.rows, data.stages ?? undefined), [data]);
   const segments = useMemo(() => [...new Set(data.rows.map((r) => r.segment))].filter(Boolean).sort(), [data.rows]);
   const [segment, setSegment] = useState("");
-  const [mode, setMode] = useState<"forward" | "backward">("forward");
-  const list = useMemo(() => data.rows.filter((r) => !segment || r.segment === segment).sort((a, b) => b.journals - a.journals).slice(0, 40), [data.rows, segment]);
-  const [pick, setPick] = useState(0);
-  const [focus, setFocus] = useState<RowKey>("fs_line");
-  const row = list[Math.min(pick, list.length - 1)];
-  if (!row || !stages.length) return <div className="wb-err">No lineage rows in the Databricks snapshot yet.</div>;
-
-  const hs = hops(row, stages);
-  const order = mode === "forward" ? hs : [...hs].reverse();
-  const fKey = stages.some((s) => s.key === focus) ? focus : stages[0].key;
-  const fLabel = stages.find((s) => s.key === fKey)!.label;
-  const fVal = row[fKey];
-  const t = through(data.rows, fKey, fVal);
-  const total = data.rows.reduce((s, r) => s + r.journals, 0) || 1;
-  const passed = data.gates.filter((g) => g.status === "PASS").length;
-  const rules = new Set(data.rows.map((r) => r.fpr)).size;
-  const label = (r: LineageRow) => `${r.src} · ${r.event} → ${r.account_name}`;
-
+  const rows = useMemo(() => (segment ? data.rows.filter((r) => r.segment === segment) : data.rows), [data.rows, segment]);
+  const events = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of rows) m.set(r.event, (m.get(r.event) ?? 0) + r.journals);
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [rows]);
+  const [pick, setPick] = useState(event ?? "");
+  const cur = events.some(([e]) => e === pick) ? pick : events[0]?.[0] ?? "";
+  const traced = useMemo(() => rows.filter((r) => r.event === cur), [rows, cur]);
+  const [hop, setHop] = useState<{ key: RowKey; value: string } | null>(null);
+  if (!cur || !stages.length) return <div className="wb-err">No lineage rows in the Databricks snapshot yet.</div>;
+  const journals = traced.reduce((t, r) => t + r.journals, 0);
+  const defKey: RowKey = stages.some((s) => s.key === "account_name") ? "account_name" : stages[0].key;
+  const top = (k: RowKey) => traceColumn(rows, k, traced, 1)[0]?.value ?? "";
+  const sel = hop && stages.some((s) => s.key === hop.key) ? hop : { key: defKey, value: top(defKey) };
+  const selStage = stages.find((s) => s.key === sel.key)!;
   return (
-    <div className="te">
-      <div className="lm-bar">
-        <h2>Lineage trace · one number, hop by hop</h2>
-        <label className="lm-sel">Direction
-          <select value={mode} onChange={(e) => setMode(e.target.value as "forward" | "backward")}><option value="forward">Forward: source to report</option><option value="backward">Backward: report to source</option></select>
+    <div className="dl">
+      <div className="bv-filters">
+        <label className="bv-sel">Trace
+          <select value={cur} onChange={(e) => { setPick(e.target.value); setHop(null); }} aria-label="Business event to trace">
+            {events.map(([e, j]) => <option key={e} value={e}>{e} · {n0(j)}</option>)}
+          </select>
         </label>
-        <label className="lm-sel">Segment
-          <select value={segment} onChange={(e) => { setSegment(e.target.value); setPick(0); }}><option value="">All segments</option>{segments.map((s) => <option key={s} value={s}>{s}</option>)}</select>
+        <label className="bv-sel">Segment
+          <select value={segment} onChange={(e) => { setSegment(e.target.value); setHop(null); }} aria-label="Segment">
+            <option value="">All</option>
+            {segments.map((s) => <option key={s}>{s}</option>)}
+          </select>
         </label>
-        <label className="lm-sel">Trace
-          <select value={pick} onChange={(e) => setPick(Number(e.target.value))}>{list.map((x, i) => <option key={i} value={i}>{label(x)}</option>)}</select>
-        </label>
+        <span className="dl-pill">{n0(journals)} journals on this path · {traced.length} lineage rows</span>
+        {data.outside > 0 && <span className="dl-pill warn">{data.outside} journal{data.outside === 1 ? "" : "s"} outside lineage</span>}
       </div>
-      <div className="te-kpis">
-        <span><b>{stages.length}</b> hops, one per lineage column</span>
-        <span><b>{n0(row.journals)}</b> journal lines on this trace</span>
-        <span><b>{rules}</b> posting rules in scope</span>
-        {data.gates.length > 0 && <span><b className={passed === data.gates.length ? "ok" : "warn"}>{passed}/{data.gates.length}</b> control gates pass</span>}
-        <span><b className={data.outside ? "warn" : "ok"}>{data.outside}</b> journal{data.outside === 1 ? "" : "s"} outside lineage</span>
-      </div>
-
-      <section className="wb-sec te-graph" aria-label="Hop by hop trace">
-        <div className="te-hops" style={{ gridTemplateColumns: `repeat(${order.length}, minmax(0, 1fr))` }}>
-          {order.map((h, i) => {
-            const c = PAL[stages.findIndex((s) => s.key === h.key) % PAL.length];
-            return (
-              <div key={h.key} className="te-col">
-                <div className="te-colh">Hop {i + 1} · {h.label}</div>
-                <button className={`te-node${fKey === h.key ? " on" : ""}`} style={cvar(c)} onClick={() => setFocus(h.key)} aria-pressed={fKey === h.key} title={h.value}>
-                  <b>{h.value}</b>
-                  <i>{h.note || " "}</i>
-                </button>
-                {i < order.length - 1 && <span className="te-arrow" aria-hidden="true">{mode === "forward" ? "→" : "←"}</span>}
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="wb-sec te-fan" aria-label="What flows through the selected hop">
-        <h2>Everything that flows through {fLabel.toLowerCase()} <b>{fVal}</b> <span>{n0(t.journals)} journal lines · {((t.journals / total) * 100).toFixed(1)}% of lineage · {t.rows.length} rows</span></h2>
-        <div className="te-fanc" style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}>
+      <section className="bv-sec dl-trace" aria-label="Lineage, hop by hop">
+        <h2>Lineage, hop by hop <span>lit = this event's path · gold outline = the hop you opened · click any value to see its rows</span></h2>
+        <div className="dl-cols" style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}>
           {stages.map((s, i) => {
-            const nodes = stageNodes(t.rows, s.key, [row]);
-            const max = nodes[0]?.journals || 1;
+            const nodes = traceColumn(rows, s.key, traced, 5);
             return (
-              <div key={s.key} className="te-fcol" style={cvar(PAL[i % PAL.length])}>
-                <h3>{s.label}<small>{nodes.length}</small></h3>
-                {nodes.slice(0, FAN).map((n) => (
-                  <div key={n.value} className={`te-fv${n.on ? " on" : ""}`} title={n.value}>
-                    <span>{n.value}</span>
-                    <em>{n0(n.journals)}</em>
-                    <i style={{ width: `${(n.journals / max) * 100}%` }} />
-                  </div>
-                ))}
-                {nodes.length > FAN && <div className="te-more">+ {nodes.length - FAN} more</div>}
+              <div key={s.key} className="dl-col" style={cvar(PAL[i % PAL.length])}>
+                <h3><i>{i + 1}</i>{s.label}</h3>
+                {nodes.map((x) => {
+                  const open = sel.key === s.key && sel.value === x.value;
+                  return (
+                    <button key={x.value} className={`dl-node${x.on ? " on" : ""}${open ? " open" : ""}`} onClick={() => setHop({ key: s.key, value: x.value })} aria-pressed={open} title={x.value}>
+                      <b>{x.value || "—"}</b>
+                      <small>{n0(x.journals)} jnl</small>
+                      {x.on && i < stages.length - 1 && <span className="dl-arrow" aria-hidden="true">→</span>}
+                    </button>
+                  );
+                })}
+                {(nodes.more ?? 0) > 0 && <span className="dl-more">+{nodes.more} more</span>}
               </div>
             );
           })}
         </div>
       </section>
-
-      <section className="wb-sec te-drill" aria-label="Rows behind the selected hop">
-        <h2>Rows behind {fVal} <span>Databricks snapshot · {data.generated}</span></h2>
-        <table className="te-table">
-          <thead><tr>{stages.map((s) => <th key={s.key}>{s.label}</th>)}<th className="n">Lines</th></tr></thead>
-          <tbody>
-            {t.rows.slice().sort((a, b) => b.journals - a.journals).slice(0, ROWS).map((r, i) => (
-              <tr key={i} className={r === row ? "on" : ""}>{stages.map((s) => <td key={s.key} title={r[s.key]}>{r[s.key]}</td>)}<td className="n">{n0(r.journals)}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-      <div className="te-stream">● {stages.length} hops read from the Databricks lineage columns · {data.outside ? `${data.outside} journal outside lineage waits for an owner` : "no journals outside lineage"}</div>
+      <div className="dl-bottom">
+        <DrillPanel data={data} stage={selStage} value={sel.value} scope={traced.some((r) => r[sel.key] === sel.value) ? traced : rows} />
+        <LineageAssistant context={`business event "${cur}" (${n0(journals)} journals${segment ? `, segment ${segment}` : ""}); open hop: ${selStage.label} = ${sel.value}`} />
+      </div>
     </div>
   );
 }
 
-export function FimTraceExplorer() {
+export function FimTraceExplorer({ event }: { event?: string } = {}) {
   const { data, error } = useBankingData();
   if (error) return <div className="wb-err">The finance model could not be read from Databricks: {error}</div>;
   if (!data) return <div className="wb-err" style={{ borderColor: "#2f3443", color: "#8c95ae" }}>Reading the lineage from Databricks…</div>;
-  return <TraceExplorerView data={data} />;
+  return <TraceExplorerView data={data} event={event} />;
 }

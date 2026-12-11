@@ -18,7 +18,6 @@ import { Workflows } from "./components/Workflows";
 import { ProcessFlows } from "./components/ProcessFlows";
 import { ApprovalsInbox } from "./components/ApprovalsInbox";
 import { ViewsPillar } from "./components/ViewsPillar";
-import { DemoBar } from "./components/DemoBar";
 import { UseCaseSwitcher } from "./components/UseCaseSwitcher";
 import { USE_CASES } from "../shared/useCases";
 import { FimPillar } from "./components/FimPillar";
@@ -38,7 +37,7 @@ import { SkillFinder } from "./components/SkillFinder";
 import { OrchestrationBrief } from "./components/OrchestrationBrief";
 
 /** The four pillars' screens, plus the screens being folded into them (see pillars.ts) and Usage in the account menu. */
-export type View = "assistant" | "process" | "fim" | "telemetry" | "skills" | "events" | "accounting" | "ledger" | "console" | "workflows" | "templates" | "history" | "usage" | "uploads" | "projects" | "architect" | "approvals";
+export type View = "process" | "fim" | "telemetry" | "skills" | "events" | "accounting" | "ledger" | "console" | "workflows" | "templates" | "history" | "usage" | "uploads" | "projects" | "architect" | "approvals";
 
 export function App() {
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
@@ -59,21 +58,17 @@ export function App() {
   const [me, setMe] = useState<string | null>(null);
   // The app opens on the VOLT console, the main chat.
   const [view, setView] = useState<View>("console");
-  // The demo bar: which step of the use case is on screen (null: bar closed), and the tab that step opens.
-  const [demo, setDemo] = useState<number | null>(null);
-  const [focus, setFocus] = useState<{ tab: string; n: number }>({ tab: "", n: 0 });
+  const [focus, setFocus] = useState<{ tab: string; n: number; arg?: string }>({ tab: "", n: 0 });
+  // Banking pages link to each other for one business event (Business events -> Accounting events -> Data lineage).
+  const goBank = (to: "events" | "accounting" | "fim", event: string) => {
+    setFocus((f) => ({ tab: to === "fim" ? "trace" : "", n: f.n + 1, arg: event }));
+    setView(to);
+  };
   const [useCaseId, setUseCaseId] = useState(USE_CASES[0].id);
   const useCase = USE_CASES.find((u) => u.id === useCaseId) ?? USE_CASES[0];
 
   /** A request handed from the telemetry tab to the console composer. */
   const [seed, setSeed] = useState<{ text: string; n: number } | null>(null);
-  const goDemo = (i: number) => {
-    const at = Math.min(Math.max(i, 0), useCase.steps.length - 1);
-    const step = useCase.steps[at];
-    setDemo(at);
-    setFocus((f) => ({ tab: step.tab ?? "", n: f.n + 1 }));
-    setView(step.view);
-  };
   /** Which tab the Usage screen opens on; the account card deep-links Billing. */
   const [usageTab, setUsageTab] = useState<"usage" | "billing">("usage");
   const goUsage = (tab: "usage" | "billing") => {
@@ -198,24 +193,23 @@ export function App() {
 
   const start = useCallback(
     async (req: RunRequest, title: string, kind: RunKind) => {
-      // The Banking assistant keeps its own conversation, apart from the main console's.
-      const sessionKey = `${req.industry ? `${req.industry}:` : ""}${req.workflowId ? `workflow:${crypto.randomUUID()}` : req.agentId && req.agentId !== "rudra" ? `agent:${req.agentId}` : "rudra"}`;
-      const run = { ...newRun(req.prompt, title, kind), industry: req.industry, attachments: req.attachments?.map((a) => a.name), files: req.attachments?.map(({ name, uploadId }) => ({ name, uploadId })), scorecard: kpiScorecard(req.scope?.kpis, catalog?.benchmarks ?? []), projectId };
+      const sessionKey = req.workflowId ? `workflow:${crypto.randomUUID()}` : req.agentId && req.agentId !== "rudra" ? `agent:${req.agentId}` : "rudra";
+      const run = { ...newRun(req.prompt, title, kind), attachments: req.attachments?.map((a) => a.name), files: req.attachments?.map(({ name, uploadId }) => ({ name, uploadId })), scorecard: kpiScorecard(req.scope?.kpis, catalog?.benchmarks ?? []), projectId };
       const controller = new AbortController();
       controllers.current.set(run.id, controller);
-      setRuns((rs) => [...rs, { ...run, version: nextVersion(rs.filter((r) => r.industry === req.industry), req.prompt) }]);
-      setView(req.industry ? "assistant" : "console");
+      setRuns((rs) => [...rs, { ...run, version: nextVersion(rs, req.prompt) }]);
+      setView("console");
       const update = (fn: (r: Run) => Run) => setRuns((rs) => rs.map((r) => (r.id === run.id ? fn(r) : r)));
       try {
         // The chat's earlier turns go with every message, so "run again" or "same but for Q3" works even if the server lost the conversation.
-        const history = req.workflowId ? undefined : priorTurns(runsRef.current.filter((r) => r.industry === req.industry));
+        const history = req.workflowId ? undefined : priorTurns(runsRef.current);
         for await (const e of streamRun({ ...req, projectId, history, sessionId: sessions.current.get(sessionKey), demo: forceDemo || undefined, opus: forceOpus || undefined, review: review || undefined, engine: engine !== "claude" ? engine : undefined, templateId: activeTemplate || undefined }, controller.signal)) {
           // Kept from the start, so a run cut off before "done" still continues the same conversation.
           if (e.type === "run_start" && !req.workflowId) sessions.current.set(sessionKey, e.sessionId);
           if (e.type === "done") {
             sessions.current.set(sessionKey, e.sessionId);
             // Follow-ups to Rudra continue from a finished workflow's synthesis.
-            if (req.workflowId) sessions.current.set(`${req.industry ? `${req.industry}:` : ""}rudra`, e.sessionId);
+            if (req.workflowId) sessions.current.set("rudra", e.sessionId);
           }
           update((r) => applyEvent(r, e));
         }
@@ -234,7 +228,7 @@ export function App() {
   const openRun = (run: Run) => {
     saved.current.set(run.id, `${run.state}:${run.text.length}:${run.finishedAt ?? 0}`);
     setRuns((rs) => (rs.some((r) => r.id === run.id) ? rs : [...rs, run]));
-    setView(run.industry ? "assistant" : "console");
+    setView("console");
   };
 
   /** A new chat: the screen is cleared and the next question starts a fresh conversation. Earlier chats stay in History. */
@@ -347,7 +341,7 @@ export function App() {
           onEngagement={(id) => void switchProject(id)}
           useCases={USE_CASES}
           useCaseId={useCase.id}
-          onUseCase={(id) => (setUseCaseId(id), setDemo(null))}
+          onUseCase={setUseCaseId}
         />
         <div className="wb-status" aria-label="Status">
           Mode: <b>{live ? "Live agentic flow" : "Demo"}</b> · Scenario: <b>{useCase.name}</b> · Data: <b>Databricks</b>
@@ -489,16 +483,13 @@ export function App() {
         {view === "telemetry" && <div className="tel-approvals"><ApprovalsInbox /></div>}
         {view === "approvals" && <ApprovalsInbox />}
         {view === "console" && (
-          <Console setup={steps} onNavigate={(v) => setView(v as View)} recent={history.filter((r) => !r.industry).slice(0, 8)} onOpenRecent={openRun} catalog={catalog} runs={runs.filter((r) => !r.industry)} target={target} setTarget={setTarget} live={live} onStart={start} onStop={stop} onOpenAgent={setOpenAgent} userName={me} seed={seed} />
-        )}
-        {view === "assistant" && (
-          <Console key="banking" industry="banking" recent={history.filter((r) => r.industry === "banking").slice(0, 8)} onOpenRecent={openRun} catalog={catalog} runs={runs.filter((r) => r.industry === "banking")} target={target} setTarget={setTarget} live={live} onStart={start} onStop={stop} onOpenAgent={setOpenAgent} userName={me} />
+          <Console setup={steps} onNavigate={(v) => setView(v as View)} recent={history.slice(0, 8)} onOpenRecent={openRun} catalog={catalog} runs={runs} target={target} setTarget={setTarget} live={live} onStart={start} onStop={stop} onOpenAgent={setOpenAgent} userName={me} seed={seed} />
         )}
         {view === "architect" && <ViewsPillar key={`v${focus.n}`} initial={(["map", "arch", "life", "operating"].includes(focus.tab) ? focus.tab : "map") as "map" | "arch" | "life" | "operating"} />}
         {view === "process" && <ProcessFlows key={`p${focus.n}`} future={focus.tab === "future"} />}
-        {view === "fim" && <FimPillar key={`f${focus.n}`} initial={focus.tab === "trace" ? "trace" : "catalog"} />}
-        {view === "events" && <BankingEvents page="events" />}
-        {view === "accounting" && <BankingEvents page="accounting" />}
+        {view === "fim" && <FimPillar key={`f${focus.n}`} initial={focus.tab === "schema" || focus.tab === "catalog" ? focus.tab : "trace"} event={focus.arg} />}
+        {view === "events" && <BankingEvents key={`e${focus.n}`} page="events" initial={focus.arg} onGo={goBank} />}
+        {view === "accounting" && <BankingEvents key={`a${focus.n}`} page="accounting" initial={focus.arg} onGo={goBank} />}
         {view === "ledger" && <LedgerDesign />}
         {view === "skills" && <SkillFinder catalog={catalog} onOpenAgent={setOpenAgent} />}
         {view === "workflows" && <Workflows key={projectId} projectId={projectId} catalog={catalog} live={live} onLaunch={start} onOpenAgent={setOpenAgent} />}
@@ -531,7 +522,6 @@ export function App() {
       </main>
       </div>
       </TemplateContext.Provider>
-      {view !== "console" && view !== "assistant" && <DemoBar useCase={useCase} at={demo} onGo={goDemo} onClose={() => setDemo(null)} />}
       {openAgent && (
         <AgentDrawer
           catalog={catalog}

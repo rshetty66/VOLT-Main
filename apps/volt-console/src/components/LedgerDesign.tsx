@@ -8,8 +8,8 @@ import { distinct, lines, topValues, variantPaths, type Row } from "../../shared
  * Banking > Ledger design as the ledger design studio (wireframe v15, Rakesh 2026-12-10: "combine ideas like this",
  * all 26 products). KPI tiles, the product portfolio by line of business (every product in the Databricks product
  * master, for every role: the design is not client data), the selected product's posting pipeline (business event,
- * posting rule, GL account, FIM line, statement line) and its variant paths drawn as curves, a product inspector and
- * an agent log. Nothing is typed in: all of it is read from the coverage and lineage rows.
+ * posting rule, GL account, FIM line, statement line) and its variant paths drawn as curves, and a product inspector
+ * (no agent log under the page: Rakesh 2026-12-10). Nothing is typed in: all of it is read from the coverage and lineage rows.
  */
 export type StudioLedgerFlow = LedgerFlow & Row & { event: string };
 interface Coverage {
@@ -69,7 +69,6 @@ export function LedgerStudioView({ rows, flows, gates = [] }: { rows: CoverageRo
   const max = Math.max(1, ...all.map((t) => t.lines));
   const paths = variantPaths(sf, PATH_KEYS, 6);
   const total = lines(flows);
-  const passed = gates.filter((g) => g.status === "PASS").length;
   return (
     <div className="st ld2">
       <div className="st-hdr">
@@ -145,11 +144,6 @@ export function LedgerStudioView({ rows, flows, gates = [] }: { rows: CoverageRo
           <h4>Multi-GAAP</h4>
           <p className="st-mut">IFRS is the primary ledger; GAAP differences post to a difference ledger per rule.</p>
         </aside>
-      </div>
-      <div className="st-log">
-        <span>&gt; <b>Coverage agent:</b> {posted}/{all.length} products post; {all.length - posted} have events and rules designed but no instruments.</span>
-        <span>&gt; <b>Posting rule agent:</b> {sel.group}: {sel.rules} rules, {n0(sel.lines)} journal lines.</span>
-        <span>&gt; <b>Lineage agent:</b> {gates.length ? `coverage gates ${passed}/${gates.length} pass.` : "coverage gates not loaded."}</span>
       </div>
     </div>
   );

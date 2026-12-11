@@ -154,3 +154,69 @@ export async function readSampleRows(table: string, offset: number): Promise<Sam
   if (r.mode !== "live") return r;
   return { table, offset: Math.max(0, Math.floor(offset) || 0), columns: r.columns, rows: r.rows.slice(0, SAMPLE_ROWS), more: r.rows.length > SAMPLE_ROWS };
 }
+
+/**
+ * Data lineage drill (Rakesh 2026-12-10: "lineage should drill to data"). A lineage hop whose value is a code (GL
+ * account, posting rule, business event code, segment) opens the real rows that carry that code. Which table holds
+ * them is read from information_schema, not named here: any finance-model table with a column whose name fits the
+ * hop. Tables with "journal" in the name come first, then facts, then the rest.
+ */
+export const HOP_COLUMNS = {
+  account: ["account_code", "gl_account_code", "gl_account", "account"],
+  fpr: ["fpr", "fpr_code", "fpr_id", "posting_rule_code", "posting_rule", "rule_code"],
+  arc: ["arc", "arc_code", "event_code", "event_type_code", "business_event_code"],
+  segment: ["segment", "segment_code", "business_segment_code"],
+} as const;
+export type Hop = keyof typeof HOP_COLUMNS;
+export const isHop = (h: string): h is Hop => Object.prototype.hasOwnProperty.call(HOP_COLUMNS, h);
+
+export interface DrillTable {
+  table: string;
+  column: string;
+}
+
+/** Pure: candidate tables, best first, from information_schema rows (table_schema, table_name, column_name). */
+export function rankDrillTables(hop: Hop, rows: Row[]): DrillTable[] {
+  const order: readonly string[] = HOP_COLUMNS[hop];
+  const rank = (t: string) => (/journal/.test(t) ? 0 : /^fact_/.test(t) ? 1 : 2);
+  const seen = new Set<string>();
+  return rows
+    .map((r) => ({ table: `${s(r.table_schema)}.${s(r.table_name)}`, name: s(r.table_name), column: s(r.column_name).toLowerCase() }))
+    .filter((r) => order.includes(r.column) && !r.name.startsWith("ops_"))
+    .sort((a, b) => rank(a.name) - rank(b.name) || order.indexOf(a.column) - order.indexOf(b.column) || a.table.localeCompare(b.table))
+    .filter((r) => (seen.has(r.table) ? false : (seen.add(r.table), true)))
+    .map(({ table, column }) => ({ table, column }));
+}
+
+/** Pure: one page of a table's rows where one column equals a value; null for anything but a plain finance-model name. */
+export function drillStatement(cat: string, table: string, column: string, value: string, offset: number): string | null {
+  const base = sampleStatement(cat, table, offset);
+  if (!base || !/^[A-Za-z0-9_]+$/.test(column) || !value || value.length > 200) return null;
+  return base.replace(/ LIMIT /, ` WHERE CAST(\`${column}\` AS STRING) = ${sqlString(value)} LIMIT `);
+}
+
+export interface DrillRows extends SampleRows {
+  column: string;
+  value: string;
+  statement: string;
+  candidates: DrillTable[];
+}
+
+export async function readDrillRows(hop: Hop, value: string, offset: number, pick?: string): Promise<DrillRows | { mode: "snapshot"; reason: string } | null> {
+  const cat = catalog();
+  const like = sqlString(`${registry().replace(/[%_]/g, (m) => `\\${m}`)}%`);
+  const names = HOP_COLUMNS[hop].map(sqlString).join(", ");
+  const cols = await runStatement(
+    `SELECT table_schema, table_name, column_name FROM ${cat}.information_schema.columns WHERE table_schema LIKE ${like} AND lower(column_name) IN (${names})`,
+    1000,
+  );
+  if (cols.mode !== "live") return cols;
+  const candidates = rankDrillTables(hop, cols.rows);
+  const chosen = candidates.find((c) => c.table === pick) ?? candidates[0];
+  if (!chosen) return { table: "", offset: 0, columns: [], rows: [], more: false, column: "", value, statement: "", candidates };
+  const sql = drillStatement(cat, chosen.table, chosen.column, value, offset);
+  if (!sql) return null;
+  const r = await runStatement(sql, SAMPLE_ROWS + 1);
+  if (r.mode !== "live") return r;
+  return { table: chosen.table, column: chosen.column, value, statement: sql, offset: Math.max(0, Math.floor(offset) || 0), columns: r.columns, rows: r.rows.slice(0, SAMPLE_ROWS), more: r.rows.length > SAMPLE_ROWS, candidates };
+}

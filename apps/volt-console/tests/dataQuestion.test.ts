@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dataQuestion, dataQuestionLine, DATA_LINE } from "../shared/dataQuestion";
 import { CONSULTED_TOOLS, DATA_TOOLS, ORCHESTRATOR_TOOLS, QUICK_TOOLS, SPECIALIST_TOOLS, withDataTools } from "../server/tools";
-import { BANKING_STARTERS, STARTERS } from "../src/starters";
+import { STARTERS } from "../src/starters";
 import orchestrator from "../server/orchestrator.ts?raw";
 
 describe("Databricks is read only for a data question (Rakesh 2026-12-10)", () => {
@@ -27,10 +27,7 @@ describe("Databricks is read only for a data question (Rakesh 2026-12-10)", () =
     ]) expect(dataQuestion(p).yes, p).toBe(true);
   });
 
-  it("gives the Banking assistant two data starters and two advisory ones", () => {
-    expect(BANKING_STARTERS.map((s) => dataQuestion(s.prompt).yes)).toEqual([false, false, true, true]);
-    expect(BANKING_STARTERS.map((s) => s.prompt).join(" ")).not.toMatch(/northbank/i);
-  });
+
 
   it("keeps the warehouse tools out of every default tool list", () => {
     for (const list of [ORCHESTRATOR_TOOLS, QUICK_TOOLS, SPECIALIST_TOOLS, CONSULTED_TOOLS]) for (const t of DATA_TOOLS) expect(list).not.toContain(t);

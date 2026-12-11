@@ -1,11 +1,11 @@
-/** Banking > Business events, Accounting events, FIM & lineage (wireframes v8, Rakesh 2026-12-10). */
+/** Banking > Business events, Accounting events, Data lineage (wireframes v8 then v19, Rakesh 2026-12-10). */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TraceExplorerView } from "../src/components/FimTraceExplorer";
 import { describe, expect, it } from "vitest";
-import { accountsHit, businessEvents, filterRows, lineageStages, options, postingRules, stageNodes } from "../shared/bankingEvents";
-import { AccountingEventsView, BusinessEventsView, toRows, type BankingData } from "../src/components/BankingEvents";
+import { accountsHit, balanceColumns, businessEvents, eventMap, eventPath, filterRows, lineageStages, options, postingRules, sankeyLayout, stageNodes, traceColumn } from "../shared/bankingEvents";
+import { AccountingEventsView, BusinessEventsView, sourceColours, toRows, type BankingData } from "../src/components/BankingEvents";
 
 const snap = JSON.parse(readFileSync(join(__dirname, "../server/knowledge/finance/finance.json"), "utf8"));
 const rows = toRows(snap.lineage.flows, snap.coverage.rows);
@@ -38,8 +38,79 @@ describe("business and accounting events from the lineage rows", () => {
     expect(options(rows, "src").join(" ")).not.toMatch(VENDORS);
     for (const html of [renderToStaticMarkup(<BusinessEventsView data={data} />), renderToStaticMarkup(<AccountingEventsView data={data} />)]) {
       expect(html).not.toMatch(VENDORS);
-      expect(html).toMatch(/Clear filters/);
     }
+  });
+});
+
+describe("v19: events are visual, every event named (Rakesh 2026-12-10: \"I cannot see half\")", () => {
+  const events = new Set(rows.map((r) => r.event));
+  const total = rows.reduce((t, r) => t + r.journals, 0);
+
+  it("event map names every event once, grouped by accounting line, journals adding up", () => {
+    const m = eventMap(rows);
+    expect(m.length).toBe(new Set(rows.map((r) => r.line)).size);
+    const names = m.flatMap((g) => g.events.map((e) => e.event));
+    expect(new Set(names).size).toBe(names.length);
+    expect(names.length).toBe(m.reduce((t, g) => t + g.events.length, 0));
+    expect(m.reduce((t, g) => t + g.journals, 0)).toBe(total);
+    expect(m[0].journals).toBeGreaterThanOrEqual(m[1].journals);
+  });
+
+  it("balances groups over columns without losing any", () => {
+    const m = eventMap(rows);
+    const cols = balanceColumns(m, 4);
+    expect(cols).toHaveLength(4);
+    expect(cols.flat()).toHaveLength(m.length);
+    const h = cols.map((c) => c.reduce((t, g) => t + g.events.length + 1.5, 0));
+    expect(Math.max(...h) - Math.min(...h)).toBeLessThanOrEqual(Math.max(...m.map((g) => g.events.length)) + 1.5);
+  });
+
+  it("business events page draws every event in the map, in its source colour", () => {
+    const html = renderToStaticMarkup(<BusinessEventsView data={data} />);
+    expect(html.match(/class="bm-ev/g)).toHaveLength(events.size);
+    expect(html).not.toMatch(/<table/);
+    expect(html).toContain("How it posts");
+    const c = sourceColours(rows);
+    expect(c.size).toBe(new Set(rows.map((r) => r.src)).size);
+    expect([...c.values()].join(" ")).not.toMatch(/#(f472b6|e879f9|de7fa0|ec4899|d946ef)/i);
+  });
+
+  it("an event's path names the debit and credit accounts from the data", () => {
+    const p = eventPath(rows, "Loan repayment")!;
+    expect(p.journals).toBe(rows.filter((r) => r.event === "Loan repayment").reduce((t, r) => t + r.journals, 0));
+    expect(p.dr).toBeTruthy();
+    expect(p.drName).toBe(rows.find((r) => r.account === p.dr)?.account_name ?? "");
+    expect(p.segments.reduce((t, s) => t + s.journals, 0)).toBe(p.journals);
+    expect(eventPath(rows, "no such event")).toBeNull();
+  });
+
+  it("the sankey keeps the top n events and conserves journals at every column", () => {
+    const sk = sankeyLayout(rows, 12, 600);
+    expect(sk.shown).toBe(12);
+    expect(sk.events).toBe(events.size);
+    const byCol = [0, 1, 2].map((c) => sk.nodes.filter((x) => x.col === c).reduce((t, x) => t + x.value, 0));
+    expect(byCol[1]).toBe(byCol[0]);
+    expect(byCol[2]).toBe(byCol[0]);
+    for (const c of [0, 1, 2]) expect(Math.max(...sk.nodes.filter((x) => x.col === c).map((x) => x.y + x.h))).toBeLessThanOrEqual(600.5);
+    const out = sk.links.filter((l) => l.col === 0).reduce((t, l) => t + l.value, 0);
+    expect(out).toBe(byCol[0]);
+  });
+
+  it("accounting events page is a sankey with domain chips, not a table", () => {
+    const html = renderToStaticMarkup(<AccountingEventsView data={data} />);
+    expect(html).toContain('class="sk"');
+    expect(html).not.toMatch(/<table/);
+    expect(html.match(/class="bv-chip/g)).toHaveLength(new Set(rows.map((r) => r.domain)).size);
+    expect(html).toContain("Posting (T-account)");
+  });
+
+  it("trace columns put this path's values first", () => {
+    const traced = rows.filter((r) => r.event === "Loan repayment");
+    const col = traceColumn(rows, "fpr", traced, 5);
+    const on = col.filter((x) => x.on);
+    expect(on.length).toBe(new Set(traced.map((r) => r.fpr)).size);
+    expect(col.slice(0, on.length).every((x) => x.on)).toBe(true);
+    expect(col.length + (col.more ?? 0)).toBe(new Set(rows.map((r) => r.fpr)).size);
   });
 });
 
