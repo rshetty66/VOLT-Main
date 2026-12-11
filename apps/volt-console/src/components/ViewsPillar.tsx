@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { getJSON } from "../api";
+import { friendlyError, type FriendlyError } from "../netGuard";
+import { ErrorState, Skeleton } from "./PageState";
 import { FINANCE_TAXONOMY, activities, agentCandidate, type ProcessArea } from "../../shared/financeTaxonomy";
 import { CapabilityStudio, type StudioFlow } from "./CapabilityStudio";
 import { SolutionArchitect } from "./SolutionArchitect";
@@ -67,16 +69,19 @@ export function ViewsPillar({ initial = "map" }: { initial?: ViewsTab }) {
   const [coverage, setCoverage] = useState<{ rows: CoverageRow[]; withheld?: number } | null>(null);
   const [flows, setFlows] = useState<Flow[]>([]);
   const [overview, setOverview] = useState<Overview | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<FriendlyError | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [n, setN] = useState(0);
   useEffect(() => {
+    setError(null);
     Promise.all([getJSON<{ flows: Flow[] }>("/api/finance/lineage?limit=1000"), getJSON<Overview>("/api/finance/overview")])
-      .then(([l, o]) => { setFlows(l.flows ?? []); setOverview(o); })
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+      .then(([l, o]) => { setFlows(l.flows ?? []); setOverview(o); setLoaded(true); })
+      .catch((e) => { setError(friendlyError(e, "Sign in to see the agent studio.")); setLoaded(true); });
     getJSON<{ rows: CoverageRow[]; withheld?: number }>("/api/finance/coverage").then(setCoverage, () => setCoverage({ rows: [] }));
-  }, []);
+  }, [n]);
 
   return (
-    <div className="vw">
+    <div className={`vw${tab === "map" ? " fit" : ""}`}>
       <div className="vw-bar">
         <div className="pf-toggle" role="tablist" aria-label="Views">
           {([["map", "Capability map"], ["arch", "Architecture"], ["life", "Lifecycle"], ["operating", "Operating model"], ["designer", "Ledger designer"]] as const).map(([id, label]) => (
@@ -85,8 +90,8 @@ export function ViewsPillar({ initial = "map" }: { initial?: ViewsTab }) {
         </div>
         {tab !== "designer" && tab !== "operating" && <button className="btn ghost sm vw-export" onClick={() => window.print()} title="Print or save this view as PDF">Export</button>}
       </div>
-      {error && tab !== "designer" && tab !== "operating" && <div className="muted">Databricks data not loaded ({error}). The taxonomy still shows; data overlays are empty.</div>}
-      {tab === "map" && <CapabilityStudio flows={flows} overview={overview} />}
+      {error && tab !== "designer" && tab !== "operating" && <ErrorState error={error} onRetry={() => setN(n + 1)} />}
+      {tab === "map" && !error && (loaded ? <CapabilityStudio flows={flows} overview={overview} /> : <Skeleton blocks={[1, 7, 6]} label="Reading the agent studio data from Databricks" />)}
       {tab === "arch" && <ArchitectureView flows={flows} overview={overview} />}
       {tab === "life" && <LifecycleView rows={coverage?.rows ?? []} withheld={coverage?.withheld ?? 0} />}
       {tab === "operating" && <OperatingModel />}
