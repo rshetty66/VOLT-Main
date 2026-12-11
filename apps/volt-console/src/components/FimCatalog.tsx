@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { getJSON } from "../api";
 import { filterRows, lineageStages, type LineageRow } from "../../shared/bankingEvents";
 import { pipeline, traceRow } from "../../shared/fimCatalog";
+import { ErrorState, Skeleton } from "./PageState";
 import { useBankingData } from "./BankingEvents";
 
 /**
@@ -22,7 +23,7 @@ const n0 = (v: number) => v.toLocaleString("en-US");
 const PAGE = 22;
 
 export function FimCatalog() {
-  const { data, error } = useBankingData();
+  const { data, error, retry } = useBankingData();
   const [ov, setOv] = useState<Overview | null>(null);
   const [q, setQ] = useState("");
   const [page, setPage] = useState(0);
@@ -33,8 +34,8 @@ export function FimCatalog() {
   const stages = useMemo(() => (data ? lineageStages(data.rows, data.stages ?? undefined) : []), [data]);
   const pipe = useMemo(() => (data ? pipeline(data.rows, stages) : []), [data, stages]);
   const rows = useMemo(() => (data ? filterRows(data.rows, { q }).sort((a, b) => b.journals - a.journals) : []), [data, q]);
-  if (error) return <div className="empty">Could not read the Databricks finance model: {error}</div>;
-  if (!data) return <div className="empty">Reading the lineage datasets from Databricks…</div>;
+  if (error) return <ErrorState error={error} onRetry={retry} />;
+  if (!data) return <Skeleton blocks={[3]} label="Reading the lineage datasets from Databricks" />;
 
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const shown = rows.slice(page * PAGE, page * PAGE + PAGE);

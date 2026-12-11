@@ -326,3 +326,44 @@ export function traceColumn(rows: LineageRow[], key: RowKey, traced: LineageRow[
   shown.more = all.length - shown.length;
   return shown;
 }
+
+/**
+ * A chart label broken into lines of at most `chars` characters at spaces, never cut short with an ellipsis
+ * (board-ready spec 2026-12-11: no truncated business labels). A word longer than a line gets a line of its own.
+ */
+export function wrapLabel(text: string, chars: number): string[] {
+  const out: string[] = [];
+  let cur = "";
+  for (const w of text.split(/\s+/).filter(Boolean)) {
+    if (!cur) cur = w;
+    else if (cur.length + 1 + w.length <= chars) cur += ` ${w}`;
+    else {
+      out.push(cur);
+      cur = w;
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/** The fewest posting rules that carry at least `share` of the journals: how concentrated the rule book is. */
+export function rulesCarrying(rows: LineageRow[], share = 0.8): number {
+  const m = sumBy(rows, "fpr");
+  const total = [...m.values()].reduce((t, v) => t + v, 0);
+  let run = 0;
+  let n = 0;
+  for (const v of [...m.values()].sort((a, b) => b - a)) {
+    if (run >= share * total) break;
+    run += v;
+    n++;
+  }
+  return n;
+}
+
+/** The biggest value of one column by journals, and its share of all journals. */
+export function topShare(rows: LineageRow[], key: RowKey): { value: string; journals: number; share: number } {
+  const m = sumBy(rows, key);
+  const total = [...m.values()].reduce((t, v) => t + v, 0) || 1;
+  const [value, journals] = [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] ?? ["", 0];
+  return { value, journals, share: journals / total };
+}

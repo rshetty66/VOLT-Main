@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { getJSON } from "../api";
-import { errText } from "../netGuard";
+import { friendlyError, type FriendlyError } from "../netGuard";
+import { ErrorState, Skeleton } from "./PageState";
 import {
   accountsHit,
   balanceColumns,
@@ -8,7 +9,10 @@ import {
   eventPath,
   filterRows,
   options,
+  rulesCarrying,
   sankeyLayout,
+  topShare,
+  wrapLabel,
   type EventPath,
   type Filters,
   type LineageRow,
@@ -65,16 +69,19 @@ export function toRows(flows: Flow[], coverage: Coverage["rows"]): LineageRow[] 
   }));
 }
 
-export function useBankingData(): { data: BankingData | null; error: string } {
+export function useBankingData(): { data: BankingData | null; error: FriendlyError | null; retry: () => void } {
   const [data, setData] = useState<BankingData | null>(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
+  const [error, setError] = useState<FriendlyError | null>(null);
+  const load = useCallback(() => {
+    setError(null);
+    setData(null);
     Promise.all([getJSON<Lineage>("/api/finance/lineage?limit=1000"), getJSON<Coverage>("/api/finance/coverage").catch(() => ({ rows: [] }))]).then(
       ([l, c]) => setData({ generated: l.generated, rows: toRows(l.flows, c.rows), stages: l.stages, gates: l.gates ?? [], outside: l.outside_lineage ?? 0, accounts: l.accounts_all ?? 0 }),
-      (e) => setError(errText(e)),
+      (e) => setError(friendlyError(e, "Sign in to see the bank's events.")),
     );
   }, []);
-  return { data, error };
+  useEffect(load, [load]);
+  return { data, error, retry: load };
 }
 
 const PAL = ["#38bdf8", "#a78bfa", "#fb923c", "#4ade80", "#2dd4bf", "#94a3b8", "#f5c542", "#7c90e8"];
@@ -90,30 +97,32 @@ export function sourceColours(rows: LineageRow[]): Map<string, string> {
   return new Map([...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([s], i) => [s, PAL[i % PAL.length]]));
 }
 
-function Tiles({ items }: { items: [ReactNode, string, string][] }) {
+/** KPI tiles: label, figure, and the "so what" line or chip under it (board-ready spec principle 4). */
+function Tiles({ items }: { items: [string, ReactNode, ReactNode][] }) {
   return (
-    <div className="bv-kpis">
-      {items.map(([v, l, c]) => (
-        <span key={l} style={cvar(c)}>
-          <b>{v}</b>
-          {l}
-        </span>
+    <section className="bd-kpis bv-kpi5" aria-label="Key figures">
+      {items.map(([l, v, so]) => (
+        <div key={l} className="bd-kpi">
+          <small>{l}</small>
+          <b className="bd-num">{v}</b>
+          {typeof so === "string" ? <p>{so}</p> : so}
+        </div>
       ))}
-    </div>
+    </section>
   );
 }
 
-function Page({ title, sub, error, children }: { title: string; sub: string; error: string; children: ReactNode }) {
+function Headline({ page, text, asOf }: { page: string; text: string; asOf?: string }) {
   return (
-    <div className="bv">
-      <div className="bv-head">
-        <h1>{title}</h1>
-        <p>{sub}</p>
-      </div>
-      {error ? <div className="empty">Could not read the Databricks finance model: {error}</div> : children}
-    </div>
+    <header className="bd-head">
+      <p className="bd-eyebrow">Banking · {page}{asOf ? ` · data as of ${asOf}` : ""}</p>
+      <h1 className="bd-headline">{text}</h1>
+    </header>
   );
 }
+
+const OutsideChip = ({ n }: { n: number }) =>
+  n ? <span className="bd-chip bad"><i aria-hidden="true">!</i>{n} journal{n === 1 ? "" : "s"} outside lineage</span> : <span className="bd-chip ok"><i aria-hidden="true">✓</i>All journals in lineage</span>;
 
 function Select({ label, value, values, onChange }: { label: string; value: string; values: string[]; onChange: (v: string) => void }) {
   return (
@@ -171,6 +180,18 @@ function SegmentBar({ p }: { p: EventPath }) {
   );
 }
 
+/** Event map columns: four on a wide screen, three below 1400px so labels keep room at 12px. */
+function useColumns(): number {
+  const pick = () => (typeof window !== "undefined" && window.innerWidth < 1400 ? 3 : 4);
+  const [n, setN] = useState(pick);
+  useEffect(() => {
+    const on = () => setN(pick());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return n;
+}
+
 export function BusinessEventsView({ data, initial = "", onGo }: { data: BankingData; initial?: string; onGo?: BankingGo }) {
   const [f, setF] = useState<Filters>({});
   const [pick, setPick] = useState(initial);
@@ -178,13 +199,21 @@ export function BusinessEventsView({ data, initial = "", onGo }: { data: Banking
   const srcTotals = useMemo(() => [...colours.keys()].map((s) => [s, data.rows.filter((r) => r.src === s).reduce((t, r) => t + r.journals, 0)] as const), [colours, data.rows]);
   const rows = useMemo(() => filterRows(data.rows, f), [data.rows, f]);
   const groups = useMemo(() => eventMap(rows), [rows]);
-  const cols = useMemo(() => balanceColumns(groups, 4), [groups]);
+  const nCols = useColumns();
+  const cols = useMemo(() => balanceColumns(groups, nCols), [groups, nCols]);
   const max = Math.max(1, ...groups.flatMap((g) => g.events.map((e) => e.journals)));
   const nEvents = groups.reduce((t, g) => t + g.events.length, 0);
   const cur = pick && rows.some((r) => r.event === pick) ? pick : groups[0]?.events[0]?.event ?? "";
   const p = cur ? eventPath(rows, cur, data.rows) : null;
+  const journals = rows.reduce((t, r) => t + r.journals, 0);
+  const nSrc = new Set(rows.map((r) => r.src)).size;
+  const topEv = topShare(rows, "event");
+  const topSrc = topShare(rows, "src");
+  const topLine = topShare(rows, "line");
+  const nRules = new Set(rows.map((r) => r.fpr)).size;
   return (
     <>
+      <Headline page="Business events" asOf={data.generated} text={nEvents ? `${nEvents} business events from ${nSrc} source systems create ${n0(journals)} journals; ${topEv.value} is the largest at ${n0(topEv.journals)}.` : "No business events match these filters."} />
       <div className="bv-filters" role="search" aria-label="Filters">
         <Select label="Segment" value={f.segment ?? ""} values={options(data.rows, "segment")} onChange={(v) => setF({ ...f, segment: v })} />
         <Select label="Product" value={f.product ?? ""} values={options(data.rows, "product")} onChange={(v) => setF({ ...f, product: v })} />
@@ -198,27 +227,28 @@ export function BusinessEventsView({ data, initial = "", onGo }: { data: Banking
       </div>
       <Tiles
         items={[
-          [nEvents, "business events", "#f5c542"],
-          [new Set(rows.map((r) => r.src)).size, "source systems", "#38bdf8"],
-          [groups.length, "accounting lines", "#a78bfa"],
-          [new Set(rows.map((r) => r.fpr)).size, "posting rules", "#2dd4bf"],
-          [n0(rows.reduce((t, r) => t + r.journals, 0)), "journals", "#4ade80"],
+          ["Business events", nEvents, nEvents ? `Largest: ${topEv.value}, ${pct(topEv.journals, journals)} of journals` : ""],
+          ["Source systems", nSrc, nSrc ? `${topSrc.value} raises ${pct(topSrc.journals, journals)} of journals` : ""],
+          ["Accounting lines", groups.length, groups.length ? `${topLine.value} carries ${pct(topLine.journals, journals)}` : ""],
+          ["Posting rules", nRules, nRules ? `${rulesCarrying(rows)} of ${nRules} rules carry 80% of journals` : ""],
+          ["Journals", n0(journals), <OutsideChip n={data.outside} />],
         ]}
       />
       <div className="bv-body">
         <section className="bv-sec" aria-label="Event map">
-          <h2>Event map <span>bar = journals · colour = source system · grouped by accounting line · every event named</span></h2>
-          {!nEvents && <div className="empty">No events match the filters.</div>}
-          <div className="bm-cols">
+          <h2>Event map <span>grouped by accounting line · bar = journals · dot colour = source system (legend in the filter row)</span></h2>
+          {!nEvents && <div className="bd-empty"><b>No events match these filters.</b><p>Clear a filter or search for another event name.</p></div>}
+          <div className="bm-cols" style={{ ["--cols" as string]: nCols }}>
             {cols.map((c, i) => (
               <div key={i} className="bm-col">
                 {c.map((g) => (
                   <div key={g.line} className="bm-grp">
                     <h3><span>{g.line}</span><em>{n0(g.journals)}</em></h3>
                     {g.events.map((e) => (
-                      <button key={e.event} className={`bm-ev${e.event === cur ? " on" : ""}`} style={{ ...cvar(colours.get(e.src) ?? PAL[5]), ["--w" as string]: `${Math.max(4, (e.journals / max) * 100)}%` }} onClick={() => setPick(e.event)} aria-pressed={e.event === cur} title={`${e.event} · ${e.arc} · ${e.src}`}>
+                      <button key={e.event} className={`bm-ev${e.event === cur ? " on" : ""}`} style={{ ...cvar(colours.get(e.src) ?? PAL[5]), ["--w" as string]: `${Math.max(4, (e.journals / max) * 100)}%` }} onClick={() => setPick(e.event)} aria-pressed={e.event === cur} title={`${e.event} · source: ${e.src}`}>
                         <span>{e.event}</span>
-                        <em>{n0(e.journals)}</em>
+                        <em className="bd-num">{n0(e.journals)}</em>
+                        <i aria-hidden="true" />
                       </button>
                     ))}
                   </div>
@@ -252,15 +282,31 @@ export function BusinessEventsView({ data, initial = "", onGo }: { data: Banking
   );
 }
 
-const SK_W = 900;
-const SK_H = 600;
-const SK_X = [0, 340, 650];
-const SK_BAR = 8;
 const SK_COL = ["#38bdf8", "#a78bfa", "#4ade80"];
+const SK_BAR = 8;
+const PX_PER_CHAR = 6.8;
+const LINE_H = 14;
 
-/** The record-to-report sankey: business event → GL account → statement line. */
+/** The record-to-report sankey: business event → GL account → statement line. Drawn at the container's own width so
+ * chart labels stay 12px; labels wrap instead of being cut; the selected event's path is lit, the rest dimmed to 20%. */
 export function Sankey({ rows, n, pick, onPick }: { rows: LineageRow[]; n: number; pick: string; onPick: (event: string) => void }) {
-  const { nodes, links } = useMemo(() => sankeyLayout(rows, n, SK_H - 4), [rows, n]);
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(860);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setW(Math.max(620, Math.round(el.clientWidth))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const X = [Math.round(W * 0.25), Math.round(W * 0.47), Math.round(W * 0.79)];
+  // Room per label line, less the figure that follows the last line.
+  const chars = [Math.floor((X[0] - 10) / PX_PER_CHAR) - 4, Math.floor((X[2] - X[1] - SK_BAR - 18) / PX_PER_CHAR) - 4, Math.floor((W - X[2] - SK_BAR - 12) / PX_PER_CHAR) - 4];
+  const probe = useMemo(() => sankeyLayout(rows, n, 600), [rows, n]);
+  // Tall enough that every node has room for its wrapped label: no two labels overlap.
+  const need = Math.max(...[0, 1, 2].map((c) => probe.nodes.filter((x) => x.col === c).reduce((t, x) => t + wrapLabel(x.label, chars[c]).length * LINE_H + 12, 0)));
+  const H = Math.max(560, Math.round(need * 1.35));
+  const { nodes, links } = useMemo(() => sankeyLayout(rows, n, H - 4, 8), [rows, n, H]);
   const lit = new Set(links.filter((l) => l.event === pick).flatMap((l) => [l.from, l.to]));
   const at = new Map(nodes.map((x) => [x.key, x]));
   const path = (x0: number, y0: number, x1: number, y1: number) => {
@@ -268,31 +314,43 @@ export function Sankey({ rows, n, pick, onPick }: { rows: LineageRow[]; n: numbe
     return `M${x0},${y0} C${m},${y0} ${m},${y1} ${x1},${y1}`;
   };
   return (
-    <svg className="sk" viewBox={`0 -2 ${SK_W} ${SK_H}`} role="img" aria-label="Business event to GL account to statement line">
-      {[false, true].map((on) =>
-        links.filter((l) => (l.event === pick) === on).map((l, i) => {
-          const s = at.get(l.from)!;
-          const t = at.get(l.to)!;
+    <div ref={box} className="sk-box">
+      <svg className="sk" width={W} height={H} viewBox={`0 -2 ${W} ${H}`} role="img" aria-label="Business event to GL account to statement line">
+        {[false, true].map((on) =>
+          links.filter((l) => (l.event === pick) === on).map((l, i) => {
+            const s = at.get(l.from)!;
+            const t = at.get(l.to)!;
+            return (
+              <path key={`${on}${i}`} d={path(X[s.col] + SK_BAR, l.sy, X[t.col], l.ty)} fill="none" stroke={on ? "#f5c542" : SK_COL[s.col]} strokeOpacity={on ? 0.85 : pick ? 0.2 : 0.35} strokeWidth={Math.max(0.8, l.w)} onClick={() => onPick(l.event)}>
+                <title>{`${l.event}: ${s.label} → ${t.label} · ${n0(l.value)} journals`}</title>
+              </path>
+            );
+          }),
+        )}
+        {nodes.map((x) => {
+          const on = lit.has(x.key);
+          const clickable = x.col === 0;
+          const lines = wrapLabel(x.label, chars[x.col]);
+          const left = x.col === 0;
+          const tx = left ? X[0] - 6 : X[x.col] + SK_BAR + 6;
+          const y0 = x.y + x.h / 2 - ((lines.length - 1) * LINE_H) / 2;
           return (
-            <path key={`${on}${i}`} d={path(SK_X[s.col] + SK_BAR, l.sy, SK_X[t.col], l.ty)} fill="none" stroke={on ? "#f5c542" : SK_COL[s.col]} strokeOpacity={on ? 0.75 : 0.16} strokeWidth={Math.max(0.8, l.w)} onClick={() => onPick(l.event)}>
-              <title>{`${l.event}: ${s.label} → ${t.label} · ${n0(l.value)} journals`}</title>
-            </path>
+            <g key={x.key} className={`sk-n${on ? " on" : pick ? " dim" : ""}${clickable ? " ev" : ""}`} onClick={clickable ? () => onPick(x.label) : undefined} role={clickable ? "button" : undefined} tabIndex={clickable ? 0 : undefined} aria-label={clickable ? `${x.label}, ${n0(x.value)} journals` : undefined} onKeyDown={clickable ? (e) => (e.key === "Enter" || e.key === " ") && onPick(x.label) : undefined}>
+              <rect x={X[x.col]} y={x.y} width={SK_BAR} height={Math.max(1, x.h)} rx={2} fill={on ? "#f5c542" : SK_COL[x.col]} />
+              {x.col === 1 && <rect className="sk-lbg" x={tx - 3} y={y0 - LINE_H / 2 - 2} width={Math.max(...lines.map((l, i) => l.length + (i === lines.length - 1 ? 6 : 0))) * PX_PER_CHAR + 6} height={lines.length * LINE_H + 4} rx={3} />}
+              <text x={tx} y={y0} dominantBaseline="middle" textAnchor={left ? "end" : "start"}>
+                {lines.map((ln, i) => (
+                  <tspan key={i} x={tx} dy={i ? LINE_H : 0}>
+                    {ln}
+                    {i === lines.length - 1 && <tspan className="sk-v"> {n0(x.value)}</tspan>}
+                  </tspan>
+                ))}
+              </text>
+            </g>
           );
-        }),
-      )}
-      {nodes.map((x) => {
-        const on = lit.has(x.key);
-        const clickable = x.col === 0;
-        return (
-          <g key={x.key} className={`sk-n${on ? " on" : ""}${clickable ? " ev" : ""}`} onClick={clickable ? () => onPick(x.label) : undefined}>
-            <rect x={SK_X[x.col]} y={x.y} width={SK_BAR} height={Math.max(1, x.h)} rx={2} fill={on ? "#f5c542" : SK_COL[x.col]} />
-            <text x={SK_X[x.col] + SK_BAR + 6} y={x.y + x.h / 2} dominantBaseline="middle">
-              {x.label.length > 44 ? `${x.label.slice(0, 43)}…` : x.label} <tspan className="sk-v">{n0(x.value)}</tspan>
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+        })}
+      </svg>
+    </div>
   );
 }
 
@@ -311,15 +369,23 @@ export function AccountingEventsView({ data, initial = "", onGo }: { data: Banki
     for (const r of rows) m.set(r.event, (m.get(r.event) ?? 0) + r.journals);
     return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([e]) => e);
   }, [rows]);
-  const n = more ? Math.min(events.length, 24) : Math.min(events.length, 12);
+  const n = more ? events.length : Math.min(events.length, 12);
   const shown = events.slice(0, n);
   const cur = shown.includes(pick) ? pick : events.includes(pick) ? pick : shown[0] ?? "";
   // The selected event always shows, even when it came from another page and is not in the top n.
   const keep = new Set([...shown, cur]);
   const sankRows = rows.filter((r) => keep.has(r.event));
   const p = cur ? eventPath(rows, cur, data.rows) : null;
+  const journals = rows.reduce((t, r) => t + r.journals, 0);
+  const nRules = new Set(rows.map((r) => r.fpr)).size;
+  const hit = accountsHit(rows);
+  const nLines = new Set(rows.map((r) => r.fs_line)).size;
+  const topLine = topShare(rows, "fs_line");
+  const topN = events.slice(0, 12);
+  const topJ = rows.filter((r) => topN.includes(r.event)).reduce((t, r) => t + r.journals, 0);
   return (
     <>
+      <Headline page="Accounting events" asOf={data.generated} text={`${events.length} business events post through ${nRules} rules to ${hit}${data.accounts ? ` of ${data.accounts}` : ""} GL accounts.`} />
       <div className="bv-filters" role="group" aria-label="Process domain">
         <span className="bv-lab">Process domain</span>
         {domains.map(([d, j]) => (
@@ -330,24 +396,26 @@ export function AccountingEventsView({ data, initial = "", onGo }: { data: Banki
       </div>
       <Tiles
         items={[
-          [new Set(rows.map((r) => r.fpr)).size, "posting rules", "#f5c542"],
-          [events.length, "business events", "#38bdf8"],
-          [data.accounts ? `${accountsHit(rows)} of ${data.accounts}` : accountsHit(rows), "GL accounts hit", "#a78bfa"],
-          [new Set(rows.map((r) => r.fs_line)).size, "statement lines", "#4ade80"],
-          [n0(rows.reduce((t, r) => t + r.journals, 0)), "journals", "#2dd4bf"],
+          ["Posting rules", nRules, nRules ? `${rulesCarrying(rows)} of ${nRules} carry 80% of journals` : ""],
+          ["Business events", events.length, events.length > 12 ? `Top 12 = ${pct(topJ, journals)} of journals` : "All shown below"],
+          ["GL accounts hit", data.accounts ? <>{hit}<span>/{data.accounts}</span></> : hit, data.accounts ? `${pct(hit, data.accounts)} of the chart of accounts` : "in the chart of accounts"],
+          ["Statement lines", nLines, nLines ? `${topLine.value} takes ${pct(topLine.journals, journals)}` : ""],
+          ["Journals", n0(journals), <OutsideChip n={data.outside} />],
         ]}
       />
       <div className="bv-body">
         <section className="bv-sec" aria-label="Record to report">
           <h2>
-            Record to report: top {n} events → GL accounts → statement lines
-            <span>
-              {events.length > 12 && <button className="bv-more" onClick={() => setMore(!more)}>{more ? "show top 12" : `+${events.length - 12} smaller events · show more`}</button>}
-              click an event to light its path
-            </span>
+            {more ? `All ${n} events` : `Top ${n} events`} → GL accounts → statement lines
+            <span>Click an event to light its path</span>
           </h2>
           <div className="sk-heads"><span>Business event</span><span>GL account</span><span>Statement line</span></div>
           <Sankey rows={sankRows} n={keep.size} pick={cur} onPick={setPick} />
+          {events.length > 12 && (
+            <button className="sk-more" aria-expanded={more} onClick={() => setMore(!more)}>
+              {more ? "Show the top 12 events only" : `+${events.length - 12} smaller events · show all`}
+            </button>
+          )}
         </section>
         <aside className="bv-sec bv-insp" aria-label="Selected event">
           {p && (
@@ -377,24 +445,14 @@ export function AccountingEventsView({ data, initial = "", onGo }: { data: Banki
   );
 }
 
-const SUBS = {
-  events: ["Business events", "Every event the bank's systems raise, sized by the journals it creates, grouped by accounting line. Click an event to see how it posts."],
-  accounting: ["Accounting events", "How each business event posts: the GL accounts it hits and the statement line it lands on. Band width = journals."],
-} as const;
-
 /** One Banking page over the Databricks lineage rows. */
-export function BankingEvents({ page, initial, onGo }: { page: keyof typeof SUBS; initial?: string; onGo?: BankingGo }) {
-  const { data, error } = useBankingData();
-  const [title, sub] = SUBS[page];
+export function BankingEvents({ page, initial, onGo }: { page: "events" | "accounting"; initial?: string; onGo?: BankingGo }) {
+  const { data, error, retry } = useBankingData();
+  if (error) return <ErrorState error={error} onRetry={retry} who="Every signed-in role can see the bank's events. Ask your VOLT admin for an account." />;
+  if (!data) return <Skeleton blocks={[5, 2]} label="Reading the bank's events from Databricks" />;
   return (
-    <Page title={title} sub={sub} error={error}>
-      {!data ? (
-        <div className="skeleton" style={{ height: 300 }} />
-      ) : page === "events" ? (
-        <BusinessEventsView data={data} initial={initial} onGo={onGo} />
-      ) : (
-        <AccountingEventsView data={data} initial={initial} onGo={onGo} />
-      )}
-    </Page>
+    <div className="bd bv">
+      {page === "events" ? <BusinessEventsView data={data} initial={initial} onGo={onGo} /> : <AccountingEventsView data={data} initial={initial} onGo={onGo} />}
+    </div>
   );
 }

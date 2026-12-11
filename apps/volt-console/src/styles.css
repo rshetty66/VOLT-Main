@@ -3297,3 +3297,45 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
   .app.v2 .command-bar { min-width: 172px; flex-basis: 172px; }
   .app.v2 .uc-switch > summary { max-width: 250px; }
 }
+
+/* Banking > Business events and Accounting events (board-ready screen 2) */
+.bd.bv { display: flex; flex-direction: column; gap: 12px; color: var(--bd-text); font-size: 13px; }
+.bv-kpi5 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.bv-kpi5 .bd-kpi > b { font-size: 24px; }
+.bd.bv .bv-body { flex: 1; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+.bd.bv .bv-sec { background: var(--bd-card); border-color: var(--bd-line); border-radius: 8px; padding: 12px 16px; }
+.bd.bv .bv-sec h2 { font-size: 12px; color: var(--bd-sec); }
+.bd.bv .bv-sec h2 > span { font-size: 12px; color: var(--bd-sec); }
+.bd.bv .bv-lab { font-size: 12px; color: var(--bd-sec); }
+.bd.bv .bv-sel, .bd.bv .bv-q, .bd.bv .bv-chip, .bd.bv .bv-clear { font-size: 13px; }
+.bd.bv .bv-sel { color: var(--bd-sec); }
+.bd.bv .bv-mut { color: var(--bd-sec); font-size: 13px; }
+.bd.bv .bv-step small, .bd.bv .bv-t small { font-size: 12px; letter-spacing: 0.04em; color: var(--bd-sec); }
+.bd.bv .bv-t span, .bd.bv .bv-kv, .bd.bv .bv-next { font-size: 13px; }
+.bd.bv .bm-cols { gap: 16px; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); }
+.bd.bv .bm-grp h3 { font-size: 12px; color: #fff; }
+.bd.bv .bm-grp h3 em { font-variant-numeric: tabular-nums; color: var(--bd-sec); }
+.bd.bv .bm-ev { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 3px; column-gap: 8px; row-gap: 2px; align-items: center; padding: 3px 6px 3px 14px; font-size: 12px; line-height: 1.3; color: var(--bd-text); }
+.bd.bv .bm-ev::before { display: none; }
+.bd.bv .bm-ev::after { left: 4px; top: 8px; margin-top: 0; width: 6px; height: 6px; border-radius: 50%; }
+.bd.bv .bm-ev > span { min-width: 0; overflow-wrap: anywhere; }
+.bd.bv .bm-ev > em { justify-self: end; min-width: 40px; text-align: right; font-size: 12px; color: var(--bd-sec); font-variant-numeric: tabular-nums; }
+.bd.bv .bm-ev > i { grid-column: 1; display: block; height: 3px; width: var(--w); background: var(--c); opacity: 0.7; border-radius: 2px; }
+.bd.bv .bm-ev:hover { border-color: #55555e; }
+.bd.bv .bm-ev.on { border-color: var(--bd-acc); background: #1a1208; }
+.sk-box { width: 100%; overflow: hidden; }
+.sk-box .sk { height: auto; min-height: 0; }
+.bd.bv .sk-heads { grid-template-columns: 25fr 22fr 32fr 21fr; font-size: 12px; color: var(--bd-sec); }
+.bd.bv .sk-heads span:first-child { text-align: right; padding-right: 8px; }
+.bd.bv .sk-heads span:nth-child(2) { grid-column: 3; padding-left: 8px; }
+.bd.bv .sk-heads span:nth-child(3) { grid-column: 4; padding-left: 8px; }
+.sk-n.dim rect { opacity: 0.2; }
+.sk-n.dim text { fill: var(--bd-sec, #a3a3a3); }
+.sk-n.ev:focus-visible { outline: none; }
+.sk-n.ev:focus-visible rect { stroke: #ff9e2c; stroke-width: 2; }
+.bd.bv .sk text { stroke: #111113; }
+.bd.bv .sk .sk-v { fill: var(--bd-sec); font-size: 12px; }
+.sk-more { display: block; width: 100%; margin-top: 8px; padding: 8px; border: 1px dashed var(--bd-line); border-radius: 6px; background: none; color: var(--bd-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.sk-more:hover { border-color: var(--bd-acc); color: #fff; }
+.sk-lbg { fill: #111113; fill-opacity: 0.82; }
+.sk-n.on .sk-lbg { fill: #1a1208; fill-opacity: 0.95; }
