@@ -16,6 +16,8 @@ export interface CoverageRow {
   accounts: number;
   fim_lines: number;
   status: string;
+  /** Source systems mapped for the product, " / " separated. Counted, never shown: vendor names stay generic. */
+  sources?: string;
 }
 
 export interface LedgerFlow {
@@ -42,6 +44,8 @@ export interface Tile {
   instruments: number;
   /** Journal lines in lineage for this product. */
   lines: number;
+  /** How many source systems are mapped to feed it. */
+  sources: number;
 }
 
 export interface LobGroup {
@@ -69,6 +73,7 @@ export function tiles(rows: CoverageRow[], flows: LedgerFlow[]): Tile[] {
       fimLines: r.fim_lines,
       instruments: r.instruments,
       lines: fl.reduce((s, f) => s + f.journals, 0),
+      sources: (r.sources ?? "").split("/").map((x) => x.trim()).filter(Boolean).length,
     };
   });
 }
@@ -142,4 +147,27 @@ export function topAccounts(flows: LedgerFlow[], product: string, n = 4): { acco
     m.set(f.account, cur);
   }
   return [...m.entries()].map(([account, v]) => ({ account, ...v })).sort((a, b) => b.lines - a.lines).slice(0, n);
+}
+
+/** The page's one-sentence answer (board-ready spec 2026-12-11, principle 1), from the tiles only. */
+export function ledgerHeadline(all: Tile[]): string {
+  const posting = all.filter((t) => t.posting).length;
+  const gaps = all.length - posting;
+  const tail = gaps ? `; ${gaps} ${gaps === 1 ? "is" : "are"} designed and waiting on instrument data.` : ".";
+  return `${posting} of ${all.length} products post to the ledger today${tail}`;
+}
+
+export interface CheckItem {
+  label: string;
+  done: boolean;
+}
+
+/** "What's needed to go live" for one product: each step is read off its own counts, nothing assumed. */
+export function goLiveChecklist(t: Tile): CheckItem[] {
+  return [
+    { label: `Business events designed (${t.events})`, done: t.events > 0 },
+    { label: `Instrument feed loaded into Databricks (${t.instruments.toLocaleString("en-US")} instruments)`, done: t.instruments > 0 },
+    { label: `Journals posted through posting rules (${t.rules} rules in use)`, done: t.rules > 0 && t.lines > 0 },
+    { label: `Lines traced to FIM and statement lines (${t.fimLines} FIM lines)`, done: t.fimLines > 0 },
+  ];
 }
