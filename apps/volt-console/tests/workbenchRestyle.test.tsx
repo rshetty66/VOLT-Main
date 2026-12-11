@@ -69,7 +69,7 @@ describe("[04] agentic telemetry home", () => {
     const html = renderToStaticMarkup(<OrchestrationBriefView overview={overview} runs={[]} onAsk={() => {}} />);
     expect(html).toContain("Reconcile agent");
     expect(html).toContain("Controller");
-    expect(html).toContain("67/67");
+    expect(html).toContain("67 of 67");
     expect(html).toContain("Agent team");
   });
 });

@@ -67,7 +67,7 @@ describe("approvals by risk", () => {
 
   it("shows the rule on screen and labels it a demo, not a client policy", () => {
     const html = renderToStaticMarkup(<ApprovalsInbox />);
-    expect(html).toContain("Risk rule (demo, not a client policy)");
+    expect(html).toContain("Demo risk rule (not a client policy)");
     expect(html).toContain("Approvals inbox");
   });
 

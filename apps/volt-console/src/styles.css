@@ -3399,3 +3399,74 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
   .bd.dlp .bd-headline { font-size: 18px; }
   .bd.dlp .dl-bottom { grid-template-columns: minmax(0, 1fr) 280px; }
 }
+
+/* Board-ready spec 2026-12-11, screen 4: Close. Headline + KPI tiles, status icon + text, bigger hand-off diagram. */
+.pf.wb { gap: 12px; }
+.pf.wb .pf-head { align-items: flex-start; gap: 16px; }
+.pf.wb .pf-tools { display: flex; gap: 8px; align-items: center; flex: none; }
+.pf.wb .bd-kpis.pf-kpi4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.pf.wb .bd-kpi > b span { font-size: 16px; color: var(--bd-sec); font-weight: 500; }
+.pf.wb .wb-sec { background: var(--bd-card); border: 1px solid var(--bd-line); border-radius: 8px; padding: 12px 16px; }
+.pf.wb .wb-sec h2 { font-size: 12px; color: var(--bd-sec); }
+.pf.wb .wb-sec h2 span { font-size: 12px; color: var(--bd-sec); }
+.pf.wb .pf-chev .pf-cv { height: auto; min-height: 40px; }
+.pf.wb .pf-cv b { font-size: 13px; white-space: normal; line-height: 1.25; }
+.pf.wb .pf-cv b em { font-style: normal; font-weight: 500; }
+.pf.wb .pf-cv b span { font-size: 12px; color: var(--bd-sec); }
+.pf-box { gap: 6px; font-size: 13px; min-height: 0; padding: 10px; }
+.pf.wb .pf-box-n { font-size: 13px; color: var(--bd-sec); }
+.pf.wb .pf-box-n b { font-size: 16px; color: #fff; }
+.pf.wb .pf-proc { font-size: 13px; color: var(--bd-text); line-height: 1.35; }
+.bd-chip.wait { color: #fbbf24; border-color: #6b4f12; background: #1a1404; }
+.pf.wb .pf-task { display: grid; gap: 4px; font-size: 13px; padding: 6px 8px; }
+.pf.wb .pf-task .pf-owner { font-size: 12px; color: var(--bd-sec); }
+.pf.wb .pf-lane { font-size: 12px; }
+.pf.wb .pf-missing { font-size: 13px; color: var(--bd-sec); border-left: 0; padding-left: 0; }
+.pf.wb .pf-row { grid-template-columns: minmax(0, 1fr); }
+.pf.wb .pf-flow { max-height: none; margin: 8px 0; }
+.pf.wb .pf-flow .wb-name { font-size: 11px; }
+.pf.wb .pf-flow .wb-role, .pf.wb .pf-flow .wb-elabel { font-size: 9.5px; }
+.pf.wb .pf-flow .pf-ring-t { font-size: 9px; }
+.pf.wb .pf-flow .wb-think-l { font-size: 8.5px; }
+.pf.wb .wb-humans { gap: 8px; flex-wrap: wrap; }
+.pf.wb .wb-hum, .pf.wb .wb-humans .wb-lbl { font-size: 12px; }
+.pf.wb .pf-log { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px; }
+.pf.wb .pf-log .wb-pill { font-size: 13px; }
+.tel-approvals .bd-eyebrow { display: none; }
+.tel-approvals .bd-headline { font-size: 16px; }
+.ai.bd { display: grid; gap: 12px; }
+.ai.bd .ai-rule { font-size: 13px; border-color: var(--bd-line); }
+.ai.bd .ai-tag { font-size: 12px; }
+.ai.bd .ai-tag i { font-style: normal; }
+.ai.bd .ai-empty { font-size: 13px; }
+.pf.wb.bd { display: flex; flex-direction: column; gap: 12px; }
+.pf.wb .pf-box { gap: 4px; padding: 8px 10px; }
+.pf.wb .pf-box-n { white-space: nowrap; }
+.pf.wb .pf-box-n b { font-size: 14px; }
+.pf.wb .pf-flow { margin: 4px 0; }
+.pf.wb .pf-flow .wb-name { font-size: 9.5px; }
+.pf.wb .pf-flow .wb-role { font-size: 8.5px; }
+.pf.wb .pf-log { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pf.wb .pf-log .wb-pill { font-size: 12px; padding: 4px 8px; }
+.pf.wb .bd-kpi { padding: 10px 16px; }
+
+/* Screen 4: Close > Agent telemetry. */
+.orb.wb.bd { display: flex; flex-direction: column; gap: 12px; }
+.orb.bd .bd-kpis.orb-kpi5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.orb.bd .wb-sec { background: var(--bd-card); border: 1px solid var(--bd-line); border-radius: 8px; padding: 12px 16px; }
+.orb.bd .wb-sec h2, .orb.bd .wb-sec h2 span { font-size: 12px; color: var(--bd-sec); }
+.orb.bd .orb-roster { max-height: none; }
+.orb.bd .orb-roster .wb-name { font-size: 10px; }
+.orb.bd .orb-roster .wb-role, .orb.bd .orb-roster .wb-elabel { font-size: 8.5px; }
+.orb.bd .orb-row { grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; }
+.orb.bd .orb-flux { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.orb.bd .orb-card { font-size: 13px; padding: 12px; background: var(--bd-bg); border-color: var(--bd-line); border-top: 2px solid var(--c); gap: 4px; }
+.orb.bd .orb-card b { font-size: 28px; }
+.orb.bd .orb-card .muted, .orb.bd .orb-note, .orb.bd .wb-tel .muted { color: var(--bd-sec); font-size: 13px; }
+.orb.bd .orb-ask { font-size: 13px; text-align: left; }
+@media (max-width: 1400px) { .orb.bd .orb-row { grid-template-columns: minmax(0, 1fr) 340px; } .orb.bd .bd-kpis.orb-kpi5 { gap: 8px; } }
+.orb.bd, .pf.wb.bd, .ai.bd { height: auto; }
+.app.v2 .tel-approvals { margin-top: 12px; padding: 12px 16px; font-size: 13px; background: var(--bd-card, #111113); border-color: #26262b; border-radius: 8px; }
+.app.v2 .tel-approvals .bd-headline { font-size: 16px; letter-spacing: 0; text-transform: none; color: #fff; margin: 0; }
+.app.v2 .tel-approvals .ai.bd { background: none; }
+@media (max-width: 1400px) { .pf.wb .pf-box-n { white-space: normal; } .pf.wb .pf-log { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

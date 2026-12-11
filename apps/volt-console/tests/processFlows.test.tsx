@@ -104,6 +104,6 @@ describe("Process flows screen", () => {
     expect(html).toContain("Agentic AI");
     expect(html).toContain("★");
     expect(html).toContain("needs human judgement");
-    expect(html).toContain("1/2</b> tasks to agents");
+    expect(html).toMatch(/Tasks to agents<\/small><b class="bd-num">1<span> of 2<\/span>/);
   });
 });

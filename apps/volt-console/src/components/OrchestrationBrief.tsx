@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { getJSON } from "../api";
+import { friendlyError, type FriendlyError } from "../netGuard";
+import { ErrorState, Skeleton } from "./PageState";
 
 /**
  * Orchestration pillar: what the agents should look at, read from Databricks before anyone types.
@@ -51,7 +53,7 @@ export function asks(o: Overview, runs: CloseRun[]): Ask[] {
   const f = flux(runs).filter((r) => r.move !== null);
   const last = f[f.length - 1];
   if (last && last.move !== null) {
-    out.push({ id: "flux", title: `Explain the ${last.period} movement`, why: `consolidated total moved ${money(last.move)} against ${f.length > 1 ? f[f.length - 2].period : "the prior period"}`, prompt: `Explain the period-over-period movement in the consolidated total for ${last.period} (${money(last.move)}) from registry_close.fact_consolidation_run and the journals behind it. Variance is against the prior period: there is no forecast table.` });
+    out.push({ id: "flux", title: `Explain the ${last.period} movement`, why: `consolidated total moved ${cad(last.move)} against ${f.length > 1 ? f[f.length - 2].period : "the prior period"}`, prompt: `Explain the period-over-period movement in the consolidated total for ${last.period} (${money(last.move)}) from registry_close.fact_consolidation_run and the journals behind it. Variance is against the prior period: there is no forecast table.` });
   }
   return out;
 }
@@ -61,6 +63,16 @@ export const money = (v: number) => {
   const s = a >= 1e6 ? `${(a / 1e6).toFixed(1)}M` : a >= 1e3 ? `${(a / 1e3).toFixed(0)}k` : a.toFixed(0);
   return `${v < 0 ? "-" : ""}${s}`;
 };
+
+/** A consolidated figure in the group reporting currency, with the unit: "CA$8.8M", "-CA$10.0M". */
+export const cad = (v: number) => `${v < 0 ? "-" : ""}CA$${money(Math.abs(v))}`;
+
+/** The telemetry headline: how many asks the close data raised, and the first two by name. */
+export function telemetryHeadline(list: Ask[]): string {
+  if (!list.length) return "Agents raised nothing from the close data: every gate passes and nothing is open.";
+  const named = list.slice(0, 2).map((a) => a.title.charAt(0).toLowerCase() + a.title.slice(1)).join(" and ");
+  return `Agents raised ${list.length} ask${list.length === 1 ? "" : "s"} from the close data, starting with ${named}.`;
+}
 
 /** Who raises each ask and who it goes to, in the telemetry pill (generic agent names). */
 export const ASK_ROUTE: Record<string, { who: string; to: string; c: string }> = {
@@ -84,17 +96,18 @@ const ROSTER = [
 ];
 
 export function AgentRoster({ active = "lead" }: { active?: string }) {
-  const W = 1000, Y = 40, R = 12;
+  // Board-ready spec: about twice the old size (bigger nodes and type, drawn across the full page width).
+  const W = 1000, Y = 42, R = 15;
   const x = (i: number) => 40 + (i * (W - 80)) / (ROSTER.length - 1);
   return (
-    <svg className="wb-flow orb-roster" viewBox={`0 0 ${W} 86`} role="img" aria-label="Agent team: you brief the lead agent, specialists read Databricks, the verifier checks, a person approves">
+    <svg className="wb-flow orb-roster" viewBox={`0 0 ${W} 92`} role="img" aria-label="Agent team: you brief the lead agent, specialists read Databricks, the verifier checks, a person approves">
       {ROSTER.slice(1).map((r, k) => {
         const a = x(k) + R, b = x(k + 1) - R, m = (a + b) / 2;
         return (
           <g key={r.id} style={cvar(r.c)}>
-            <path className={`wb-edge${r.id === "spec" ? " live" : ""}`} d={`M${a},${Y} C${m},${Y - 22} ${m},${Y - 22} ${b},${Y}`} />
+            <path className={`wb-edge${r.id === "spec" ? " live" : ""}`} d={`M${a},${Y} C${m},${Y - 26} ${m},${Y - 26} ${b},${Y}`} />
             <circle className="wb-pin" cx={b} cy={Y} r={2} />
-            <text className="wb-elabel" x={m} y={Y - 19} textAnchor="middle">{r.edge}</text>
+            <text className="wb-elabel" x={m} y={Y - 24} textAnchor="middle">{r.edge}</text>
           </g>
         );
       })}
@@ -104,8 +117,8 @@ export function AgentRoster({ active = "lead" }: { active?: string }) {
           <circle className="wb-think" cx={x(i)} cy={Y} r={R + 6} />
           <circle className="wb-ring" cx={x(i)} cy={Y} r={R} />
           <circle cx={x(i)} cy={Y} r={3} fill={r.c} />
-          <text className="wb-name" x={x(i)} y={Y + R + 13} textAnchor="middle">{r.name}</text>
-          <text className="wb-role" x={x(i)} y={Y + R + 22} textAnchor="middle">{r.role}</text>
+          <text className="wb-name" x={x(i)} y={Y + R + 15} textAnchor="middle">{r.name}</text>
+          <text className="wb-role" x={x(i)} y={Y + R + 27} textAnchor="middle">{r.role}</text>
         </g>
       ))}
     </svg>
@@ -116,39 +129,46 @@ export function OrchestrationBriefView({ overview, runs, onAsk }: { overview: Ov
   const cards = flux(runs);
   const list = asks(overview, runs);
   const openTasks = overview.close.tasks.reduce((n, t) => n + t.tasks - t.complete, 0);
+  const gatesFail = overview.gates.total - overview.gates.passed;
   const kpis: [string, string, string][] = [
-    [`${overview.gates.passed}/${overview.gates.total}`, "control gates pass", "#4ade80"],
-    [overview.journals.count.toLocaleString(), "journals in Databricks", "#2dd4bf"],
-    [String(overview.journals.outside_lineage), "outside lineage", "#fb923c"],
-    [String(openTasks), "close tasks open", "#f5c542"],
-    [String(list.length), "agent asks raised", "#38bdf8"],
+    ["Control gates pass", `${overview.gates.passed} of ${overview.gates.total}`, gatesFail ? `${gatesFail} failing: see the asks` : "No gate is failing"],
+    ["Journals in Databricks", overview.journals.count.toLocaleString("en-US"), `${overview.journals.outside_lineage} outside lineage`],
+    ["Outside lineage", String(overview.journals.outside_lineage), overview.journals.outside_lineage ? "Journals with no posting rule" : "Every journal is traced"],
+    ["Close tasks open", String(openTasks), openTasks ? "Sign-off waits on these" : "Ready for sign-off"],
+    ["Agent asks raised", String(list.length), list.length ? "Select one to brief the agents" : "Nothing to brief"],
   ];
   return (
-    <section className="orb wb" aria-label="What the agents see in Databricks">
-      <div className="orb-kpis">
-        {kpis.map(([v, l, c]) => <span key={l} style={cvar(c)}><b>{v}</b>{l}</span>)}
+    <section className="orb wb bd" aria-label="What the agents see in Databricks">
+      <header className="bd-head">
+        <p className="bd-eyebrow">Banking · Close · agent telemetry · {overview.close.latest ? `period ${overview.close.latest.period}` : "latest period"}</p>
+        <h1 className="bd-headline">{telemetryHeadline(list)}</h1>
+      </header>
+      <section className="bd-kpis orb-kpi5" aria-label="Key figures">
+        {kpis.map(([l, v, so]) => <div key={l} className="bd-kpi"><small>{l}</small><b className="bd-num">{v}</b><p>{so}</p></div>)}
+      </section>
+      <div className="wb-sec">
+        <h2>Agent team & hand-offs <span>who does what on a run</span></h2>
+        <AgentRoster />
       </div>
       <div className="orb-row">
         <div className="wb-sec orb-col">
-          <h2>Agent team & hand-offs <span>who does what on a run</span></h2>
-          <AgentRoster />
-          <h2>Period flux <span>consolidated total, vs prior period</span></h2>
+          <h2>Period flux <span>consolidated total after eliminations, CA$, each period against the one before</span></h2>
           <div className="orb-flux">
             {cards.map((c, i) => (
               <div key={c.period} className="orb-card" style={cvar(["#38bdf8", "#a78bfa", "#4ade80", "#f5c542"][i % 4])}>
-                <span className="muted">{c.period} · {c.entities} entities</span>
-                <b>{money(c.post)}</b>
+                <span className="muted">Period {c.period} · {c.entities} entities</span>
+                <b>{cad(c.post)}</b>
                 <span className={c.move === null ? "muted" : c.move >= 0 ? "up" : "down"}>
-                  {c.move === null ? "no prior period" : `${c.move >= 0 ? "▲" : "▼"} ${money(c.move)}${c.pct !== null ? ` (${c.pct.toFixed(0)}%)` : ""}`}
+                  {c.move === null ? "First period: no prior to compare" : `${c.move >= 0 ? "▲ up" : "▼ down"} ${cad(Math.abs(c.move))}${c.pct !== null ? ` (${c.pct.toFixed(0)}%)` : ""} vs ${cards[i - 1]?.period}`}
                 </span>
-                <span className="muted">elim {money(c.elim)} · CTA {money(c.cta)}</span>
+                <span className="muted">Eliminations {cad(c.elim)} · translation reserve (CTA) {cad(c.cta)}</span>
               </div>
             ))}
           </div>
           <span className="muted orb-note">No plan or forecast table in Databricks yet, so variance is against the prior period.</span>
         </div>
         <div className="wb-sec wb-tel orb-col">
-          <h2>Live agent telemetry <span>click a line to brief the agents</span></h2>
+          <h2>Live agent telemetry <span>select a line to brief the agents</span></h2>
           {list.length === 0 && <span className="muted">Nothing the data raises right now.</span>}
           {list.map((a) => {
             const r = routeOf(a.id);
@@ -167,10 +187,14 @@ export function OrchestrationBriefView({ overview, runs, onAsk }: { overview: Ov
 export function OrchestrationBrief({ onAsk }: { onAsk: (prompt: string) => void }) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [runs, setRuns] = useState<CloseRun[]>([]);
+  const [failed, setFailed] = useState<FriendlyError | null>(null);
+  const [n, setN] = useState(0);
   useEffect(() => {
-    getJSON<Overview>("/api/finance/overview").then(setOverview, () => undefined);
+    setFailed(null);
+    getJSON<Overview>("/api/finance/overview").then(setOverview, (e) => setFailed(friendlyError(e, "Sign in to see the agent telemetry.")));
     getJSON<{ runs: CloseRun[] }>("/api/finance/close").then((c) => setRuns(c.runs ?? []), () => undefined);
-  }, []);
-  if (!overview) return null;
+  }, [n]);
+  if (failed) return <ErrorState error={failed} onRetry={() => setN(n + 1)} />;
+  if (!overview) return <Skeleton blocks={[5, 1, 2]} label="Reading the close data from Databricks" />;
   return <OrchestrationBriefView overview={overview} runs={runs} onAsk={onAsk} />;
 }
