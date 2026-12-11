@@ -30,7 +30,7 @@ import { Icon, Ring } from "./components/Icon";
 import { setupProgress, setupSteps } from "./setup";
 import { kpiScorecard } from "./charts/results";
 import { errText } from "./netGuard";
-import { NAV, navOf, presentDefault } from "./pillars";
+import { dataStatusLine, NAV, navOf, presentDefault, spendLabel, type DataStatus } from "./pillars";
 import { BankingEvents } from "./components/BankingEvents";
 import { LedgerDesign } from "./components/LedgerDesign";
 import { SkillFinder } from "./components/SkillFinder";
@@ -44,6 +44,14 @@ export function App() {
   const [loadError, setLoadError] = useState("");
   const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem("volt.theme") === "light" ? "light" : "dark"));
   const [present, setPresent] = useState(() => presentDefault(localStorage.getItem("volt.present")));
+  // Footer status line: where the data comes from and when it was last refreshed (board-ready spec 2026-12-11).
+  const [dataStatus, setDataStatus] = useState<DataStatus | null>(null);
+  useEffect(() => {
+    const read = () => void fetch("/api/finance/status").then((r) => (r.ok ? r.json() : null)).then(setDataStatus, () => setDataStatus(null));
+    read();
+    const t = setInterval(read, 5 * 60_000);
+    return () => clearInterval(t);
+  }, []);
   // Set during render, so charts drawn in this same render pick the matching palette (see screenPalette).
   document.documentElement.dataset.theme = theme;
   useEffect(() => {
@@ -299,26 +307,21 @@ export function App() {
         {NAV.map((g) => (
           <div key={g.title} className="sn-group">
             <div className="sn-h">{g.title}</div>
-            {g.industry && (
-              <div className={`sn-item sn-industry${g.items.some((n) => n.id === activeNav) ? " on" : ""}`}>
-                <Icon name="ledger" size={14} /> {g.industry}
-              </div>
-            )}
-            <div className={g.industry ? "sn-subs" : undefined}>
+            <div>
               {g.items.map((n) => (
                 <button key={n.id} className={`sn-item${activeNav === n.id ? " on" : ""}`} aria-current={activeNav === n.id ? "page" : undefined} title={n.full} onClick={() => { setFocus((f) => ({ tab: "", n: f.n + 1 })); n.id === "usage" ? goUsage("usage") : setView(n.view); }}>
-                  {!g.industry && <Icon name={n.icon} size={14} />} {n.label}
+                  <Icon name={n.icon} size={14} /> {n.label}
                 </button>
               ))}
             </div>
             {g.soon?.map((x) => (
-              <div key={x} className="sn-item sn-soon" aria-disabled="true">
-                <Icon name="ledger" size={14} /> {x} <span>soon</span>
+              <div key={x} className="sn-item sn-soon" aria-disabled="true" title={`${x} industry pack: coming soon`}>
+                <Icon name="ledger" size={14} /> {x} <span>Coming soon</span>
               </div>
             ))}
           </div>
         ))}
-        <div className="sn-foot">{present ? "Client-safe" : "Admin view"} ● Data: Databricks</div>
+        <div className="sn-foot" role="status"><i className={`sn-dot${dataStatus?.source === "warehouse" ? " live" : ""}`} aria-hidden="true" />{dataStatusLine(dataStatus)}</div>
       </aside>
       <header className="topbar">
         {banner && (
@@ -358,14 +361,14 @@ export function App() {
           }}
         >
           <Icon name="search" size={16} />
-          <input value={command} onChange={(e) => setCommand(e.target.value)} placeholder="Ask VOLT: run a use case, trace a number, draw a view" aria-label="Ask VOLT" />
+          <input value={command} onChange={(e) => setCommand(e.target.value)} placeholder="Ask VOLT or search…" aria-label="Ask VOLT or search" title="Ask VOLT: run a use case, trace a number, draw a view" />
         </form>
         <div className="pills">
-          <span className="pill admin-only" title="Estimated spend on the chats saved in this project and this session, at list price">
-            <Icon name="coin" size={16} /> {cad(spend)}
-          </span>
+          <button className="pill admin-only spend-pill" title="Estimated AI spend on the chats saved in this project over the last 30 days, at list price. Open Usage & billing for the detail." onClick={() => goUsage("usage")}>
+            <Icon name="coin" size={16} /> {spendLabel(cad(spend))}
+          </button>
           {progress.done < progress.total && view !== "console" && (
-            <button className="pill admin-only" title="Setup progress: open the checklist" onClick={() => (setView("console"), window.dispatchEvent(new Event("volt:setup-open")))}>
+            <button className="pill admin-only ring-pill" title="Setup progress: open the checklist (also under Help in the account menu)" onClick={() => (setView("console"), window.dispatchEvent(new Event("volt:setup-open")))}>
               <Ring done={progress.done} total={progress.total} /> ({progress.done}/{progress.total})
             </button>
           )}
@@ -374,10 +377,10 @@ export function App() {
           </button>
         </div>
         <span className="usage admin-only" title={live && catalog.routing ? `VOLT picks the model for each step: Haiku triages, Sonnet answers quick asks and specialist work, Opus leads deliverables. Each answer shows the models that ran it.` : undefined}>
-          {live ? (catalog.routing ? "Auto" : modelName(catalog.model)) : "offline simulator"}
+          Agent mode: <b>{live ? (catalog.routing ? "Auto" : modelName(catalog.model)) : "Demo"}</b>
         </span>
         <details className="settings-menu admin-only" ref={settings}>
-          <summary className="btn ghost sm" aria-label="Run settings">Settings</summary>
+          <summary className="btn ghost sm" aria-label="Run settings">Run settings</summary>
           <div className="settings-pop" role="group" aria-label="Run settings">
             <div className="row"><span className={`badge ${live ? "live" : ""}`}>{live ? "Live" : "Demo"}</span><span className="muted" style={{ fontSize: "var(--fs-3)" }}>Default model: {catalog.model}</span></div>
             {catalog.mode === "live" && (
