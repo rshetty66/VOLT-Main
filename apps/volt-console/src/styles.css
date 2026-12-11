@@ -2745,6 +2745,7 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .sn-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #f5c542; }
 .sn-dot.live { background: #4ade80; }
 .spend-pill { cursor: pointer; white-space: nowrap; }
+.app.v2 .settings-menu summary { white-space: nowrap; }
 .app.v2 .topbar .usage { font-family: inherit; font-size: 13px; white-space: nowrap; color: #a3a3a3; }
 .usage b { color: var(--wb-head, #fff); font-weight: 600; }
 
