@@ -367,3 +367,15 @@ export function topShare(rows: LineageRow[], key: RowKey): { value: string; jour
   const [value, journals] = [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] ?? ["", 0];
   return { value, journals, share: journals / total };
 }
+
+/**
+ * The Data lineage headline (board-ready spec 2026-12-11, screen 3): one sentence with the figures for the traced
+ * event, and the journals outside lineage named when there are any.
+ */
+export function traceHeadline(event: string, traced: LineageRow[], hops: number, outside: number): string {
+  const journals = traced.reduce((t, r) => t + r.journals, 0);
+  const segs = new Set(traced.map((r) => r.segment).filter(Boolean)).size;
+  const fmt = (n: number) => n.toLocaleString("en-US");
+  const tail = outside > 0 ? `; ${fmt(outside)} journal${outside === 1 ? "" : "s"} across the book sit${outside === 1 ? "s" : ""} outside lineage` : "; every journal in the book is in lineage";
+  return `${event}: ${fmt(journals)} journals trace through ${hops} hops to ${segs} segment${segs === 1 ? "" : "s"}${tail}.`;
+}

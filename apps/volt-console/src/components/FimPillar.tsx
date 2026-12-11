@@ -13,19 +13,26 @@ export type FimTab = "catalog" | "trace" | "schema";
 export function FimPillar({ initial = "trace", event }: { initial?: FimTab; event?: string } = {}) {
   const [tab, setTab] = useState<FimTab>(initial);
   const tabs: [FimTab, string][] = [["trace", "Lineage trace"], ["schema", "Schema map"], ["catalog", "Dataset grid"]];
+  const tabBar = (
+    <div className="bd-tabs dlp-tabs" role="tablist" aria-label="Data lineage views">
+      {tabs.map(([id, label]) => (
+        <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>
+      ))}
+    </div>
+  );
   return (
-    <div className="fim-pillar">
-      <div className="dl-head">
-        <div>
-          <h1>Data lineage</h1>
-          <p>Follow one business event from the source system to the segment, then open the rows behind any hop. Stages are the columns of the Databricks lineage table.</p>
+    <div className="fim-pillar bd dlp">
+      {tab === "trace" ? (
+        tabBar
+      ) : (
+        <div className="dl-head">
+          <div>
+            <h1>Data lineage</h1>
+            <p>Follow one business event from the source system to the segment, then open the rows behind any hop.</p>
+          </div>
+          {tabBar}
         </div>
-        <div className="wb-views" role="tablist" aria-label="Data lineage views">
-          {tabs.map(([id, label]) => (
-            <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>
-          ))}
-        </div>
-      </div>
+      )}
       {tab === "catalog" ? <FimCatalog /> : tab === "schema" ? <FimSchemaMap /> : <FimTraceExplorer event={event} />}
     </div>
   );

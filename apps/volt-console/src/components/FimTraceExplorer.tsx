@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { streamRun } from "../api";
 import { errText } from "../netGuard";
 import { applyEvent, newRun, type Run } from "../runState";
-import { lineageStages, traceColumn, type LineageRow, type RowKey } from "../../shared/bankingEvents";
+import { lineageStages, traceColumn, traceHeadline, type LineageRow, type RowKey } from "../../shared/bankingEvents";
 import { ErrorState, Skeleton } from "./PageState";
-import { useBankingData, type BankingData } from "./BankingEvents";
+import { Headline, useBankingData, useColumns, type BankingData } from "./BankingEvents";
 import { Markdown } from "./Markdown";
 
 /**
@@ -46,6 +46,12 @@ export function drillQuery(rows: LineageRow[], key: RowKey, value: string): { ho
   return null;
 }
 
+/** Stages whose value is the same on every row (shown once) and the rest (shown as table columns). */
+export function splitColumns(stages: Stage[], rows: LineageRow[]): { same: Stage[]; vary: Stage[] } {
+  const same = rows.length > 1 ? stages.filter((s) => rows.every((r) => r[s.key] === rows[0][s.key])) : [];
+  return { same, vary: stages.filter((s) => !same.includes(s)) };
+}
+
 interface DrillPage {
   table: string;
   column: string;
@@ -67,6 +73,7 @@ function DrillPanel({ data, stage, value, scope }: { data: BankingData; stage: S
   const [page, setPage] = useState<DrillPage | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     setOffset(0);
     setTable("");
@@ -91,11 +98,13 @@ function DrillPanel({ data, stage, value, scope }: { data: BankingData; stage: S
     return () => {
       live = false;
     };
-  }, [q, offset, table]);
+  }, [q, offset, table, tries]);
   const label = `${stage.label} ${q?.hop === "account" ? `${q.value} · ` : ""}${value}`;
   const snap = through(scope, stage.key, value);
   const stages = lineageStages(data.rows, data.stages ?? undefined);
   const showLive = q && page && !err;
+  // A column with one value across every row says it once above the table, so the rows show only what differs.
+  const { same, vary } = splitColumns(stages, snap.rows);
   return (
     <section className="bv-sec dl-drill" aria-label="Rows behind the selected hop">
       <h2>
@@ -107,7 +116,7 @@ function DrillPanel({ data, stage, value, scope }: { data: BankingData; stage: S
               <button className="bv-more" disabled={page.offset === 0} onClick={() => setOffset(Math.max(0, offset - 8))}>‹ Prev</button>
               <button className="bv-more" disabled={!page.more} onClick={() => setOffset(offset + 8)}>Next ›</button>
             </>
-          ) : busy ? "reading live from Databricks…" : `${snap.rows.length} lineage rows · ${n0(snap.journals)} journals`}
+          ) : busy ? "reading live from Databricks…" : `${snap.rows.length} lineage rows · ${n0(snap.journals)} journals · top 10 by journals`}
         </span>
       </h2>
       {showLive ? (
@@ -139,17 +148,21 @@ function DrillPanel({ data, stage, value, scope }: { data: BankingData; stage: S
             {!q
               ? "This hop has no code column in the finance model, so these are the lineage rows that pass through it."
               : err
-                ? `Live rows could not be read: ${err}. Showing the lineage rows that pass through this hop.`
+                ? "Couldn't reach Databricks for live table rows. Showing the snapshot lineage rows for this hop."
                 : busy
                   ? "Reading the table rows from Databricks…"
                   : ""}
+            {q && err && <button className="bd-btn ghost dl-retry" onClick={() => setTries((t) => t + 1)}>Retry</button>}
           </p>
+          {same.length > 0 && (
+            <p className="dl-same">Every row: {same.map((s, i) => <span key={s.key}>{i ? " · " : ""}{s.label} <b>{snap.rows[0][s.key]}</b></span>)}</p>
+          )}
           <div className="dl-tbl">
             <table className="dl-table fixed">
-              <thead><tr>{stages.map((s) => <th key={s.key}>{s.label}</th>)}<th className="n">Journals</th></tr></thead>
+              <thead><tr>{vary.map((s) => <th key={s.key}>{s.label}</th>)}<th className="n">Journals</th></tr></thead>
               <tbody>
                 {snap.rows.slice().sort((a, b) => b.journals - a.journals).slice(0, 10).map((r, i) => (
-                  <tr key={i}>{stages.map((s) => <td key={s.key} title={r[s.key]} className={s.key === stage.key ? "key" : ""}>{r[s.key]}</td>)}<td className="n">{n0(r.journals)}</td></tr>
+                  <tr key={i}>{vary.map((s) => <td key={s.key} className={s.key === stage.key ? "key" : ""}>{r[s.key]}</td>)}<td className="n">{n0(r.journals)}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -226,58 +239,110 @@ export function TraceExplorerView({ data, event }: { data: BankingData; event?: 
   const cur = events.some(([e]) => e === pick) ? pick : events[0]?.[0] ?? "";
   const traced = useMemo(() => rows.filter((r) => r.event === cur), [rows, cur]);
   const [hop, setHop] = useState<{ key: RowKey; value: string } | null>(null);
-  if (!cur || !stages.length) return <div className="wb-err">No lineage rows in the Databricks snapshot yet.</div>;
+  const [wide, setWide] = useState<RowKey | null>(null);
+  const [exc, setExc] = useState(false);
+  // Under 1400px wide the columns show 4 values (3 page columns elsewhere), so the rows behind the hop stay in view.
+  const perCol = useColumns() === 3 ? 4 : 5;
+  if (!cur || !stages.length)
+    return <div className="bd-empty"><b>No lineage rows in the Databricks snapshot yet.</b><p>Once the lineage table has rows, every business event can be traced here hop by hop.</p></div>;
   const journals = traced.reduce((t, r) => t + r.journals, 0);
   const defKey: RowKey = stages.some((s) => s.key === "account_name") ? "account_name" : stages[0].key;
   const top = (k: RowKey) => traceColumn(rows, k, traced, 1)[0]?.value ?? "";
   const sel = hop && stages.some((s) => s.key === hop.key) ? hop : { key: defKey, value: top(defKey) };
   const selStage = stages.find((s) => s.key === sel.key)!;
+  const open = (k: RowKey, v: string) => { setHop({ key: k, value: v }); setExc(false); };
   return (
     <div className="dl">
+      <Headline page="Data lineage" asOf={data.generated} text={traceHeadline(cur, traced, stages.length, data.outside)} />
       <div className="bv-filters">
         <label className="bv-sel">Trace
-          <select value={cur} onChange={(e) => { setPick(e.target.value); setHop(null); }} aria-label="Business event to trace">
-            {events.map(([e, j]) => <option key={e} value={e}>{e} · {n0(j)}</option>)}
+          <select value={cur} onChange={(e) => { setPick(e.target.value); setHop(null); setWide(null); }} aria-label="Business event to trace">
+            {events.map(([e, j]) => <option key={e} value={e}>{e} · {n0(j)} journals</option>)}
           </select>
         </label>
         <label className="bv-sel">Segment
-          <select value={segment} onChange={(e) => { setSegment(e.target.value); setHop(null); }} aria-label="Segment">
+          <select value={segment} onChange={(e) => { setSegment(e.target.value); setHop(null); setWide(null); }} aria-label="Segment">
             <option value="">All</option>
             {segments.map((s) => <option key={s}>{s}</option>)}
           </select>
         </label>
-        <span className="dl-pill">{n0(journals)} journals on this path · {traced.length} lineage rows</span>
-        {data.outside > 0 && <span className="dl-pill warn">{data.outside} journal{data.outside === 1 ? "" : "s"} outside lineage</span>}
+        <span className="bd-chip info">{n0(journals)} journals on this path · {traced.length} lineage rows</span>
+        {data.outside > 0 ? (
+          <button className={`bd-chip bad dl-exc-chip${exc ? " on" : ""}`} onClick={() => setExc(!exc)} aria-pressed={exc}>
+            <i aria-hidden="true">!</i>{data.outside} journal{data.outside === 1 ? "" : "s"} outside lineage · {exc ? "back to rows" : "open"}
+          </button>
+        ) : (
+          <span className="bd-chip ok"><i aria-hidden="true">✓</i>All journals in lineage</span>
+        )}
       </div>
       <section className="bv-sec dl-trace" aria-label="Lineage, hop by hop">
-        <h2>Lineage, hop by hop <span>lit = this event's path · gold outline = the hop you opened · click any value to see its rows</span></h2>
+        <h2>Lineage, hop by hop <span>number = journals · gold = this event's path · gold outline = the hop you opened · select any value to see its rows</span></h2>
         <div className="dl-cols" style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}>
           {stages.map((s, i) => {
-            const nodes = traceColumn(rows, s.key, traced, 5);
+            const all = wide === s.key;
+            const nodes = traceColumn(rows, s.key, traced, all ? 1e6 : perCol);
+            const more = nodes.more ?? 0;
             return (
-              <div key={s.key} className="dl-col" style={cvar(PAL[i % PAL.length])}>
+              <div key={s.key} className={`dl-col${all ? " all" : ""}`} style={cvar(PAL[i % PAL.length])}>
                 <h3><i>{i + 1}</i>{s.label}</h3>
-                {nodes.map((x) => {
-                  const open = sel.key === s.key && sel.value === x.value;
-                  return (
-                    <button key={x.value} className={`dl-node${x.on ? " on" : ""}${open ? " open" : ""}`} onClick={() => setHop({ key: s.key, value: x.value })} aria-pressed={open} title={x.value}>
-                      <b>{x.value || "—"}</b>
-                      <small>{n0(x.journals)} jnl</small>
-                      {x.on && i < stages.length - 1 && <span className="dl-arrow" aria-hidden="true">→</span>}
-                    </button>
-                  );
-                })}
-                {(nodes.more ?? 0) > 0 && <span className="dl-more">+{nodes.more} more</span>}
+                <div className="dl-list">
+                  {nodes.map((x) => {
+                    const isOpen = !exc && sel.key === s.key && sel.value === x.value;
+                    return (
+                      <button key={x.value} className={`dl-node${x.on ? " on" : ""}${isOpen ? " open" : ""}`} onClick={() => open(s.key, x.value)} aria-pressed={isOpen} title={`${x.value} · ${n0(x.journals)} journals${x.on ? " on this path" : ""}`}>
+                        <b>{x.value || "—"}</b>
+                        <small>{n0(x.journals)}</small>
+                        {x.on && i < stages.length - 1 && <span className="dl-arrow" aria-hidden="true">→</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+                {(more > 0 || all) && (
+                  <button className="dl-more" onClick={() => setWide(all ? null : s.key)} aria-expanded={all}>
+                    {all ? "Show fewer" : `+${more} more`}
+                  </button>
+                )}
               </div>
             );
           })}
         </div>
       </section>
       <div className="dl-bottom">
-        <DrillPanel data={data} stage={selStage} value={sel.value} scope={traced.some((r) => r[sel.key] === sel.value) ? traced : rows} />
+        {exc ? (
+          <OutsidePanel n={data.outside} onBack={() => setExc(false)} />
+        ) : (
+          <DrillPanel data={data} stage={selStage} value={sel.value} scope={traced.some((r) => r[sel.key] === sel.value) ? traced : rows} />
+        )}
         <LineageAssistant context={`business event "${cur}" (${n0(journals)} journals${segment ? `, segment ${segment}` : ""}); open hop: ${selStage.label} = ${sel.value}`} />
       </div>
     </div>
+  );
+}
+
+/** The check that counts journals outside lineage, as the snapshot build runs it. */
+export const OUTSIDE_SQL = `SELECT j.journal_entry_id, j.journal_category
+FROM workspace.registry_r2r.journal_entry j
+LEFT ANTI JOIN workspace.registry.arc_posting_rule p
+  ON p.arc_id = j.journal_category`;
+
+/** The exception behind the red "outside lineage" chip: what it means, how it was found, what closes it. */
+export function OutsidePanel({ n, onBack }: { n: number; onBack: () => void }) {
+  const s = n === 1 ? "" : "s";
+  return (
+    <section className="bv-sec dl-drill dl-exc" aria-label="Journals outside lineage">
+      <h2>Exception: {n} journal{s} outside lineage <span><button className="bd-btn ghost" onClick={onBack}>Back to hop rows</button></span></h2>
+      <div className="dl-live">
+        <div className="dl-exc-body">
+          <p><b>What it means.</b> {n === 1 ? "This journal's" : "These journals'"} category matches no posting rule, so {n === 1 ? "it" : "they"} cannot be traced from the GL account back to a business event or source system.</p>
+          <p><b>Why it matters.</b> {n === 1 ? "It" : "They"} still hit{n === 1 ? "s" : ""} GL balances, so the statement lines {n === 1 ? "it touches" : "they touch"} are not fully explained by lineage.</p>
+          <p><b>What closes it.</b> Add a posting rule for the journal category, or reclassify the journal to a category that has one. The count drops to 0 on the next refresh.</p>
+        </div>
+        <div className="dl-sql">
+          <h3>The check that found it</h3>
+          <pre>{OUTSIDE_SQL}</pre>
+        </div>
+      </div>
+    </section>
   );
 }
 

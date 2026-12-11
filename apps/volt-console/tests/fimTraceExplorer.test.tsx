@@ -5,7 +5,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { lineageStages } from "../shared/bankingEvents";
 import { toRows, type BankingData } from "../src/components/BankingEvents";
-import { TraceExplorerView, drillQuery, hops, through } from "../src/components/FimTraceExplorer";
+import { OUTSIDE_SQL, OutsidePanel, TraceExplorerView, drillQuery, hops, splitColumns, through } from "../src/components/FimTraceExplorer";
+import { traceHeadline } from "../shared/bankingEvents";
 import fimPillar from "../src/components/FimPillar.tsx?raw";
 
 const snap = JSON.parse(readFileSync(join(__dirname, "../server/knowledge/finance/finance.json"), "utf8"));
@@ -62,5 +63,42 @@ describe("lineage trace view", () => {
     expect(fimPillar).toMatch(/\["trace", "Lineage trace"\], \["schema", "Schema map"\], \["catalog", "Dataset grid"\]/);
     expect(fimPillar).toMatch(/initial = "trace"/);
     expect(fimPillar).not.toMatch(/DataDashboard|Lineage flow/);
+  });
+});
+
+describe("board-ready Data lineage (spec 2026-12-11, screen 3)", () => {
+  const html = renderToStaticMarkup(<TraceExplorerView data={data} />);
+  const ev = [...new Map(rows.map((r) => [r.event, 0])).keys()];
+  it("leads with a one-sentence headline that carries the figures", () => {
+    const traced = rows.filter((r) => r.event === "Loan repayment");
+    const j = traced.reduce((t, r) => t + r.journals, 0);
+    const h = traceHeadline("Loan repayment", traced, 7, 1);
+    expect(h).toContain(`${j.toLocaleString("en-US")} journals trace through 7 hops`);
+    expect(h).toContain("1 journal across the book sits outside lineage");
+    expect(traceHeadline("X", traced, 7, 0)).toContain("every journal in the book is in lineage");
+    expect(html).toContain('class="bd-headline"');
+    expect(ev.length).toBeGreaterThan(1);
+  });
+  it("makes the outside-lineage chip a red button that opens the exception", () => {
+    expect(html).toMatch(/<button class="bd-chip bad dl-exc-chip"[^>]*aria-pressed="false"/);
+    const p = renderToStaticMarkup(<OutsidePanel n={1} onBack={() => {}} />);
+    expect(p).toContain("Exception: 1 journal outside lineage");
+    expect(p).toContain("What closes it.");
+    expect(OUTSIDE_SQL).toContain("LEFT ANTI JOIN");
+  });
+  it("makes every '+N more' a keyboard-reachable button, and spells out journals", () => {
+    expect(html).toMatch(/<button class="dl-more" aria-expanded="false">\+\d+ more<\/button>/);
+    expect(html).not.toMatch(/\bjnl\b/);
+    expect(html).toContain("number = journals");
+  });
+  it("never shows a raw API path or status code", () => {
+    expect(html).not.toMatch(/\/api\/|\b(401|403|500|502|503)\b/);
+  });
+  it("shows a column with one value across the rows once, above the table", () => {
+    const sub = rows.filter((r) => r.fpr === top.fpr);
+    const { same, vary } = splitColumns(stages, sub);
+    expect(same.some((s) => s.key === "fpr")).toBe(true);
+    expect(same.length + vary.length).toBe(stages.length);
+    expect(splitColumns(stages, sub.slice(0, 1)).same).toEqual([]);
   });
 });
