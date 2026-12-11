@@ -315,7 +315,7 @@ export function Sankey({ rows, n, pick, onPick }: { rows: LineageRow[]; n: numbe
   };
   return (
     <div ref={box} className="sk-box">
-      <svg className="sk" width={W} height={H} viewBox={`0 -2 ${W} ${H}`} role="img" aria-label="Business event to GL account to statement line">
+      <svg className="sk" width={W} height={H} viewBox={`0 -2 ${W} ${H}`} role="group" aria-label="Business event to GL account to statement line">
         {[false, true].map((on) =>
           links.filter((l) => (l.event === pick) === on).map((l, i) => {
             const s = at.get(l.from)!;

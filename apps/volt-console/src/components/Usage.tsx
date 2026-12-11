@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { EmptyState } from "./PageState";
 import type { Run } from "../runState";
 import { fxNote } from "../../shared/fx";
 import { cad, usdCadRate, chatUsage, compact, costByDay, modelName, modelsLine, modelsOf, usageTotals, type ChatUsage } from "../usage";
@@ -23,105 +24,156 @@ const COLUMNS = {
   last: (c: ChatUsage) => c.lastAt,
 };
 
-/** A small donut: one total, its slices labelled beside it, not a card grid. */
-function Donut({ parts, size = 132, thickness = 15, total, label }: { parts: { name: string; value: number; color: string }[]; size?: number; thickness?: number; total: number; label: string }) {
+type Totals = ReturnType<typeof usageTotals>;
+interface Slice { name: string; value: number; color: string; shown: string }
+
+const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** "2026-12-03" -> "Dec 3". */
+export const fmtDay = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString("en-CA", { month: "short", day: "numeric" });
+
+export interface SpendWindow {
+  /** One entry per calendar day, oldest first, days without runs at 0. */
+  days: { day: string; cost: number; tokens: number }[];
+  /** Estimated USD over the window. */
+  total: number;
+  peak: { day: string; cost: number } | null;
+  activeDays: number;
+}
+
+/** The last `span` calendar days ending today, from the same per-day sums as before (costByDay). */
+export function spendWindow(history: Run[], now = Date.now(), span = 30): SpendWindow {
+  const byDay = new Map(costByDay(history).map((d) => [d.day, d]));
+  const days = Array.from({ length: span }, (_, i) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() - (span - 1 - i));
+    const key = dayKey(d);
+    return byDay.get(key) ?? { day: key, cost: 0, tokens: 0 };
+  });
+  const total = days.reduce((s, d) => s + d.cost, 0);
+  const top = days.reduce<SpendWindow["days"][number] | null>((m, d) => (d.cost > 0 && (!m || d.cost > m.cost) ? d : m), null);
+  return { days, total, peak: top && { day: top.day, cost: top.cost }, activeDays: days.filter((d) => d.cost > 0).length };
+}
+
+/** The page headline (spec: "Estimated AI spend: CA$106.46 over 30 days, peak CA$17.52 on <date>."), from the data. */
+export function usageHeadline(w: SpendWindow, runs: number): string {
+  if (!w.peak) return runs ? `No estimated AI spend in the last ${w.days.length} days across ${runs} saved run${runs === 1 ? "" : "s"}.` : "No AI spend yet: no runs saved in this project.";
+  return `Estimated AI spend: ${cad(w.total)} over ${w.days.length} days, peak ${cad(w.peak.cost)} on ${fmtDay(w.peak.day)}.`;
+}
+
+/** A small donut: its geometry is the sum of the slices shown, the centre says what that sum is, with its unit. */
+function Donut({ parts, size = 128, thickness = 15, centre, unit, label }: { parts: Slice[]; size?: number; thickness?: number; centre: string; unit: string; label: string }) {
   const r = (size - thickness) / 2;
   const c = 2 * Math.PI * r;
+  const sum = parts.reduce((s, p) => s + Math.max(0, p.value), 0);
   let acc = 0;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} style={{ flex: "none" }}>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth={thickness} />
-      {total > 0 &&
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--bd-line)" strokeWidth={thickness} />
+      {sum > 0 &&
         parts.map((p) => {
-          const frac = Math.max(0, p.value) / total;
+          const frac = Math.max(0, p.value) / sum;
           const el = <circle key={p.name} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={p.color} strokeWidth={thickness} strokeDasharray={`${frac * c} ${c}`} strokeDashoffset={-acc * c} transform={`rotate(-90 ${size / 2} ${size / 2})`} />;
           acc += frac;
           return el;
         })}
-      <text x={size / 2} y={size / 2 + 5} textAnchor="middle" className="donut-total">
-        {compact(total)}
-      </text>
+      <text x={size / 2} y={size / 2 + 2} textAnchor="middle" className="usg-donut-total">{centre}</text>
+      <text x={size / 2} y={size / 2 + 18} textAnchor="middle" className="usg-donut-unit">{unit}</text>
     </svg>
   );
 }
 
-const SLICE_COLORS = ["var(--accent)", "var(--gold)", "var(--orange)", "#8c95ae", "#4f8cc9", "#9d7bd8"];
-const legend = (parts: { name: string; value: number; color: string; sub?: string }[]) => (
-  <ul className="donut-legend">
-    {parts.map((p) => (
-      <li key={p.name}>
-        <i style={{ background: p.color }} aria-hidden="true" />
-        <span>
-          {p.name}
-          {p.sub && <small className="muted"> {p.sub}</small>}
-        </span>
-        <b>{compact(p.value)}</b>
-      </li>
-    ))}
-  </ul>
-);
+const SLICE_COLORS = ["#ff9e2c", "#f5c542", "#38bdf8", "#4ade80", "#a78bfa", "#a3a3a3"];
 
-/** Where the tokens went: input, output and cached, one donut with its legend beside it. */
-function TokenMix({ totals }: { totals: ReturnType<typeof usageTotals> }) {
-  if (totals.total <= 0) return null;
-  const parts = [
-    { name: "Input", value: totals.input, color: SLICE_COLORS[0] },
-    { name: "Output", value: totals.output, color: SLICE_COLORS[1] },
-    { name: "Cached input", value: totals.cacheRead, color: SLICE_COLORS[3] },
+/** Legend rows: swatch, full name, value with its unit, share. */
+function Legend({ parts }: { parts: Slice[] }) {
+  const sum = parts.reduce((s, p) => s + Math.max(0, p.value), 0);
+  return (
+    <ul className="usg-legend">
+      {parts.map((p) => (
+        <li key={p.name}>
+          <i style={{ background: p.color }} aria-hidden="true" />
+          <span>{p.name}</span>
+          <b>{p.shown}</b>
+          <em>{pct(p.value, sum)}%</em>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Where the tokens go: input, output and cached input. */
+function TokenMix({ totals }: { totals: Totals }) {
+  const parts: Slice[] = [
+    { name: "Input", value: totals.input, color: SLICE_COLORS[0], shown: `${compact(totals.input)} tokens` },
+    { name: "Output", value: totals.output, color: SLICE_COLORS[1], shown: `${compact(totals.output)} tokens` },
+    { name: "Cached input", value: totals.cacheRead, color: SLICE_COLORS[2], shown: `${compact(totals.cacheRead)} tokens` },
   ];
+  const sum = totals.input + totals.output + totals.cacheRead;
+  if (sum <= 0) return null;
+  const top = [...parts].sort((a, b) => b.value - a.value)[0];
   return (
-    <figure className="card usage-chart donut-card">
-      <figcaption className="micro">Where the tokens go</figcaption>
-      <div className="donut-row">
-        <Donut parts={parts} total={totals.total} label={`Token mix: ${compact(totals.input)} input, ${compact(totals.output)} output, ${compact(totals.cacheRead)} cached`} />
-        {legend(parts)}
+    <figure className="usg-card">
+      <figcaption>{top.name} is {pct(top.value, sum)}% of all tokens read and written</figcaption>
+      <div className="usg-donut-row">
+        <Donut parts={parts} centre={compact(sum)} unit="tokens" label={`Token mix: ${parts.map((p) => `${p.name} ${p.shown}`).join(", ")}`} />
+        <Legend parts={parts} />
       </div>
-      <span className="muted">Cached input is read from the provider's cache and priced below fresh input.</span>
+      <p className="usg-note">Cached input is read from the provider's cache and priced below fresh input.</p>
     </figure>
   );
 }
 
-/** Cost by model: one donut, the models listed beside it with their share. */
-function ModelCost({ models }: { models: { model: string; tokens: number; cost: number }[] }) {
-  if (!models.length) return null;
-  const parts = models.map((m, i) => ({ name: modelName(m.model), value: Math.round(m.cost * 100), color: SLICE_COLORS[i % SLICE_COLORS.length], sub: cad(m.cost) }));
+/** Cost by model: which model the spend went to. */
+function ModelCost({ models }: { models: Totals["models"] }) {
+  const total = models.reduce((s, m) => s + m.cost, 0);
+  if (!models.length || total <= 0) return null;
+  const parts: Slice[] = models.map((m, i) => ({ name: modelName(m.model), value: m.cost, color: SLICE_COLORS[i % SLICE_COLORS.length], shown: cad(m.cost) }));
   return (
-    <figure className="card usage-chart donut-card">
-      <figcaption className="micro">Estimated cost by model (CAD)</figcaption>
-      <div className="donut-row">
-        <Donut parts={parts} total={Math.round(models.reduce((s, m) => s + m.cost, 0) * 100)} label="Estimated cost by model" />
-        {legend(parts)}
+    <figure className="usg-card">
+      <figcaption>{parts[0].name} carries {pct(models[0].cost, total)}% of estimated spend</figcaption>
+      <div className="usg-donut-row">
+        <Donut parts={parts} centre={cad(total).replace("CA$", "$")} unit="CA$ est." label={`Estimated cost by model: ${parts.map((p) => `${p.name} ${p.shown}`).join(", ")}`} />
+        <Legend parts={parts} />
       </div>
     </figure>
   );
 }
 
-/** Bars for the last 30 days with spend, in CAD at the live rate; the figure sits on each bar's tooltip. */
-function CostOverTime({ history }: { history: Run[] }) {
-  const days = costByDay(history).slice(-30);
-  // Demo runs cost nothing: no chart until there is spend to show.
-  if (!days.some((d) => d.cost > 0)) return null;
-  const max = Math.max(...days.map((d) => d.cost));
-  const w = 640;
-  const h = 140;
-  const bw = w / days.length;
+/** Bars for the last 30 calendar days in CA$ at the live rate, with a CA$ axis and dated x axis. */
+function CostOverTime({ w }: { w: SpendWindow }) {
+  if (!w.peak) return null;
+  const max = w.peak.cost;
+  const W = 680, H = 150, L = 64, B = 22;
+  const bw = (W - L) / w.days.length;
+  const y = (v: number) => H - (v / max) * H + 6;
   return (
-    <figure className="card usage-chart">
-      <figcaption className="micro">Estimated cost per day (CAD)</figcaption>
-      <svg viewBox={`0 0 ${w} ${h + 18}`} role="img" aria-label={`Estimated cost per day for ${days.length} days`}>
-        {days.map((d, i) => {
-          const bh = Math.max(1, (d.cost / max) * h);
+    <figure className="usg-card usg-trend">
+      <figcaption>
+        Spend peaked at {cad(max)} on {fmtDay(w.peak.day)}; {w.activeDays} of {w.days.length} days had any spend
+      </figcaption>
+      <svg viewBox={`0 0 ${W} ${H + B + 6}`} role="img" aria-label={`Estimated cost per day in Canadian dollars for the last ${w.days.length} days; peak ${cad(max)} on ${fmtDay(w.peak.day)}`}>
+        {[0, 0.5, 1].map((f) => (
+          <g key={f}>
+            <line x1={L} x2={W} y1={y(max * f)} y2={y(max * f)} className="usg-grid" />
+            <text x={L - 8} y={y(max * f) + 4} textAnchor="end" className="usg-axis">{cad(max * f)}</text>
+          </g>
+        ))}
+        {w.days.map((d, i) => {
+          const bh = d.cost > 0 ? Math.max(2, (d.cost / max) * H) : 0;
           return (
             <g key={d.day}>
-              <rect className="bar" x={i * bw + 2} y={h - bh} width={Math.max(2, bw - 4)} height={bh} rx={2}>
-                <title>{`${d.day}: ${cad(d.cost)} · ${compact(d.tokens)} tokens`}</title>
-              </rect>
-              {(i === 0 || i === days.length - 1) && <text x={i * bw + bw / 2} y={h + 14} textAnchor="middle">{d.day.slice(5)}</text>}
+              {bh > 0 && (
+                <rect className={d.day === w.peak!.day ? "usg-bar peak" : "usg-bar"} x={L + i * bw + 2} y={H + 6 - bh} width={Math.max(2, bw - 4)} height={bh} rx={2}>
+                  <title>{`${fmtDay(d.day)}: ${cad(d.cost)} · ${compact(d.tokens)} tokens`}</title>
+                </rect>
+              )}
+              {((i % 7 === 0 && i < w.days.length - 4) || i === w.days.length - 1) && <text x={i === w.days.length - 1 ? W : L + i * bw + bw / 2} y={H + B} textAnchor={i === w.days.length - 1 ? "end" : "middle"} className="usg-axis">{fmtDay(d.day)}</text>}
             </g>
           );
         })}
       </svg>
-      <span className="muted">Peak {cad(max)} a day, at {fxNote(usdCadRate())}.</span>
+      <p className="usg-note">Y axis: estimated CA$ per day at {fxNote(usdCadRate())}. Hover a bar for the day's tokens.</p>
     </figure>
   );
 }
@@ -194,20 +246,46 @@ function ChatTable({ chats, onOpenChat }: { chats: ChatUsage[]; onOpenChat: Prop
   );
 }
 
-/** The Usage tab: two columns, donuts where the KPI tiles used to be, the dense table beside them. */
-function UsageTab({ chats, totals, history, onOpenChat }: { chats: ChatUsage[]; totals: ReturnType<typeof usageTotals>; history: Run[]; onOpenChat: Props["onOpenChat"] }) {
+/** The Usage tab: four KPI tiles with their so-what, the spend trend and chat table left, token and model mix right. */
+function UsageTab({ chats, totals, w, onOpenChat }: { chats: ChatUsage[]; totals: Totals; w: SpendWindow; onOpenChat: Props["onOpenChat"] }) {
+  if (!chats.length) return <EmptyState title="No usage yet." next="Ask something in the Console; each finished run appears here with its tokens and estimated cost." />;
+  const top = totals.models[0];
+  const modelTotal = totals.models.reduce((s, m) => s + m.cost, 0);
   return (
     <>
-      <p className="page-sub">
-        {totals.chats} chats · {totals.runs} runs · {compact(totals.input)} input, {compact(totals.output)} output, {compact(totals.cacheRead)} cached. Estimated at list
-        price for the model that served each step, at {fxNote(usdCadRate())}; the provider's console shows the actual bill.
-      </p>
-      <div className="usage-grid">
-        <div className="stack">
-          <CostOverTime history={history} />
-          {chats.length > 0 ? <ChatTable chats={chats} onOpenChat={onOpenChat} /> : <div className="card empty">No usage yet. Finished runs appear here with their tokens.</div>}
+      <div className="bd-kpis">
+        <div className="bd-kpi">
+          <small>Estimated spend, last {w.days.length} days</small>
+          <b>{cad(w.total)}</b>
+          <p>Average {cad(w.total / w.days.length)} a day; the provider's console is the bill of record.</p>
         </div>
-        <div className="stack">
+        <div className="bd-kpi">
+          <small>Runs saved</small>
+          <b>{n(totals.runs)} <span>in {n(totals.chats)} chat{totals.chats === 1 ? "" : "s"}</span></b>
+          <p>{totals.runs ? `${cad(totals.cost / totals.runs)} per run on average, at list price.` : "No runs yet."}</p>
+        </div>
+        <div className="bd-kpi">
+          <small>Tokens, input + output</small>
+          <b>{compact(totals.total)}</b>
+          <p>{compact(totals.input)} input, {compact(totals.output)} output; {compact(totals.cacheRead)} more read from cache at a lower price.</p>
+        </div>
+        <div className="bd-kpi">
+          <small>Top model by spend</small>
+          <b>{top ? modelName(top.model) : "None yet"}</b>
+          <p>{top && modelTotal > 0 ? `${pct(top.cost, modelTotal)}% of estimated spend (${cad(top.cost)}).` : "Model routing shows here once a live run finishes."}</p>
+        </div>
+      </div>
+      <div className="usg-body">
+        <div className="usg-col">
+          {w.peak ? <CostOverTime w={w} /> : <EmptyState title={`No estimated spend in the last ${w.days.length} days.`} next="Demo runs and runs saved before model routing cost nothing, so they add no bars." />}
+          <div className="usg-card usg-table">
+            <p className="usg-cap">Tokens by chat, newest first. Open a row for its runs.</p>
+            <div className="usg-scroll">
+              <ChatTable chats={chats} onOpenChat={onOpenChat} />
+            </div>
+          </div>
+        </div>
+        <div className="usg-col">
           <TokenMix totals={totals} />
           <ModelCost models={totals.models} />
         </div>
@@ -220,7 +298,7 @@ function UsageTab({ chats, totals, history, onOpenChat }: { chats: ChatUsage[]; 
  * The Billing tab, from the app's real billing model: VOLT itself meters nothing - the models are billed by their
  * providers at list price. What the plans below say is what the console actually does in each mode; no invented prices.
  */
-function BillingTab({ totals }: { totals: ReturnType<typeof usageTotals> }) {
+function BillingTab({ totals }: { totals: Totals }) {
   const [email, setEmail] = useState(() => localStorage.getItem("volt.billing.email") ?? "");
   const setEmail2 = (v: string) => {
     setEmail(v);
@@ -230,7 +308,7 @@ function BillingTab({ totals }: { totals: ReturnType<typeof usageTotals> }) {
   const plans = [
     { name: "Demo", basis: "No model spend", what: "Routing, screens and tools are real; the written analysis is simulated. For walkthroughs and training.", current: false },
     { name: "Pay-as-you-go", basis: "List price per token", what: "Every step runs on the live models and is billed by the provider's console. VOLT estimates the spend on this page.", current: true },
-    { name: "Enterprise", basis: "Your keys, your infra", what: "The same console on your own Render blueprint with your model gateway and keys; chats and knowledge stay in your tenant.", current: false },
+    { name: "Enterprise", basis: "Your keys, your infra", what: "The same console on your own cloud deployment with your model gateway and keys; chats and knowledge stay in your tenant.", current: false },
   ];
   return (
     <div className="usage-grid">
@@ -290,7 +368,7 @@ function BillingTab({ totals }: { totals: ReturnType<typeof usageTotals> }) {
             </tbody>
           </table>
         </div>
-        <span className="muted">VOLT is deployed from its own repo (see DEVELOPER.md); Enterprise is your deployment, not a tier VOLT sells.</span>
+        <span className="muted">VOLT is deployed from its own repository; Enterprise is your deployment, not a tier VOLT sells.</span>
       </div>
     </div>
   );
@@ -301,16 +379,18 @@ export function Usage({ history, onOpenChat, tab = "usage" }: Props) {
   useEffect(() => setActive(tab), [tab]);
   const chats = chatUsage(history);
   const totals = usageTotals(chats);
+  const w = spendWindow(history);
   return (
-    <div className="stack">
-      <div className="usage-head-row">
-        <div>
-          <h1 className="page-title">Token usage</h1>
-          <p className="page-sub">
-            Tokens counted from the runs saved in this project (the last 30; see History), with the billing that follows from them.
+    <div className="bd usg">
+      <div className="usg-top">
+        <header className="bd-head">
+          <p className="bd-eyebrow">Admin · Usage &amp; billing</p>
+          <h1 className="bd-headline">{usageHeadline(w, totals.runs)}</h1>
+          <p className="bd-caption">
+            From the runs saved in this project (the last 30). Estimated at list price for the model that served each step, at {fxNote(usdCadRate())}.
           </p>
-        </div>
-        <div className="tabs" role="tablist" aria-label="Usage and billing">
+        </header>
+        <div className="bd-tabs" role="tablist" aria-label="Usage and billing">
           <button role="tab" aria-selected={active === "usage"} className={active === "usage" ? "on" : ""} onClick={() => setActive("usage")}>
             Usage
           </button>
@@ -319,7 +399,7 @@ export function Usage({ history, onOpenChat, tab = "usage" }: Props) {
           </button>
         </div>
       </div>
-      {active === "usage" ? <UsageTab chats={chats} totals={totals} history={history} onOpenChat={onOpenChat} /> : <BillingTab totals={totals} />}
+      {active === "usage" ? <UsageTab chats={chats} totals={totals} w={w} onOpenChat={onOpenChat} /> : <BillingTab totals={totals} />}
     </div>
   );
 }

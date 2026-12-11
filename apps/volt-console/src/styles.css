@@ -2941,7 +2941,7 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .st-link::after { content: ""; position: absolute; right: -1px; top: -3px; border: 4px solid transparent; border-left-color: var(--c); border-right: 0; }
 .st-card { gap: 1px; }
 .st-chips { display: flex; flex-wrap: wrap; gap: 3px; margin-top: auto; }
-.st-chips em { font-style: normal; font-size: 7px; border: 1px solid #2a2f3b; border-radius: 3px; padding: 0 4px; color: #6b7385; }
+.st-chips em { font-style: normal; font-size: 7px; border: 1px solid #2a2f3b; border-radius: 3px; padding: 0 4px; color: #a3a3a3; }
 .st-chips em.g { color: #4ade80; border-color: currentColor; }
 .st-chips em.a { color: #f5c542; border-color: currentColor; }
 .st-chips em.b { color: #38bdf8; border-color: currentColor; }
@@ -3685,3 +3685,41 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .lib-list { grid-template-columns: 52px minmax(0, 1fr) auto auto; column-gap: 12px; }
 .lib-list:has(.lib-row.kb) { grid-template-columns: 52px minmax(0, 1fr) auto auto auto; }
 .lib-list > .lib-row { grid-column: 1 / -1; grid-template-columns: subgrid; }
+/* Board-ready Usage & billing (spec screen 10): headline from data, KPI tiles with so-what, CA$ axis + dated x axis,
+   chart titles state the insight, legends carry name + value + unit + share, chat table scrolls inside its card. */
+.usg.bd { gap: 12px; height: 100%; min-height: 0; font-size: 13px; }
+.usg-top { display: flex; align-items: flex-start; gap: 16px; }
+.usg .bd-caption { margin: 0; color: var(--bd-sec); }
+.usg .bd-kpi { padding: 10px 16px; }
+.usg .bd-kpi > b { font-size: 24px; }
+.usg-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr); gap: 16px; }
+.usg-col { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.usg-card { margin: 0; display: grid; gap: 8px; background: var(--bd-card); border: 1px solid var(--bd-line); border-radius: 8px; padding: 12px 16px; }
+.usg-card figcaption, .usg-cap { margin: 0; font-size: 14px; font-weight: 600; color: #fff; }
+.usg-note { margin: 0; font-size: 12px; color: var(--bd-sec); }
+.usg-trend svg { width: 100%; height: auto; max-height: 180px; }
+.usg-grid { stroke: var(--bd-line); stroke-width: 1; }
+.usg-axis { fill: var(--bd-sec); font-size: 12px; font-family: var(--font); }
+.usg-bar { fill: #8a5a1f; }
+.usg-bar.peak { fill: var(--bd-acc); }
+.usg-table { flex: 1; min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
+.usg-scroll { min-height: 0; overflow: auto; }
+.usg-table .usage-table { border: 0; background: none; padding: 0; border-radius: 0; }
+.usg-table .usage-head, .usg-table .usage-row { padding: 8px 4px; }
+.usg-table .usage-title small { color: var(--bd-sec); font-size: 12px; }
+.usg-donut-row { display: flex; align-items: center; gap: 16px; }
+.usg-donut-total { fill: #fff; font-size: 16px; font-weight: 600; font-family: var(--font); }
+.usg-donut-unit { fill: var(--bd-sec); font-size: 12px; font-family: var(--font); }
+.usg-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; flex: 1; min-width: 0; }
+.usg-legend li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 3.5ch; align-items: center; gap: 8px; font-size: 13px; }
+.usg-legend li i { width: 10px; height: 10px; border-radius: 3px; }
+.usg-legend li span { color: var(--bd-text); overflow-wrap: anywhere; }
+.usg-legend li b { color: #fff; font-weight: 600; white-space: nowrap; }
+.usg-legend li em { font-style: normal; color: var(--bd-sec); text-align: right; }
+.usg .plan-card, .usg .card { background: var(--bd-card); border-color: var(--bd-line); }
+.usg :is(button, a, .input):focus-visible { outline: 2px solid var(--bd-acc); outline-offset: 2px; }
+@media (max-width: 1360px) { .usg-body { grid-template-columns: minmax(0, 1.5fr) minmax(290px, 1fr); } .usg .bd-headline { font-size: 18px; } }
+.usg-table :is(.usage-head, .usage-row) { grid-template-columns: minmax(180px, 3fr) 40px 72px 72px 72px minmax(96px, 1.3fr); gap: 10px; }
+.usg-top .bd-tabs { flex: none; flex-wrap: nowrap; }
+.usg :is(.muted, .micro, .plan-price small) { color: var(--bd-sec); }
+.usg .micro { letter-spacing: 0.04em; }
