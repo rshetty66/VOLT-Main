@@ -112,7 +112,7 @@ function Tiles({ items }: { items: [string, ReactNode, ReactNode][] }) {
   );
 }
 
-function Headline({ page, text, asOf }: { page: string; text: string; asOf?: string }) {
+export function Headline({ page, text, asOf }: { page: string; text: string; asOf?: string }) {
   return (
     <header className="bd-head">
       <p className="bd-eyebrow">Banking · {page}{asOf ? ` · data as of ${asOf}` : ""}</p>
@@ -181,7 +181,7 @@ function SegmentBar({ p }: { p: EventPath }) {
 }
 
 /** Event map columns: four on a wide screen, three below 1400px so labels keep room at 12px. */
-function useColumns(): number {
+export function useColumns(): number {
   const pick = () => (typeof window !== "undefined" && window.innerWidth < 1400 ? 3 : 4);
   const [n, setN] = useState(pick);
   useEffect(() => {
