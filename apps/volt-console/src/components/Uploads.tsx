@@ -8,6 +8,34 @@ const size = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `
 const when = (t: number) => new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 const NEW_FOLDER = "__new_folder__";
 
+/** File-type badge for a row: a short label and a colour family (2D, no icons font needed). */
+export function fileKind(u: Pick<UploadMeta, "ext" | "url">): { label: string; kind: string } {
+  if (u.url) return { label: "Web", kind: "web" };
+  const e = u.ext.toLowerCase().replace(/^\./, "");
+  if (e === "pdf") return { label: "PDF", kind: "pdf" };
+  if (/^(docx?|rtf|odt|txt|md)$/.test(e)) return { label: e === "md" ? "MD" : e === "txt" ? "TXT" : "DOC", kind: "doc" };
+  if (/^(xlsx?|csv|ods)$/.test(e)) return { label: e === "csv" ? "CSV" : "XLS", kind: "sheet" };
+  if (/^(pptx?|odp|key)$/.test(e)) return { label: "PPT", kind: "slide" };
+  if (/^(zip|7z|rar|tar|gz)$/.test(e)) return { label: "ZIP", kind: "zip" };
+  if (/^(mp3|wav|m4a|aac|flac|mov|mp4|m4v|avi|webm)$/.test(e)) return { label: /^(mp3|wav|m4a|aac|flac)$/.test(e) ? "Audio" : "Video", kind: "media" };
+  if (/^(png|jpe?g|gif|webp|svg)$/.test(e)) return { label: "Image", kind: "media" };
+  return { label: (e || "File").slice(0, 4).toUpperCase(), kind: "other" };
+}
+
+/** Knowledge base errors in plain words: no status codes. */
+export function kbError(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  const code = Number(/\((\d{3})\)|:\s(\d{3})\b/.exec(msg)?.slice(1).find(Boolean) ?? 0);
+  if (code === 401 || code === 403) return "Sign in to change the knowledge base.";
+  if (code >= 500 || /failed to fetch|networkerror|load failed/i.test(msg)) return "Couldn't reach the VOLT server. Retry in a moment.";
+  return msg.replace(/\s*\(\d{3}\)/g, "");
+}
+
+export function kbHeadline(items: UploadMeta[], archived: number): string {
+  const mb = items.reduce((t, u) => t + u.bytes, 0) / 1048576;
+  return `${items.length.toLocaleString()} ${items.length === 1 ? "source" : "sources"} in the knowledge base (${mb >= 10 ? Math.round(mb) : mb.toFixed(1)} MB); ${archived.toLocaleString()} archived.`;
+}
+
 /**
  * The project's knowledge base: the uploads library for this project, files shared with all projects, and web pages added
  * by URL, in folders. Files unused for 30 days, or archived by hand, move to Archived: kept, not searched, restorable.
@@ -39,7 +67,7 @@ export function Uploads({ projectName }: { projectName: string }) {
       await fn();
       load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(kbError(e));
     } finally {
       setBusy("");
     }
@@ -72,100 +100,81 @@ export function Uploads({ projectName }: { projectName: string }) {
     void run("Moving", () => updateUpload(u.id, { folder: target || null }));
   };
 
+  const count = (f: string) => (items ?? []).filter((u) => u.folder === f).length;
   return (
-    <div className="stack">
-      <div>
-        <h1 className="page-title">Knowledge base</h1>
-        <p className="page-sub">
-          The documents and web pages of {projectName}, plus files shared with all projects. VOLT uses them when a request asks for them, and cites the passages it uses. Any file type up to {MAX_MB} MB: documents and zips are read; audio, video and other files are kept for download and found by name. Files unused for 30 days move to Archived, where they are kept and can be restored.
-        </p>
+    <div className="lib bd">
+      <header className="bd-head">
+        <p className="bd-eyebrow">Library · Knowledge base · {projectName}</p>
+        <h1 className="bd-headline">{items ? kbHeadline(items, archivedItems.length) : "Reading the knowledge base"}</h1>
+        <p className="bd-caption">VOLT uses these only when a request asks for them, and cites the passages it uses. Any file up to {MAX_MB} MB; files unused for 30 days move to Archived.</p>
+      </header>
+      <div className="lib-add">
+        <input ref={fileInput} type="file" multiple hidden onChange={(e) => addFiles(e.target.files)} />
+        <button className="bd-btn" disabled={!!busy} onClick={() => fileInput.current?.click()}>Add files{folder ? ` to ${folder}` : ""}</button>
+        <input className="input" aria-label="Web page or PDF link" placeholder="https://… a web page or PDF to add" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addUrl()} />
+        <button className="bd-btn ghost" disabled={!!busy || !url.trim()} onClick={addUrl}>Add link</button>
       </div>
-      <div className="card stack">
-        <div className="row">
-          <input ref={fileInput} type="file" multiple hidden onChange={(e) => addFiles(e.target.files)} />
-          <button className="btn primary sm" disabled={!!busy} onClick={() => fileInput.current?.click()}>
-            Add files{folder ? ` to ${folder}` : ""}
-          </button>
-          <input className="input" style={{ flex: 1, minWidth: 200 }} placeholder="https://… a web page or PDF to add" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addUrl()} />
-          <button className="btn sm" disabled={!!busy || !url.trim()} onClick={addUrl}>
-            Add link
-          </button>
-        </div>
-        <div className="row" role="toolbar" aria-label="Folders">
-          <button className={`chip click${!folder ? " on" : ""}`} onClick={() => setFolder("")}>All files</button>
-          {folders.map((f) => (
-            <button key={f} className={`chip click${folder === f ? " on" : ""}`} onClick={() => setFolder(f)}>
-              {f}
-            </button>
-          ))}
-          <button className="chip click" title="Create a folder; new files go into the selected folder" onClick={() => {
-            const n = newFolder(window.prompt("New folder name") ?? "");
-            if (n) setFolder(n);
-          }}>
-            + Folder
-          </button>
-          <span style={{ flex: 1 }} />
-          <button className={`chip click${showArchived ? " on" : ""}`} onClick={() => setShowArchived((v) => !v)}>
-            Archived ({archivedItems.length})
-          </button>
-        </div>
-        {busy && <div className="muted"><span className="spinner" /> {busy}…</div>}
-        {error && <div className="upload-error" role="alert">{error}</div>}
+      <div className="lib-folders" role="toolbar" aria-label="Folders">
+        <button className={`lib-folder${!folder && !showArchived ? " on" : ""}`} aria-pressed={!folder && !showArchived} onClick={() => { setFolder(""); setShowArchived(false); }}>All files <span className="bd-num">{(items ?? []).length}</span></button>
+        {folders.map((f) => (
+          <button key={f} className={`lib-folder${folder === f ? " on" : ""}`} aria-pressed={folder === f} onClick={() => setFolder(f)}>{f} <span className="bd-num">{count(f)}</span></button>
+        ))}
+        <button className="lib-folder add" title="Create a folder; new files go into the selected folder" onClick={() => {
+          const n = newFolder(window.prompt("New folder name") ?? "");
+          if (n) setFolder(n);
+        }}>+ Folder</button>
+        <span className="lib-gap" />
+        <button className={`lib-folder${showArchived ? " on" : ""}`} aria-pressed={showArchived} onClick={() => setShowArchived((v) => !v)}>Archived <span className="bd-num">{archivedItems.length}</span></button>
       </div>
+      {busy && <p className="bd-caption" role="status">{busy}…</p>}
+      {error && <div className="lib-err" role="alert">{error}</div>}
       {items === null ? (
-        <div className="card empty"><span className="spinner" /> Loading…</div>
+        <div className="lib-list" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="lib-row skel" />)}</div>
       ) : shown.length === 0 ? (
-        <div className="card empty">{showArchived ? "Nothing archived here." : folder ? `No files in ${folder} yet. Add files above.` : "Nothing here yet. Add files or a link above, or attach a file in a chat."}</div>
+        <div className="bd-empty"><b>{showArchived ? "Nothing archived here." : folder ? `No files in ${folder} yet.` : "No sources yet."}</b><p>{showArchived ? "Files unused for 30 days, or archived by hand, appear here." : "Add files or a link above, or attach a file in a chat."}</p></div>
       ) : (
-        shown.map((u) => {
-          const shared = u.projectId !== undefined && u.projectId !== activeProject();
-          return (
-            <div key={u.id} className="card history-item">
-              <div className="history-main">
-                <div className="micro">
-                  {u.url ? "WEB" : u.ext.toUpperCase()} · {size(u.bytes)} · {u.note ?? `${u.chars.toLocaleString()} characters read${u.truncated ? " (truncated)" : ""}`} · {u.url ? <span title={`Added ${when(u.createdAt)}`}>Last read {ago(u.readAt ?? u.createdAt)}</span> : when(u.createdAt)}
-                  {u.folder ? ` · ${u.folder}` : ""}
-                  {u.allProjects ? (shared ? " · shared from another project" : " · all projects") : ""}
+        <div className="lib-list">
+          {shown.map((u) => {
+            const shared = u.projectId !== undefined && u.projectId !== activeProject();
+            const k = fileKind(u);
+            return (
+              <div key={u.id} className="lib-row kb">
+                <span className={`lib-ico ${k.kind}`} aria-label={`${k.label} file`}>{k.label}</span>
+                <div className="lib-main">
+                  <b>{u.name}</b>
+                  <small>
+                    {u.note ?? `${u.chars.toLocaleString()} characters read${u.truncated ? " (truncated)" : ""}`}
+                    {u.folder ? ` · ${u.folder}` : ""}
+                    {u.allProjects ? (shared ? " · shared from another project" : " · all projects") : ""}
+                    {u.url ? ` · last read ${ago(u.readAt ?? u.createdAt)}` : ""}
+                  </small>
                 </div>
-                <div className="history-prompt">{u.name}</div>
+                <span className="lib-size bd-num">{size(u.bytes)}</span>
+                <time className="lib-date" dateTime={new Date(u.createdAt).toISOString()}>{when(u.createdAt)}</time>
+                <div className="lib-acts">
+                  {u.url ? (
+                    <a className="bd-btn" href={u.url} target="_blank" rel="noopener noreferrer">Open page</a>
+                  ) : (
+                    <a className="bd-btn" href={`/api/uploads/${u.id}/file`}>Download</a>
+                  )}
+                  {u.url && <button className="bd-btn ghost" disabled={!!busy} title="Read this page again, so chats use its current text" onClick={() => void run("Refreshing", async () => (await refreshUpload(u.id), toast(`Refreshed ${u.name}`)))}>Refresh</button>}
+                  <select className="select lib-sel" aria-label={`Folder of ${u.name}`} value={u.folder ?? ""} disabled={!!busy} onChange={(e) => pickFolder(u, e.target.value)}>
+                    <option value="">No folder</option>
+                    {folders.map((f) => <option key={f} value={f}>{f}</option>)}
+                    <option value={NEW_FOLDER}>New folder…</option>
+                  </select>
+                  <button className="lib-text" disabled={!!busy} title={u.allProjects ? "Use this file in this project only" : "Make this file part of every project's knowledge base"} onClick={() => void run("Saving", () => updateUpload(u.id, { allProjects: !u.allProjects }))}>{u.allProjects ? "This project only" : "All projects"}</button>
+                  <button className="lib-text" disabled={!!busy} title={u.archived ? "Bring it back into search and the main list" : "Keep it, but leave it out of search and the main list"} onClick={() => void run(u.archived ? "Restoring" : "Archiving", async () => (await updateUpload(u.id, { archived: !u.archived }), toast(`${u.archived ? "Restored" : "Archived"} ${u.name}`)))}>{u.archived ? "Restore" : "Archive"}</button>
+                  <button className="bd-btn danger" onClick={async () => {
+                    if (!(await confirmDialog(`Remove ${u.name} from the knowledge base? This deletes it; Archive keeps it.`, "Remove"))) return;
+                    await run("Removing", () => deleteUpload(u.id));
+                    toast(`Removed ${u.name}`);
+                  }}>Remove</button>
+                </div>
               </div>
-              <div className="row">
-                <select className="select" style={{ width: "auto", maxWidth: 160, padding: "3px 8px" }} aria-label={`Folder of ${u.name}`} value={u.folder ?? ""} disabled={!!busy} onChange={(e) => pickFolder(u, e.target.value)}>
-                  <option value="">No folder</option>
-                  {folders.map((f) => <option key={f} value={f}>{f}</option>)}
-                  <option value={NEW_FOLDER}>New folder…</option>
-                </select>
-                <button className="btn sm" disabled={!!busy} title={u.allProjects ? "Use this file in this project only" : "Make this file part of every project's knowledge base"} onClick={() => void run("Saving", () => updateUpload(u.id, { allProjects: !u.allProjects }))}>
-                  {u.allProjects ? "This project only" : "Use in all projects"}
-                </button>
-                {u.url ? (
-                  <>
-                    <button className="btn sm" disabled={!!busy} title="Read this page again, so chats use its current text" onClick={() => void run("Refreshing", async () => (await refreshUpload(u.id), toast(`Refreshed ${u.name}`)))}>
-                      Refresh
-                    </button>
-                    <a className="btn sm" href={u.url} target="_blank" rel="noopener noreferrer">
-                      Open page
-                    </a>
-                  </>
-                ) : (
-                  <a className="btn sm" href={`/api/uploads/${u.id}/file`}>
-                    Download
-                  </a>
-                )}
-                <button className="btn sm" disabled={!!busy} title={u.archived ? "Bring it back into search and the main list" : "Keep it, but leave it out of search and the main list"} onClick={() => void run(u.archived ? "Restoring" : "Archiving", async () => (await updateUpload(u.id, { archived: !u.archived }), toast(`${u.archived ? "Restored" : "Archived"} ${u.name}`)))}>
-                  {u.archived ? "Restore" : "Archive"}
-                </button>
-                <button className="btn ghost sm" onClick={async () => {
-                  if (!(await confirmDialog(`Remove ${u.name} from the knowledge base? This deletes it; Archive keeps it.`, "Remove"))) return;
-                  await deleteUpload(u.id).then(load);
-                  toast(`Removed ${u.name}`);
-                }}>
-                  Remove
-                </button>
-              </div>
-            </div>
-          );
-        })
+            );
+          })}
+        </div>
       )}
     </div>
   );

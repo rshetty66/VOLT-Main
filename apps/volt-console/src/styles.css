@@ -3640,3 +3640,48 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .sf-score i b { display: block; height: 100%; border-radius: 4px; background: var(--bd-acc); }
 .sf-score strong { font-size: 13px; color: #fff; min-width: 3ch; text-align: right; }
 @media (max-width: 1400px) { .sf-grid.results { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Board-ready Library: Chats + Knowledge base (spec screen 9). Primary Open/Download, red secondary Delete/Remove with
+   confirm, tertiary text Archive, folder chips with counts, file-type badges, size and date right-aligned. */
+.lib.bd { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 0; font-size: 13px; color: var(--bd-text); }
+.lib .bd-caption { margin: 0; color: var(--bd-sec); }
+.lib-bar, .lib-add { display: flex; gap: 8px; align-items: center; }
+.lib-bar .input, .lib-add .input { flex: 1; min-width: 160px; }
+.lib-tabs { margin-left: 0; }
+.lib-tabs .bd-num, .lib-folder .bd-num { color: var(--bd-sec); margin-left: 4px; }
+.lib-folders { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lib-folder { font: inherit; font-size: 13px; color: var(--bd-text); background: var(--bd-card); border: 1px solid var(--bd-line); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
+.lib-folder:hover { border-color: #3a3a42; }
+.lib-folder.on { border-color: var(--bd-acc); background: #1c1206; color: #fff; }
+.lib-folder.add { border-style: dashed; color: var(--bd-sec); }
+.lib-gap { flex: 1; }
+.lib-err { border: 1px solid var(--bd-bad); color: #fecaca; border-radius: 6px; padding: 8px 12px; }
+.lib-list { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 6px; align-content: start; }
+.lib-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 160px auto; align-items: center; gap: 12px; background: var(--bd-card); border: 1px solid var(--bd-line); border-radius: 8px; padding: 8px 12px; min-height: 52px; }
+.lib-row.kb { grid-template-columns: 52px minmax(0, 1fr) 72px 160px auto; }
+.lib-row.skel { background: linear-gradient(90deg, #111113, #18181c, #111113); background-size: 200% 100%; animation: shimmer 1.4s infinite linear; }
+.lib-main { display: grid; gap: 2px; min-width: 0; }
+.lib-main b { font-size: 14px; font-weight: 500; color: #fff; overflow-wrap: anywhere; }
+.lib-main small { font-size: 12px; color: var(--bd-sec); }
+.lib-size, .lib-date { justify-self: end; text-align: right; font-size: 13px; color: var(--bd-sec); white-space: nowrap; }
+.lib-acts { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.lib .bd-btn { padding: 5px 12px; font-size: 13px; text-decoration: none; }
+.lib-text { font: inherit; font-size: 13px; color: var(--bd-sec); background: none; border: 0; padding: 4px 2px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.lib-text:hover { color: #fff; }
+.lib-sel { width: auto; max-width: 140px; padding: 4px 8px; font-size: 13px; }
+.lib-ico { display: grid; place-items: center; height: 34px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #0b0b0c; background: #a3a3a3; }
+.lib-ico.chat { background: #7c90e8; }
+.lib-ico.pdf { background: #f87171; }
+.lib-ico.doc { background: #38bdf8; }
+.lib-ico.sheet { background: #4ade80; }
+.lib-ico.slide { background: #fb923c; }
+.lib-ico.web { background: #2dd4bf; }
+.lib-ico.zip { background: #f5c542; }
+.lib-ico.media { background: #a78bfa; }
+.lib :is(button, a, .input, select):focus-visible { outline: 2px solid var(--bd-acc); outline-offset: 2px; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .lib-row.skel { animation: none; } }
+@media (max-width: 1400px) { .lib-row.kb { grid-template-columns: 52px minmax(0, 1fr) 64px 132px auto; } .lib-row { grid-template-columns: 52px minmax(0, 1fr) 132px auto; } }
+/* One column grid for every row, so size, date and actions line up down the list. */
+.lib-list { grid-template-columns: 52px minmax(0, 1fr) auto auto; column-gap: 12px; }
+.lib-list:has(.lib-row.kb) { grid-template-columns: 52px minmax(0, 1fr) auto auto auto; }
+.lib-list > .lib-row { grid-column: 1 / -1; grid-template-columns: subgrid; }
