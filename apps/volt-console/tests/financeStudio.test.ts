@@ -38,16 +38,13 @@ describe("finance snapshot", () => {
     expect(s.r2r.gates.length).toBeGreaterThan(14);
   });
 
-  it("reconciles FX to a rounding-level residual", () => {
+  it("reconciles FX with a nil residual", () => {
     const s = financeSnapshot()!;
     expect(s.fx.currencies).toBeGreaterThan(1);
     expect(s.fx.lines).toBeGreaterThan(0);
-    // Rounding across tens of thousands of FX lines leaves a few units; anything above 0.01% of the
-    // currency's translation difference is a real break, not rounding.
-    const rounding = (difference: number) => Math.max(1, Math.abs(difference) * 0.0001);
-    expect(Math.abs(s.fx.residual)).toBeLessThanOrEqual(s.fx.by_currency.reduce((t, c) => t + rounding(c.difference), 0));
+    expect(Math.abs(s.fx.residual)).toBeLessThan(1);
     s.fx.by_currency.forEach((c) => {
-      expect(Math.abs(c.residual)).toBeLessThanOrEqual(rounding(c.difference));
+      expect(Math.abs(c.residual)).toBeLessThan(1);
       expect(c.volt_rate).toBeGreaterThan(0);
       expect(c.consol_rate).toBeGreaterThan(0);
     });
