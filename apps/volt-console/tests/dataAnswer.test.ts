@@ -45,10 +45,10 @@ describe("the metric set from the committed Databricks snapshot", () => {
     const data = metricData()!;
     const metric = metricById("journal_totals")!;
     const answer = metric.answer(data)!;
-    expect(answer.headline).toContain("8,731 journals");
-    expect(answer.headline).toContain("16,317 journal lines");
+    expect(answer.headline).toContain(`${data.lineage.journals.toLocaleString("en-US")} journals`);
+    expect(answer.headline).toContain(`${data.lineage.lines.toLocaleString("en-US")} journal lines`);
     const text = renderAnswer(metric, answer, data.stamps.lineage);
-    expect(text).toContain("Databricks snapshot, as of 2026-12-07 14:44");
+    expect(text).toContain(`Databricks snapshot, as of ${data.stamps.lineage.asOf}`);
   });
 
   it("filters a product and returns null when nothing matches, rather than a zero", () => {

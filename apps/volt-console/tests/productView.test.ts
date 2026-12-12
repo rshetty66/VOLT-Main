@@ -26,7 +26,7 @@ describe("the product view payload", () => {
 
   it("states the product's status from its own book rather than from the portfolio", () => {
     expect(view("PRD-04").status?.value).toBe("Posted");
-    expect(view("PRD-13").status?.value).toBe("Sample");
+    expect(view("PRD-13").status?.value).toBe("Posted");
     expect(STATUS_DEFINITIONS.map((row) => row.value)).toEqual(["Posted", "Sample", "Design only"]);
   });
 

@@ -92,7 +92,8 @@ describe("board-ready Data lineage (spec 2026-12-11, screen 3)", () => {
     expect(html).toContain("number = journals");
   });
   it("never shows a raw API path or status code", () => {
-    expect(html).not.toMatch(/\/api\/|\b(401|403|500|502|503)\b/);
+    // A status code standing alone, not a count such as "1,500 journals".
+    expect(html).not.toMatch(/\/api\/|(?<![\d,.])\b(401|403|500|502|503)\b(?![,.]?\d)/);
   });
   it("shows a column with one value across the rows once, above the table", () => {
     const sub = rows.filter((r) => r.fpr === top.fpr);
