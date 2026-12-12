@@ -373,9 +373,9 @@ export function topShare(rows: LineageRow[], key: RowKey): { value: string; jour
  * event, and the journals outside lineage named when there are any.
  */
 export function traceHeadline(event: string, traced: LineageRow[], hops: number, outside: number): string {
-  const journals = traced.reduce((t, r) => t + r.journals, 0);
+  // No journal counts in the sentence (Rakesh 2026-12-12): what traces where, and whether the book has a break.
   const segs = new Set(traced.map((r) => r.segment).filter(Boolean)).size;
-  const fmt = (n: number) => n.toLocaleString("en-US");
-  const tail = outside > 0 ? `; ${fmt(outside)} journal${outside === 1 ? "" : "s"} across the book sit${outside === 1 ? "s" : ""} outside lineage` : "; every journal in the book is in lineage";
-  return `${event}: ${fmt(journals)} journals trace through ${hops} hops to ${segs} segment${segs === 1 ? "" : "s"}${tail}.`;
+  const lines = new Set(traced.map((r) => r.fs_line).filter(Boolean)).size;
+  const tail = outside > 0 ? `; lineage break: ${outside === 1 ? "a journal" : "some journals"} in the book ${outside === 1 ? "has" : "have"} no posting rule` : "; every journal in the book traces to a rule";
+  return `${event} traces through ${hops} hops to ${lines} statement line${lines === 1 ? "" : "s"} in ${segs} segment${segs === 1 ? "" : "s"}${tail}.`;
 }

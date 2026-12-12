@@ -29,6 +29,7 @@ import { voltCommandGroups } from "../voltCommands";
 import { PROMPT_IDEAS } from "../promptIdeas";
 import type { SetupStep } from "../setup";
 import { ATTACH_EXTENSIONS, ATTACH_MAX_BYTES, ATTACH_MAX_CHARS_TOTAL, ATTACH_MAX_FILES } from "../../shared/attachments";
+import { ZoomPane } from "./ZoomPane";
 
 interface Props {
   /** Setup checklist for the empty home screen, and where its steps lead. */
@@ -552,7 +553,7 @@ function RunView({ run, versions = [], onStop, onRegenerate }: { run: Run; versi
         )}
         {(stage.open || (running && lanes.length > 0)) && (
           <div className={`run-live${stage.open && running && lanes.length ? " split" : ""}`}>
-            {stage.open && <AgentStage run={run} gates={gates.length ? { passed: gates.length - openGates.length, total: gates.length } : undefined} />}
+            {stage.open && <ZoomPane label="Agent flow" className="as-zoom"><AgentStage run={run} gates={gates.length ? { passed: gates.length - openGates.length, total: gates.length } : undefined} /></ZoomPane>}
             {running && lanes.length > 0 && <SectionCards lanes={lanes} onOpen={(l) => setSheet({ title: l.name, text: l.text })} />}
           </div>
         )}

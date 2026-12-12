@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { FINANCE_TAXONOMY, agentCandidate, activities, type ProcessArea } from "../../shared/financeTaxonomy";
 import { distinct, handoffs, lines, topValues, type Row } from "../../shared/studio";
 import { sourceLabel } from "./FimWorkbench";
+import { ZoomPane } from "./ZoomPane";
 
 /**
  * Flows > Capability map as the finance capability & agent studio (wireframe v15, Rakesh 2026-12-10: "remove
@@ -110,7 +111,7 @@ export function CapabilityStudio({ flows, overview, initialPane = "areas" }: { f
                           <small>{s.a.name} · APQC {s.a.apqc.map((p) => p.id).join(", ")}</small>
                           <span className="st-chips">
                             <em className={s.pct >= READY ? "g" : "a"}><i aria-hidden="true">{s.pct >= READY ? "✓" : "○"}</i> {s.pct}% ready</em>
-                            <em className={s.journals ? "b" : ""}>{s.journals ? `${n0(s.journals)} lines` : "No data yet"}</em>
+                            <em className={s.journals ? "b" : ""}>{s.journals ? "Data in Databricks" : "No data yet"}</em>
                           </span>
                           <small>{s.acts.length} activities · {s.agent} agent · {s.acts.length - s.agent} people</small>
                         </button>
@@ -121,22 +122,25 @@ export function CapabilityStudio({ flows, overview, initialPane = "areas" }: { f
             {pane === "path" && (
               <>
                   <p className="st-cap">{sel.a.name}: stages are Databricks lineage columns. Select a stage to see its values in the inspector.</p>
+                  <ZoomPane label={`${sel.a.name} data path`} className="st-zoom">
                   <div className="st-pipe" style={{ gridTemplateColumns: `repeat(${STAGES.length}, minmax(0, 1fr))` }}>
                     {STAGES.map(([k, l], j) => (
                       <button key={k} className={`st-node${stage === k ? " on" : ""}`} style={cvar(PAL[j])} onClick={() => { setStage(k); setAct(null); }} aria-pressed={stage === k}>
                         <b>{l}</b>
                         <ul>{topValues(sel.rows, k, 3).map((v) => <li key={v.value}>{label(k, v.value)}</li>)}</ul>
-                        <small>{distinct(sel.rows, k)} in {sel.a.short} · {n0(sel.journals)} lines</small>
+                        <small>{distinct(sel.rows, k)} in {sel.a.short}</small>
                         {j < STAGES.length - 1 && <i className="st-link" style={cvar(PAL[j])} aria-hidden="true" />}
                       </button>
                     ))}
                   </div>
+                  </ZoomPane>
                   {!sel.rows.length && <div className="bd-empty"><b>No journals for {sel.a.name} in Databricks yet.</b><p>The data path fills in once this area's lineage domain has journal lines.</p></div>}
               </>
             )}
             {pane === "variants" && (
               <>
                   <p className="st-cap">{sel.a.name} in process order: green = agent, grey = person, amber dashed = hand-off. {sel.acts.length} activities, {handoffs(kinds)} hand-offs.</p>
+                  <ZoomPane label={`${sel.a.name} activities`} className="st-zoom">
                   <ol className="st-flowgrid" style={{ gridTemplateColumns: `repeat(${PER}, minmax(0, 1fr))` }} aria-label={`${sel.a.name} activities in process order`}>
                     {sel.acts.map((x, j) => {
                       const r = Math.floor(j / PER), c = j % PER;
@@ -155,6 +159,7 @@ export function CapabilityStudio({ flows, overview, initialPane = "areas" }: { f
                       );
                     })}
                   </ol>
+                  </ZoomPane>
               </>
             )}
           </section>
@@ -169,13 +174,13 @@ export function CapabilityStudio({ flows, overview, initialPane = "areas" }: { f
           ) : (
             <>
               <h4>{stageLabel} feeding {sel.a.short}</h4>
-              {topValues(sel.rows, stage, 6).map((v) => <p key={v.value} className="st-kv"><span>{label(stage, v.value)}</span><b>{n0(v.journals)}</b></p>)}
+              {topValues(sel.rows, stage, 6).map((v) => <p key={v.value} className="st-kv"><span>{label(stage, v.value)}</span><b>{sel.journals ? `${Math.round((100 * v.journals) / sel.journals)}%` : ""}</b></p>)}
               {!sel.rows.length && <p className="st-mut">No data in Databricks yet.</p>}
             </>
           )}
           <h4>Data in Databricks</h4>
           {overview && <p className="st-kv"><span>Lineage gates passing</span><b style={{ color: overview.gates.passed === overview.gates.total ? "#4ade80" : "#f5c542" }}>{overview.gates.passed} of {overview.gates.total}</b></p>}
-          {sel.a.domains.length ? sel.a.domains.map((d, j) => <p key={d} className="st-kv"><span>{d}</span><b style={{ color: PAL[j % PAL.length] }}>{n0(lines(flows.filter((f) => f.domain === d)))}</b></p>) : <p className="st-mut">No lineage domain yet.</p>}
+          {sel.a.domains.length ? sel.a.domains.map((d, j) => <p key={d} className="st-kv"><span>{d}</span><b style={{ color: lines(flows.filter((f) => f.domain === d)) ? "#4ade80" : "#a3a3a3" }}>{lines(flows.filter((f) => f.domain === d)) ? "has data" : "no data"}</b></p>) : <p className="st-mut">No lineage domain yet.</p>}
           <h4>Agent readiness</h4>
           <p><b style={{ color: "#4ade80" }}>{sel.agent} of {sel.acts.length}</b> activities can run as agents · {sel.acts.length - sel.agent} stay with people</p>
           {top && (

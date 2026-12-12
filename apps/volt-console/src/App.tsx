@@ -497,7 +497,7 @@ export function App() {
         {view === "fim" && <FimPillar key={`f${focus.n}`} initial={focus.tab === "schema" || focus.tab === "catalog" ? focus.tab : "trace"} event={focus.arg} />}
         {view === "events" && <BankingEvents key={`e${focus.n}`} page="events" initial={focus.arg} onGo={goBank} />}
         {view === "accounting" && <BankingEvents key={`a${focus.n}`} page="accounting" initial={focus.arg} onGo={goBank} />}
-        {view === "ledger" && <LedgerDesign />}
+        {view === "ledger" && <LedgerDesign onGo={goBank} />}
         {view === "skills" && <SkillFinder catalog={catalog} onOpenAgent={setOpenAgent} />}
         {view === "workflows" && <Workflows key={projectId} projectId={projectId} catalog={catalog} live={live} onLaunch={start} onOpenAgent={setOpenAgent} />}
         {view === "templates" && <Templates templates={templates} refresh={refreshTemplates} activeTemplate={activeTemplate} setActiveTemplate={setActiveTemplate} />}

@@ -15,6 +15,7 @@ import {
   type XJoin,
   type XTable,
 } from "../../shared/schemaExplorer";
+import { ZoomPane } from "./ZoomPane";
 
 /**
  * FIM & lineage > Schema map as a join explorer (wireframe v16, Rakesh 2026-12-10: "not readable, show links, what is
@@ -228,6 +229,7 @@ export function FimSchemaMap() {
           <i>click a table to walk the next hop</i>
         </div>
         <div className="sx-graph">
+          <ZoomPane label="Table joins" className="sx-zoom">
           <svg viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={`${cur} and the tables it joins`}>
             <defs>
               <marker id="sx-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
@@ -256,6 +258,7 @@ export function FimSchemaMap() {
               </g>
             )}
           </svg>
+          </ZoomPane>
         </div>
         <SampleRows table={cur} first={linkCols} />
         <div className="sx-path">

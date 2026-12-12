@@ -71,11 +71,13 @@ describe("board-ready Data lineage (spec 2026-12-11, screen 3)", () => {
   const ev = [...new Map(rows.map((r) => [r.event, 0])).keys()];
   it("leads with a one-sentence headline that carries the figures", () => {
     const traced = rows.filter((r) => r.event === "Loan repayment");
-    const j = traced.reduce((t, r) => t + r.journals, 0);
+    const lines = new Set(traced.map((r) => r.fs_line)).size;
     const h = traceHeadline("Loan repayment", traced, 7, 1);
-    expect(h).toContain(`${j.toLocaleString("en-US")} journals trace through 7 hops`);
-    expect(h).toContain("1 journal across the book sits outside lineage");
-    expect(traceHeadline("X", traced, 7, 0)).toContain("every journal in the book is in lineage");
+    // No journal counts (Rakesh 2026-12-12): where it traces to, and whether the book has a break.
+    expect(h).toContain(`Loan repayment traces through 7 hops to ${lines} statement line`);
+    expect(h).toContain("lineage break: a journal in the book has no posting rule");
+    expect(h).not.toMatch(/\d[\d,]* journals/);
+    expect(traceHeadline("X", traced, 7, 0)).toContain("every journal in the book traces to a rule");
     expect(html).toContain('class="bd-headline"');
     expect(ev.length).toBeGreaterThan(1);
   });
@@ -86,10 +88,12 @@ describe("board-ready Data lineage (spec 2026-12-11, screen 3)", () => {
     expect(p).toContain("What closes it.");
     expect(OUTSIDE_SQL).toContain("LEFT ANTI JOIN");
   });
-  it("makes every '+N more' a keyboard-reachable button, and spells out journals", () => {
+  it("makes every '+N more' a keyboard-reachable button, with zoom and a way to give the rows the room", () => {
     expect(html).toMatch(/<button class="dl-more" aria-expanded="false">\+\d+ more<\/button>/);
     expect(html).not.toMatch(/\bjnl\b/);
-    expect(html).toContain("number = journals");
+    expect(html).not.toContain("number = journals");
+    expect(html).toContain("Expand rows");
+    expect(html).toContain('aria-label="Zoom in"');
   });
   it("never shows a raw API path or status code", () => {
     // A status code standing alone, not a count such as "1,500 journals".

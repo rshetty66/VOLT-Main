@@ -74,7 +74,7 @@ export function ViewsPillar({ initial = "map" }: { initial?: ViewsTab }) {
   const [n, setN] = useState(0);
   useEffect(() => {
     setError(null);
-    Promise.all([getJSON<{ flows: Flow[] }>("/api/finance/lineage?limit=1000"), getJSON<Overview>("/api/finance/overview")])
+    Promise.all([getJSON<{ flows: Flow[] }>("/api/finance/lineage?limit=5000"), getJSON<Overview>("/api/finance/overview")])
       .then(([l, o]) => { setFlows(l.flows ?? []); setOverview(o); setLoaded(true); })
       .catch((e) => { setError(friendlyError(e, "Sign in to see the agent studio.")); setLoaded(true); });
     getJSON<{ rows: CoverageRow[]; withheld?: number }>("/api/finance/coverage").then(setCoverage, () => setCoverage({ rows: [] }));

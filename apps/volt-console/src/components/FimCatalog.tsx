@@ -40,7 +40,6 @@ export function FimCatalog() {
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const shown = rows.slice(page * PAGE, page * PAGE + PAGE);
   const cur: LineageRow | undefined = rows[sel] ?? rows[0];
-  const total = data.rows.reduce((s, r) => s + r.journals, 0);
   const hops = cur ? traceRow(cur, stages) : [];
   const allLinked = pipe.every((p) => p.linked === 1);
   const g = ov?.gates;
@@ -59,7 +58,7 @@ export function FimCatalog() {
               </h4>
               <b title={p.top}>{p.top}</b>
               <small>
-                {n0(p.values)} values · {n0(p.journals)} lines
+                {n0(p.values)} values
               </small>
               <em className={p.linked === 1 ? "ok" : "warn"}>{p.linked === 1 ? "Linked 100%" : `Linked ${(p.linked * 100).toFixed(1)}%`}</em>
             </div>
@@ -68,7 +67,7 @@ export function FimCatalog() {
       </section>
       <section className="fc-strip" aria-label="Dataset metrics">
         <span>
-          Journal lines in lineage <b>{n0(total)}</b>
+          Lineage <b>{data.outside ? "break" : "complete"}</b>
         </span>
         <span>
           Columns linked <b>{allLinked ? "100%" : "partial"}</b>
@@ -212,7 +211,7 @@ export function FimCatalog() {
       <section className="fc-log" aria-label="Telemetry">
         <h2>Telemetry console</h2>
         <div>
-          &gt; <b style={cvar(PAL[0])}>Ingestion agent</b> {n0(total)} journal lines in lineage from {pipe[0]?.values ?? 0} values of {pipe[0]?.label.toLowerCase() ?? "source"}.
+          &gt; <b style={cvar(PAL[0])}>Ingestion agent</b> lineage read from {pipe[0]?.values ?? 0} values of {pipe[0]?.label.toLowerCase() ?? "source"}.
         </div>
         {cur && (
           <div>
@@ -220,7 +219,7 @@ export function FimCatalog() {
           </div>
         )}
         <div>
-          &gt; <b style={cvar(PAL[5])}>Reconcile agent</b> {g ? `${g.passed}/${g.total} control gates pass` : "gates loading"}; {n0(data.outside)} journal outside lineage.
+          &gt; <b style={cvar(PAL[5])}>Reconcile agent</b> {g ? `${g.passed}/${g.total} control gates pass` : "gates loading"}; {data.outside ? "lineage break: a journal has no posting rule." : "every journal traces to a rule."}
         </div>
       </section>
     </div>
