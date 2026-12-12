@@ -88,6 +88,8 @@ const SPECIALIST_EFFORT = (process.env.VOLT_SPECIALIST_EFFORT ?? "medium") as Ef
  * web_search does (VOLT_WEB_RESEARCH=off turns it off for both).
  */
 const WEB_RESEARCH = (process.env.VOLT_WEB_RESEARCH ?? "on") === "on";
+/** Web research for one run: the server setting, unless the prompt review screen switched it off for this request. */
+export const webForRun = (req: RunRequest): boolean => WEB_RESEARCH && req.web !== false;
 /** Searches one run may make across all its agents before the agents are told to stop searching. A soft cap: a model turn already under way can overshoot it by a few. */
 export const MAX_WEB_SEARCHES = Number(process.env.VOLT_WEB_MAX_SEARCHES) > 0 ? Number(process.env.VOLT_WEB_MAX_SEARCHES) : 20;
 const WEB_TOOLS = [
@@ -229,14 +231,14 @@ async function runAgentLoop(opts: LoopOptions): Promise<string> {
     const wrapUp = turn === MAX_TURNS;
     if (wrapUp) emit({ type: "status", lane, text: `Reached ${MAX_TURNS} turns; writing the answer from the results so far` });
     const mcp = animation ? animationChartParams() : null;
-    const system = `${opts.system}${WEB_RESEARCH ? `\n\n${WEB_RESEARCH_GUIDE}` : ""}${mcp ? `\n\n${ANIMATION_GUIDE}` : ""}`;
+    const system = `${opts.system}${opts.registry.web ? `\n\n${WEB_RESEARCH_GUIDE}` : ""}${mcp ? `\n\n${ANIMATION_GUIDE}` : ""}`;
     const stream = getClient().beta.messages.stream(
       {
         model: opts.model,
         max_tokens: 64000,
         system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
         messages,
-        tools: [...toolDefs(opts.tools), ...(opts.registry.knowledgeProject ? [knowledgeToolDef()] : []), ...(opts.ledger && ledgerEnabled() ? [...goalToolDefs(), ...ledgerToolDefs()] : []), ...(WEB_RESEARCH ? WEB_TOOLS : []), ...(mcp ? mcp.tools : [])],
+        tools: [...toolDefs(opts.tools), ...(opts.registry.knowledgeProject ? [knowledgeToolDef()] : []), ...(opts.ledger && ledgerEnabled() ? [...goalToolDefs(), ...ledgerToolDefs()] : []), ...(opts.registry.web ? WEB_TOOLS : []), ...(mcp ? mcp.tools : [])],
         ...(mcp ? { mcp_servers: mcp.mcp_servers } : {}),
         ...(wrapUp ? { tool_choice: { type: "none" as const } } : {}),
         thinking: haiku ? { type: "adaptive" } : { type: "adaptive", display: "updates" },
@@ -262,7 +264,7 @@ async function runAgentLoop(opts: LoopOptions): Promise<string> {
             emit({ type: "fallback", lane, from: ev.content_block.from.model, to: ev.content_block.to.model });
           }
           // Search and fetch results arrive whole: record their pages before the text that cites them streams.
-          if (WEB_RESEARCH) for (const record of registerWebBlock(ev.content_block, opts.registry)) emit({ type: "source", record });
+          if (opts.registry.web) for (const record of registerWebBlock(ev.content_block, opts.registry)) emit({ type: "source", record });
         } else if (ev.type === "content_block_delta") {
           if (ev.delta.type === "text_delta") emit({ type: "text_delta", lane, text: ev.delta.text });
           else if (ev.delta.type === "thinking_delta") thinkingBuf += ev.delta.thinking;
@@ -320,7 +322,7 @@ async function runAgentLoop(opts: LoopOptions): Promise<string> {
     }
 
     let searchCapNote = "";
-    if (WEB_RESEARCH) {
+    if (opts.registry.web) {
       const before = opts.registry.webSearches;
       opts.registry.webSearches += message.usage.server_tool_use?.web_search_requests ?? 0;
       if (before < MAX_WEB_SEARCHES && opts.registry.webSearches >= MAX_WEB_SEARCHES) {
@@ -373,7 +375,7 @@ async function runOtherProvider(opts: LoopOptions): Promise<string> {
   const multiTurn = messages.length > 1 || (messages.length === 1 && typeof first !== "string" && (first as Anthropic.Beta.BetaContentBlock[]).some((b) => b.type !== "text"));
   const mistral = providerOf(opts.model) === "mistral";
   // Live search on the Mistral path: the platform's built-in web_search, off once the run's cap is spent.
-  const webSearch = WEB_RESEARCH && mistral && opts.registry.webSearches < MAX_WEB_SEARCHES;
+  const webSearch = opts.registry.web && mistral && opts.registry.webSearches < MAX_WEB_SEARCHES;
   emit({ type: "status", lane, text: `Running on ${opts.model}` });
   try {
     const loop = {
@@ -645,6 +647,7 @@ export async function runLive(catalog: Catalog, raw: RunInput, session: Session,
   const { req: input, earlier } = raw.workflowId ? { req: raw, earlier: "" } : resolveFollowUp(raw, session, emit);
   const registry = new SourceRegistry(input.prompt);
   registry.engine = input.engine;
+  registry.web = webForRun(input);
   // Decided on this turn alone; the session's lead tier (which only moves up) plays no part.
   registry.turnOpus = specialistOpusReason(input) !== null;
   // The knowledge base is used only when the request asks for it; otherwise sources come from the tools and the web.

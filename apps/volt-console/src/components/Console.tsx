@@ -210,10 +210,10 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
     onStart({ prompt: text, agentId: agentMode ? target : undefined }, agentMode ? targetAgent?.name ?? target : "All specialists", agentMode ? "agent" : "orchestrate");
   };
 
-  const send = (text: string, opts: { knowledge?: boolean } = {}) => {
+  const send = (text: string, opts: { knowledge?: boolean; web?: boolean } = {}) => {
     if (!text.trim() || reading > 0 || running) return;
     const agentMode = target !== "rudra";
-    onStart({ prompt: text.trim(), agentId: agentMode ? target : undefined, knowledge: opts.knowledge, attachments: files.length ? files.map(({ name, text, id }) => ({ name, text, uploadId: id })) : undefined }, agentMode ? targetAgent?.name ?? target : "All specialists", agentMode ? "agent" : "orchestrate");
+    onStart({ prompt: text.trim(), agentId: agentMode ? target : undefined, knowledge: opts.knowledge, web: opts.web, attachments: files.length ? files.map(({ name, text, id }) => ({ name, text, uploadId: id })) : undefined }, agentMode ? targetAgent?.name ?? target : "All specialists", agentMode ? "agent" : "orchestrate");
     setPrompt("");
     setFiles([]);
     setFileError("");
@@ -223,7 +223,7 @@ export function Console({ catalog, runs, target, setTarget, live, onStart, onSto
     if (live && target === "rudra" && shouldOptimize(prompt)) void optimize(prompt);
     else send(prompt);
   };
-  const confirmReview = (text: string, opts: { knowledge?: boolean } = {}) => {
+  const confirmReview = (text: string, opts: { knowledge?: boolean; web?: boolean } = {}) => {
     if (!review.current || !optimizing || optimizing.status === "loading" || running || reading > 0 || !text.trim()) return;
     cancelReview();
     send(text, opts);

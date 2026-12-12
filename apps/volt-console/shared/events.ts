@@ -45,6 +45,8 @@ export interface RunRequest {
   opus?: boolean;
   /** Whether the project knowledge base may be used, chosen on the prompt review screen; when absent, the request's words decide. */
   knowledge?: boolean;
+  /** False when the prompt review screen switched web search off: the run gets no web tools. Absent means the server setting decides. */
+  web?: boolean;
   /** Run the independent reviewer on the answer, up to three hand-backs (shared/review.ts). */
   review?: boolean;
   /** Which provider the specialist workstreams run on: Claude (default), Auto (cross-provider), GPT, Grok or Mistral. The lead always runs on Claude. */

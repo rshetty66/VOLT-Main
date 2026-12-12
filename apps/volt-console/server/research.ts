@@ -17,6 +17,8 @@ export class SourceRegistry {
   readonly startedAt = Date.now();
   /** Specialists consulted so far in this run, for the consult cap. */
   consults = 0;
+  /** Whether this run's agents get web search and fetch (server setting and the request's own choice; see webForRun). */
+  web = false;
   /** Web searches made so far in this run (each one is billed), for the search cap. */
   webSearches = 0;
   /** The project whose knowledge base the agents may search (search_knowledge), when it has documents. */
