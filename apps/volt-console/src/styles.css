@@ -3854,3 +3854,11 @@ dl.kv dd { margin: 0; font-size: var(--fs-3); color: var(--body); overflow-wrap:
 .zp-inner { transform-origin: 0 0; width: 100%; }
 .zp-inner > svg { display: block; width: 100%; height: auto; }
 @media (max-width: 1360px) { .cb-grid { grid-template-columns: minmax(0, 1fr) 360px; } .cb-cause { max-width: 200px; } }
+
+/* Schema map: snapshot first, live on request (Rakesh 2026-12-12). */
+.sx-source { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.sx-live-btn { font-size: 13px; padding: 4px 10px; white-space: nowrap; flex: none; }
+.sx-state { padding: 28px; max-width: 760px; }
+.sx-state-act { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.sx-why { margin-top: 12px; font-size: 13px; color: #a3a3a3; font-family: ui-monospace, monospace; white-space: pre-wrap; word-break: break-word; }
+.sx-source, .sx-rows { --bd-acc: #ff9e2c; --bd-line: #26262b; --bd-text: #ececef; }

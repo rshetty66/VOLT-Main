@@ -31,7 +31,7 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 import { ledgerBaseUrl, ledgerEnabled } from "./ledger.js";
-import { isHop, isPrefer, readDrillRows, readSampleRows, readSchemaMap } from "./schemaMap.js";
+import { isHop, isPrefer, readDrillRows, readSampleRows, readSchemaMap, snapshotSchemaMap, type SchemaSnapshot } from "./schemaMap.js";
 
 const DATA_FILE = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -82,6 +82,8 @@ export type FinanceSnapshot = {
   r2r: { gates: Gate[] };
   /** Product life cycle from registry.evt_event_catalogue + stg_lifecycle_stage (optional in older snapshots). */
   lifecycle?: Lifecycle;
+  /** Unity Catalog tables, columns and table lineage for the schema map (optional in older snapshots). */
+  schema?: SchemaSnapshot;
 };
 export type LifecycleEvent = {
   product: string; arc: string; fpr: string; stg: string; event: string; gaap: string; note: string;
@@ -117,7 +119,7 @@ async function refreshLive(force = false): Promise<void> {
   const data = body.data;
   if (!data || !data.coverage) throw new Error("the ledger returned no dashboard");
   // The ledger dashboard may not carry the life cycle yet; keep the one read from disk rather than lose it.
-  snapshot = { ...data, lifecycle: data.lifecycle ?? snapshot?.lifecycle, source: "warehouse", live_error: null };
+  snapshot = { ...data, lifecycle: data.lifecycle ?? snapshot?.lifecycle, schema: data.schema ?? snapshot?.schema, source: "warehouse", live_error: null };
   liveAt = Date.now();
   liveError = "";
 }
@@ -365,18 +367,29 @@ export const financeRouter = () => {
     res.json({ generated: snapshot!.generated, product, available: true, ...productLifecycle(lc, product) });
   });
 
-  // Live only: there is no snapshot of the catalog, and a stale table list would be worse than none.
-  router.get("/schema", async (_req, res) => {
+  // Snapshot first (Rakesh's rule): the map draws from the tables the snapshot builder stored. ?live=1 reads Unity
+  // Catalog now. A failed live read answers 424 with the warehouse's own reason in `detail`; the screen words it.
+  router.get("/schema", async (req, res) => {
+    loadSnapshot();
+    if (req.query.live !== "1") {
+      const map = snapshot ? snapshotSchemaMap(snapshot.catalog || "workspace", snapshot.generated, snapshot.schema) : null;
+      if (map) {
+        res.json(map);
+        return;
+      }
+      res.json({ mode: "none", reason: "This snapshot has no copy of the tables yet. Render live data reads them from Unity Catalog." });
+      return;
+    }
     try {
       const map = await readSchemaMap();
       if (map.mode !== "live") {
-        res.status(424).json({ error: "The schema map reads Unity Catalog live; the SQL warehouse is not connected", reason: map.reason });
+        res.status(424).json({ error: `The SQL warehouse is not connected: ${"reason" in map ? map.reason : ""}` });
         return;
       }
       res.json(map);
     } catch (e) {
-      // Name the warehouse's own answer in `error`, which is what the screen shows (Rakesh saw only "did not answer").
       const detail = e instanceof Error ? e.message : String(e);
+      // `error` carries the reason; the screen keeps it behind "Show what the warehouse said".
       res.status(424).json({ error: `Unity Catalog did not answer: ${detail}`, detail });
     }
   });
