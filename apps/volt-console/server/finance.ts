@@ -20,7 +20,7 @@
  *   GET /api/finance/gaap                IFRS primary against US GAAP delta
  *   GET /api/finance/schema              tables, columns and joins, read live from Unity Catalog
  *   GET /api/finance/schema/rows         one page of a finance-model table's rows (?table=schema.table&offset=n)
- *   GET /api/finance/lineage/rows        rows behind one lineage hop (?hop=account|fpr|arc|segment&value=&offset=&table=)
+ *   GET /api/finance/lineage/rows        rows behind one lineage hop (?hop=account|fpr|arc|segment|product&value=&offset=&table=&fpr=&prefer=journal|instrument)
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -30,7 +30,7 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
 import { ledgerBaseUrl, ledgerEnabled } from "./ledger.js";
-import { isHop, readDrillRows, readSampleRows, readSchemaMap } from "./schemaMap.js";
+import { isHop, isPrefer, readDrillRows, readSampleRows, readSchemaMap } from "./schemaMap.js";
 
 const DATA_FILE = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -79,7 +79,13 @@ export type FinanceSnapshot = {
   close: { runs: any[]; tasks: { stage: string; tasks: number; complete: number }[]; gates: Gate[] };
   gaap: { totals: { rules: number; material_rules: number; error?: string }; gates: Gate[] };
   r2r: { gates: Gate[] };
+  /** Product life cycle from registry.evt_event_catalogue + stg_lifecycle_stage (optional in older snapshots). */
+  lifecycle?: Lifecycle;
 };
+export type LifecycleEvent = {
+  product: string; arc: string; fpr: string; stg: string; event: string; gaap: string; note: string;
+};
+export type Lifecycle = { stages: { id: string; stage: string }[]; events: LifecycleEvent[] };
 
 let snapshot: FinanceSnapshot | null = null;
 let loadError = "";
@@ -109,7 +115,8 @@ async function refreshLive(force = false): Promise<void> {
   const body = (await response.json()) as { data?: FinanceSnapshot };
   const data = body.data;
   if (!data || !data.coverage) throw new Error("the ledger returned no dashboard");
-  snapshot = { ...data, source: "warehouse", live_error: null };
+  // The ledger dashboard may not carry the life cycle yet; keep the one read from disk rather than lose it.
+  snapshot = { ...data, lifecycle: data.lifecycle ?? snapshot?.lifecycle, source: "warehouse", live_error: null };
   liveAt = Date.now();
   liveError = "";
 }
@@ -277,7 +284,7 @@ export const financeRouter = () => {
     segment: z.string().regex(/^[a-z_]{3,20}$/).optional(),
     domain: z.string().max(60).optional(),
     q: z.string().max(60).optional(),
-    limit: z.coerce.number().int().min(1).max(1000).default(400),
+    limit: z.coerce.number().int().min(1).max(5000).default(400),
   });
 
   router.get("/lineage", requireSnapshot, (req, res) => {
@@ -338,6 +345,25 @@ export const financeRouter = () => {
     });
   });
 
+  /**
+   * GET /api/finance/lifecycle?product=PRD-05
+   * The product's life cycle in registry stage order (STG-01..10), each stage with its declared events. Every
+   * posting path (event, rule) gets the earliest stage it is declared in; `also` names the other stages.
+   */
+  router.get("/lifecycle", requireSnapshot, (req, res) => {
+    const product = String(req.query.product ?? "");
+    if (!/^PRD-\d{2}$/.test(product)) {
+      res.status(400).json({ error: "Pick a product (PRD-01 to PRD-26)." });
+      return;
+    }
+    const lc = snapshot!.lifecycle;
+    if (!lc) {
+      res.json({ generated: snapshot!.generated, product, available: false, stages: [], paths: [] });
+      return;
+    }
+    res.json({ generated: snapshot!.generated, product, available: true, ...productLifecycle(lc, product) });
+  });
+
   // Live only: there is no snapshot of the catalog, and a stale table list would be worse than none.
   router.get("/schema", async (_req, res) => {
     try {
@@ -359,11 +385,13 @@ export const financeRouter = () => {
     const hop = String(req.query.hop ?? "");
     const value = String(req.query.value ?? "").trim();
     if (!isHop(hop) || !value) {
-      res.status(400).json({ error: "Name a hop (account, fpr, arc or segment) and its value" });
+      res.status(400).json({ error: "Name a hop (account, fpr, arc, segment or product) and its value" });
       return;
     }
     try {
-      const page = await readDrillRows(hop, value, Number(req.query.offset ?? 0), req.query.table ? String(req.query.table) : undefined);
+      const fpr = req.query.fpr ? String(req.query.fpr).trim() : undefined;
+      const prefer = String(req.query.prefer ?? "");
+      const page = await readDrillRows(hop, value, Number(req.query.offset ?? 0), req.query.table ? String(req.query.table) : undefined, { fpr, prefer: isPrefer(prefer) ? prefer : undefined });
       if (!page) {
         res.status(400).json({ error: "That table or value cannot be read" });
         return;
@@ -415,3 +443,37 @@ export const financeRouter = () => {
 
   return router;
 };
+
+/** Stages present for one product, in registry order, and the stage of each (arc, fpr) posting path. */
+export function productLifecycle(lc: Lifecycle, product: string) {
+  const order = new Map(lc.stages.map((s, i) => [s.id, i]));
+  const name = new Map(lc.stages.map((s) => [s.id, s.stage]));
+  const mine = lc.events.filter((e) => e.product === product);
+  const byStage = new Map<string, LifecycleEvent[]>();
+  for (const e of mine) byStage.set(e.stg, [...(byStage.get(e.stg) ?? []), e]);
+  const stages = [...byStage.entries()]
+    .sort((a, b) => (order.get(a[0]) ?? 99) - (order.get(b[0]) ?? 99))
+    .map(([id, events]) => ({
+      id,
+      stage: name.get(id) ?? id,
+      events: events.map((e) => ({ event: e.event, arc: e.arc, fpr: e.fpr, financial: e.arc !== "NONFIN" })),
+    }));
+  const paths = new Map<string, { arc: string; fpr: string; stg: string; also: string[]; gaap: string; note: string }>();
+  for (const e of mine) {
+    if (e.arc === "NONFIN") continue;
+    const key = `${e.arc}|${e.fpr}`;
+    const prev = paths.get(key);
+    if (!prev) {
+      paths.set(key, { arc: e.arc, fpr: e.fpr, stg: e.stg, also: [], gaap: e.gaap, note: e.note });
+      continue;
+    }
+    const [first, later] = (order.get(e.stg) ?? 99) < (order.get(prev.stg) ?? 99) ? [e.stg, prev.stg] : [prev.stg, e.stg];
+    prev.stg = first;
+    if (later !== first && !prev.also.includes(later)) prev.also.push(later);
+    if (e.gaap && e.gaap !== "No" && (!prev.gaap || prev.gaap === "No")) {
+      prev.gaap = e.gaap;
+      prev.note = e.note;
+    }
+  }
+  return { stages, paths: [...paths.values()] };
+}

@@ -7,7 +7,7 @@ loads at start.
     DATABRICKS_CONFIG_PROFILE=my-profile python build_console_snapshot.py \
         --out /c/PRT/.../apps/volt-console/server/knowledge/finance/finance.json
 
-Sections: coverage, events, lineage, fx, close, gaap, r2r. Every figure is a
+Sections: coverage, events, lineage, fx, close, gaap, r2r, lifecycle. Every figure is a
 query against workspace.registry*, registry_r2r, registry_fx, registry_close,
 registry_gaap; nothing is typed in here.
 """
@@ -101,6 +101,13 @@ CLOSE_GATES = "SELECT gate, status, detail FROM workspace.registry_close.ops_clo
 GAAP_GATES = "SELECT gate, status, detail FROM workspace.registry_gaap.ops_gaap_gate_results ORDER BY gate"
 # The rule summary comes from the delta fact, because there is no rule dimension: dim_gaap_ledger
 # holds the two ledgers, and the rules that differ are the arc_ids that produced a delta.
+LIFECYCLE = """
+SELECT e.prd_id, e.arc_id, e.fpr_id, e.stg_id, s.stage, e.transaction_event,
+       e.ifrs_vs_gaap, e.difference_note
+FROM workspace.registry.evt_event_catalogue e
+JOIN workspace.registry.stg_lifecycle_stage s ON s.stg_id = e.stg_id
+ORDER BY e.prd_id, e.stg_id, e.evt_id
+"""
 GAAP_TOTALS = """
 SELECT count(DISTINCT arc_id) AS rules,
        count(DISTINCT CASE WHEN upper(severity) = 'MATERIAL' THEN arc_id END) AS material_rules
@@ -186,6 +193,14 @@ def build(q):
         # A stale table name used to read as a clean ledger with no rules. Say what went wrong instead.
         gaap = {"rules": 0, "material_rules": 0, "error": str(failure)[:200]}
 
+    lifecycle_rows = q(LIFECYCLE)
+    lifecycle = {
+        "stages": sorted({(r[3], r[4]) for r in lifecycle_rows}),
+        "events": [{"product": r[0], "arc": r[1], "fpr": r[2], "stg": r[3], "event": r[5],
+                    "gaap": r[6] or "", "note": r[7] or ""} for r in lifecycle_rows],
+    }
+    lifecycle["stages"] = [{"id": a, "stage": b} for a, b in lifecycle["stages"]]
+
     return {
         "generated": time.strftime("%Y-%m-%d %H:%M"),
         "catalog": "workspace",
@@ -227,6 +242,7 @@ def build(q):
         },
         "gaap": {"totals": gaap, "gates": gates(q, GAAP_GATES)},
         "r2r": {"gates": gates(q, R2R_GATES)},
+        "lifecycle": lifecycle,
     }
 
 

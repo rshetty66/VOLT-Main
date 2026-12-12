@@ -166,19 +166,26 @@ export const HOP_COLUMNS = {
   fpr: ["fpr", "fpr_code", "fpr_id", "posting_rule_code", "posting_rule", "rule_code"],
   arc: ["arc", "arc_code", "event_code", "event_type_code", "business_event_code"],
   segment: ["segment", "segment_code", "business_segment_code"],
+  product: ["product_code", "product_id", "prd_id", "product"],
 } as const;
 export type Hop = keyof typeof HOP_COLUMNS;
 export const isHop = (h: string): h is Hop => Object.prototype.hasOwnProperty.call(HOP_COLUMNS, h);
+
+export type DrillPrefer = "journal" | "instrument";
+export const isPrefer = (p: string): p is DrillPrefer => p === "journal" || p === "instrument";
 
 export interface DrillTable {
   table: string;
   column: string;
 }
 
-/** Pure: candidate tables, best first, from information_schema rows (table_schema, table_name, column_name). */
-export function rankDrillTables(hop: Hop, rows: Row[]): DrillTable[] {
+/**
+ * Pure: candidate tables, best first, from information_schema rows (table_schema, table_name, column_name).
+ * `prefer` ("journal" or "instrument") puts tables with that word in the name first; journals lead by default.
+ */
+export function rankDrillTables(hop: Hop, rows: Row[], prefer: DrillPrefer = "journal"): DrillTable[] {
   const order: readonly string[] = HOP_COLUMNS[hop];
-  const rank = (t: string) => (/journal/.test(t) ? 0 : /^fact_/.test(t) ? 1 : 2);
+  const rank = (t: string) => (t.includes(prefer) ? 0 : /journal/.test(t) ? 1 : /^fact_/.test(t) ? 2 : 3);
   const seen = new Set<string>();
   return rows
     .map((r) => ({ table: `${s(r.table_schema)}.${s(r.table_name)}`, name: s(r.table_name), column: s(r.column_name).toLowerCase() }))
@@ -188,11 +195,16 @@ export function rankDrillTables(hop: Hop, rows: Row[]): DrillTable[] {
     .map(({ table, column }) => ({ table, column }));
 }
 
-/** Pure: one page of a table's rows where one column equals a value; null for anything but a plain finance-model name. */
-export function drillStatement(cat: string, table: string, column: string, value: string, offset: number): string | null {
+/**
+ * Pure: one page of a table's rows where one column equals a value, and optionally a second column equals a second
+ * value (Ledger design: one product's journals for one posting rule); null for anything but a plain finance-model name.
+ */
+export function drillStatement(cat: string, table: string, column: string, value: string, offset: number, and?: { column: string; value: string }): string | null {
   const base = sampleStatement(cat, table, offset);
-  if (!base || !/^[A-Za-z0-9_]+$/.test(column) || !value || value.length > 200) return null;
-  return base.replace(/ LIMIT /, ` WHERE CAST(\`${column}\` AS STRING) = ${sqlString(value)} LIMIT `);
+  const ok = (c: string, v: string) => /^[A-Za-z0-9_]+$/.test(c) && !!v && v.length <= 200;
+  if (!base || !ok(column, value) || (and && !ok(and.column, and.value))) return null;
+  const extra = and ? ` AND CAST(\`${and.column}\` AS STRING) = ${sqlString(and.value)}` : "";
+  return base.replace(/ LIMIT /, ` WHERE CAST(\`${column}\` AS STRING) = ${sqlString(value)}${extra} LIMIT `);
 }
 
 export interface DrillRows extends SampleRows {
@@ -202,19 +214,28 @@ export interface DrillRows extends SampleRows {
   candidates: DrillTable[];
 }
 
-export async function readDrillRows(hop: Hop, value: string, offset: number, pick?: string): Promise<DrillRows | { mode: "snapshot"; reason: string } | null> {
+export async function readDrillRows(
+  hop: Hop,
+  value: string,
+  offset: number,
+  pick?: string,
+  opts: { fpr?: string; prefer?: DrillPrefer } = {},
+): Promise<DrillRows | { mode: "snapshot"; reason: string } | null> {
   const cat = catalog();
   const like = sqlString(`${registry().replace(/[%_]/g, (m) => `\\${m}`)}%`);
-  const names = HOP_COLUMNS[hop].map(sqlString).join(", ");
+  const wanted: string[] = [...HOP_COLUMNS[hop], ...(opts.fpr ? HOP_COLUMNS.fpr : [])];
+  const names = [...new Set(wanted)].map(sqlString).join(", ");
   const cols = await runStatement(
     `SELECT table_schema, table_name, column_name FROM ${cat}.information_schema.columns WHERE table_schema LIKE ${like} AND lower(column_name) IN (${names})`,
     1000,
   );
   if (cols.mode !== "live") return cols;
-  const candidates = rankDrillTables(hop, cols.rows);
+  const candidates = rankDrillTables(hop, cols.rows, opts.prefer);
   const chosen = candidates.find((c) => c.table === pick) ?? candidates[0];
   if (!chosen) return { table: "", offset: 0, columns: [], rows: [], more: false, column: "", value, statement: "", candidates };
-  const sql = drillStatement(cat, chosen.table, chosen.column, value, offset);
+  // The posting rule narrows the rows only where the chosen table carries a rule column; elsewhere it is ignored.
+  const fprCol = opts.fpr ? rankDrillTables("fpr", cols.rows).find((c) => c.table === chosen.table)?.column : undefined;
+  const sql = drillStatement(cat, chosen.table, chosen.column, value, offset, fprCol && opts.fpr ? { column: fprCol, value: opts.fpr } : undefined);
   if (!sql) return null;
   const r = await runStatement(sql, SAMPLE_ROWS + 1);
   if (r.mode !== "live") return r;

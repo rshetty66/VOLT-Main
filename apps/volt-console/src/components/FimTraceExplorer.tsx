@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { streamRun } from "../api";
 import { errText } from "../netGuard";
+import { ZoomPane } from "./ZoomPane";
 import { applyEvent, newRun, type Run } from "../runState";
 import { lineageStages, traceColumn, traceHeadline, type LineageRow, type RowKey } from "../../shared/bankingEvents";
 import { ErrorState, Skeleton } from "./PageState";
@@ -116,7 +117,7 @@ function DrillPanel({ data, stage, value, scope }: { data: BankingData; stage: S
               <button className="bv-more" disabled={page.offset === 0} onClick={() => setOffset(Math.max(0, offset - 8))}>‹ Prev</button>
               <button className="bv-more" disabled={!page.more} onClick={() => setOffset(offset + 8)}>Next ›</button>
             </>
-          ) : busy ? "reading live from Databricks…" : `${snap.rows.length} lineage rows · ${n0(snap.journals)} journals · top 10 by journals`}
+          ) : busy ? "reading live from Databricks…" : "snapshot lineage rows, largest first"}
         </span>
       </h2>
       {showLive ? (
@@ -241,23 +242,23 @@ export function TraceExplorerView({ data, event }: { data: BankingData; event?: 
   const [hop, setHop] = useState<{ key: RowKey; value: string } | null>(null);
   const [wide, setWide] = useState<RowKey | null>(null);
   const [exc, setExc] = useState(false);
+  const [big, setBig] = useState(false);
   // Under 1400px wide the columns show 4 values (3 page columns elsewhere), so the rows behind the hop stay in view.
   const perCol = useColumns() === 3 ? 4 : 5;
   if (!cur || !stages.length)
     return <div className="bd-empty"><b>No lineage rows in the Databricks snapshot yet.</b><p>Once the lineage table has rows, every business event can be traced here hop by hop.</p></div>;
-  const journals = traced.reduce((t, r) => t + r.journals, 0);
   const defKey: RowKey = stages.some((s) => s.key === "account_name") ? "account_name" : stages[0].key;
   const top = (k: RowKey) => traceColumn(rows, k, traced, 1)[0]?.value ?? "";
   const sel = hop && stages.some((s) => s.key === hop.key) ? hop : { key: defKey, value: top(defKey) };
   const selStage = stages.find((s) => s.key === sel.key)!;
   const open = (k: RowKey, v: string) => { setHop({ key: k, value: v }); setExc(false); };
   return (
-    <div className="dl">
+    <div className={`dl${big ? " big" : ""}`}>
       <Headline page="Data lineage" asOf={data.generated} text={traceHeadline(cur, traced, stages.length, data.outside)} />
       <div className="bv-filters">
         <label className="bv-sel">Trace
           <select value={cur} onChange={(e) => { setPick(e.target.value); setHop(null); setWide(null); }} aria-label="Business event to trace">
-            {events.map(([e, j]) => <option key={e} value={e}>{e} · {n0(j)} journals</option>)}
+            {events.map(([e]) => <option key={e} value={e}>{e}</option>)}
           </select>
         </label>
         <label className="bv-sel">Segment
@@ -266,17 +267,19 @@ export function TraceExplorerView({ data, event }: { data: BankingData; event?: 
             {segments.map((s) => <option key={s}>{s}</option>)}
           </select>
         </label>
-        <span className="bd-chip info">{n0(journals)} journals on this path · {traced.length} lineage rows</span>
         {data.outside > 0 ? (
           <button className={`bd-chip bad dl-exc-chip${exc ? " on" : ""}`} onClick={() => setExc(!exc)} aria-pressed={exc}>
-            <i aria-hidden="true">!</i>{data.outside} journal{data.outside === 1 ? "" : "s"} outside lineage · {exc ? "back to rows" : "open"}
+            <i aria-hidden="true">!</i>Lineage break · {exc ? "back to rows" : "open"}
           </button>
         ) : (
-          <span className="bd-chip ok"><i aria-hidden="true">✓</i>All journals in lineage</span>
+          <span className="bd-chip ok"><i aria-hidden="true">✓</i>Every journal traces to a rule</span>
         )}
       </div>
       <section className="bv-sec dl-trace" aria-label="Lineage, hop by hop">
-        <h2>Lineage, hop by hop <span>number = journals · gold = this event's path · gold outline = the hop you opened · select any value to see its rows</span></h2>
+        <h2>Lineage, hop by hop <span>gold = this event's path · gold outline = the hop you opened · select any value to see its rows</span>
+          <button className="bd-btn ghost dl-expand" onClick={() => setBig(!big)} aria-pressed={big}>{big ? "Show the hops" : "Expand rows"}</button>
+        </h2>
+        <ZoomPane label="Lineage hops" className="dl-zoom">
         <div className="dl-cols" style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(0, 1fr))` }}>
           {stages.map((s, i) => {
             const all = wide === s.key;
@@ -289,9 +292,8 @@ export function TraceExplorerView({ data, event }: { data: BankingData; event?: 
                   {nodes.map((x) => {
                     const isOpen = !exc && sel.key === s.key && sel.value === x.value;
                     return (
-                      <button key={x.value} className={`dl-node${x.on ? " on" : ""}${isOpen ? " open" : ""}`} onClick={() => open(s.key, x.value)} aria-pressed={isOpen} title={`${x.value} · ${n0(x.journals)} journals${x.on ? " on this path" : ""}`}>
+                      <button key={x.value} className={`dl-node${x.on ? " on" : ""}${isOpen ? " open" : ""}`} onClick={() => open(s.key, x.value)} aria-pressed={isOpen} title={`${x.value}${x.on ? " · on this path" : ""}`}>
                         <b>{x.value || "—"}</b>
-                        <small>{n0(x.journals)}</small>
                         {x.on && i < stages.length - 1 && <span className="dl-arrow" aria-hidden="true">→</span>}
                       </button>
                     );
@@ -306,6 +308,7 @@ export function TraceExplorerView({ data, event }: { data: BankingData; event?: 
             );
           })}
         </div>
+        </ZoomPane>
       </section>
       <div className="dl-bottom">
         {exc ? (
@@ -313,7 +316,7 @@ export function TraceExplorerView({ data, event }: { data: BankingData; event?: 
         ) : (
           <DrillPanel data={data} stage={selStage} value={sel.value} scope={traced.some((r) => r[sel.key] === sel.value) ? traced : rows} />
         )}
-        <LineageAssistant context={`business event "${cur}" (${n0(journals)} journals${segment ? `, segment ${segment}` : ""}); open hop: ${selStage.label} = ${sel.value}`} />
+        <LineageAssistant context={`business event "${cur}"${segment ? ` (segment ${segment})` : ""}; open hop: ${selStage.label} = ${sel.value}`} />
       </div>
     </div>
   );

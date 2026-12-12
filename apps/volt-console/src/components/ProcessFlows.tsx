@@ -3,6 +3,7 @@ import { getJSON } from "../api";
 import { friendlyError, type FriendlyError } from "../netGuard";
 import { ErrorState, Skeleton } from "./PageState";
 import { AGENTIC_LANE, type ProcessFlow, type ProcessStage, type ProcessTask } from "../../shared/processFlow";
+import { ZoomPane } from "./ZoomPane";
 
 /** Lanes for one state: the owner roles in the current state; in the future state the Agentic AI lane comes first. */
 export function lanesOf(tasks: ProcessTask[], future: boolean): string[] {
@@ -239,6 +240,7 @@ export function CloseAgentFlow({ flow, cursor }: { flow: ProcessFlow; cursor: nu
     <div className="pf-row">
       <section className="wb-sec">
         <h2>Agentic close flow <span>one agent per stage, people at the checkpoints</span></h2>
+        <ZoomPane label="Agentic close flow" className="pf-zoom">
         <svg className="wb-flow pf-flow" viewBox={`0 0 ${W} 100`} role="img" aria-label="Agents hand the close from stage to stage">
           {st.slice(1).map((s, k) => {
             const a = x(k) + R, b = x(k + 1) - R, m = (a + b) / 2, up = k % 2 === 0;
@@ -263,6 +265,7 @@ export function CloseAgentFlow({ flow, cursor }: { flow: ProcessFlow; cursor: nu
             </g>
           ))}
         </svg>
+        </ZoomPane>
         <div className="wb-humans">
           <span className="wb-lbl hum">Human checkpoints</span>
           {HUMANS.map((h) => <span key={h} className="wb-hum">◉ {h}</span>)}

@@ -69,7 +69,11 @@ describe("v19: events are visual, every event named (Rakesh 2026-12-10: \"I cann
     const html = renderToStaticMarkup(<BusinessEventsView data={data} />);
     expect(html.match(/class="bm-ev/g)).toHaveLength(events.size);
     expect(html).not.toMatch(/<table/);
-    expect(html).toContain("How it posts");
+    // Rakesh 2026-12-12: the posting chain lives on Ledger design only; this inspector says who raises the event.
+    expect(html).not.toContain("How it posts");
+    expect(html).toContain("Raised by");
+    expect(html).toContain("Products using it");
+    expect(html).toMatch(/Rows behind &quot;/);
     const c = sourceColours(rows);
     expect(c.size).toBe(new Set(rows.map((r) => r.src)).size);
     expect([...c.values()].join(" ")).not.toMatch(/#(f472b6|e879f9|de7fa0|ec4899|d946ef)/i);
@@ -141,15 +145,20 @@ describe("board-ready events pages (spec screen 2, 2026-12-11)", () => {
   const d: BankingData = { generated: "2026-12-07 14:44", rows: toRows(snap2.lineage.flows, snap2.coverage.rows), stages: null, gates: [], outside: 1, accounts: 102 };
 
   it("leads each page with a one-sentence headline carrying its main number", () => {
-    expect(renderToStaticMarkup(<BusinessEventsView data={d} />)).toMatch(/<h1 class="bd-headline">\d+ business events from \d+ source systems create [\d,]+ journals; [^<]+ is the largest at [\d,]+\.<\/h1>/);
-    expect(renderToStaticMarkup(<AccountingEventsView data={d} />)).toMatch(/<h1 class="bd-headline">\d+ business events post through \d+ rules to \d+ of 102 GL accounts\.<\/h1>/);
+    // A business message, never a count of events or journals (Rakesh 2026-12-12).
+    const be = renderToStaticMarkup(<BusinessEventsView data={d} />);
+    expect(be).toMatch(/<h1 class="bd-headline">[^<]+ raises \d+% of the bank&#x27;s accounting activity; [^<]+ is the busiest business event, on the [^<]+ line\.<\/h1>/);
+    const ae = renderToStaticMarkup(<AccountingEventsView data={d} />);
+    expect(ae).toMatch(/<h1 class="bd-headline">\d+ posting rules land on \d+ of 102 GL accounts; [^<]+ takes the largest share of activity \(\d+%\)\.<\/h1>/);
+    for (const h of [be, ae]) expect(h.match(/<h1[^>]*>[^<]*<\/h1>/)![0]).not.toMatch(/\d[\d,]* (journals|business events)/);
   });
 
   it("gives every KPI a so-what and offers the smaller events as one expandable row", () => {
     const html = renderToStaticMarkup(<AccountingEventsView data={d} />);
-    expect(html).toMatch(/of \d+ carry 80% of journals/);
-    expect(html).toContain("1 journal outside lineage");
-    expect(html).toMatch(/\+\d+ smaller events · show all/);
+    expect(html).toMatch(/of \d+ carry 80% of activity/);
+    expect(html).toContain("A journal has no posting rule");
+    expect(html).toContain("Show all events");
+    expect(html).not.toMatch(/>Journals<|>Business events<\/small>/);
     expect(html).not.toContain("…");
   });
 
