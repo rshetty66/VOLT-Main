@@ -827,6 +827,7 @@ const RunBody = z.object({
   opus: z.boolean().optional(),
   review: z.boolean().optional(),
   knowledge: z.boolean().optional(),
+  web: z.boolean().optional(),
   engine: z.enum(ENGINES).optional(),
   templateId: z.string().max(32).optional(),
   scope: scopeSchema.optional(),

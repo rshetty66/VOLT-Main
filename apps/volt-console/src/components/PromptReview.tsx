@@ -13,7 +13,7 @@ interface Props {
   onAttach: () => void;
   disabled: boolean;
   /** Sends the final prompt, with the knowledge base choice made on this screen. */
-  onSend: (text: string, opts: { knowledge: boolean }) => void;
+  onSend: (text: string, opts: { knowledge: boolean; web: boolean }) => void;
   onSendOriginal: () => void;
   onCancel: () => void;
 }
@@ -203,7 +203,7 @@ export function PromptReview({ original, tailored: first, files, reading, onAtta
         <button className="btn ghost" onClick={reset}>Reset examples</button>
         <button className="btn ghost" onClick={onCancel}>Cancel</button>
         <button className="btn" disabled={disabled} onClick={onSendOriginal}>Skip all, send my original</button>
-        <button className="btn primary" disabled={disabled || !text.trim()} onClick={() => onSend(finalText, { knowledge: extras.knowledge })}><Icon name="send" size={14} /> Send prompt</button>
+        <button className="btn primary" disabled={disabled || !text.trim()} onClick={() => onSend(finalText, { knowledge: extras.knowledge, web: extras.web })}><Icon name="send" size={14} /> Send prompt</button>
       </div>
     </div>
   );
