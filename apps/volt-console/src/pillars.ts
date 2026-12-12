@@ -60,7 +60,7 @@ export const NAV: NavGroup[] = [
       { id: "events", label: "Business events", full: "What happens in the bank, which system raises it, and the journals it creates", view: "events", icon: "analytics", also: [] },
       { id: "accounting", label: "Accounting events", full: "How each business event posts: rule, debit, credit and statement line", view: "accounting", icon: "ledger", also: [] },
       { id: "fim", label: "Data lineage", full: "Trace a business event from source to segment and open the rows behind any hop; the VOLT assistant sits here", view: "fim", icon: "ledger", also: [] },
-      { id: "close", label: "Close", full: "The close, current and future state, with agent telemetry and the approvals inbox", view: "process", icon: "workflows", also: ["telemetry", "approvals"] },
+      { id: "close", label: "Close", full: "The close, current and future state, open breaks, period variance, agent telemetry and the approvals inbox", view: "process", icon: "workflows", also: ["breaks", "variance", "telemetry", "approvals"] },
       { id: "flows", label: "Agent studio", full: "Agent readiness by finance area, capability map, architecture, lifecycle and operating model", view: "architect", icon: "templates", also: [] },
     ],
     soon: ["Insurance", "Asset management"],

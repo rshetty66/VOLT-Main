@@ -22,6 +22,7 @@
  *   GET /api/finance/schema/rows         one page of a finance-model table's rows (?table=schema.table&offset=n)
  *   GET /api/finance/lineage/rows        rows behind one lineage hop (?hop=account|fpr|arc|segment|product&value=&offset=&table=&fpr=&prefer=journal|instrument)
  */
+import { breakRegister, type BreakSource } from "../shared/closeBreaks.js";
 import fs from "node:fs";
 import path from "node:path";
 import express from "express";
@@ -429,6 +430,11 @@ export const financeRouter = () => {
   router.get("/fx", requireSnapshot, (_req, res) => {
     const fx = snapshot!.fx;
     res.json({ generated: snapshot!.generated, ...fx });
+  });
+
+  // Close > Breaks: real breaks only, derived from the reads above (shared/closeBreaks.ts).
+  router.get("/breaks", requireSnapshot, (_req, res) => {
+    res.json(breakRegister(snapshot! as unknown as BreakSource));
   });
 
   router.get("/close", requireSnapshot, (_req, res) => {
