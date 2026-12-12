@@ -184,6 +184,16 @@ export type StatementResult = {
   truncated: boolean;
 };
 
+/**
+ * Pure: the Statement Execution API's own reason for an HTTP error ({ error_code, message }), cut to one line, or "".
+ * An HTTP 400 alone does not say whether the SQL, the warehouse id or a parameter was rejected.
+ */
+export function apiReason(body: { error_code?: string; message?: string } | null): string {
+  if (!body) return "";
+  const text = [body.error_code, body.message].filter(Boolean).join(": ").replace(/\s+/g, " ").trim();
+  return text ? ` (${text.length > 300 ? `${text.slice(0, 299)}…` : text})` : "";
+}
+
 export async function runStatement(statement: string, limit = 100): Promise<StatementResult | { mode: "snapshot"; reason: string }> {
   const status = warehouseStatus();
   if (!status.configured) return { mode: "snapshot", reason: status.reason };
@@ -208,13 +218,15 @@ export async function runStatement(statement: string, limit = 100): Promise<Stat
   });
 
   const body = json as {
+    error_code?: string;
+    message?: string;
     status?: { state?: string; error?: { message?: string } };
     manifest?: { schema?: { columns?: { name: string }[] } };
     result?: { data_array?: unknown[][] };
   } | null;
 
   if (code >= 400 || !body) {
-    throw Object.assign(new Error(`the warehouse refused the statement: HTTP ${code}`), { status: 502 });
+    throw Object.assign(new Error(`the warehouse refused the statement: HTTP ${code}${apiReason(body)}`), { status: 502 });
   }
   if (body.status?.state === "FAILED") {
     throw Object.assign(new Error(body.status.error?.message ?? "the statement failed"), { status: 502 });

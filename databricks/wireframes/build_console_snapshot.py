@@ -7,7 +7,7 @@ loads at start.
     DATABRICKS_CONFIG_PROFILE=my-profile python build_console_snapshot.py \
         --out /c/PRT/.../apps/volt-console/server/knowledge/finance/finance.json
 
-Sections: coverage, events, lineage, fx, close, gaap, r2r, lifecycle. Every figure is a
+Sections: coverage, events, lineage, fx, close, gaap, r2r, lifecycle, schema. Every figure is a
 query against workspace.registry*, registry_r2r, registry_fx, registry_close,
 registry_gaap; nothing is typed in here.
 """
@@ -114,6 +114,24 @@ SELECT count(DISTINCT arc_id) AS rules,
 FROM workspace.registry_gaap.fact_gaap_delta
 """
 R2R_GATES = "SELECT gate, status, detail FROM workspace.registry_r2r.ops_r2r_gate_results ORDER BY gate"
+# Schema map (Data lineage > Schema map): the same reads the console makes live (server/schemaMap.ts readSchemaMap),
+# stored so the map opens from the snapshot. First 6 columns of each table, plus key columns further along.
+SCHEMA_WHERE = "table_schema LIKE 'registry%' AND table_name NOT LIKE 'ops\\_%'"
+SCHEMA_COLUMNS = f"""
+SELECT table_schema, table_name, column_name, data_type FROM workspace.information_schema.columns
+WHERE {SCHEMA_WHERE} AND (ordinal_position <= 6 OR column_name RLIKE '(_id|_code)$')
+ORDER BY table_schema, table_name, ordinal_position
+"""
+SCHEMA_COUNTS = f"""
+SELECT table_schema, table_name, count(*) AS n FROM workspace.information_schema.columns
+WHERE {SCHEMA_WHERE} GROUP BY table_schema, table_name
+"""
+SCHEMA_EDGES = """
+SELECT DISTINCT source_table_full_name AS source, target_table_full_name AS target
+FROM system.access.table_lineage
+WHERE target_table_catalog = 'workspace' AND source_table_full_name IS NOT NULL
+  AND event_date >= date_sub(current_date(), 90)
+"""
 
 
 def connect():
@@ -201,6 +219,18 @@ def build(q):
     }
     lifecycle["stages"] = [{"id": a, "stage": b} for a, b in lifecycle["stages"]]
 
+    schema = {
+        "columns": [{"table_schema": r[0], "table_name": r[1], "column_name": r[2], "data_type": r[3]}
+                    for r in q(SCHEMA_COLUMNS)],
+        "counts": [{"table_schema": r[0], "table_name": r[1], "n": i(r[2])} for r in q(SCHEMA_COUNTS)],
+        "edges": [],
+    }
+    try:
+        schema["edges"] = [{"source": r[0], "target": r[1]} for r in q(SCHEMA_EDGES)]
+    except Exception:
+        # Lineage system tables need their own grant; the tables still draw without lineage links.
+        pass
+
     return {
         "generated": time.strftime("%Y-%m-%d %H:%M"),
         "catalog": "workspace",
@@ -243,6 +273,7 @@ def build(q):
         "gaap": {"totals": gaap, "gates": gates(q, GAAP_GATES)},
         "r2r": {"gates": gates(q, R2R_GATES)},
         "lifecycle": lifecycle,
+        "schema": schema,
     }
 
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { getJSON } from "../api";
-import { errText } from "../netGuard";
+import { errText, friendlyError } from "../netGuard";
 import {
   defaultFocus,
   findPath,
@@ -21,8 +21,10 @@ import { ZoomPane } from "./ZoomPane";
  * FIM & lineage > Schema map as a join explorer (wireframe v16, Rakesh 2026-12-10: "not readable, show links, what is
  * the purpose"). One focus table in the middle with its columns; tables it reads from on the left and tables built
  * from it on the right, each saying which columns join them. Click a table to walk the next hop. Every card and link
- * is read live from Unity Catalog through /api/finance/schema; no table is named in this file. Under the graph, the
- * focus table's real rows, a page at a time, from /api/finance/schema/rows ("tables drill should show data").
+ * comes from /api/finance/schema; no table is named in this file. Snapshot first (Rakesh 2026-12-12): the map draws
+ * from the copy the snapshot builder stored, and reads Unity Catalog only when he presses Render live data. Under the
+ * graph, the focus table's real rows, a page at a time, from /api/finance/schema/rows ("tables drill should show
+ * data"); those are a live read, so in snapshot mode they wait for the same button.
  */
 interface RowsPage {
   columns: string[];
@@ -32,24 +34,24 @@ interface RowsPage {
 }
 const ROW_COLS = 9; // columns that fit the strip; link columns first
 
-export function SampleRows({ table, first }: { table: string; first: Set<string> }) {
+export function SampleRows({ table, first, live = true, onLive }: { table: string; first: Set<string>; live?: boolean; onLive?: () => void }) {
   const [offset, setOffset] = useState(0);
   const [page, setPage] = useState<RowsPage | null>(null);
   const [error, setError] = useState("");
   useEffect(() => setOffset(0), [table]);
   useEffect(() => {
-    if (!table) return;
-    let live = true;
+    if (!table || !live) return;
+    let on = true;
     setPage(null);
     setError("");
     getJSON<RowsPage>(`/api/finance/schema/rows?table=${encodeURIComponent(table)}&offset=${offset}`).then(
-      (p) => live && setPage(p),
-      (e) => live && setError(errText(e)),
+      (p) => on && setPage(p),
+      (e) => on && setError(errText(e)),
     );
     return () => {
-      live = false;
+      on = false;
     };
-  }, [table, offset]);
+  }, [table, offset, live]);
   const cols = page ? [...page.columns].sort((a, b) => Number(first.has(b)) - Number(first.has(a))).slice(0, ROW_COLS) : [];
   const cell = (v: unknown) => (v === null || v === undefined ? "–" : String(v));
   return (
@@ -66,8 +68,12 @@ export function SampleRows({ table, first }: { table: string; first: Set<string>
           <button disabled={!page?.more} onClick={() => setOffset(offset + 8)} aria-label="Next rows">Next ›</button>
         </span>
       </div>
-      {error ? (
-        <div className="sx-more-t">The rows could not be read: {error}</div>
+      {!live ? (
+        <div className="sx-more-t">
+          Rows are read live from Databricks. {onLive && <button className="bd-btn ghost sx-live-btn" onClick={onLive}>Render live data</button>}
+        </div>
+      ) : error ? (
+        <div className="sx-more-t">{friendlyError(new Error(error)).title} The rows of this table could not be read.</div>
       ) : !page ? (
         <div className="sx-more-t">Reading rows from Databricks…</div>
       ) : !page.rows.length ? (
@@ -88,6 +94,8 @@ export function SampleRows({ table, first }: { table: string; first: Set<string>
   );
 }
 interface SchemaMapData {
+  mode: "live" | "snapshot";
+  generated?: string;
   catalog: string;
   schemas: string[];
   tables: XTable[];
@@ -98,20 +106,90 @@ const PAL = ["#38bdf8", "#4ade80", "#2dd4bf", "#a78bfa", "#f5c542", "#fb923c", "
 const SIDE = 5; // cards per side before "+N more"
 const VW = 860, VH = 470, CW = 200, CH = 66, FX = 330, FW = 200;
 
+/** Pure: the warehouse's own reason from a failed live read ("... (Unity Catalog did not answer)" plus its detail). */
+export function liveFailure(e: unknown): { title: string; detail: string } {
+  const msg = e instanceof Error ? e.message : String(e);
+  const detail = /\((.*)\)\s*$/.exec(msg)?.[1] ?? "";
+  const f = friendlyError(e);
+  return {
+    title: f.kind === "auth" ? f.title : "Couldn't read the tables live from Unity Catalog.",
+    detail: detail.replace(/^(Unity Catalog did not answer|The SQL warehouse is not connected):?\s*/i, ""),
+  };
+}
+
 export function FimSchemaMap() {
   const [data, setData] = useState<SchemaMapData | null>(null);
-  const [error, setError] = useState("");
+  const [none, setNone] = useState("");
+  const [live, setLive] = useState(false);
+  const [failed, setFailed] = useState<{ title: string; detail: string } | null>(null);
+  const [showWhy, setShowWhy] = useState(false);
   const [focus, setFocus] = useState("");
   const [trail, setTrail] = useState<string[]>([]);
   const [link, setLink] = useState<XJoin | null>(null);
   const [q, setQ] = useState("");
   const [target, setTarget] = useState("");
+  const [busy, setBusy] = useState(true);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
-    getJSON<SchemaMapData>("/api/finance/schema").then(setData, (e) => setError(errText(e)));
-  }, []);
+    let on = true;
+    setBusy(true);
+    setFailed(null);
+    getJSON<SchemaMapData | { mode: "none"; reason: string }>(`/api/finance/schema${live ? "?live=1" : ""}`).then(
+      (d) => {
+        if (!on) return;
+        setBusy(false);
+        if (d.mode === "none") {
+          setNone(d.reason);
+          setData(null);
+        } else setData(d);
+      },
+      (e) => {
+        if (!on) return;
+        setBusy(false);
+        setFailed(liveFailure(e));
+      },
+    );
+    return () => {
+      on = false;
+    };
+  }, [live, tick]);
   const counts = useMemo(() => linkCounts(data?.joins ?? []), [data]);
-  if (error) return <div className="empty">The schema map reads Unity Catalog live and could not: {error}</div>;
-  if (!data) return <div className="empty">Reading tables and joins from Unity Catalog…</div>;
+  const source = (
+    <div className="sx-source" role="status">
+      <span className={`st-pill${live && data?.mode === "live" ? " g" : ""}`}>
+        {live && data?.mode === "live" ? "Live from Unity Catalog" : `Snapshot${data?.generated ? ` ${data.generated}` : ""}`}
+      </span>
+      {live ? (
+        <button className="bd-btn ghost sx-live-btn" onClick={() => setLive(false)}>Back to snapshot</button>
+      ) : (
+        <button className="bd-btn ghost sx-live-btn" onClick={() => setLive(true)}>Render live data</button>
+      )}
+    </div>
+  );
+  if (busy && !data) return <div className="empty">{live ? "Reading tables and joins from Unity Catalog…" : "Opening the schema snapshot…"}</div>;
+  if (failed && (!data || live)) {
+    return (
+      <div className="bd bd-state sx-state" role="alert">
+        <h1 className="bd-headline">{failed.title}</h1>
+        <p className="bd-sub">{data ? "The snapshot map is still available." : "The snapshot has no copy of the tables yet, so there is nothing to show until the live read works."}</p>
+        <div className="sx-state-act">
+          <button className="bd-btn" onClick={() => setTick((n) => n + 1)}>Retry</button>
+          {data && <button className="bd-btn" onClick={() => setLive(false)}>Back to snapshot</button>}
+          {failed.detail && <button className="bd-btn ghost" onClick={() => setShowWhy((v) => !v)}>{showWhy ? "Hide" : "Show"} what the warehouse said</button>}
+        </div>
+        {showWhy && failed.detail && <p className="sx-why">{failed.detail}</p>}
+      </div>
+    );
+  }
+  if (!data) {
+    return (
+      <div className="bd bd-state sx-state">
+        <h1 className="bd-headline">The schema map isn't in this snapshot yet.</h1>
+        <p className="bd-sub">{none || "Render live data reads the tables from Unity Catalog."} The next snapshot refresh stores them, so the map opens without Databricks.</p>
+        <div className="sx-state-act"><button className="bd-btn" onClick={() => setLive(true)}>Render live data</button></div>
+      </div>
+    );
+  }
 
   const byKey = new Map(data.tables.map((t) => [keyOf(t), t]));
   const color = (schema: string) => PAL[Math.max(0, data.schemas.indexOf(schema)) % PAL.length];
@@ -219,6 +297,7 @@ export function FimSchemaMap() {
           <h1>How tables connect</h1>
           <span className="st-pill g">{reads.length + builds.length} links on this table</span>
           <span className="st-pill">{data.tables.length} tables · {data.joins.length} links in {data.catalog}</span>
+          {source}
         </div>
         <div className="sx-purpose">Pick a table. Left: tables it reads from. Right: tables built from it. Each line says which columns join them.</div>
         <div className="sx-crumb">
@@ -260,7 +339,7 @@ export function FimSchemaMap() {
           </svg>
           </ZoomPane>
         </div>
-        <SampleRows table={cur} first={linkCols} />
+        <SampleRows table={cur} first={linkCols} live={live && data.mode === "live"} onLive={() => setLive(true)} />
         <div className="sx-path">
           <b>Find a path</b> from <span className="st-pill">{cur.split(".").pop()}</span> to
           <select value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Path target">

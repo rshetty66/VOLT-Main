@@ -10,6 +10,8 @@
 import { runStatement, sqlString } from "./warehouse.js";
 
 const catalog = (): string => process.env.VOLT_DATABRICKS_CATALOG?.trim() || "workspace";
+/** A catalog name as a quoted identifier, so a name with a hyphen or other non-word character still parses. */
+export const quoteIdent = (name: string): string => `\`${name.replace(/`/g, "``")}\``;
 const registry = (): string => process.env.VOLT_DATABRICKS_SCHEMA?.trim() || "registry";
 
 /** First columns read per table; key columns (`*_id`, `*_code`) are read wherever they sit. */
@@ -32,7 +34,9 @@ export interface SchemaJoin {
   kind: "lineage" | "key";
 }
 export interface SchemaMap {
-  mode: "live";
+  /** live: read from Unity Catalog just now. snapshot: the copy the snapshot builder stored (generated = when). */
+  mode: "live" | "snapshot";
+  generated?: string;
   catalog: string;
   schemas: string[];
   tables: SchemaTable[];
@@ -93,8 +97,21 @@ export function buildSchemaMap(cat: string, columns: Row[], counts: Row[], edges
   return { mode: "live", catalog: cat, schemas: [...new Set(tables.map((t) => t.schema))], tables, joins };
 }
 
+/** The rows the snapshot builder stores for the schema map (same reads as readSchemaMap), so it draws without a warehouse. */
+export interface SchemaSnapshot {
+  columns: Row[];
+  counts: Row[];
+  edges: Row[];
+}
+
+/** Pure: the schema map from the snapshot's stored rows, or null when the snapshot has none. */
+export function snapshotSchemaMap(cat: string, generated: string, rows: SchemaSnapshot | undefined): SchemaMap | null {
+  if (!rows || !rows.columns?.length) return null;
+  return { ...buildSchemaMap(cat, rows.columns, rows.counts ?? [], rows.edges ?? []), mode: "snapshot", generated };
+}
+
 export async function readSchemaMap(): Promise<SchemaMap | { mode: "snapshot"; reason: string }> {
-  const cat = catalog();
+  const cat = quoteIdent(catalog());
   const like = sqlString(`${registry().replace(/[%_]/g, (m) => `\\${m}`)}%`);
   const where = `table_schema LIKE ${like} AND table_name NOT LIKE 'ops\\_%'`;
   const cols = await runStatement(
@@ -115,14 +132,14 @@ export async function readSchemaMap(): Promise<SchemaMap | { mode: "snapshot"; r
   let edges: Row[] = [];
   try {
     const e = await runStatement(
-      `SELECT DISTINCT source_table_full_name AS source, target_table_full_name AS target FROM system.access.table_lineage WHERE target_table_catalog = ${sqlString(cat)} AND source_table_full_name IS NOT NULL AND event_date >= date_sub(current_date(), 90)`,
+      `SELECT DISTINCT source_table_full_name AS source, target_table_full_name AS target FROM system.access.table_lineage WHERE target_table_catalog = ${sqlString(catalog())} AND source_table_full_name IS NOT NULL AND event_date >= date_sub(current_date(), 90)`,
       1000,
     );
     if (e.mode === "live") edges = e.rows;
   } catch {
     // Lineage system tables need their own grant; the tables still draw without joins.
   }
-  return buildSchemaMap(cat, [...cols.rows, ...(keys.mode === "live" ? keys.rows : [])], counts.mode === "live" ? counts.rows : [], edges);
+  return buildSchemaMap(catalog(), [...cols.rows, ...(keys.mode === "live" ? keys.rows : [])], counts.mode === "live" ? counts.rows : [], edges);
 }
 
 /** Rows shown per page when a table is drilled into. */

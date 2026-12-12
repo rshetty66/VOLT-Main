@@ -15,12 +15,42 @@ describe("GET /api/finance/schema on a failing warehouse", () => {
     setTransport(null);
     delete process.env.DATABRICKS_HOST; delete process.env.DATABRICKS_TOKEN; delete process.env.DATABRICKS_WAREHOUSE_ID;
   });
+  it("names the API's own reason when the warehouse answers HTTP 400 (Rakesh, 2026-12-12)", async () => {
+    setTransport(async () => ({ status: 400, json: { error_code: "INVALID_PARAMETER_VALUE", message: "Catalog 'workspace' is not accessible" } }));
+    const app = express().use("/api/finance", financeRouter());
+    const server = app.listen(0);
+    try {
+      const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/finance/schema?live=1`);
+      expect(r.status).toBe(424);
+      const body = (await r.json()) as { error: string };
+      expect(body.error).toBe("Unity Catalog did not answer: the warehouse refused the statement: HTTP 400 (INVALID_PARAMETER_VALUE: Catalog 'workspace' is not accessible)");
+    } finally {
+      server.close();
+    }
+  });
+
+  it("opens from the snapshot by default and never calls the warehouse for it", async () => {
+    let calls = 0;
+    setTransport(async () => { calls++; return { status: 400, json: null }; });
+    const app = express().use("/api/finance", financeRouter());
+    const server = app.listen(0);
+    try {
+      const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/finance/schema`);
+      expect(r.status).toBe(200);
+      const body = (await r.json()) as { mode: string };
+      expect(["snapshot", "none"]).toContain(body.mode);
+      expect(calls).toBe(0);
+    } finally {
+      server.close();
+    }
+  });
+
   it("puts the warehouse's message in the error the screen shows", async () => {
     setTransport(async () => ({ status: 200, json: { status: { state: "FAILED", error: { message: "[INSUFFICIENT_PERMISSIONS] USE CATALOG on workspace" } } } }));
     const app = express().use("/api/finance", financeRouter());
     const server = app.listen(0);
     try {
-      const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/finance/schema`);
+      const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/finance/schema?live=1`);
       expect(r.status).toBe(424);
       const body = (await r.json()) as { error: string };
       expect(body.error).toBe("Unity Catalog did not answer: [INSUFFICIENT_PERMISSIONS] USE CATALOG on workspace");
