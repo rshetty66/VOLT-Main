@@ -944,7 +944,8 @@ def _channel_for(product: str, n: int) -> str:
     if product in ("TRADE_SEC", "REPO_GOV"):
         return ("ELECTRONIC_MARKETS", "VOICE_BROKER")[n % 2]
     fam = PRODUCT_BY_CODE[product][2]
-    pool = CHANNELS.get(fam, ("DIGITAL",))
+    # A HELOC is secured on the home and sold like a mortgage, though it is a LOAN-family product.
+    pool = CHANNELS["MORTGAGE"] if product == "HELOC" else CHANNELS.get(fam, ("DIGITAL",))
     return pool[n % len(pool)]
 
 
@@ -953,8 +954,9 @@ def _customer_for(c: dict) -> tuple[str, str, str]:
     fam, prod = c["family"], c["product"]
     if prod == "CASA_NOSTRO":
         return ("BANK", "bank", "CORRESPONDENT")
-    if fam in ("MORTGAGE", "CASA", "TERM_DEPOSIT", "CARD") or prod == "LOAN_RETAIL":
-        role = "BORROWER" if fam == "MORTGAGE" or prod == "LOAN_RETAIL" else "CUSTOMER"
+    retail_loan = prod in ("LOAN_RETAIL", "HELOC", "RLOC")   # retail lending: individuals, not corporates
+    if fam in ("MORTGAGE", "CASA", "TERM_DEPOSIT", "CARD") or retail_loan:
+        role = "BORROWER" if fam == "MORTGAGE" or retail_loan else "CUSTOMER"
         seg = ("retail", "mass_affluent", "affluent", "retail")[c["sk"] % 4]
         return ("INDIVIDUAL", seg, role)
     if prod == "LOAN_CORP":

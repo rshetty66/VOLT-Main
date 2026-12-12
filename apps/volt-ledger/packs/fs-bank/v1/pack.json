@@ -28,7 +28,7 @@
     "map_rules": {
       "what": "Which GL account each balance type of each product posts to",
       "path": "packs/fs-bank/v1/map_rules.json",
-      "sha256": "7111df9e70a827be9f4e5f4e01443d4f4ea7d3b48b855f0be780b64d5af8bbee"
+      "sha256": "84ba883d60392511bf0416cdd958bfd444b79f44ac153f781b5d00452544cb3d"
     },
     "attributes": {
       "what": "Finance data requirements catalogue: source attributes per kind of balance, why, and the data quality rule",
