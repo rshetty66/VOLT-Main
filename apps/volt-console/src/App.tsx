@@ -34,10 +34,12 @@ import { dataStatusLine, NAV, navOf, presentDefault, spendLabel, type DataStatus
 import { BankingEvents } from "./components/BankingEvents";
 import { LedgerDesign } from "./components/LedgerDesign";
 import { SkillFinder } from "./components/SkillFinder";
+import { CloseBreaks } from "./components/CloseBreaks";
+import { CloseVariance } from "./components/CloseVariance";
 import { OrchestrationBrief } from "./components/OrchestrationBrief";
 
 /** The four pillars' screens, plus the screens being folded into them (see pillars.ts) and Usage in the account menu. */
-export type View = "process" | "fim" | "telemetry" | "skills" | "events" | "accounting" | "ledger" | "console" | "workflows" | "templates" | "history" | "usage" | "uploads" | "projects" | "architect" | "approvals";
+export type View = "process" | "fim" | "telemetry" | "skills" | "events" | "accounting" | "ledger" | "console" | "workflows" | "templates" | "history" | "usage" | "uploads" | "projects" | "architect" | "approvals" | "breaks" | "variance";
 
 export function App() {
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
@@ -475,13 +477,15 @@ export function App() {
       <TemplateContext.Provider value={activeTemplate}>
       <div className="shell-body">
       <main className="main">
-        {(view === "process" || view === "telemetry" || view === "approvals") && (
+        {(view === "process" || view === "breaks" || view === "variance" || view === "telemetry" || view === "approvals") && (
           <div className="pf-toggle orch-tabs" role="tablist" aria-label="Close views">
-            {([["process", "Close process"], ["telemetry", "Agent telemetry"], ["approvals", "Approvals inbox"]] as const).map(([v, label]) => (
+            {([["process", "Close process"], ["breaks", "Breaks"], ["variance", "Variance"], ["telemetry", "Agent telemetry"], ["approvals", "Approvals inbox"]] as const).map(([v, label]) => (
               <button key={v} role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => setView(v)}>{label}</button>
             ))}
           </div>
         )}
+        {view === "breaks" && <CloseBreaks onAsk={(text) => { setSeed((s) => ({ text, n: (s?.n ?? 0) + 1 })); setView("console"); }} onVariance={() => setView("variance")} />}
+        {view === "variance" && <CloseVariance onAsk={(text) => { setSeed((s) => ({ text, n: (s?.n ?? 0) + 1 })); setView("console"); }} />}
         {view === "telemetry" && <OrchestrationBrief onAsk={(text) => { setSeed((s) => ({ text, n: (s?.n ?? 0) + 1 })); setView("console"); }} />}
         {view === "telemetry" && <div className="tel-approvals"><ApprovalsInbox /></div>}
         {view === "approvals" && <ApprovalsInbox />}
