@@ -157,6 +157,120 @@
    "balance_type": "CARRYING",
    "account": "2045",
    "sign": -1
+  },
+  {
+   "product": "BANCASSUR",
+   "balance_type": "IFRS17_LRC_LIC",
+   "account": "2040",
+   "sign": -1
+  },
+  {
+   "product": "BUS_OP",
+   "balance_type": "CARRYING",
+   "account": "2010",
+   "sign": -1
+  },
+  {
+   "product": "CUSTODY",
+   "balance_type": "CARRYING",
+   "account": "2010",
+   "sign": -1
+  },
+  {
+   "product": "EQUIP_LEASE",
+   "balance_type": "ALLOWANCE",
+   "account": "1038",
+   "sign": -1
+  },
+  {
+   "product": "EQUIP_LEASE",
+   "balance_type": "CARRYING",
+   "account": "1032",
+   "sign": 1
+  },
+  {
+   "product": "FACTORING",
+   "balance_type": "ALLOWANCE",
+   "account": "1038",
+   "sign": -1
+  },
+  {
+   "product": "FACTORING",
+   "balance_type": "CARRYING",
+   "account": "1032",
+   "sign": 1
+  },
+  {
+   "product": "FUND_UNIT",
+   "balance_type": "CARRYING",
+   "account": "1025",
+   "sign": 1
+  },
+  {
+   "product": "HELOC",
+   "balance_type": "ALLOWANCE",
+   "account": "1037",
+   "sign": -1
+  },
+  {
+   "product": "HELOC",
+   "balance_type": "CARRYING",
+   "account": "1030",
+   "sign": 1
+  },
+  {
+   "product": "PB_TRUST",
+   "balance_type": "CARRYING",
+   "account": "1025",
+   "sign": 1
+  },
+  {
+   "product": "PRIME",
+   "balance_type": "ALLOWANCE",
+   "account": "1038",
+   "sign": -1
+  },
+  {
+   "product": "PRIME",
+   "balance_type": "CARRYING",
+   "account": "1032",
+   "sign": 1
+  },
+  {
+   "product": "REVOLVER",
+   "balance_type": "ALLOWANCE",
+   "account": "1038",
+   "sign": -1
+  },
+  {
+   "product": "REVOLVER",
+   "balance_type": "CARRYING",
+   "account": "1032",
+   "sign": 1
+  },
+  {
+   "product": "RLOC",
+   "balance_type": "ALLOWANCE",
+   "account": "1038",
+   "sign": -1
+  },
+  {
+   "product": "RLOC",
+   "balance_type": "CARRYING",
+   "account": "1031",
+   "sign": 1
+  },
+  {
+   "product": "TRADE_FIN",
+   "balance_type": "ALLOWANCE",
+   "account": "1038",
+   "sign": -1
+  },
+  {
+   "product": "TRADE_FIN",
+   "balance_type": "CARRYING",
+   "account": "1032",
+   "sign": 1
   }
  ]
 }

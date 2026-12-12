@@ -60,14 +60,14 @@ def test_lifecycle_view_tells_the_mortgage_story(model):
     d = solution.lifecycle_view(model, "MRTG")
     assert d["product"]["code"] == "MORT_5Y_FIXED" or d["product"]["segment"] == "MRTG"
     assert d["product"]["treatment"] == "AMORT_COST"
-    assert d["contract_count"] == 1050
+    assert d["contract_count"] == 1170
     types = {e["event_type"]: e for e in d["events"]}
     assert {"ORIGINATION", "REPAYMENT", "INTEREST_ACCRUAL"} <= set(types)
     # The product's journals balance: debits equal credits to the cent.
     assert d["product_totals"]["balanced"] and d["product_totals"]["debits_minor"] > 0
-    # The top contract is the one live verification named, and its view carries journals and the GL tie.
-    assert d["top_contracts"][0]["contract_id"] == "02-000386"
-    assert d["contract"]["instrument_id"] == "02-000386"
+    # The top contract (since the 26-product dataset, the book's largest HELOC) carries journals and the GL tie.
+    assert d["top_contracts"][0]["contract_id"] == "06-004228"
+    assert d["contract"]["instrument_id"] == "06-004228"
     accounts = {a["account"]: a for a in d["journal_accounts"]}
     assert "1030" in accounts and accounts["1030"]["debit_minor"] > 0
     assert d["gl_trace"]["status"] == "ties" and d["gl_trace"]["untraced_minor"] == 0
@@ -149,7 +149,7 @@ def test_product_list_feeds_the_console_picker(model):
     for r in rows:
         assert r["code"] and r["contracts"] > 0, f"product {r['segment']} needs a code and a contract count"
     mrtg = next(r for r in rows if r["segment"] == "MRTG")
-    assert mrtg["treatment"] == "AMORT_COST" and mrtg["contracts"] == 1050
+    assert mrtg["treatment"] == "AMORT_COST" and mrtg["contracts"] == 1170
     # An unloaded model is refused the same way the lifecycle view is.
     with pytest.raises(FimError, match="no_dataset"):
         solution.product_list(Store(":memory:"))

@@ -30,7 +30,7 @@ def test_loading_is_idempotent_and_recorded(model):
     a = model.first_load
     b = fim.load_information_model(model)
     assert a["created"] and not b["created"] and a["dataset_id"] == b["dataset_id"]
-    assert a["contracts"] == 4301 and model.count("fim_dataset") == 1
+    assert a["contracts"] == 5146 and model.count("fim_dataset") == 1
     with pytest.raises(FimError, match="unknown_dataset"):
         fim.load_information_model(model, "client.xlsx")
 
@@ -42,7 +42,7 @@ def test_tools_refuse_before_the_model_is_loaded(store):
 
 def test_every_instrument_backed_and_ifrs17_balance_ties_to_the_cent(model):
     r = fim.reconcile(model)
-    assert r["balances_checked"] == 126 and r["ties"] == 126 and r["breaks"] == []
+    assert r["balances_checked"] == 186 and r["ties"] == 186 and r["breaks"] == []
 
 
 def test_a_loan_balance_traces_to_its_contracts(model):
@@ -154,10 +154,11 @@ def test_invalid_adjustments_are_refused(model, level, lines, message):
 
 def test_instrument_segments_cannot_be_overridden(model):
     inst = mortgage_in_stage3(model)
+    other = "BL01" if inst["business_line"] != "BL01" else "BL02"   # a business line that is not the instrument's own
     with pytest.raises(FimError, match="differ from instrument"):
         fim.propose_adjustment(model, "instrument", "2026-12", "ecl_overlay", "x", [
             {"account": "4520", "instrument_id": inst["instrument_id"], "debit_minor": 100,
-             "segments": {"business_line": "BL02"}},
+             "segments": {"business_line": other}},
             {"account": "1037", "instrument_id": inst["instrument_id"], "credit_minor": 100}], "model")
 
 
@@ -220,7 +221,7 @@ def test_replace_rebuilds_when_the_generator_changes(model, monkeypatch):
         fim.load_information_model(model)
     monkeypatch.setattr(fim, "_SYNTHETIC_CACHE", (real[0], real[1], "rebuilt-sha"))
     reloaded = fim.load_information_model(model, replace=True)
-    assert reloaded["created"] and reloaded["contracts"] == 4301
+    assert reloaded["created"] and reloaded["contracts"] == 5146
     assert fim.dataset(model)["sha256"] == "rebuilt-sha"
     assert model.count("fim_dataset") == 2, "the old registration stays; the new build appends"
     assert fim.dataset(model)["dataset_id"] == reloaded["dataset_id"], "the latest registration wins"
