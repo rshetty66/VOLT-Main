@@ -22,7 +22,7 @@
   },
   "Gold": {
    "s": "The posted journal and the books",
-   "long": "84 rules applied to 152 FIM lines, 8,731 journals through 67 gates, read by 8 consumers.",
+   "long": "84 rules applied to 152 FIM lines, 33,134 journals through 67 gates, read by 8 consumers.",
    "cite": [
     "18_Posting_Rules_ARC_to_COA.csv",
     "39_Automated_Checks.csv"
@@ -183,7 +183,7 @@
      {
       "n": "Nine-dimension chart of accounts",
       "ic": "ledger",
-      "long": "9 dimensions on every line, 102 accounts, 8,731 journals and 16,317 lines posted. 1 line sits outside the lineage.",
+      "long": "9 dimensions on every line, 114 accounts, 33,134 journals and 61,271 lines posted. 1 line sits outside the lineage.",
       "what": "The posting lands once and carries its dimensions, which is what makes every downstream report a query rather than a rebuild.",
       "users": "Group controller, FP&A",
       "cite": [
@@ -696,11 +696,11 @@
   "gates": 67,
   "fim_lines": 152,
   "fim_lines_in_use": 77,
-  "journals": 8731,
-  "accounts": 102,
-  "instruments": 2160,
-  "posted_products": 14,
-  "design_only_products": 12,
+  "journals": 33134,
+  "accounts": 114,
+  "instruments": 5200,
+  "posted_products": 26,
+  "design_only_products": 0,
   "products": 26,
   "events": 394,
   "stages": 10,

@@ -41,8 +41,9 @@ describe("ledger design tiles", () => {
   it("draws the board-ready page: headline, all products, the pipeline and the inspector", () => {
     const html = renderToStaticMarkup(<LedgerStudioView rows={snap.coverage.rows} flows={snap.lineage.flows} meta={{ accountsAll: 102, outside: 1 }} />);
     expect(html.match(/class="ld3-tile[ "]/g)).toHaveLength(snap.coverage.rows.length);
-    expect(html).toContain("14 of 26 products post to the ledger today; 12 are designed and waiting on instrument data.");
-    expect(html).toContain("Gaps (12)");
+    const gaps = all.filter((t) => !t.posting).length;
+    expect(html).toContain(ledgerHeadline(all));
+    expect(html).toContain(`Gaps (${gaps})`);
     expect(html).toContain("of 102 in the chart of accounts");
     expect(html).toContain("1 journal outside lineage");
     expect(html).toContain("Product inspector");
@@ -50,17 +51,20 @@ describe("ledger design tiles", () => {
     // The duplicate badge and the design-view note are gone; status is never colour alone.
     expect(html).not.toContain("post to the ledger</span>");
     expect(html).not.toContain("design view");
-    expect(html.match(/Awaiting instruments/g)).toHaveLength(12);
+    expect(html.match(/Awaiting instruments/g) ?? []).toHaveLength(gaps);
     expect(html).not.toMatch(/#f472b6|#e879f9|pink|temenos|murex|tsys|sourced|retained|\/api\//i);
   });
 
   it("answers for a gap product: what is designed, what is missing, what is needed to go live", () => {
-    const gap = all.find((t) => !t.posting)!;
+    // The live data may post every product, so build a gap tile from a real row with no instruments.
+    const gap = tiles([{ ...snap.coverage.rows[0], status: "NO_INSTRUMENTS", instruments: 0, journals: 0, fim_lines: 0 }], [])[0];
+    expect(gap.posting).toBe(false);
     const c = goLiveChecklist(gap);
     expect(c[0].done).toBe(true);
     expect(c.slice(1).every((x) => !x.done)).toBe(true);
     expect(goLiveChecklist(all.find((t) => t.posting)!).every((x) => x.done)).toBe(true);
-    expect(ledgerHeadline(all.filter((t) => t.posting))).toBe("14 of 14 products post to the ledger today.");
+    const posting = all.filter((t) => t.posting);
+    expect(ledgerHeadline(posting)).toBe(`${posting.length} of ${posting.length} products post to the ledger today.`);
   });
 
   it("says a gap product has no journal lines instead of drawing paths, and captions the top paths", () => {
